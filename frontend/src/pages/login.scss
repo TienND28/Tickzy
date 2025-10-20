@@ -1,0 +1,135 @@
+@import '../styles/variables.scss';
+
+.login-page {
+  position: relative;
+  min-height: 100vh;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(88,24,163,0.28), rgba(236,72,153,0.18));
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .login-wrap {
+    position: relative;
+    z-index: 3;
+    width: min(1100px, 95%);
+    display: flex;
+    gap: 28px;
+    align-items: stretch;
+    padding: 60px;
+    box-sizing: border-box;
+  }
+
+  .left-panel {
+    flex: 1.2;
+    padding: 36px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+
+    .big {
+      font-size: 36px;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 6px 24px rgba(142, 45, 226, 0.25);
+    }
+    .lead {
+      margin-top: 12px;
+      font-size: 16px;
+      color: rgba(255,255,255,0.86);
+      max-width: 420px;
+    }
+  }
+
+  .card {
+    width: 420px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 16px;
+    padding: 28px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+    border: 1px solid rgba(255,255,255,0.06);
+    backdrop-filter: blur(6px);
+
+    h2 {
+      margin: 0 0 12px 0;
+      color: #fff;
+    }
+
+    label {
+      font-size: 13px;
+      display: block;
+      margin-top: 12px;
+      margin-bottom: 6px;
+      color: rgba(255,255,255,0.9);
+    }
+
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: none;
+      background: rgba(255,255,255,0.03);
+      color: #fff;
+      outline: none;
+      box-shadow: inset 0 -2px 8px rgba(0,0,0,0.45);
+    }
+
+    .err {
+      color: #ffb4b4;
+      font-size: 12px;
+      height: 16px;
+      margin-bottom: 4px;
+    }
+
+    .server-err {
+      color: #ffb4b4;
+      margin-top: 10px;
+    }
+
+    .btn-primary {
+      margin-top: 14px;
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      font-weight: 700;
+      background: linear-gradient(90deg, #8b5cf6, #ec4899);
+      box-shadow: 0 8px 30px rgba(141, 0, 255, 0.18);
+      color: white;
+    }
+
+    .sep {
+      text-align: center;
+      margin: 14px 0;
+      color: rgba(255,255,255,0.6);
+    }
+
+    .google-btn-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      .g_id_signin {
+        width: 100% !important; /* ensure button full width */
+      }
+    }
+  }
+}
+
+/* responsive */
+@media (max-width: 900px) {
+  .login-wrap {
+    flex-direction: column;
+    padding: 30px;
+  }
+  .left-panel { display: none; }
+  .card { width: 100%; }
+}

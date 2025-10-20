@@ -1,32 +1,25 @@
-import { useEffect, useState } from "react";
-import axiosClient from "../api/axiosClient";
+import React from 'react';
+import { useAppDispatch, useAppSelector } from '../hooks/reduxHooks';
+import { logout } from '../features/auth/authSlice';
+import { useNavigate } from 'react-router-dom';
 
-function HomePage() {
-  const [events, setEvents] = useState<any[]>([]);
+const HomePage: React.FC = () => {
+  const dispatch = useAppDispatch();
+  const navigate = useNavigate();
+  const user = useAppSelector((s) => s.auth.user);
 
-  useEffect(() => {
-    axiosClient
-      .get("/events")
-      .then((res) => {
-        console.log("✅ Data from API:", res.data);
-        setEvents(res.data);
-      })
-      .catch((err) => {
-        console.error("❌ Failed to fetch events:", err);
-      });
-  }, []);
+  const handleLogout = () => {
+    dispatch(logout());
+    navigate('/login');
+  };
 
   return (
-    <div style={{ padding: "20px" }}>
-      <h1>🎉 Event Management Frontend</h1>
-      <h2>Danh sách sự kiện:</h2>
-      <ul>
-        {events.map((event, index) => (
-          <li key={index}>{event.name}</li>
-        ))}
-      </ul>
+    <div style={{ padding: 20 }}>
+      <h1>Xin chào, {user?.email}</h1>
+      <p>Đây là trang chính (Private)</p>
+      <button onClick={handleLogout}>Đăng xuất</button>
     </div>
   );
-}
+};
 
 export default HomePage;
