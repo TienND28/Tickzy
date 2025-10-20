@@ -17,6 +17,18 @@ export interface GoogleUserInfo {
   email_verified: boolean;
 }
 
+export interface GoogleIdTokenPayload {
+  iss: string;
+  aud: string; 
+  sub: string;
+  email: string;
+  email_verified: boolean;
+  name?: string;
+  picture?: string;
+  iat: number; 
+  exp: number;
+}
+
 export async function getGoogleTokens(code: string): Promise<GoogleTokenResponse> {
   const res = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
@@ -40,4 +52,25 @@ export async function getGoogleUserInfo(access_token: string): Promise<GoogleUse
   });
   if (!res.ok) throw new Error(`Google userinfo error: ${res.status}`);
   return (await res.json()) as GoogleUserInfo;
+}
+
+export async function verifyGoogleIdToken(idToken: string): Promise<GoogleIdTokenPayload> {
+  // Lightweight verification suitable for testing environments
+  // Uses Google's tokeninfo endpoint to validate signature, expiry, and audience
+  const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
+  if (!res.ok) throw new Error(`Google id_token verify error: ${res.status}`);
+  const payload = (await res.json()) as GoogleIdTokenPayload & { aud: string };
+
+  if (payload.aud !== ENV.GOOGLE_CLIENT_ID) {
+    throw new Error("Invalid id_token audience");
+  }
+  if (!payload.email_verified) {
+    throw new Error("Google email is not verified");
+  }
+  const now = Math.floor(Date.now() / 1000);
+  if (payload.exp && payload.exp < now) {
+    throw new Error("id_token is expired");
+  }
+
+  return payload as GoogleIdTokenPayload;
 }
