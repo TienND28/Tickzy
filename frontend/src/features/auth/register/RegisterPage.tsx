@@ -2,8 +2,10 @@ import React from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
-import { useAppDispatch, useAppSelector } from "../hooks/reduxHooks";
-import { registerUser } from "../features/auth/authSlice";
+import { useAppDispatch, useAppSelector } from "../../../hooks/reduxHooks";
+import { registerUser } from "../authSlice";
+import { useNavigate } from "react-router-dom"; // <-- import useNavigate
+import "./register.scss";
 
 type RegisterForm = {
   name: string;
@@ -25,6 +27,7 @@ const schema = yup.object({
 const RegisterPage: React.FC = () => {
   const dispatch = useAppDispatch();
   const auth = useAppSelector((s) => s.auth);
+  const navigate = useNavigate(); // <-- khởi tạo navigate
 
   const { register, handleSubmit, formState: { errors } } = useForm<RegisterForm>({
     resolver: yupResolver(schema),
@@ -35,6 +38,7 @@ const RegisterPage: React.FC = () => {
       const resultAction: any = await dispatch(registerUser(data));
       if (registerUser.fulfilled.match(resultAction)) {
         alert("Đăng ký thành công!");
+        navigate("/login"); // <-- chuyển về trang login
       } else {
         alert(resultAction.payload || "Đăng ký thất bại");
       }
@@ -45,6 +49,12 @@ const RegisterPage: React.FC = () => {
 
   return (
     <div className="register-page">
+      <div className="animated-bg">
+        <div className="shape shape-1"></div>
+        <div className="shape shape-2"></div>
+        <div className="shape shape-3"></div>
+      </div>
+
       <div className="register-card">
         <h2>Đăng ký tài khoản</h2>
         <form onSubmit={handleSubmit(onSubmit)}>

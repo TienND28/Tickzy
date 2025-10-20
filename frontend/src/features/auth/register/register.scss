@@ -1,0 +1,155 @@
+.register-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Shapes động giống login */
+  .animated-bg {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+
+    .shape {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(120px);
+      opacity: 0.5;
+      animation: float 25s infinite ease-in-out;
+
+      &.shape-1 {
+        width: 500px;
+        height: 500px;
+        background: linear-gradient(135deg, #f093fb, #f5576c);
+        top: -20%;
+        left: -20%;
+        animation-delay: 0s;
+      }
+
+      &.shape-2 {
+        width: 600px;
+        height: 600px;
+        background: linear-gradient(135deg, #4facfe, #00f2fe);
+        bottom: -25%;
+        right: -25%;
+        animation-delay: 8s;
+      }
+
+      &.shape-3 {
+        width: 450px;
+        height: 450px;
+        background: linear-gradient(135deg, #43e97b, #38f9d7);
+        top: 50%;
+        left: 60%;
+        animation-delay: 16s;
+      }
+    }
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translate(0,0) scale(1) rotate(0deg);}
+    25% { transform: translate(40px, -60px) scale(1.1) rotate(90deg);}
+    50% { transform: translate(-30px, 40px) scale(0.95) rotate(180deg);}
+    75% { transform: translate(50px, 30px) scale(1.05) rotate(270deg);}
+  }
+
+  /* Card đăng ký */
+  .register-card {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 460px;
+    padding: 50px 40px;
+    background: rgba(255, 255, 255, 0.98);
+    backdrop-filter: blur(30px) saturate(180%);
+    border-radius: 28px;
+    box-shadow: 
+      0 30px 80px rgba(0, 0, 0, 0.25),
+      0 10px 30px rgba(0, 0, 0, 0.15),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.8);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    h2 {
+      text-align: center;
+      margin-bottom: 36px;
+      font-size: 28px;
+      font-weight: 800;
+      color: #333;
+    }
+
+    form {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+
+      label {
+        font-size: 14px;
+        font-weight: 600;
+        color: #2d3748;
+      }
+
+      input {
+        width: 100%;
+        padding: 14px 16px;
+        border-radius: 14px;
+        border: 2px solid #e2e8f0;
+        font-size: 15px;
+        background: #fff;
+        transition: all 0.3s;
+        box-sizing: border-box;
+
+        &:focus {
+          outline: none;
+          border-color: #667eea;
+          box-shadow: 0 0 0 5px rgba(102, 126, 234, 0.12);
+        }
+      }
+
+      .err {
+        color: #fc8181;
+        font-size: 13px;
+        margin-top: -10px;
+        margin-bottom: 8px;
+      }
+
+      button {
+        width: 100%;
+        padding: 16px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: #fff;
+        border: none;
+        border-radius: 14px;
+        font-size: 17px;
+        font-weight: 800;
+        cursor: pointer;
+        transition: all 0.3s;
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.35);
+
+        &:hover:not(:disabled) {
+          transform: translateY(-2px);
+          box-shadow: 0 8px 25px rgba(102, 126, 234, 0.45);
+        }
+
+        &:disabled {
+          opacity: 0.7;
+          cursor: not-allowed;
+        }
+      }
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .register-card {
+    padding: 36px 28px;
+    border-radius: 24px;
+  }
+}

@@ -3,8 +3,8 @@ import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
 import { useNavigate, Link } from "react-router-dom";
-import { useAppDispatch, useAppSelector } from "../hooks/reduxHooks";
-import { loginUser, loginWithGoogle } from "../features/auth/authSlice";
+import { useAppDispatch, useAppSelector } from "../../../hooks/reduxHooks";
+import { loginUser, loginWithGoogle } from "../authSlice";
 import { GoogleLogin, CredentialResponse } from "@react-oauth/google";
 import "./login.scss";
 
