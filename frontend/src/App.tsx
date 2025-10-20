@@ -1,7 +1,8 @@
-import HomePage from "./pages/HomePage";
+import React from "react";
+import AppRoutes from "./routes/AppRoutes";
 
-function App() {
-  return <HomePage />;
-}
+const App: React.FC = () => {
+  return <AppRoutes />;
+};
 
 export default App;
