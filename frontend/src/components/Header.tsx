@@ -1,15 +1,15 @@
-import React from 'react';
-import './header.scss';
+import React from "react";
+import "./header.scss";
 
 const Header: React.FC = () => {
   return (
-    <header className="header">
-      <div className="container">
-        <div className="logo"> {/* leave blank for user input */}
-          <span className="logo-text">{/* Tên hệ thống (để trống) */}</span>
-        </div>
-        <div className="tagline">Event Management</div>
-      </div>
+    <header className="event-header">
+      <div className="logo">EventHub 🎉</div>
+      <nav>
+        <a href="/">Trang chủ</a>
+        <a href="/login">Đăng nhập</a>
+        <a href="/register">Đăng ký</a>
+      </nav>
     </header>
   );
 };

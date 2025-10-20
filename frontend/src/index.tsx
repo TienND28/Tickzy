@@ -1,22 +1,27 @@
-// src/index.tsx
-import React from 'react';
-import ReactDOM from 'react-dom/client';
-import { BrowserRouter } from 'react-router-dom';
-import { Provider } from 'react-redux';
-import { GoogleOAuthProvider } from '@react-oauth/google';
-import App from './App';
-import { store } from './store/store';
-import './styles/global.scss';
+import React from "react";
+import ReactDOM from "react-dom/client";
+import { BrowserRouter } from "react-router-dom";
+import { Provider } from "react-redux";
+import { GoogleOAuthProvider } from "@react-oauth/google";
+import { store } from "./store/store";
+import App from "./App";
+import "./index.css";
 
-const root = ReactDOM.createRoot(document.getElementById('root') as HTMLElement);
+// TẠM THỜI dùng test ID, sau thay bằng Client ID thật
+const GOOGLE_CLIENT_ID = "test-client-id";
+
+const root = ReactDOM.createRoot(
+  document.getElementById("root") as HTMLElement
+);
+
 root.render(
   <React.StrictMode>
-    <Provider store={store}>
-      <GoogleOAuthProvider clientId={'' /* <-- điền CLIENT_ID khi có */}>
+    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+      <Provider store={store}>
         <BrowserRouter>
           <App />
         </BrowserRouter>
-      </GoogleOAuthProvider>
-    </Provider>
+      </Provider>
+    </GoogleOAuthProvider>
   </React.StrictMode>
 );

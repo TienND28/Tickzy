@@ -1,18 +1,8 @@
-import React from 'react';
-import FireworksBackground from './components/FireworksBackground';
-import Header from './components/Header'; // nếu có
-import Footer from './components/Footer'; // nếu có
-import AppRoutes from './routes/AppRoutes';
+import React from "react";
+import AppRoutes from "./routes/AppRoutes";
 
 const App: React.FC = () => {
-  return (
-    <>
-      <FireworksBackground/>
-      <Header />
-      <AppRoutes />
-      <Footer />
-    </>
-  );
+  return <AppRoutes />;
 };
 
 export default App;

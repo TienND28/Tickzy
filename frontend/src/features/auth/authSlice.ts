@@ -1,61 +1,238 @@
-import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
-import axiosClient from '../../api/axiosClient';
+import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
+import { mockUsers, MockUser } from "../../mocks/users";
+import { jwtDecode } from "jwt-decode";
 
-interface User { id: string; email: string; name?: string; }
+// TODO: Uncomment dòng này khi backend ready
+// import axiosClient from "../../api/axiosClient";
 
-interface AuthState {
+// -----------------------------
+// Kiểu dữ liệu cho Auth state
+// -----------------------------
+type AuthState = {
   token: string | null;
-  user: User | null;
-  loading: boolean;
-  error: string | null;
-}
+  user: { id?: string; name?: string; email?: string } | null;
+  status: "idle" | "loading" | "succeeded" | "failed";
+  error?: string | null;
+};
 
-const initialState: AuthState = { token: null, user: null, loading: false, error: null };
+// -----------------------------
+// Trạng thái khởi tạo
+// -----------------------------
+const initialState: AuthState = {
+  token: localStorage.getItem("auth_token"),
+  user: localStorage.getItem("auth_user")
+    ? JSON.parse(localStorage.getItem("auth_user")!)
+    : null,
+  status: "idle",
+  error: null,
+};
 
-// mock login thunk (will call backend when ready)
-export const login = createAsyncThunk(
-  'auth/login',
+// -----------------------------
+// Đăng nhập với Mock Data
+// -----------------------------
+export const loginUser = createAsyncThunk(
+  "auth/loginUser",
   async (payload: { email: string; password: string }, { rejectWithValue }) => {
     try {
-      // Try real endpoint (if backend exists)
-      const res = await axiosClient.post('/auth/login', payload);
-      return res.data;
-    } catch (err: any) {
-      // fallback: simulate success for certain credentials
-      const { email, password } = payload;
-      if (email === 'user1@example.com' && password === 'password1') {
-        return { token: btoa('demo-token'), user: { id: '1', email, name: 'Demo User' } };
+      // ===========================================
+      // MOCK VERSION - Xóa block này khi có backend
+      // ===========================================
+      await new Promise(resolve => setTimeout(resolve, 500));
+      const user = mockUsers.find(
+        u => u.email === payload.email && u.password === payload.password
+      );
+      if (!user) {
+        return rejectWithValue("Email hoặc mật khẩu không đúng!");
       }
-      return rejectWithValue(err.response?.data?.message || 'Invalid credentials');
+      const token = `mock_token_${user.id}_${Date.now()}`;
+      return {
+        token,
+        user: { id: user.id, name: user.name, email: user.email }
+      };
+      // ===========================================
+      // END MOCK VERSION
+      // ===========================================
+      
+      // ===========================================
+      // BACKEND VERSION - Uncomment khi backend ready
+      // ===========================================
+      // const res = await axiosClient.post("/auth/login", payload);
+      // return res.data;
+      // ===========================================
+    } catch (err: any) {
+      return rejectWithValue("Đã xảy ra lỗi khi đăng nhập");
     }
   }
 );
 
-const authSlice = createSlice({
-  name: 'auth',
+// -----------------------------
+// Đăng ký tài khoản với Mock Data
+// -----------------------------
+export const registerUser = createAsyncThunk(
+  "auth/registerUser",
+  async (
+    payload: { name: string; email: string; password: string },
+    { rejectWithValue }
+  ) => {
+    try {
+      // ===========================================
+      // MOCK VERSION - Xóa block này khi có backend
+      // ===========================================
+      await new Promise(resolve => setTimeout(resolve, 500));
+      const existingUser = mockUsers.find(u => u.email === payload.email);
+      if (existingUser) {
+        return rejectWithValue("Email đã được sử dụng!");
+      }
+      const newUser: MockUser = {
+        id: `${mockUsers.length + 1}`,
+        email: payload.email,
+        password: payload.password,
+        name: payload.name
+      };
+      mockUsers.push(newUser);
+      const token = `mock_token_${newUser.id}_${Date.now()}`;
+      return {
+        token,
+        user: { id: newUser.id, name: newUser.name, email: newUser.email }
+      };
+      // ===========================================
+      // END MOCK VERSION
+      // ===========================================
+      
+      // ===========================================
+      // BACKEND VERSION - Uncomment khi backend ready
+      // ===========================================
+      // const res = await axiosClient.post("/auth/register", payload);
+      // return res.data;
+      // ===========================================
+    } catch (err: any) {
+      return rejectWithValue("Đã xảy ra lỗi khi đăng ký");
+    }
+  }
+);
+
+// -----------------------------
+// Đăng nhập bằng Google
+// -----------------------------
+export const loginWithGoogle = createAsyncThunk(
+  "auth/loginWithGoogle",
+  async (credential: string, { rejectWithValue }) => {
+    try {
+      // Decode Google JWT token
+      const decoded: any = jwtDecode(credential);
+      
+      // Simulate API delay
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      // Tạo user từ Google data
+      const user = {
+        id: decoded.sub || `google_${Date.now()}`,
+        name: decoded.name || "Google User",
+        email: decoded.email,
+        picture: decoded.picture
+      };
+      
+      // Tạo fake token
+      const token = `google_token_${user.id}_${Date.now()}`;
+      
+      return { token, user };
+      
+      // ===========================================
+      // BACKEND VERSION - Uncomment khi backend ready
+      // ===========================================
+      // const res = await axiosClient.post("/auth/google", { credential });
+      // return res.data;
+      // ===========================================
+    } catch (err: any) {
+      return rejectWithValue("Đăng nhập Google thất bại");
+    }
+  }
+);
+
+// -----------------------------
+// Slice xử lý Auth
+// -----------------------------
+export const authSlice = createSlice({
+  name: "auth",
   initialState,
   reducers: {
-    setCredentials(state, action: PayloadAction<{ token: string; user: User }>) {
-      state.token = action.payload.token;
-      state.user = action.payload.user;
+    logout(state) {
+      state.token = null;
+      state.user = null;
+      state.status = "idle";
+      localStorage.removeItem("auth_token");
+      localStorage.removeItem("auth_user");
     },
-    clearError(state) { state.error = null; },
-    logout(state) { state.token = null; state.user = null; },
+    setCredentials(state, action: PayloadAction<{ token: string; user?: any }>) {
+      state.token = action.payload.token;
+      state.user = action.payload.user ?? state.user;
+      localStorage.setItem("auth_token", action.payload.token);
+      if (action.payload.user)
+        localStorage.setItem("auth_user", JSON.stringify(action.payload.user));
+    },
   },
-  extraReducers: (builder) => {
+  extraReducers(builder) {
+    // --- LOGIN ---
     builder
-      .addCase(login.pending, (state) => { state.loading = true; state.error = null; })
-      .addCase(login.fulfilled, (state, action: PayloadAction<any>) => {
-        state.loading = false;
-        state.token = action.payload.token;
-        state.user = action.payload.user;
+      .addCase(loginUser.pending, (state) => {
+        state.status = "loading";
+        state.error = null;
       })
-      .addCase(login.rejected, (state, action: any) => {
-        state.loading = false;
-        state.error = action.payload ?? action.error?.message ?? 'Login failed';
+      .addCase(loginUser.fulfilled, (state, action) => {
+        state.status = "succeeded";
+        state.token = action.payload.token;
+        state.user = action.payload.user ?? null;
+        localStorage.setItem("auth_token", action.payload.token);
+        if (action.payload.user)
+          localStorage.setItem("auth_user", JSON.stringify(action.payload.user));
+      })
+      .addCase(loginUser.rejected, (state, action) => {
+        state.status = "failed";
+        state.error = (action.payload as string) || "Login error";
+      });
+
+    // --- REGISTER ---
+    builder
+      .addCase(registerUser.pending, (state) => {
+        state.status = "loading";
+        state.error = null;
+      })
+      .addCase(registerUser.fulfilled, (state, action) => {
+        state.status = "succeeded";
+        state.token = action.payload.token;
+        state.user = action.payload.user ?? null;
+        localStorage.setItem("auth_token", action.payload.token);
+        if (action.payload.user)
+          localStorage.setItem("auth_user", JSON.stringify(action.payload.user));
+      })
+      .addCase(registerUser.rejected, (state, action) => {
+        state.status = "failed";
+        state.error = (action.payload as string) || "Register error";
+      });
+
+    // --- GOOGLE LOGIN ---
+    builder
+      .addCase(loginWithGoogle.pending, (state) => {
+        state.status = "loading";
+        state.error = null;
+      })
+      .addCase(loginWithGoogle.fulfilled, (state, action) => {
+        state.status = "succeeded";
+        state.token = action.payload.token;
+        state.user = action.payload.user ?? null;
+        localStorage.setItem("auth_token", action.payload.token);
+        if (action.payload.user)
+          localStorage.setItem("auth_user", JSON.stringify(action.payload.user));
+      })
+      .addCase(loginWithGoogle.rejected, (state, action) => {
+        state.status = "failed";
+        state.error = (action.payload as string) || "Google login error";
       });
   },
 });
 
-export const { setCredentials, clearError, logout } = authSlice.actions;
+// -----------------------------
+// Xuất các action và reducer
+// -----------------------------
+export const { logout, setCredentials } = authSlice.actions;
 export default authSlice.reducer;
