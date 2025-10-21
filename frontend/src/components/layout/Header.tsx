@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../hooks/reduxHooks";
 import { logout } from "../../features/auth/authSlice";
@@ -9,6 +9,15 @@ const Header: React.FC = () => {
   const dispatch = useAppDispatch();
   const user = useAppSelector((s) => s.auth.user);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 20);
+    };
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   const handleLogout = () => {
     dispatch(logout());
@@ -21,34 +30,67 @@ const Header: React.FC = () => {
   };
 
   return (
-    <header className="event-header">
+    <header className={`event-header ${isScrolled ? 'scrolled' : ''}`}>
+      <div className="header-glow"></div>
       <div className="header-container">
         <Link to="/" className="logo">
-          <span className="logo-icon">🎉</span>
-          <span className="logo-text">EventHub</span>
+          <div className="logo-wrapper">
+            <span className="logo-icon">🎉</span>
+            <div className="logo-text-container">
+              <span className="logo-text">EventHub</span>
+              <span className="logo-tagline">Manage Better</span>
+            </div>
+          </div>
         </Link>
 
         {/* Desktop Navigation */}
         <nav className="desktop-nav">
-          <Link to="/" className="nav-link">Trang chủ</Link>
+          <Link to="/" className="nav-link">
+            <span className="nav-icon">🏠</span>
+            <span>Trang chủ</span>
+          </Link>
           {user ? (
             <>
-              <Link to="/events" className="nav-link">Sự kiện</Link>
-              <Link to="/dashboard" className="nav-link">Dashboard</Link>
+              <Link to="/events" className="nav-link">
+                <span className="nav-icon">🎪</span>
+                <span>Sự kiện</span>
+              </Link>
+              <Link to="/dashboard" className="nav-link">
+                <span className="nav-icon">📊</span>
+                <span>Dashboard</span>
+              </Link>
               <div className="user-menu">
-                <span className="user-avatar">
-                  {user.name?.charAt(0).toUpperCase() || user.email?.charAt(0).toUpperCase()}
-                </span>
-                <span className="user-name">{user.name || user.email}</span>
+                <div className="user-info">
+                  <span className="user-avatar">
+                    <span className="avatar-inner">
+                      {user.name?.charAt(0).toUpperCase() || user.email?.charAt(0).toUpperCase()}
+                    </span>
+                    <span className="status-dot"></span>
+                  </span>
+                  <div className="user-details">
+                    <span className="user-name">{user.name || user.email}</span>
+                    <span className="user-role">Member</span>
+                  </div>
+                </div>
                 <button onClick={handleLogout} className="btn btn-logout">
-                  Đăng xuất
+                  <span className="btn-icon">🚪</span>
+                  <span>Đăng xuất</span>
                 </button>
               </div>
             </>
           ) : (
             <>
-              <Link to="/login" className="nav-link">Đăng nhập</Link>
-              <Link to="/register" className="btn btn-register">Đăng ký</Link>
+              <Link to="/login" className="nav-link">
+                <span className="nav-icon">🔐</span>
+                <span>Đăng nhập</span>
+              </Link>
+              <Link to="/register" className="btn btn-register">
+                <span className="btn-glow"></span>
+                <span className="btn-content">
+                  <span className="btn-icon">✨</span>
+                  <span>Đăng ký ngay</span>
+                </span>
+              </Link>
             </>
           )}
         </nav>
@@ -59,42 +101,56 @@ const Header: React.FC = () => {
           onClick={toggleMobileMenu}
           aria-label="Toggle menu"
         >
-          <span></span>
-          <span></span>
-          <span></span>
+          <span className="hamburger-box">
+            <span className="hamburger-inner"></span>
+          </span>
         </button>
       </div>
 
       {/* Mobile Navigation */}
       <nav className={`mobile-nav ${isMobileMenuOpen ? 'active' : ''}`}>
-        <Link to="/" className="mobile-nav-link" onClick={() => setIsMobileMenuOpen(false)}>
-          Trang chủ
-        </Link>
-        {user ? (
-          <>
-            <Link to="/events" className="mobile-nav-link" onClick={() => setIsMobileMenuOpen(false)}>
-              Sự kiện
-            </Link>
-            <Link to="/dashboard" className="mobile-nav-link" onClick={() => setIsMobileMenuOpen(false)}>
-              Dashboard
-            </Link>
-            <div className="mobile-user-info">
-              <span className="mobile-user-name">{user.name || user.email}</span>
-            </div>
-            <button onClick={handleLogout} className="mobile-nav-link logout">
-              Đăng xuất
-            </button>
-          </>
-        ) : (
-          <>
-            <Link to="/login" className="mobile-nav-link" onClick={() => setIsMobileMenuOpen(false)}>
-              Đăng nhập
-            </Link>
-            <Link to="/register" className="mobile-nav-link primary" onClick={() => setIsMobileMenuOpen(false)}>
-              Đăng ký
-            </Link>
-          </>
-        )}
+        <div className="mobile-nav-content">
+          <Link to="/" className="mobile-nav-link" onClick={() => setIsMobileMenuOpen(false)}>
+            <span className="mobile-icon">🏠</span>
+            <span>Trang chủ</span>
+          </Link>
+          {user ? (
+            <>
+              <Link to="/events" className="mobile-nav-link" onClick={() => setIsMobileMenuOpen(false)}>
+                <span className="mobile-icon">🎪</span>
+                <span>Sự kiện</span>
+              </Link>
+              <Link to="/dashboard" className="mobile-nav-link" onClick={() => setIsMobileMenuOpen(false)}>
+                <span className="mobile-icon">📊</span>
+                <span>Dashboard</span>
+              </Link>
+              <div className="mobile-user-info">
+                <span className="mobile-user-avatar">
+                  {user.name?.charAt(0).toUpperCase() || user.email?.charAt(0).toUpperCase()}
+                </span>
+                <div>
+                  <span className="mobile-user-name">{user.name || user.email}</span>
+                  <span className="mobile-user-role">Member</span>
+                </div>
+              </div>
+              <button onClick={handleLogout} className="mobile-nav-link logout">
+                <span className="mobile-icon">🚪</span>
+                <span>Đăng xuất</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <Link to="/login" className="mobile-nav-link" onClick={() => setIsMobileMenuOpen(false)}>
+                <span className="mobile-icon">🔐</span>
+                <span>Đăng nhập</span>
+              </Link>
+              <Link to="/register" className="mobile-nav-link primary" onClick={() => setIsMobileMenuOpen(false)}>
+                <span className="mobile-icon">✨</span>
+                <span>Đăng ký ngay</span>
+              </Link>
+            </>
+          )}
+        </div>
       </nav>
     </header>
   );
