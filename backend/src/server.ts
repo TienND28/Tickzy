@@ -1,15 +1,32 @@
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
+import cookieParser from "cookie-parser";
+import rateLimit from "express-rate-limit";
 import { connectDB } from "./configs/db";
 import { ENV } from "./configs/env";
 import authRouter from "./routes/auth.route";
+import protectedRouter from "./routes/protected.route";
 
 const app = express();
 
+// Security middleware
+app.use(helmet());
 app.use(express.json());
-app.use(cors({ origin: ENV.CLIENT_URL }));
+app.use(cookieParser());
+app.use(cors({ origin: ENV.CLIENT_URL, credentials: true }));
 
-app.use("/api/auth", authRouter);
+// Rate limiting for auth routes
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 10, // limit each IP to 10 requests per windowMs
+  message: { error: "Too many authentication attempts, please try again later" },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+app.use("/api/auth", authLimiter, authRouter);
+app.use("/api/protected", protectedRouter);
 
 const PORT = ENV.PORT || 3000;
 
