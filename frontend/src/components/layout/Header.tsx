@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../hooks/reduxHooks";
 import { logout } from "../../features/auth/authSlice";
 import "./header.scss";
 
 const Header: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const dispatch = useAppDispatch();
   const user = useAppSelector((s) => s.auth.user);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -31,31 +32,29 @@ const Header: React.FC = () => {
 
   return (
     <header className={`event-header ${isScrolled ? 'scrolled' : ''}`}>
-      <div className="header-glow"></div>
       <div className="header-container">
         <Link to="/" className="logo">
           <div className="logo-wrapper">
             <span className="logo-icon">🎉</span>
             <div className="logo-text-container">
-              <span className="logo-text">EventHub</span>
-              <span className="logo-tagline">Manage Better</span>
+              <span className="logo-text">EventHub Manage Better</span>
             </div>
           </div>
         </Link>
 
         {/* Desktop Navigation */}
         <nav className="desktop-nav">
-          <Link to="/" className="nav-link">
+          <Link to="/" className={`nav-link ${location.pathname === '/' ? 'active' : ''}`}>
             <span className="nav-icon">🏠</span>
             <span>Trang chủ</span>
           </Link>
           {user ? (
             <>
-              <Link to="/events" className="nav-link">
+              <Link to="/events" className={`nav-link ${location.pathname === '/events' ? 'active' : ''}`}>
                 <span className="nav-icon">🎪</span>
                 <span>Sự kiện</span>
               </Link>
-              <Link to="/dashboard" className="nav-link">
+              <Link to="/dashboard" className={`nav-link ${location.pathname === '/dashboard' ? 'active' : ''}`}>
                 <span className="nav-icon">📊</span>
                 <span>Dashboard</span>
               </Link>
@@ -80,7 +79,7 @@ const Header: React.FC = () => {
             </>
           ) : (
             <>
-              <Link to="/login" className="nav-link">
+              <Link to="/login" className={`nav-link ${location.pathname === '/login' ? 'active' : ''}`}>
                 <span className="nav-icon">🔐</span>
                 <span>Đăng nhập</span>
               </Link>
@@ -110,17 +109,17 @@ const Header: React.FC = () => {
       {/* Mobile Navigation */}
       <nav className={`mobile-nav ${isMobileMenuOpen ? 'active' : ''}`}>
         <div className="mobile-nav-content">
-          <Link to="/" className="mobile-nav-link" onClick={() => setIsMobileMenuOpen(false)}>
+          <Link to="/" className={`mobile-nav-link ${location.pathname === '/' ? 'active' : ''}`} onClick={() => setIsMobileMenuOpen(false)}>
             <span className="mobile-icon">🏠</span>
             <span>Trang chủ</span>
           </Link>
           {user ? (
             <>
-              <Link to="/events" className="mobile-nav-link" onClick={() => setIsMobileMenuOpen(false)}>
+              <Link to="/events" className={`mobile-nav-link ${location.pathname === '/events' ? 'active' : ''}`} onClick={() => setIsMobileMenuOpen(false)}>
                 <span className="mobile-icon">🎪</span>
                 <span>Sự kiện</span>
               </Link>
-              <Link to="/dashboard" className="mobile-nav-link" onClick={() => setIsMobileMenuOpen(false)}>
+              <Link to="/dashboard" className={`mobile-nav-link ${location.pathname === '/dashboard' ? 'active' : ''}`} onClick={() => setIsMobileMenuOpen(false)}>
                 <span className="mobile-icon">📊</span>
                 <span>Dashboard</span>
               </Link>
