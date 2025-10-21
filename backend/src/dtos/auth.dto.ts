@@ -1,0 +1,14 @@
+import { IsString, IsNotEmpty, MinLength, Matches } from "class-validator";
+
+export class LoginDto {
+  @IsString()
+  @IsNotEmpty({ message: "Email is required" })
+  @Matches(/^([^@\s]+@[^@\s]+\.[^@\s]+)$/, {
+    message: "Invalid email format",
+  })
+  email!: string;
+
+  @IsString()
+  @MinLength(6, { message: "Password must be at least 6 characters long" })
+  password!: string;
+}
