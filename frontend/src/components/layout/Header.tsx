@@ -9,6 +9,8 @@ const Header: React.FC = () => {
   const location = useLocation();
   const dispatch = useAppDispatch();
   const user = useAppSelector((s) => s.auth.user);
+  const role = (user as any)?.role as 'admin' | 'organizer' | 'user' | undefined;
+  const isAdmin = role === 'admin';
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -41,6 +43,23 @@ const Header: React.FC = () => {
     setIsMobileMenuOpen(!isMobileMenuOpen);
   };
 
+  const handleAvatarClick = () => {
+    navigate('/dashboard');
+  };
+
+  const getRoleBadge = () => {
+    switch (role) {
+      case 'admin':
+        return { icon: '👑', label: 'Admin' };
+      case 'organizer':
+        return { icon: '🎪', label: 'Organizer' };
+      case 'user':
+        return { icon: '👤', label: 'Member' };
+      default:
+        return { icon: '👤', label: 'Member' };
+    }
+  };
+
   return (
     <header className={`event-header ${isScrolled ? 'scrolled' : ''}`}>
       <div className="header-container">
@@ -55,10 +74,13 @@ const Header: React.FC = () => {
 
         {/* Desktop Navigation */}
         <nav className="desktop-nav">
-          <Link to="/" className={`nav-link ${location.pathname === '/' ? 'active' : ''}`}>
-            <span className="nav-icon">🏠</span>
-            <span>Trang chủ</span>
-          </Link>
+          {/* Hide homepage for admin */}
+          {!isAdmin && (
+            <Link to="/" className={`nav-link ${location.pathname === '/' ? 'active' : ''}`}>
+              <span className="nav-icon">🏠</span>
+              <span>Trang chủ</span>
+            </Link>
+          )}
           
           {/* Event Dropdown */}
           <div className="nav-dropdown">
@@ -109,21 +131,31 @@ const Header: React.FC = () => {
 
           {user ? (
             <>
-              <Link to="/dashboard" className={`nav-link ${location.pathname === '/dashboard' ? 'active' : ''}`}>
-                <span className="nav-icon">📊</span>
-                <span>Dashboard</span>
-              </Link>
               <div className="user-menu">
-                <div className="user-info">
+                <div className="user-info" onClick={handleAvatarClick} style={{ cursor: 'pointer' }}>
                   <span className="user-avatar">
-                    <span className="avatar-inner">
-                      {user.name?.charAt(0).toUpperCase() || user.email?.charAt(0).toUpperCase()}
+                    {user.avatar || user.picture ? (
+                      <img 
+                        src={user.avatar || user.picture} 
+                        alt={user.fullName || user.name || user.email}
+                        className="avatar-image"
+                        onError={(e) => {
+                          // Fallback to text avatar if image fails
+                          const img = e.currentTarget;
+                          const fallback = img.nextElementSibling as HTMLElement;
+                          img.style.display = 'none';
+                          if (fallback) fallback.style.display = 'flex';
+                        }}
+                      />
+                    ) : null}
+                    <span className="avatar-inner" style={{ display: user.avatar || user.picture ? 'none' : 'flex' }}>
+                      {(user.fullName || user.name || user.email)?.charAt(0).toUpperCase()}
                     </span>
                     <span className="status-dot"></span>
                   </span>
                   <div className="user-details">
-                    <span className="user-name">{user.name || user.email}</span>
-                    <span className="user-role">Member</span>
+                    <span className="user-name">{user.fullName || user.name || user.email}</span>
+                    <span className="user-role">{getRoleBadge().icon} {getRoleBadge().label}</span>
                   </div>
                 </div>
                 <button onClick={handleLogout} className="btn btn-logout">
@@ -180,11 +212,26 @@ const Header: React.FC = () => {
               </Link>
               <div className="mobile-user-info">
                 <span className="mobile-user-avatar">
-                  {user.name?.charAt(0).toUpperCase() || user.email?.charAt(0).toUpperCase()}
+                  {user.avatar || user.picture ? (
+                    <img 
+                      src={user.avatar || user.picture} 
+                      alt={user.fullName || user.name || user.email}
+                      className="mobile-avatar-image"
+                      onError={(e) => {
+                        const img = e.currentTarget;
+                        const fallback = img.nextElementSibling as HTMLElement;
+                        img.style.display = 'none';
+                        if (fallback) fallback.style.display = 'flex';
+                      }}
+                    />
+                  ) : null}
+                  <span className="mobile-avatar-inner" style={{ display: user.avatar || user.picture ? 'none' : 'flex' }}>
+                    {(user.fullName || user.name || user.email)?.charAt(0).toUpperCase()}
+                  </span>
                 </span>
                 <div>
-                  <span className="mobile-user-name">{user.name || user.email}</span>
-                  <span className="mobile-user-role">Member</span>
+                  <span className="mobile-user-name">{user.fullName || user.name || user.email}</span>
+                  <span className="mobile-user-role">{getRoleBadge().label}</span>
                 </div>
               </div>
               <button onClick={handleLogout} className="mobile-nav-link logout">

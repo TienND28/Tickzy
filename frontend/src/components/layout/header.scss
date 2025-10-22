@@ -295,9 +295,20 @@
         color: white;
         font-weight: 600;
         position: relative;
+        overflow: hidden;
+
+        .avatar-image {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          border-radius: 50%;
+        }
 
         .avatar-inner {
           font-size: 0.9rem;
+          display: flex;
+          align-items: center;
+          justify-content: center;
         }
 
         .status-dot {
@@ -528,6 +539,21 @@
         justify-content: center;
         color: white;
         font-weight: 600;
+        position: relative;
+        overflow: hidden;
+
+        .mobile-avatar-image {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          border-radius: 50%;
+        }
+
+        .mobile-avatar-inner {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
       }
 
       .mobile-user-name {

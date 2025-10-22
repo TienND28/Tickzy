@@ -6,7 +6,9 @@ export interface IUser extends Document {
   fullName?: string;
   phone?: string;
   email: string;
-  password: string;
+  password?: string; // Optional for Google users
+  googleId?: string; // Google user ID
+  avatar?: string; // Profile picture URL
   role: UserRole;
   organization?: string; 
   preferences?: string[]; // for attendee
@@ -21,7 +23,9 @@ const userSchema = new Schema<IUser>(
     fullName: { type: String, trim: true },
     phone: { type: String, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true },
-    password: { type: String, required: true },
+    password: { type: String }, // Not required for Google users
+    googleId: { type: String, unique: true, sparse: true }, // Google user ID
+    avatar: { type: String }, // Profile picture URL
 
     // 🔹 role luôn mặc định là attendee khi đăng ký
     role: {

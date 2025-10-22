@@ -5,5 +5,5 @@ const router = express.Router();
 
 router.get("/google/start", googleStart);
 router.get("/google/callback", googleCallback);
-
+//get,post, put, delete
 export default router;

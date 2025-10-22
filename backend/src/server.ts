@@ -27,13 +27,19 @@ const authLimiter = rateLimit({
 
 app.use("/api/auth", authLimiter, authRouter);
 app.use("/api/protected", protectedRouter);
+app.get("/", (req, res) => {
+  res.send("Event Management System API is running");
+});
 
-const PORT = ENV.PORT || 3000;
+const PORT = ENV.PORT || 8000;
 
 connectDB()
   .then(() => {
     app.listen(PORT, () => {
       console.log("Server running on port:" + PORT);
+      console.log("Environment:", ENV.NODE_ENV);
+      console.log("Client URL:", ENV.CLIENT_URL);
+      console.log("Google Redirect URI:", ENV.GOOGLE_REDIRECT_URI);
     });
   })
   .catch((error) => {

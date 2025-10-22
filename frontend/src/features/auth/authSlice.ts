@@ -13,8 +13,9 @@ type AuthState = {
   user: { 
     id?: string; 
     name?: string; 
+    fullName?: string;
     email?: string;
-    role?: 'admin' | 'organizer' | 'user';
+    role?: 'admin' | 'organizer' | 'user' | 'attendee';
     phone?: string;
     avatar?: string;
     picture?: string;

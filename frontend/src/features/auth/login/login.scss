@@ -342,11 +342,17 @@
     }
     
     .forgot-password {
+      background: none;
+      border: none;
       color: #667eea;
       text-decoration: none;
       font-weight: 700;
       transition: all 0.2s ease;
       position: relative;
+      cursor: pointer;
+      padding: 0;
+      font-family: inherit;
+      font-size: inherit;
       
       &::after {
         content: '';
