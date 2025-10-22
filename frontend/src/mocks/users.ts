@@ -11,7 +11,7 @@ export type MockUser = {
 export const mockUsers: MockUser[] = [
   { 
     id: '1', 
-    email: 'admin@gmail.com', 
+    email: 'admin', 
     password: 'admin123', 
     name: 'Admin Ticketbox',
     role: 'admin',
@@ -20,7 +20,7 @@ export const mockUsers: MockUser[] = [
   },
   { 
     id: '2', 
-    email: 'organizer@gmail.com', 
+    email: 'organize', 
     password: 'organizer123', 
     name: 'Sky Music Events',
     role: 'organizer',
@@ -29,7 +29,7 @@ export const mockUsers: MockUser[] = [
   },
   { 
     id: '3', 
-    email: 'user@gmail.com', 
+    email: 'user', 
     password: 'user123', 
     name: 'Nguyễn Văn A',
     role: 'user',

@@ -16,7 +16,7 @@ type FormData = {
 
 const schema = yup
   .object({
-    email: yup.string().email("Email không hợp lệ").required("Bắt buộc"),
+    email: yup.string().required("Bắt buộc"), // Bỏ email format validation
     password: yup.string().min(6, "Tối thiểu 6 ký tự").required("Bắt buộc"),
   })
   .required();
@@ -103,7 +103,7 @@ const LoginPage: React.FC = () => {
                 <input
                   id="email"
                   {...register("email")}
-                  placeholder="example@email.com"
+                  placeholder="admin hoặc admin@gmail.com"
                   className={errors.email ? "error" : ""}
                 />
               </div>
