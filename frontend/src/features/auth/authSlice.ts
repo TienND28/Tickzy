@@ -10,7 +10,16 @@ import { jwtDecode } from "jwt-decode";
 // -----------------------------
 type AuthState = {
   token: string | null;
-  user: { id?: string; name?: string; email?: string } | null;
+  user: { 
+    id?: string; 
+    name?: string; 
+    fullName?: string;
+    email?: string;
+    role?: 'admin' | 'organizer' | 'user' | 'attendee';
+    phone?: string;
+    avatar?: string;
+    picture?: string;
+  } | null;
   status: "idle" | "loading" | "succeeded" | "failed";
   error?: string | null;
 };
@@ -47,7 +56,14 @@ export const loginUser = createAsyncThunk(
       const token = `mock_token_${user.id}_${Date.now()}`;
       return {
         token,
-        user: { id: user.id, name: user.name, email: user.email }
+        user: { 
+          id: user.id, 
+          name: user.name, 
+          email: user.email,
+          role: user.role,
+          phone: user.phone,
+          avatar: user.avatar
+        }
       };
       // ===========================================
       // END MOCK VERSION
@@ -87,13 +103,21 @@ export const registerUser = createAsyncThunk(
         id: `${mockUsers.length + 1}`,
         email: payload.email,
         password: payload.password,
-        name: payload.name
+        name: payload.name,
+        role: 'user', // Default role for new users
+        avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(payload.name)}&background=random`
       };
       mockUsers.push(newUser);
       const token = `mock_token_${newUser.id}_${Date.now()}`;
       return {
         token,
-        user: { id: newUser.id, name: newUser.name, email: newUser.email }
+        user: { 
+          id: newUser.id, 
+          name: newUser.name, 
+          email: newUser.email,
+          role: newUser.role,
+          avatar: newUser.avatar
+        }
       };
       // ===========================================
       // END MOCK VERSION
@@ -129,7 +153,8 @@ export const loginWithGoogle = createAsyncThunk(
         id: decoded.sub || `google_${Date.now()}`,
         name: decoded.name || "Google User",
         email: decoded.email,
-        picture: decoded.picture
+        picture: decoded.picture,
+        role: 'user' as const // Default role for Google users
       };
       
       // Tạo fake token

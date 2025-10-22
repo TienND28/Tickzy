@@ -2,10 +2,11 @@ import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
-import { useNavigate, Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../../hooks/reduxHooks";
-import { loginUser, loginWithGoogle } from "../authSlice";
-import { GoogleLogin, CredentialResponse } from "@react-oauth/google";
+import { loginUser, setCredentials } from "../authSlice";
+import GoogleLoginButton from "../../../components/GoogleLoginButton/GoogleLoginButton";
+import SuccessPopup from "../../../components/SuccessPopup/SuccessPopup";
 import "./login.scss";
 
 type FormData = {
@@ -25,6 +26,8 @@ const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const auth = useAppSelector((s) => s.auth);
   const [showPassword, setShowPassword] = useState(false);
+  const [showSuccessPopup, setShowSuccessPopup] = useState(false);
+  const [successUser, setSuccessUser] = useState<any>(null);
 
   const {
     register,
@@ -34,38 +37,27 @@ const LoginPage: React.FC = () => {
     resolver: yupResolver(schema),
   });
 
-  const handleGoogleSuccess = async (credentialResponse: CredentialResponse) => {
-    try {
-      if (credentialResponse.credential) {
-        const resultAction: any = await dispatch(
-          loginWithGoogle(credentialResponse.credential)
-        );
-        if (loginWithGoogle.fulfilled.match(resultAction)) {
-          const userName = resultAction.payload.user?.name || "User";
-          alert(`Đăng nhập Google thành công! Xin chào ${userName}`);
-          navigate("/home");
-        }
-      }
-    } catch (err) {
-      console.error("Google login error:", err);
-      alert("Đăng nhập Google thất bại!");
-    }
-  };
-
-  const handleGoogleError = () => {
-    alert("Đăng nhập Google thất bại!");
-  };
-
   const onSubmit = async (data: FormData) => {
     try {
       const resultAction: any = await dispatch(loginUser(data));
       if (loginUser.fulfilled.match(resultAction)) {
-        const userName = resultAction.payload.user?.name || "User";
-        alert(`Đăng nhập thành công! Xin chào ${userName}`);
-        navigate("/home");
+        const user = resultAction.payload.user;
+        setSuccessUser(user);
+        setShowSuccessPopup(true);
       }
     } catch (err) {
       console.error(err);
+    }
+  };
+
+  const handleSuccessClose = () => {
+    setShowSuccessPopup(false);
+    
+    // Navigate after popup closes
+    if (successUser?.role === 'admin') {
+      navigate("/dashboard");
+    } else {
+      navigate("/home");
     }
   };
 
@@ -151,9 +143,9 @@ const LoginPage: React.FC = () => {
                 <input type="checkbox" />
                 <span>Ghi nhớ đăng nhập</span>
               </label>
-              <a href="#" className="forgot-password">
+              <button type="button" className="forgot-password" onClick={() => alert('Tính năng đang phát triển')}>
                 Quên mật khẩu?
-              </a>
+              </button>
             </div>
 
             {auth.error && (
@@ -186,15 +178,19 @@ const LoginPage: React.FC = () => {
             </div>
 
             <div className="google-login-wrapper">
-              <GoogleLogin
-                onSuccess={handleGoogleSuccess}
-                onError={handleGoogleError}
-                theme="filled_blue"
-                size="large"
-                text="signin_with"
-                shape="rectangular"
-                logo_alignment="left"
-                width="100%"
+              <GoogleLoginButton
+                onSuccess={({ token, user }) => {
+                  // Save to localStorage and Redux
+                  dispatch(setCredentials({ token, user }));
+                  
+                  // Show success popup
+                  setSuccessUser(user);
+                  setShowSuccessPopup(true);
+                }}
+                onError={(error) => {
+                  console.error('Google login error:', error);
+                  alert('Đăng nhập Google thất bại!');
+                }}
               />
             </div>
           </form>
@@ -209,6 +205,15 @@ const LoginPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Success Popup */}
+      <SuccessPopup
+        isOpen={showSuccessPopup}
+        onClose={handleSuccessClose}
+        title="Đăng nhập thành công!"
+        message="Chào mừng bạn quay trở lại EventHub"
+        user={successUser}
+      />
     </div>
   );
 };
