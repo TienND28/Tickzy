@@ -11,6 +11,17 @@ const Header: React.FC = () => {
   const user = useAppSelector((s) => s.auth.user);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const eventCategories = [
+    { id: "all", name: "Tất cả", icon: "🎯" },
+    { id: "conference", name: "Hội nghị", icon: "🎤" },
+    { id: "workshop", name: "Workshop", icon: "🛠️" },
+    { id: "music", name: "Âm nhạc", icon: "🎵" },
+    { id: "sports", name: "Thể thao", icon: "⚽" },
+    { id: "art", name: "Nghệ thuật", icon: "🎨" },
+    { id: "tech", name: "Công nghệ", icon: "💻" }
+  ];
 
   useEffect(() => {
     const handleScroll = () => {
@@ -48,12 +59,56 @@ const Header: React.FC = () => {
             <span className="nav-icon">🏠</span>
             <span>Trang chủ</span>
           </Link>
+          
+          {/* Event Dropdown */}
+          <div className="nav-dropdown">
+            <span className="nav-link dropdown-trigger">
+              <span className="nav-icon">🎪</span>
+              <span>Sự kiện</span>
+              <span className="dropdown-arrow">▼</span>
+            </span>
+            <div className="dropdown-menu">
+              {eventCategories.map((category) => (
+                <div
+                  key={category.id}
+                  className="dropdown-item"
+                  onClick={() => navigate(`/events?category=${category.id}`)}
+                >
+                  <span className="dropdown-icon">{category.icon}</span>
+                  <span>{category.name}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Search Bar */}
+          <div className="search-container">
+            <input
+              type="text"
+              placeholder="Tìm kiếm sự kiện..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyPress={(e) => {
+                if (e.key === 'Enter' && searchQuery.trim()) {
+                  navigate(`/events?search=${encodeURIComponent(searchQuery)}`);
+                }
+              }}
+              className="search-input"
+            />
+            <button 
+              className="search-button"
+              onClick={() => {
+                if (searchQuery.trim()) {
+                  navigate(`/events?search=${encodeURIComponent(searchQuery)}`);
+                }
+              }}
+            >
+              🔍
+            </button>
+          </div>
+
           {user ? (
             <>
-              <Link to="/events" className={`nav-link ${location.pathname === '/events' ? 'active' : ''}`}>
-                <span className="nav-icon">🎪</span>
-                <span>Sự kiện</span>
-              </Link>
               <Link to="/dashboard" className={`nav-link ${location.pathname === '/dashboard' ? 'active' : ''}`}>
                 <span className="nav-icon">📊</span>
                 <span>Dashboard</span>
