@@ -42,8 +42,15 @@ const LoginPage: React.FC = () => {
         );
         if (loginWithGoogle.fulfilled.match(resultAction)) {
           const userName = resultAction.payload.user?.name || "User";
+          const userRole = resultAction.payload.user?.role as string | undefined;
           alert(`Đăng nhập Google thành công! Xin chào ${userName}`);
-          navigate("/home");
+          
+          // Admin goes to dashboard, others go to home
+          if (userRole === 'admin') {
+            navigate("/dashboard");
+          } else {
+            navigate("/home");
+          }
         }
       }
     } catch (err) {
@@ -61,8 +68,15 @@ const LoginPage: React.FC = () => {
       const resultAction: any = await dispatch(loginUser(data));
       if (loginUser.fulfilled.match(resultAction)) {
         const userName = resultAction.payload.user?.name || "User";
+        const userRole = resultAction.payload.user?.role as string | undefined;
         alert(`Đăng nhập thành công! Xin chào ${userName}`);
-        navigate("/home");
+        
+        // Admin goes to dashboard, others go to home
+        if (userRole === 'admin') {
+          navigate("/dashboard");
+        } else {
+          navigate("/home");
+        }
       }
     } catch (err) {
       console.error(err);
