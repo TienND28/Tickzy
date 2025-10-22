@@ -1,5 +1,3 @@
-// GIỮ LẠI FILE NÀY - Dùng để test trước khi có backend
-// Sau khi backend ready, chỉ cần sửa authSlice.ts
 export type MockUser = {
   id: string;
   email: string;
