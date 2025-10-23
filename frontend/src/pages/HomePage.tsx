@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppSelector } from '../hooks/reduxHooks';
 import '../styles/homepage.scss';
@@ -6,6 +6,20 @@ import '../styles/homepage.scss';
 const HomePage: React.FC = () => {
   const navigate = useNavigate();
   const user = useAppSelector((s) => s.auth.user);
+  const role = (user as any)?.role;
+  const isAdmin = role === 'admin';
+
+  // Redirect admin to dashboard automatically
+  useEffect(() => {
+    if (isAdmin) {
+      navigate('/dashboard', { replace: true });
+    }
+  }, [isAdmin, navigate]);
+
+  // Don't render homepage for admin
+  if (isAdmin) {
+    return null;
+  }
 
   const upcomingEvents = [
     {
