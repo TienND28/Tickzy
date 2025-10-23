@@ -97,8 +97,10 @@ export async function googleCallback(req: Request, res: Response) {
     // Encode user data for URL
     const encodedUserData = encodeURIComponent(JSON.stringify(userData));
 
-    // Redirect to frontend callback with token and user data
-    res.redirect(`${ENV.CLIENT_URL}/auth/google/callback?token=${token}&user=${encodedUserData}`);
+  // Redirect to frontend callback with token and user data
+  const redirectUrl = `${ENV.CLIENT_URL}/auth/google/callback?token=${token}&user=${encodedUserData}`;
+  console.log('Redirecting to frontend callback URL:', redirectUrl, 'ENV.CLIENT_URL=', ENV.CLIENT_URL);
+  res.redirect(redirectUrl);
   } catch (err: any) {
     console.error("Google OAuth Error:", err);
     res.status(500).json({

@@ -1,6 +1,10 @@
 import axios from "axios";
+import { API_BASE_URL } from "../configs/api.config";
 
-const baseURL = process.env.REACT_APP_API_BASE || "http://localhost:5000/api";
+// Use REACT_APP_API_BASE if provided, otherwise fall back to API_BASE_URL from configs
+// Important: API_BASE_URL (from configs) is the host (e.g. http://localhost:8000) while
+// many calls in the app use paths like `/api/auth/...`, so baseURL must NOT include a trailing `/api`.
+const baseURL = process.env.REACT_APP_API_BASE || API_BASE_URL || "http://localhost:8000";
 
 const axiosClient = axios.create({
   baseURL,

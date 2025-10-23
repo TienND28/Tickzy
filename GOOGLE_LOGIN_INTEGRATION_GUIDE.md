@@ -187,7 +187,7 @@ export const googleCallback = async (req: Request, res: Response) => {
 ### Backend Setup:
 1. Đảm bảo backend đang chạy: `npm run dev` (port 5000)
 2. Google OAuth credentials đã config đúng trong `.env`
-3. Callback URL: `http://localhost:5000/api/auth/google/callback`
+3. Callback URL: `http://localhost:8000/api/auth/google/callback`
 
 ### Frontend Setup:
 1. Update các file theo hướng dẫn trên
@@ -198,7 +198,7 @@ export const googleCallback = async (req: Request, res: Response) => {
 ```
 1. User click "Đăng nhập với Google"
    ↓
-2. Popup mở URL: http://localhost:5000/api/auth/google/start
+2. Popup mở URL: http://localhost:8000/api/auth/google/start
    ↓
 3. User chọn Google account
    ↓
