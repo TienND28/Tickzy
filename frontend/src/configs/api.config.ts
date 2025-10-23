@@ -9,7 +9,7 @@ const ENV = process.env.NODE_ENV || 'development';
 
 // Base URLs for different environments
 const API_BASE_URLS = {
-  development: 'http://localhost:3000',
+  development: 'http://localhost:8000',
   production: 'https://your-production-api.com', // Update this when deploying
   staging: 'https://your-staging-api.com',
 };
