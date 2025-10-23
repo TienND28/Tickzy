@@ -23,7 +23,7 @@ export class LoginDto {
 export class RegisterDto {
   @IsString()
   @IsNotEmpty({ message: "Full name is required" })
-  fullName!: string;
+  name!: string;
 
   @IsEmail({}, { message: "Invalid email format" })
   @IsNotEmpty({ message: "Email is required" })

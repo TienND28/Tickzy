@@ -94,7 +94,7 @@ export async function googleCallback(req: Request, res: Response) {
     const userData = {
       id: (user._id as string).toString(),
       email: user.email,
-      fullName: user.fullName,
+      name: user.name,
       role: user.role,
       avatar: user.avatar,
     };

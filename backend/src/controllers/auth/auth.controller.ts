@@ -18,7 +18,7 @@ export const login = async (req: Request, res: Response) => {
       data: {
         user: {
           id: user._id,
-          fullName: user.fullName,
+          name: user.name,
           email: user.email,
           role: user.role,
         },
@@ -53,7 +53,7 @@ export const register = async (req: Request, res: Response) => {
       data: {
         user: {
           id: newUser._id,
-          fullName: newUser.fullName,
+          name: newUser.name,
           email: newUser.email,
           role: newUser.role,
           phone: newUser.phone,

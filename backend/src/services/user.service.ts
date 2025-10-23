@@ -20,7 +20,7 @@ export async function findOrCreateGoogleUser(googleData: GoogleUserData): Promis
 
     if (user) {
       // 2. Nếu user đã tồn tại, update thông tin từ Google
-      user.fullName = googleData.name;
+      user.name = googleData.name;
       user.avatar = googleData.picture;
       
       // Nếu user chưa có googleId (đăng ký bằng email/password trước đó)
@@ -34,7 +34,7 @@ export async function findOrCreateGoogleUser(googleData: GoogleUserData): Promis
       // 3. Nếu chưa có user, tạo mới
       user = new User({
         email: googleData.email,
-        fullName: googleData.name,
+        name: googleData.name,
         googleId: googleData.sub,
         avatar: googleData.picture,
         role: 'attendee', // Default role for Google users

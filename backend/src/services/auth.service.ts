@@ -30,12 +30,12 @@ export const AuthService = {
     email,
     password,
     role = "attendee",
-    fullName,
+    name,
   }: {
     email: string;
     password: string;
     role?: "admin" | "organizer" | "attendee";
-    fullName: string;
+    name: string;
   }) {
     const existingUser = await this.findUserByEmail(email);
     if (existingUser) throw new Error("Email already exists");
@@ -43,7 +43,7 @@ export const AuthService = {
     const hashedPassword = await this.hashPassword(password);
 
     const newUser = new User({
-      fullName: fullName.trim(), // 👈 đảm bảo không bị khoảng trắng thừa
+      name: name.trim(), 
       email: email.toLowerCase(),
       password: hashedPassword,
       role,
@@ -160,7 +160,7 @@ export const AuthService = {
 
     return {
       _id: user._id,
-      fullName: user.fullName,
+      name: user.name,
       email: user.email,
       role: user.role,
       token,

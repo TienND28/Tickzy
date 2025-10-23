@@ -3,7 +3,7 @@ import mongoose, { Schema, Document } from "mongoose";
 export type UserRole = "admin" | "organizer" | "attendee";
 
 export interface IUser extends Document {
-  fullName?: string;
+  name?: string;
   phone?: string;
   email: string;
   password: string;
@@ -20,9 +20,9 @@ export interface IUser extends Document {
 
 const userSchema = new Schema<IUser>(
   {
-    fullName: { type: String, trim: true },
+    name: { type: String, trim: true },
     phone: { type: String, trim: true, default: null },
-    email: { type: String, required: true, unique: true, lowercase: true },
+    email: { type: String, required: true, unique: true, lowercase: true, index: true  },
     password: { type: String, required: true },
 
     role: {
@@ -35,7 +35,7 @@ const userSchema = new Schema<IUser>(
     preferences: [{ type: String }],
     gender: { type: String, enum: ["Male", "Female", "Other"], default: null },
     birthday: { type: Date, default: null },
-    googleId: { type: String, unique: true, sparse: true, default: null },
+    googleId: { type: String, unique: true, sparse: true},
     avatar: { type: String, default: null }, 
 
     lastLoginAt: { type: Date, default: null },
