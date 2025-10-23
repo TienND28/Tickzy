@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import Highcharts from 'highcharts';
 import HighchartsReact from 'highcharts-react-official';
 import './AdminDashboard.scss';
 
 const AdminDashboard: React.FC = () => {
+  const { t } = useTranslation();
   const [timeFilter, setTimeFilter] = useState('7days');
   const [revenueData, setRevenueData] = useState<any[]>([]);
   const [ticketData, setTicketData] = useState<any[]>([]);
@@ -51,7 +53,7 @@ const AdminDashboard: React.FC = () => {
       height: 400
     },
     title: {
-      text: 'Doanh thu của tất cả sự kiện',
+      text: t('dashboard.revenue'),
       style: {
         fontSize: '18px',
         fontWeight: '600',
@@ -118,7 +120,7 @@ const AdminDashboard: React.FC = () => {
       height: 400
     },
     title: {
-      text: 'Số lượng vé bán được cho từng sự kiện',
+      text: t('dashboard.tickets'),
       style: {
         fontSize: '18px',
         fontWeight: '600',
@@ -204,7 +206,7 @@ const AdminDashboard: React.FC = () => {
     <div className="admin-dashboard">
       <div className="dashboard-header">
         <div className="header-left">
-          <h1 className="page-title">Bảng điều khiển Admin</h1>
+          <h1 className="page-title">{t('dashboard.title')}</h1>
         </div>
         <div className="header-right">
           <div className="time-filter">
