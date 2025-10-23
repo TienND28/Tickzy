@@ -23,19 +23,7 @@ const EventManagement: React.FC = () => {
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [selectedEvents, setSelectedEvents] = useState<string[]>([]);
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [editingEvent, setEditingEvent] = useState<Event | null>(null);
-  const [form, setForm] = useState({
-    title: '',
-    description: '',
-    price: 0,
-    ticketsAvailable: 0,
-    date: '',
-    location: '',
-    category: 'conference',
-    organizer: '',
-    image: ''
-  });
+  // const [showAddModal, setShowAddModal] = useState(false);
 
   // Mock data - in real app, this would come from API
   useEffect(() => {
@@ -116,84 +104,6 @@ const EventManagement: React.FC = () => {
     setSelectedEvents([]);
   };
 
-  const openCreate = () => {
-    setEditingEvent(null);
-    setForm({
-      title: '', description: '', price: 0, ticketsAvailable: 0, 
-      date: '', location: '', category: 'conference', organizer: '', image: ''
-    });
-    setShowAddModal(true);
-  };
-
-  const openEdit = (event: Event) => {
-    setEditingEvent(event);
-    setForm({
-      title: event.title,
-      description: event.description,
-      price: event.price,
-      ticketsAvailable: event.ticketsAvailable,
-      date: event.date,
-      location: event.location,
-      category: event.category,
-      organizer: event.organizer,
-      image: event.image || ''
-    });
-    setShowAddModal(true);
-  };
-
-  const saveEvent = () => {
-    if (!form.title.trim() || !form.description.trim()) { 
-      alert('Vui lòng nhập tiêu đề và mô tả'); 
-      return; 
-    }
-    if (editingEvent) {
-      setEvents(prev => prev.map(e => e.id === editingEvent.id ? {
-        ...e,
-        title: form.title,
-        description: form.description,
-        price: form.price,
-        ticketsAvailable: form.ticketsAvailable,
-        date: form.date,
-        location: form.location,
-        category: form.category,
-        organizer: form.organizer,
-        image: form.image
-      } : e));
-    } else {
-      const newEvent: Event = {
-        id: Date.now().toString(),
-        title: form.title,
-        description: form.description,
-        price: form.price,
-        ticketsAvailable: form.ticketsAvailable,
-        ticketsSold: 0,
-        date: form.date,
-        location: form.location,
-        category: form.category,
-        status: 'active',
-        organizer: form.organizer,
-        image: form.image
-      };
-      setEvents(prev => [newEvent, ...prev]);
-    }
-    setShowAddModal(false);
-  };
-
-  const deleteOne = (id: string) => {
-    setEvents(prev => prev.filter(e => e.id !== id));
-  };
-
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setForm(prev => ({ ...prev, image: event.target?.result as string }));
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
   const getCategoryBadge = (category: string) => {
     const categories = {
       conference: { text: 'Hội nghị', color: '#667eea', icon: '🎤' },
@@ -240,7 +150,7 @@ const EventManagement: React.FC = () => {
         <div className="header-right">
           <button 
             className="btn btn-primary"
-            onClick={openCreate}
+            onClick={() => console.log('Create event modal would open here')}
           >
             <span className="btn-icon">➕</span>
             <span>Tạo sự kiện</span>
@@ -321,10 +231,10 @@ const EventManagement: React.FC = () => {
                 />
               </div>
               <div className="card-actions">
-                <button className="btn btn-sm btn-primary" title="Chỉnh sửa" onClick={() => openEdit(event)}>
+                <button className="btn btn-sm btn-primary" title="Chỉnh sửa">
                   ✏️
                 </button>
-                <button className="btn btn-sm btn-danger" title="Xóa" onClick={() => deleteOne(event.id)}>
+                <button className="btn btn-sm btn-danger" title="Xóa">
                   🗑️
                 </button>
               </div>
@@ -410,77 +320,6 @@ const EventManagement: React.FC = () => {
           <div className="empty-icon">🎪</div>
           <h3>Không tìm thấy sự kiện</h3>
           <p>Thử thay đổi bộ lọc hoặc tìm kiếm khác</p>
-        </div>
-      )}
-
-      {showAddModal && (
-        <div className="modal-overlay">
-          <div className="modal">
-            <div className="modal-header">
-              <h3>{editingEvent ? 'Cập nhật sự kiện' : 'Tạo sự kiện mới'}</h3>
-              <button className="close" onClick={() => setShowAddModal(false)}>✖</button>
-            </div>
-            <div className="modal-body">
-              <div className="form-group">
-                <label>Tiêu đề sự kiện</label>
-                <input className="form-input" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} />
-              </div>
-              <div className="form-group">
-                <label>Mô tả</label>
-                <textarea className="form-textarea" rows={3} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} />
-              </div>
-              <div className="form-row">
-                <div className="form-group">
-                  <label>Giá vé (VNĐ)</label>
-                  <input type="number" className="form-input" value={form.price} onChange={e => setForm({ ...form, price: Number(e.target.value) })} />
-                </div>
-                <div className="form-group">
-                  <label>Số vé có sẵn</label>
-                  <input type="number" className="form-input" value={form.ticketsAvailable} onChange={e => setForm({ ...form, ticketsAvailable: Number(e.target.value) })} />
-                </div>
-              </div>
-              <div className="form-row">
-                <div className="form-group">
-                  <label>Ngày diễn ra</label>
-                  <input type="date" className="form-input" value={form.date} onChange={e => setForm({ ...form, date: e.target.value })} />
-                </div>
-                <div className="form-group">
-                  <label>Địa điểm</label>
-                  <input className="form-input" value={form.location} onChange={e => setForm({ ...form, location: e.target.value })} />
-                </div>
-              </div>
-              <div className="form-row">
-                <div className="form-group">
-                  <label>Loại sự kiện</label>
-                  <select className="form-input" value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}>
-                    <option value="conference">Hội nghị</option>
-                    <option value="workshop">Workshop</option>
-                    <option value="meetup">Meetup</option>
-                    <option value="seminar">Seminar</option>
-                    <option value="training">Training</option>
-                    <option value="webinar">Webinar</option>
-                  </select>
-                </div>
-                <div className="form-group">
-                  <label>Người tổ chức</label>
-                  <input className="form-input" value={form.organizer} onChange={e => setForm({ ...form, organizer: e.target.value })} />
-                </div>
-              </div>
-              <div className="form-group">
-                <label>Ảnh sự kiện</label>
-                <input type="file" accept="image/*" onChange={handleImageUpload} className="form-input" />
-                {form.image && (
-                  <div className="image-preview">
-                    <img src={form.image} alt="Preview" style={{ width: '100px', height: '100px', objectFit: 'cover', borderRadius: '8px', marginTop: '8px' }} />
-                  </div>
-                )}
-              </div>
-            </div>
-            <div className="modal-footer">
-              <button className="btn btn-secondary" onClick={() => setShowAddModal(false)}>Hủy</button>
-              <button className="btn btn-primary" onClick={saveEvent}>{editingEvent ? 'Lưu' : 'Tạo'}</button>
-            </div>
-          </div>
         </div>
       )}
     </div>

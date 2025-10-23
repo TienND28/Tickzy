@@ -156,6 +156,11 @@ const AdminHeader: React.FC<AdminHeaderProps> = ({
               </div>
               
               <div className="menu-items">
+                <button className="menu-item">
+                  <span className="item-icon">⚙️</span>
+                  <span className="item-text">Cài đặt cá nhân</span>
+                </button>
+                
                 <button className="menu-item logout" onClick={handleLogout}>
                   <span className="item-icon">🚪</span>
                   <span className="item-text">Đăng xuất</span>

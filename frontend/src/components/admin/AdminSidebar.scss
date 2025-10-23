@@ -221,32 +221,6 @@
 [data-theme="dark"] {
   .admin-sidebar {
     background: linear-gradient(180deg, #2d3748 0%, #1a202c 100%);
-    
-    .sidebar-header .logo-text {
-      .logo-title { color: #f9fafb; }
-      .logo-subtitle { color: #d1d5db; }
-    }
-    
-    .sidebar-nav {
-      .section-title { color: #d1d5db; }
-      
-      .nav-link {
-        color: rgba(255, 255, 255, 0.8);
-        
-        &:hover { color: white; }
-        &.active { color: white; }
-        
-        .nav-text { color: inherit; }
-        .nav-description { color: rgba(255, 255, 255, 0.7); }
-      }
-    }
-    
-    .sidebar-footer .collapse-btn {
-      color: white;
-      background: rgba(255, 255, 255, 0.1);
-      
-      &:hover { background: rgba(255, 255, 255, 0.2); }
-    }
   }
 }
 
