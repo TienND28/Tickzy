@@ -180,7 +180,7 @@ const LoginPage: React.FC = () => {
             <div className="google-login-wrapper">
               <GoogleLoginButton
                 onSuccess={({ token, user }) => {
-                  // Save to localStorage and Redux
+                  // Google onSuccess: store credentials (Redux + localStorage) then show the same SuccessPopup
                   dispatch(setCredentials({ token, user }));
                   
                   // Show success popup
@@ -206,12 +206,13 @@ const LoginPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Success Popup */}
+      {/* Success Popup - use admin wording when role is admin */}
       <SuccessPopup
         isOpen={showSuccessPopup}
         onClose={handleSuccessClose}
-        title="Đăng nhập thành công!"
-        message="Chào mừng bạn quay trở lại EventHub"
+        title={successUser?.role === 'admin' ? 'Đăng nhập admin thành công!' : 'Đăng nhập thành công!'}
+        message={successUser?.role === 'admin' ? 'Bạn được chuyển đến Dashboard' : 'Chào mừng bạn quay trở lại EventHub'}
+        autoCloseMs={1500}
         user={successUser}
       />
     </div>

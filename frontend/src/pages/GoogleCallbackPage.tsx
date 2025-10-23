@@ -3,6 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAppDispatch } from '../hooks/reduxHooks';
 import { setCredentials } from '../features/auth/authSlice';
 import axiosClient from '../api/axiosClient';
+import SuccessPopup from '../components/SuccessPopup/SuccessPopup';
 
 const GoogleCallbackPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -10,6 +11,8 @@ const GoogleCallbackPage: React.FC = () => {
   const dispatch = useAppDispatch();
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [errorMessage, setErrorMessage] = useState('');
+  const [showSuccessPopup, setShowSuccessPopup] = useState(false);
+  const [successUser, setSuccessUser] = useState<any>(null);
 
   useEffect(() => {
     const handleGoogleCallback = async () => {
@@ -87,15 +90,9 @@ const GoogleCallbackPage: React.FC = () => {
                 }, 2000);
               }
             } else {
-              console.log('No parent window found, will redirect after 2 seconds...');
-              // Fallback: redirect trực tiếp nếu không có parent
-              setTimeout(() => {
-                if (user.role === 'admin') {
-                  navigate('/dashboard');
-                } else {
-                  navigate('/');
-                }
-              }, 1500);
+              // If callback opened in same tab, show the same SuccessPopup
+              setSuccessUser(user);
+              setShowSuccessPopup(true);
             }
             return;
           } catch (parseError) {
@@ -166,16 +163,10 @@ const GoogleCallbackPage: React.FC = () => {
               // Fallback: redirect trực tiếp
               window.location.href = '/';
             }
-          } else {
-            console.log('No parent window found, redirecting...');
-            // Fallback: redirect trực tiếp nếu không có parent
-            setTimeout(() => {
-              if (backendUser.role === 'admin') {
-                navigate('/dashboard');
-              } else {
-                navigate('/');
-              }
-            }, 1500);
+            } else {
+              // If callback opened in same tab, show the same SuccessPopup
+              setSuccessUser(backendUser);
+              setShowSuccessPopup(true);
           }
         } else {
           throw new Error('Invalid response from backend');
@@ -255,6 +246,18 @@ const GoogleCallbackPage: React.FC = () => {
           100% { transform: rotate(360deg); }
         }
       `}</style>
+      <SuccessPopup
+        isOpen={showSuccessPopup}
+        onClose={() => {
+          setShowSuccessPopup(false);
+          if (successUser?.role === 'admin') navigate('/dashboard');
+          else navigate('/');
+        }}
+        title={successUser?.role === 'admin' ? 'Đăng nhập admin thành công!' : 'Đăng nhập thành công!'}
+        message={successUser?.role === 'admin' ? 'Bạn được chuyển đến Dashboard' : 'Chào mừng bạn quay trở lại EventHub'}
+        autoCloseMs={1500}
+        user={successUser}
+      />
     </div>
   );
 };
