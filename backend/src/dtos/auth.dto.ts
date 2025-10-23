@@ -1,4 +1,11 @@
-import { IsString, IsNotEmpty, MinLength, Matches, IsOptional, IsEmail } from "class-validator";
+import {
+  IsString,
+  IsNotEmpty,
+  MinLength,
+  Matches,
+  IsOptional,
+  IsEmail,
+} from "class-validator";
 
 export class LoginDto {
   @IsString()
@@ -14,6 +21,10 @@ export class LoginDto {
 }
 
 export class RegisterDto {
+  @IsString()
+  @IsNotEmpty({ message: "Full name is required" })
+  fullName!: string;
+
   @IsEmail({}, { message: "Invalid email format" })
   @IsNotEmpty({ message: "Email is required" })
   email!: string;

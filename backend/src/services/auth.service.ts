@@ -23,38 +23,34 @@ export const AuthService = {
   async verifyPassword(plain: string, hashed: string) {
     return bcrypt.compare(plain, hashed);
   },
-
   /** ────────────────────────────────
    *   User Management
    *  ──────────────────────────────── */
-async createUser({
-  email,
-  password,
-  role = "attendee",
-}: {
-  email: string;
-  password: string;
-  role?: "admin" | "organizer" | "attendee";
-}) {
-  const existingUser = await this.findUserByEmail(email);
-  if (existingUser) throw new Error("Email already exists");
+  async createUser({
+    email,
+    password,
+    role = "attendee",
+    fullName,
+  }: {
+    email: string;
+    password: string;
+    role?: "admin" | "organizer" | "attendee";
+    fullName: string;
+  }) {
+    const existingUser = await this.findUserByEmail(email);
+    if (existingUser) throw new Error("Email already exists");
 
-  const hashedPassword = await this.hashPassword(password);
+    const hashedPassword = await this.hashPassword(password);
 
-    const nameFromEmail = email.split("@")[0]; 
-    const fullName = nameFromEmail
-      .replace(/[._-]/g, " ") 
-      .replace(/\b\w/g, (c) => c.toUpperCase()); 
+    const newUser = new User({
+      fullName: fullName.trim(), // 👈 đảm bảo không bị khoảng trắng thừa
+      email: email.toLowerCase(),
+      password: hashedPassword,
+      role,
+    });
 
-  const newUser = new User({
-    fullName: fullName.trim(),
-    email: email.toLowerCase(),
-    password: hashedPassword,
-    role,
-  });
-
-  return newUser.save();
-},
+    return newUser.save();
+  },
 
   /** ────────────────────────────────
    *   Token & Session
@@ -145,7 +141,9 @@ async createUser({
 
     // Create new session
     const sessionId = randomUUID();
-    const expiresAt = new Date(Date.now() + AUTH_CONFIG.SESSION_EXPIRATION_HOURS * 60 * 60 * 1000);
+    const expiresAt = new Date(
+      Date.now() + AUTH_CONFIG.SESSION_EXPIRATION_HOURS * 60 * 60 * 1000
+    );
     await Session.create({
       userId: user._id,
       sessionId,
