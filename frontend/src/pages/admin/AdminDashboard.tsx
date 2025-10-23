@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import Highcharts from 'highcharts';
 import HighchartsReact from 'highcharts-react-official';
 import './AdminDashboard.scss';
 
 const AdminDashboard: React.FC = () => {
+  const { t } = useTranslation();
   const [timeFilter, setTimeFilter] = useState('7days');
   const [revenueData, setRevenueData] = useState<any[]>([]);
   const [ticketData, setTicketData] = useState<any[]>([]);
