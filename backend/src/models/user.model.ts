@@ -12,18 +12,15 @@ export interface IUser extends Document {
   preferences?: string[]; // for attendee
   gender?: string;
   birthday?: Date;
-  isOrganizerApproved?: boolean;
-  organizerVerifiedAt?: Date;
 
-  currentSessionId?: string | null;
   lastLoginAt?: Date | null;
-  isActive?: boolean;
+  isVerified?: boolean;
 }
 
 const userSchema = new Schema<IUser>(
   {
     fullName: { type: String, trim: true },
-    phone: { type: String, trim: true },
+    phone: { type: String, trim: true, default: null },
     email: { type: String, required: true, unique: true, lowercase: true },
     password: { type: String, required: true },
 
@@ -33,17 +30,13 @@ const userSchema = new Schema<IUser>(
       default: "attendee",
     },
 
-    organization: { type: String },
+    organization: { type: String, default: null },
     preferences: [{ type: String }],
-    gender: { type: String, enum: ["Male", "Female", "Other"] },
-    birthday: { type: Date },
+    gender: { type: String, enum: ["Male", "Female", "Other"], default: null },
+    birthday: { type: Date, default: null },
 
-    isOrganizerApproved: { type: Boolean, default: false },
-    organizerVerifiedAt: { type: Date },
-
-    currentSessionId: { type: String, default: null },
     lastLoginAt: { type: Date, default: null },
-    isActive: { type: Boolean, default: true },
+    isVerified: { type: Boolean, default: true },
   },
   { timestamps: true }
 );

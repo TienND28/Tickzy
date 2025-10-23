@@ -1,7 +1,8 @@
 import mongoose, { Schema, Document, type ObjectId } from "mongoose";
+import { AUTH_CONFIG } from "../configs/auth.config";
 
 export interface ILoginLog extends Document {
-  userId?: ObjectId; 
+  userId?: ObjectId;
   email: string;
   ipAddress?: string;
   userAgent?: string;
@@ -20,11 +21,12 @@ const loginLogSchema = new Schema<ILoginLog>(
     status: { type: String, enum: ["success", "failed"], required: true },
     failureReason: { type: String },
   },
-  {
-    timestamps: true, 
-  }
+  { timestamps: true }
 );
 
-loginLogSchema.index({ email: 1, loginTime: -1 });
+loginLogSchema.index(
+  { loginTime: 1 },
+  { expireAfterSeconds: AUTH_CONFIG.LOGIN_LOG_RETENTION_DAYS * 24 * 60 * 60 }
+);
 
 export const LoginLog = mongoose.model<ILoginLog>("LoginLog", loginLogSchema);

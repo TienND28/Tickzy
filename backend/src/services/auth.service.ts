@@ -1,24 +1,91 @@
 import bcrypt from "bcryptjs";
 import { randomUUID } from "crypto";
 import type { Request, Response } from "express";
+import type { JwtPayload } from "jsonwebtoken";
 import { User } from "../models/user.model";
+import { Session } from "../models/session.model";
 import { LoginLog } from "../models/loginLog.model";
 import { generateToken, verifyToken } from "../utils/jwt/jwtUtil";
-import type { JwtPayload } from "jsonwebtoken";
+import { AUTH_CONFIG } from "../configs/auth.config";
 
 export const AuthService = {
+  /** ────────────────────────────────
+   *   Utility Methods
+   *  ──────────────────────────────── */
   async findUserByEmail(email: string) {
     return User.findOne({ email: email.toLowerCase() });
+  },
+
+  async hashPassword(password: string) {
+    return bcrypt.hash(password, 12);
   },
 
   async verifyPassword(plain: string, hashed: string) {
     return bcrypt.compare(plain, hashed);
   },
 
+  /** ────────────────────────────────
+   *   User Management
+   *  ──────────────────────────────── */
+async createUser({
+  email,
+  password,
+  role = "attendee",
+}: {
+  email: string;
+  password: string;
+  role?: "admin" | "organizer" | "attendee";
+}) {
+  const existingUser = await this.findUserByEmail(email);
+  if (existingUser) throw new Error("Email already exists");
+
+  const hashedPassword = await this.hashPassword(password);
+
+    const nameFromEmail = email.split("@")[0]; 
+    const fullName = nameFromEmail
+      .replace(/[._-]/g, " ") 
+      .replace(/\b\w/g, (c) => c.toUpperCase()); 
+
+  const newUser = new User({
+    fullName: fullName.trim(),
+    email: email.toLowerCase(),
+    password: hashedPassword,
+    role,
+  });
+
+  return newUser.save();
+},
+
+  /** ────────────────────────────────
+   *   Token & Session
+   *  ──────────────────────────────── */
   async issueToken(userId: string, sessionId: string, res: Response) {
     return generateToken(userId, res, { sessionId });
   },
 
+  async validateSession(token: string) {
+    const decoded = verifyToken(token);
+    if (!decoded || typeof decoded === "string") return null;
+
+    const { userId, sessionId } = decoded as JwtPayload & { sessionId: string };
+    if (!userId || !sessionId) return null;
+
+    const session = await Session.findOne({ userId, sessionId });
+    if (!session) return null; // => đã logout hoặc token hết hạn
+
+    const user = await User.findById(userId);
+    if (!user) return null;
+
+    // update last active time
+    session.lastActive = new Date();
+    await session.save();
+
+    return user;
+  },
+
+  /** ────────────────────────────────
+   *   Logging
+   *  ──────────────────────────────── */
   async logSuccess(userId: string, email: string, req: Request) {
     await LoginLog.create({
       userId,
@@ -29,7 +96,12 @@ export const AuthService = {
     });
   },
 
-  async logFailure(email: string, reason: string, req: Request, userId?: string) {
+  async logFailure(
+    email: string,
+    reason: string,
+    req: Request,
+    userId?: string
+  ) {
     await LoginLog.create({
       userId,
       email,
@@ -40,39 +112,53 @@ export const AuthService = {
     });
   },
 
-  async loginWithEmail(email: string, password: string, req: Request, res: Response) {
+  /** ────────────────────────────────
+   *   Authentication
+   *  ──────────────────────────────── */
+  async loginWithEmail(
+    email: string,
+    password: string,
+    req: Request,
+    res: Response
+  ) {
     const user = await this.findUserByEmail(email);
     if (!user) {
       await this.logFailure(email, "User not found", req);
       throw new Error("Account does not exist");
     }
 
-    const isPasswordValid = await this.verifyPassword(password, user.password);
-    if (!isPasswordValid) {
+    const isValid = await this.verifyPassword(password, user.password);
+    if (!isValid) {
       await this.logFailure(email, "Invalid password", req, String(user._id));
       throw new Error("Incorrect email or password");
     }
 
-    if (user.currentSessionId) {
-      const token = req.cookies?.jwt;
-      const decoded = token ? verifyToken(token) : null;
+    // Check existing active session
+    const activeSessions = await Session.countDocuments({ userId: user._id });
+    const maxAllowed = AUTH_CONFIG.MAX_SESSIONS[user.role] ?? 1;
 
-      if (
-        decoded &&
-        typeof decoded !== "string" &&
-        (decoded as JwtPayload).sessionId === user.currentSessionId
-      ) {
-        throw new Error("Account is already logged in on another device");
-      }
+    if (activeSessions >= maxAllowed) {
+      throw new Error(
+        `This account already has ${maxAllowed} active session(s).`
+      );
     }
 
-    const newSessionId = randomUUID();
-    user.currentSessionId = newSessionId;
+    // Create new session
+    const sessionId = randomUUID();
+    const expiresAt = new Date(Date.now() + AUTH_CONFIG.SESSION_EXPIRATION_HOURS * 60 * 60 * 1000);
+    await Session.create({
+      userId: user._id,
+      sessionId,
+      ipAddress: req.ip,
+      userAgent: req.headers["user-agent"],
+      expiresAt,
+    });
+
+    const token = await this.issueToken(String(user._id), sessionId, res);
+    await this.logSuccess(String(user._id), user.email, req);
+
     user.lastLoginAt = new Date();
     await user.save();
-
-    const token = await this.issueToken(String(user._id), newSessionId, res);
-    await this.logSuccess(String(user._id), user.email, req);
 
     return {
       _id: user._id,
@@ -83,35 +169,37 @@ export const AuthService = {
     };
   },
 
-  async logout(userId: string, res?: Response) {
+  /** ────────────────────────────────
+   *   Logout
+   *  ──────────────────────────────── */
+  async logout(req: Request, res: Response) {
+    const token = req.cookies?.jwt || req.headers.authorization?.split(" ")[1];
+    if (!token) throw new Error("No token provided");
+
+    const decoded = verifyToken(token);
+    if (!decoded || typeof decoded === "string")
+      throw new Error("Invalid token");
+
+    const { userId, sessionId } = decoded as {
+      userId: string;
+      sessionId: string;
+    };
+
+    // delete session
+    await Session.deleteOne({ userId, sessionId });
+
+    res.clearCookie("jwt");
+
     const user = await User.findById(userId);
-    if (!user) throw new Error("User not found");
-
-    user.currentSessionId = null;
-    await user.save();
-
-    if (res) res.clearCookie("jwt");
-
-    await LoginLog.create({
-      userId,
-      email: user.email,
-      status: "success",
-      failureReason: "User logout",
-    });
+    if (user) {
+      await LoginLog.create({
+        userId,
+        email: user.email,
+        status: "success",
+        failureReason: "User logout",
+      });
+    }
 
     return { message: "Logout successful" };
-  },
-
-  async validateSession(token: string) {
-    const decoded = verifyToken(token);
-    if (!decoded || typeof decoded === "string") return null;
-
-    const { userId, sessionId } = decoded as JwtPayload & { sessionId: string };
-    if (!userId || !sessionId) return null;
-
-    const user = await User.findById(userId);
-    if (!user || user.currentSessionId !== sessionId) return null;
-
-    return user;
   },
 };

@@ -5,15 +5,19 @@ import cookieParser from "cookie-parser";
 import { connectDB } from "./configs/db";
 import { ENV } from "./configs/env";
 import authRoutes from "./routers/auth.route";
+// import "./jobs/sessionCleanup.job";
+// import "./jobs/loginLogCleanup.job";
 
 const app = express();
 
 app.use(express.json());
 app.use(cookieParser());
-app.use(cors({ 
-  origin: ENV.CLIENT_URL,
-  credentials: true 
-}));
+app.use(
+  cors({
+    origin: ENV.CLIENT_URL,
+    credentials: true,
+  })
+);
 
 app.use("/api/auth", authRoutes);
 

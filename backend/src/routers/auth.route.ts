@@ -1,8 +1,9 @@
 import express from "express";
-import { login, logout } from "../controllers/auth/auth.controller.ts";
+import { login, logout, register } from "../controllers/auth/auth.controller.ts";
 
 const router = express.Router();
 
+router.post("/register", register);
 router.post("/login", login);
 router.post("/logout", logout);
 
