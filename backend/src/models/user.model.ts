@@ -12,7 +12,8 @@ export interface IUser extends Document {
   preferences?: string[]; // for attendee
   gender?: string;
   birthday?: Date;
-
+  googleId?: string;
+  avatar?: string | null; // ✅ new field
   lastLoginAt?: Date | null;
   isVerified?: boolean;
 }
@@ -34,6 +35,8 @@ const userSchema = new Schema<IUser>(
     preferences: [{ type: String }],
     gender: { type: String, enum: ["Male", "Female", "Other"], default: null },
     birthday: { type: Date, default: null },
+    googleId: { type: String, unique: true, sparse: true, default: null },
+    avatar: { type: String, default: null }, 
 
     lastLoginAt: { type: Date, default: null },
     isVerified: { type: Boolean, default: true },

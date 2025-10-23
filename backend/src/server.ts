@@ -7,7 +7,6 @@ import rateLimit from "express-rate-limit";
 import { connectDB } from "./configs/db";
 import { ENV } from "./configs/env";
 import authRouter from "./routes/auth.route";
-import protectedRouter from "./routes/protected.route";
 // import "./jobs/sessionCleanup.job";
 // import "./jobs/loginLogCleanup.job";
 
@@ -29,7 +28,7 @@ const authLimiter = rateLimit({
 });
 
 app.use("/api/auth", authLimiter, authRouter);
-app.use("/api/protected", protectedRouter);
+// app.use("/api/protected", protectedRouter);
 app.get("/", (req, res) => {
   res.send("Event Management System API is running");
 });

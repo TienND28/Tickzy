@@ -1,19 +1,23 @@
 import type { Request, Response } from "express";
 import crypto from "crypto";
-import { ENV } from "../configs/env";
-import { getGoogleTokens, getGoogleUserInfo, verifyGoogleIdToken } from "../services/google.service";
-import { generateToken } from "../services/jwt.service";
-import { findOrCreateGoogleUser } from "../services/user.service";
+import { ENV } from "../../configs/env";
+import {
+  getGoogleTokens,
+  getGoogleUserInfo,
+  verifyGoogleIdToken,
+} from "../../services/google.service";
+import { findOrCreateGoogleUser } from "../../services/user.service";
+import { generateToken } from "../../utils/jwt/jwtUtil";
 
 export async function googleStart(_req: Request, res: Response) {
   // Generate CSRF protection state
-  const state = crypto.randomBytes(32).toString('hex');
-  
+  const state = crypto.randomBytes(32).toString("hex");
+
   // Store state in httpOnly cookie
-  res.cookie('oauth_state', state, {
+  res.cookie("oauth_state", state, {
     httpOnly: true,
-    secure: ENV.NODE_ENV === 'production',
-    sameSite: 'lax',
+    secure: ENV.NODE_ENV === "production",
+    sameSite: "lax",
     maxAge: 10 * 60 * 1000, // 10 minutes
   });
 
@@ -21,11 +25,11 @@ export async function googleStart(_req: Request, res: Response) {
   const params = new URLSearchParams({
     client_id: ENV.GOOGLE_CLIENT_ID,
     redirect_uri: ENV.GOOGLE_REDIRECT_URI,
-    response_type: 'code',
-    scope: 'openid email profile',
+    response_type: "code",
+    scope: "openid email profile",
     state,
-    access_type: 'offline',
-    prompt: 'consent',
+    access_type: "offline",
+    prompt: "consent",
   });
 
   const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
@@ -42,7 +46,9 @@ export async function googleCallback(req: Request, res: Response) {
   }
 
   if (!state || !cookieState || state !== cookieState) {
-    return res.status(400).json({ error: "Invalid OAuth state - possible CSRF attack" });
+    return res
+      .status(400)
+      .json({ error: "Invalid OAuth state - possible CSRF attack" });
   }
 
   try {
@@ -67,9 +73,9 @@ export async function googleCallback(req: Request, res: Response) {
     }
 
     // Clear state cookie after successful use
-    res.clearCookie('oauth_state');
+    res.clearCookie("oauth_state");
     console.log("Verified Google user:", verified);
-    
+
     // Save or update user in database
     const user = await findOrCreateGoogleUser({
       sub: verified.sub,
@@ -78,10 +84,9 @@ export async function googleCallback(req: Request, res: Response) {
       picture: verified.picture,
     });
     console.log("User after findOrCreateGoogleUser:", user);
-    
+
     // Generate JWT token with actual database user ID
-    const token = generateToken({
-      userId: (user._id as string).toString(),
+    const token = generateToken((user._id as string).toString(), undefined, {
       email: user.email,
     });
 
@@ -98,7 +103,9 @@ export async function googleCallback(req: Request, res: Response) {
     const encodedUserData = encodeURIComponent(JSON.stringify(userData));
 
     // Redirect to frontend callback with token and user data
-    res.redirect(`${ENV.CLIENT_URL}/auth/google/callback?token=${token}&user=${encodedUserData}`);
+    res.redirect(
+      `${ENV.CLIENT_URL}/auth/google/callback?token=${token}&user=${encodedUserData}`
+    );
   } catch (err: any) {
     console.error("Google OAuth Error:", err);
     res.status(500).json({
