@@ -192,54 +192,49 @@ const GoogleCallbackPage: React.FC = () => {
     handleGoogleCallback();
   }, [searchParams, navigate, dispatch]);
 
+  // If this page is opened as a popup (window.opener exists) we avoid rendering the large
+  // inline card UI — the popup will send a postMessage to the opener and close itself.
+  const isPopup = typeof window !== 'undefined' && !!window.opener;
+
   return (
-    <div style={{
-      display: 'flex',
-      justifyContent: 'center',
-      alignItems: 'center',
-      height: '100vh',
-      fontFamily: 'Arial, sans-serif',
-      backgroundColor: '#f5f5f5'
-    }}>
-      <div style={{ textAlign: 'center', padding: '40px', backgroundColor: 'white', borderRadius: '10px', boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}>
-        {status === 'loading' && (
-          <>
-            <div style={{
-              width: '50px',
-              height: '50px',
-              border: '5px solid #f3f3f3',
-              borderTop: '5px solid #667eea',
-              borderRadius: '50%',
-              animation: 'spin 1s linear infinite',
-              margin: '0 auto 20px'
-            }}></div>
-            <p style={{ color: '#666', fontSize: '16px' }}>Đang xử lý đăng nhập Google...</p>
-            <p style={{ color: '#999', fontSize: '12px' }}>Vui lòng không đóng cửa sổ này...</p>
-          </>
-        )}
-        
-        {status === 'success' && (
-          <>
-            <div style={{ fontSize: '48px', color: '#4CAF50', marginBottom: '20px' }}>✓</div>
-            <p style={{ color: '#4CAF50', fontSize: '18px', fontWeight: 'bold' }}>Xác thực thành công!</p>
-            <p style={{ color: '#666', fontSize: '14px' }}>
-              {window.opener ? 'Đang gửi thông tin về trang chính...' : 'Đang chuyển hướng...'}
-            </p>
-            <div style={{ marginTop: '20px', fontSize: '12px', color: '#999' }}>
-              Nếu cửa sổ không tự đóng, vui lòng đóng thủ công.
-            </div>
-          </>
-        )}
-        
-        {status === 'error' && (
-          <>
-            <div style={{ fontSize: '48px', color: '#f44336', marginBottom: '20px' }}>✗</div>
-            <p style={{ color: '#f44336', fontSize: '18px', fontWeight: 'bold' }}>Đăng nhập thất bại!</p>
-            <p style={{ color: '#666', fontSize: '14px', marginBottom: '20px' }}>{errorMessage}</p>
-            <p style={{ color: '#999', fontSize: '12px' }}>Đang chuyển về trang đăng nhập...</p>
-          </>
-        )}
-      </div>
+    <>
+      {!isPopup && (
+        <div style={{
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          height: '100vh',
+          fontFamily: 'Arial, sans-serif',
+          backgroundColor: '#f5f5f5'
+        }}>
+          <div style={{ textAlign: 'center', padding: '40px', backgroundColor: 'white', borderRadius: '10px', boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}>
+            {status === 'loading' && (
+              <>
+                <div style={{
+                  width: '50px',
+                  height: '50px',
+                  border: '5px solid #f3f3f3',
+                  borderTop: '5px solid #667eea',
+                  borderRadius: '50%',
+                  animation: 'spin 1s linear infinite',
+                  margin: '0 auto 20px'
+                }}></div>
+                <p style={{ color: '#666', fontSize: '16px' }}>Đang xử lý đăng nhập Google...</p>
+                <p style={{ color: '#999', fontSize: '12px' }}>Vui lòng không đóng cửa sổ này...</p>
+              </>
+            )}
+
+            {status === 'error' && (
+              <>
+                <div style={{ fontSize: '48px', color: '#f44336', marginBottom: '20px' }}>✗</div>
+                <p style={{ color: '#f44336', fontSize: '18px', fontWeight: 'bold' }}>Đăng nhập thất bại!</p>
+                <p style={{ color: '#666', fontSize: '14px', marginBottom: '20px' }}>{errorMessage}</p>
+                <p style={{ color: '#999', fontSize: '12px' }}>Đang chuyển về trang đăng nhập...</p>
+              </>
+            )}
+          </div>
+        </div>
+      )}
       <style>{`
         @keyframes spin {
           0% { transform: rotate(0deg); }
@@ -255,10 +250,10 @@ const GoogleCallbackPage: React.FC = () => {
         }}
         title={successUser?.role === 'admin' ? 'Đăng nhập admin thành công!' : 'Đăng nhập thành công!'}
         message={successUser?.role === 'admin' ? 'Bạn được chuyển đến Dashboard' : 'Chào mừng bạn quay trở lại EventHub'}
-        autoCloseMs={1500}
+        autoCloseMs={1000}
         user={successUser}
       />
-    </div>
+    </>
   );
 };
 
