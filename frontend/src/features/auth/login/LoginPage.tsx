@@ -143,9 +143,9 @@ const LoginPage: React.FC = () => {
                 <input type="checkbox" />
                 <span>Ghi nhớ đăng nhập</span>
               </label>
-              <button type="button" className="forgot-password" onClick={() => alert('Tính năng đang phát triển')}>
+              <Link to="/forgot-password" className="forgot-password">
                 Quên mật khẩu?
-              </button>
+              </Link>
             </div>
 
             {auth.error && (

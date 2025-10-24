@@ -2,6 +2,9 @@ import React from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import LoginPage from "../features/auth/login/LoginPage";
 import RegisterPage from "../features/auth/register/RegisterPage";
+import ForgotPasswordPage from "../features/auth/forgot-password/ForgotPasswordPage";
+import ResetPasswordPage from "../features/auth/reset-password/ResetPasswordPage";
+import EmailVerificationPage from "../features/auth/email-verification/EmailVerificationPage";
 import HomePage from "../pages/HomePage";
 import Layout from "../components/layout/Layout";
 import ScrollToTop from "../components/ScrollToTop";
@@ -17,6 +20,9 @@ const AppRoutes: React.FC = () => {
           <Route index element={<HomePage />} />
           <Route path="login" element={<LoginPage />} />
           <Route path="register" element={<RegisterPage />} />
+          <Route path="forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="reset-password" element={<ResetPasswordPage />} />
+          <Route path="verify-email" element={<EmailVerificationPage />} />
           <Route path="home" element={<HomePage />} />
         </Route>
         <Route path="/dashboard/*" element={<DashboardRouter />} />
