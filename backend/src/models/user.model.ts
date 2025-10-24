@@ -6,7 +6,7 @@ export interface IUser extends Document {
   name?: string;
   phone?: string;
   email: string;
-  password: string;
+  password?: string;
   role: UserRole;
   organization?: string; // for organizer
   preferences?: string[]; // for attendee
@@ -23,7 +23,8 @@ const userSchema = new Schema<IUser>(
     name: { type: String, trim: true },
     phone: { type: String, trim: true, default: null },
     email: { type: String, required: true, unique: true, lowercase: true, index: true  },
-    password: { type: String, required: true },
+  // password is optional to support OAuth users (Google) who don't have a local password
+  password: { type: String, required: false, default: null },
 
     role: {
       type: String,
