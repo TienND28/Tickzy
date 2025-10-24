@@ -2,7 +2,6 @@ import type { Request, Response } from "express";
 import { AuthService } from "../../services/auth.service";
 import { LoginDto, RegisterDto } from "../../dtos/auth.dto";
 import { validateInput } from "../../utils/validation/validateInput";
-import { verifyToken } from "../../utils/jwt/jwtUtil";
 
 /** ────────────────────────────────
  *  Login Controller
