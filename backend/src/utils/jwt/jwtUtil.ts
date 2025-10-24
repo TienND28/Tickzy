@@ -2,7 +2,7 @@ import jwt from "jsonwebtoken";
 import type { Response } from "express";
 import { ENV } from "../../configs/env";
 
-const JWT_SECRET = process.env.JWT_SECRET || "your_secret";
+const JWT_SECRET = ENV.JWT_SECRET || "your_secret";
 const JWT_EXPIRES_IN = "7d";
 const isProd = ENV.NODE_ENV === "production";
 
