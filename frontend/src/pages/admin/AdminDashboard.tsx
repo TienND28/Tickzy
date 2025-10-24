@@ -73,7 +73,7 @@ const AdminDashboard: React.FC = () => {
       height: 400
     },
     title: {
-      text: t('dashboard.revenue'),
+      text: t('dashboard.revenue') || 'Revenue',
       style: {
         fontSize: '18px',
         fontWeight: '600',
@@ -151,7 +151,7 @@ const AdminDashboard: React.FC = () => {
       height: 400
     },
     title: {
-      text: t('dashboard.tickets'),
+      text: t('dashboard.tickets') || 'Tickets',
       style: {
         fontSize: '18px',
         fontWeight: '600',
