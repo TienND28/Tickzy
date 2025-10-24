@@ -1,9 +1,3 @@
-/**
- * API Configuration
- * Centralized API endpoint configuration
- * Change BASE_URL here to update all API calls across the app
- */
-
 // Environment-based configuration
 const ENV = process.env.NODE_ENV || 'development';
 

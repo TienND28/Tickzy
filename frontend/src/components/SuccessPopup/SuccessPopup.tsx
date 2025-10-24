@@ -72,12 +72,6 @@ const SuccessPopup: React.FC<SuccessPopupProps> = ({
               </svg>
             </div>
           </div>
-          <button className="close-button" onClick={closeWithAnimation}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
-          </button>
         </div>
 
         <div className="success-popup-content">
@@ -105,15 +99,6 @@ const SuccessPopup: React.FC<SuccessPopupProps> = ({
               </div>
             </div>
           )}
-        </div>
-
-        <div className="success-popup-footer">
-          <button className="continue-button" onClick={onClose}>
-            <span>Tiếp tục</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M5 12h14M12 5l7 7-7 7"/>
-            </svg>
-          </button>
         </div>
       </div>
     </div>
