@@ -35,7 +35,7 @@ const SuccessPopup: React.FC<SuccessPopupProps> = ({
     autoCloseTimer.current = window.setTimeout(() => {
       // start closing animation then call onClose after animation
       setIsClosing(true);
-      animTimer.current = window.setTimeout(() => onClose(), 300);
+      animTimer.current = window.setTimeout(() => onClose(), 200);
     }, autoCloseMs);
 
     return () => {
@@ -55,7 +55,7 @@ const SuccessPopup: React.FC<SuccessPopupProps> = ({
       autoCloseTimer.current = null;
     }
     // call parent onClose after animation (300ms)
-    animTimer.current = window.setTimeout(() => onClose(), 300);
+    animTimer.current = window.setTimeout(() => onClose(), 200);
   };
 
   const userName = user?.fullName || user?.name || user?.email || 'User';
