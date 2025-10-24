@@ -43,7 +43,7 @@ export const AuthService = {
     const hashedPassword = await this.hashPassword(password);
 
     const newUser = new User({
-      name: name.trim(), 
+      name: name.trim(),
       email: email.toLowerCase(),
       password: hashedPassword,
       role,
@@ -171,7 +171,7 @@ export const AuthService = {
    *   Logout
    *  ──────────────────────────────── */
   async logout(req: Request, res: Response) {
-    const token = req.cookies?.jwt || req.headers.authorization?.split(" ")[1];
+    const token = req.cookies?.jwt ?? req.headers.authorization?.split(" ")[1];
     if (!token) throw new Error("No token provided");
 
     const decoded = verifyToken(token);
@@ -183,9 +183,7 @@ export const AuthService = {
       sessionId: string;
     };
 
-    // delete session
     await Session.deleteOne({ userId, sessionId });
-
     res.clearCookie("jwt");
 
     const user = await User.findById(userId);

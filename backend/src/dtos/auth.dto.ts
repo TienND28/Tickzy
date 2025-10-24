@@ -3,7 +3,6 @@ import {
   IsNotEmpty,
   MinLength,
   Matches,
-  IsOptional,
   IsEmail,
 } from "class-validator";
 

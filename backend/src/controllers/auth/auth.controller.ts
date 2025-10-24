@@ -92,22 +92,14 @@ export const register = async (req: Request, res: Response) => {
  *  ──────────────────────────────── */
 export const logout = async (req: Request, res: Response) => {
   try {
-    const token = req.cookies?.jwt;
+    const token = req.cookies?.jwt ?? req.headers.authorization?.split(" ")[1];
     if (!token)
       return res.status(400).json({
         status: "error",
         message: "Not logged in",
       });
 
-    const decoded = verifyToken(token);
-    if (!decoded || typeof decoded === "string" || !decoded.userId)
-      return res.status(400).json({
-        status: "error",
-        message: "Invalid token",
-      });
-
-    await AuthService.logout(decoded.userId, res);
-
+    await AuthService.logout(req, res); // truyền req + res đúng kiểu
     return res.status(200).json({
       status: "success",
       message: "Logout successful",
