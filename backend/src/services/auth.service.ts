@@ -125,10 +125,28 @@ export const AuthService = {
       throw new Error("Account does not exist");
     }
 
-    // If user has no local password (e.g., created via Google OAuth), reject email/password login
+    if (user.isActive === false) {
+      await this.logFailure(
+        email,
+        "Account deactivated",
+        req,
+        String(user._id)
+      );
+      throw new Error(
+        "Your account has been deactivated. Please contact the administrator."
+      );
+    }
+
     if (!user.password) {
-      await this.logFailure(email, "No local password (OAuth account)", req, String(user._id));
-      throw new Error("This account was created with social login. Please sign in with Google.");
+      await this.logFailure(
+        email,
+        "No local password (OAuth account)",
+        req,
+        String(user._id)
+      );
+      throw new Error(
+        "This account was created with social login. Please sign in with Google."
+      );
     }
 
     const isValid = await this.verifyPassword(password, user.password);
