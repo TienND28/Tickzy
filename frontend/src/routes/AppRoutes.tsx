@@ -9,6 +9,7 @@ import HomePage from "../pages/HomePage";
 import Layout from "../components/layout/Layout";
 import ScrollToTop from "../components/ScrollToTop";
 import DashboardRouter from "../pages/dashboards/DashboardRouter";
+import AdminRouter from "../pages/admin/AdminRouter";
 import GoogleCallbackPage from "../pages/GoogleCallbackPage";
 
 const AppRoutes: React.FC = () => {
@@ -26,6 +27,7 @@ const AppRoutes: React.FC = () => {
           <Route path="home" element={<HomePage />} />
         </Route>
         <Route path="/dashboard/*" element={<DashboardRouter />} />
+        <Route path="/admin/*" element={<AdminRouter />} />
         <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>
