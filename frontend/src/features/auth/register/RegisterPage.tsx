@@ -1,10 +1,11 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
 import { useAppDispatch, useAppSelector } from "../../../hooks/reduxHooks";
 import { registerUser } from "../authSlice";
-import { useNavigate } from "react-router-dom"; // <-- import useNavigate
+import { useNavigate, Link } from "react-router-dom";
+import { authAPI } from "../../../configs/api.config";
 import "./register.scss";
 
 type RegisterForm = {
@@ -12,6 +13,7 @@ type RegisterForm = {
   email: string;
   password: string;
   confirmPassword: string;
+  otp?: string;
 };
 
 const schema = yup.object({
@@ -22,28 +24,172 @@ const schema = yup.object({
     .string()
     .oneOf([yup.ref("password")], "Mật khẩu không khớp")
     .required("Bắt buộc"),
+  otp: yup.string().optional()
 });
 
 const RegisterPage: React.FC = () => {
   const dispatch = useAppDispatch();
   const auth = useAppSelector((s) => s.auth);
-  const navigate = useNavigate(); // <-- khởi tạo navigate
-
-  const { register, handleSubmit, formState: { errors } } = useForm<RegisterForm>({
-    resolver: yupResolver(schema),
+  const navigate = useNavigate();
+  
+  // OTP States
+  const [isOTPSent, setIsOTPSent] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [countdown, setCountdown] = useState(0);
+  const [demoOTP, setDemoOTP] = useState('');
+  const [emailConflict, setEmailConflict] = useState<string | null>(null);
+  
+  // Custom Alert State
+  const [customAlert, setCustomAlert] = useState<{
+    show: boolean;
+    message: string;
+    type: 'success' | 'error' | 'warning' | 'info';
+  }>({
+    show: false,
+    message: '',
+    type: 'info'
   });
 
-  const onSubmit = async (data: RegisterForm) => {
-    try {
-      const resultAction: any = await dispatch(registerUser(data));
-      if (registerUser.fulfilled.match(resultAction)) {
-        alert("Đăng ký thành công!");
-        navigate("/login"); // <-- chuyển về trang login
-      } else {
-        alert(resultAction.payload || "Đăng ký thất bại");
+  const { register, handleSubmit, formState: { errors }, getValues, watch } = useForm<RegisterForm>({
+    resolver: yupResolver(schema) as any,
+  });
+
+  const emailValue = watch('email');
+  const passwordValue = watch('password');
+  const confirmPasswordValue = watch('confirmPassword');
+  const nameValue = watch('name');
+
+  // Custom Alert Function
+  const showAlert = (message: string, type: 'success' | 'error' | 'warning' | 'info' = 'info') => {
+    setCustomAlert({ show: true, message, type });
+    setTimeout(() => {
+      setCustomAlert({ show: false, message: '', type: 'info' });
+    }, 4000);
+  };
+
+  // Countdown effect
+  useEffect(() => {
+    if (countdown > 0) {
+      const timer = setTimeout(() => setCountdown(countdown - 1), 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [countdown]);
+
+  // Check email conflict when email changes
+  useEffect(() => {
+    const checkEmail = async () => {
+      if (emailValue && emailValue.includes('@')) {
+        try {
+          const response = await authAPI.checkEmailExists(emailValue);
+          if (response.exists) {
+            setEmailConflict('Email này đã được đăng ký. Vui lòng sử dụng email khác hoặc đăng nhập.');
+          } else {
+            setEmailConflict(null);
+          }
+        } catch (error) {
+          // Ignore error for now
+        }
       }
-    } catch (err) {
-      console.error(err);
+    };
+
+    const debounceTimer = setTimeout(checkEmail, 500);
+    return () => clearTimeout(debounceTimer);
+  }, [emailValue]);
+
+  // Send OTP for registration
+  const handleSendOTP = async () => {
+    const formData = getValues();
+    
+    // Validate all required fields before sending OTP
+    if (!formData.email || errors.email || emailConflict) {
+      showAlert('Vui lòng nhập email hợp lệ và chưa được đăng ký', 'error');
+      return;
+    }
+    
+    if (!formData.name || errors.name) {
+      showAlert('Vui lòng nhập họ và tên', 'error');
+      return;
+    }
+    
+    if (!formData.password || errors.password) {
+      showAlert('Vui lòng nhập mật khẩu hợp lệ (tối thiểu 6 ký tự)', 'error');
+      return;
+    }
+    
+    if (!formData.confirmPassword || errors.confirmPassword) {
+      showAlert('Vui lòng nhập xác nhận mật khẩu', 'error');
+      return;
+    }
+    
+    if (formData.password !== formData.confirmPassword) {
+      showAlert('Mật khẩu và xác nhận mật khẩu không khớp', 'error');
+      return;
+    }
+
+    setIsLoading(true);
+    
+    try {
+      const response = await authAPI.sendRegistrationOTP(formData.email);
+      
+      if (response.success) {
+        setIsOTPSent(true);
+        setDemoOTP(response.demoOTP || '');
+        setCountdown(300); // 5 minutes
+        console.log('🔑 Demo OTP:', response.demoOTP);
+        showAlert('Mã OTP đã được gửi đến email của bạn!', 'success');
+      }
+    } catch (error: any) {
+      console.error('Error sending OTP:', error);
+      showAlert(error.message || 'Lỗi khi gửi OTP', 'error');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Resend OTP
+  const handleResendOTP = async () => {
+    if (countdown > 0) return;
+    await handleSendOTP();
+  };
+
+  const onSubmit = async (data: RegisterForm) => {
+    // Validation check for password confirmation
+    if (data.password !== data.confirmPassword) {
+      showAlert('Mật khẩu và xác nhận mật khẩu không khớp', 'error');
+      return;
+    }
+
+    if (!isOTPSent) {
+      showAlert('Vui lòng gửi và xác thực mã OTP trước', 'warning');
+      return;
+    }
+
+    if (!data.otp || data.otp.length !== 6) {
+      showAlert('Vui lòng nhập mã OTP 6 chữ số', 'error');
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      // First verify OTP
+      const otpResponse = await authAPI.verifyRegistrationOTP(data.email, data.otp);
+      
+      if (otpResponse.success) {
+        // Then proceed with registration
+        const resultAction: any = await dispatch(registerUser(data));
+        if (registerUser.fulfilled.match(resultAction)) {
+          showAlert("Đăng ký thành công! Vui lòng đăng nhập với tài khoản vừa tạo.", 'success');
+          setTimeout(() => navigate("/login"), 2000);
+        } else {
+          showAlert(resultAction.payload || "Đăng ký thất bại", 'error');
+        }
+      }
+    } catch (error: any) {
+      console.error('Error:', error);
+      showAlert(error.message || 'Có lỗi xảy ra khi đăng ký', 'error');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -56,28 +202,150 @@ const RegisterPage: React.FC = () => {
       </div>
 
       <div className="register-card">
-        <h2>Đăng ký tài khoản</h2>
-        <form onSubmit={handleSubmit(onSubmit)}>
-          <label>Tên</label>
-          <input {...register("name")} placeholder="Tên người dùng" />
-          {errors.name && <p className="err">{errors.name.message}</p>}
+        <h2>🎉 Đăng ký tài khoản</h2>
+        
+        {/* Custom Alert */}
+        {customAlert.show && (
+          <div className={`custom-alert alert-${customAlert.type}`}>
+            <span className="alert-message">{customAlert.message}</span>
+            <button 
+              className="alert-close" 
+              onClick={() => setCustomAlert({ show: false, message: '', type: 'info' })}
+            >
+              ×
+            </button>
+          </div>
+        )}
+        
+        {demoOTP && (
+          <div className="demo-otp-notice">
+            🧪 <strong>Demo:</strong> Mã OTP của bạn là: <code>{demoOTP}</code>
+          </div>
+        )}
 
-          <label>Email</label>
-          <input {...register("email")} placeholder="Email" />
-          {errors.email && <p className="err">{errors.email.message}</p>}
+        <form onSubmit={handleSubmit(onSubmit as any)}>
+          {/* Name Field */}
+          <div className="form-group">
+            <label>Họ và tên</label>
+            <input {...register("name")} placeholder="Nhập họ và tên" />
+            {errors.name && <p className="err">{errors.name.message}</p>}
+          </div>
 
-          <label>Mật khẩu</label>
-          <input {...register("password")} type="password" placeholder="Mật khẩu" />
-          {errors.password && <p className="err">{errors.password.message}</p>}
+          {/* Email Field with conflict detection */}
+          <div className="form-group">
+            <label>Email</label>
+            <input {...register("email")} placeholder="Nhập email" type="email" />
+            {errors.email && <p className="err">{errors.email.message}</p>}
+            {emailConflict && (
+              <div className="email-conflict-warning">
+                ⚠️ {emailConflict}
+              </div>
+            )}
+          </div>
 
-          <label>Xác nhận mật khẩu</label>
-          <input {...register("confirmPassword")} type="password" placeholder="Xác nhận mật khẩu" />
-          {errors.confirmPassword && <p className="err">{errors.confirmPassword.message}</p>}
+          {/* Password Fields */}
+          <div className="form-group">
+            <label>Mật khẩu</label>
+            <input {...register("password")} type="password" placeholder="Nhập mật khẩu" />
+            {errors.password && <p className="err">{errors.password.message}</p>}
+          </div>
 
-          <button type="submit" disabled={auth.status === "loading"}>
-            {auth.status === "loading" ? "Đang xử lý..." : "Đăng ký"}
-          </button>
+          <div className="form-group">
+            <label>Xác nhận mật khẩu</label>
+            <input {...register("confirmPassword")} type="password" placeholder="Nhập lại mật khẩu" />
+            {errors.confirmPassword && <p className="err">{errors.confirmPassword.message}</p>}
+            {/* Real-time password match validation */}
+            {passwordValue && confirmPasswordValue && passwordValue !== confirmPasswordValue && !errors.confirmPassword && (
+              <div className="password-mismatch-warning">
+                ⚠️ Mật khẩu xác nhận không khớp
+              </div>
+            )}
+          </div>
+
+          {/* Send OTP Button - Only show if OTP not sent yet */}
+          {!isOTPSent && (
+            <button 
+              type="button"
+              onClick={handleSendOTP}
+              className={`otp-btn ${isLoading ? 'loading' : ''}`}
+              disabled={
+                isLoading || 
+                !nameValue ||
+                !emailValue || 
+                !!emailConflict || 
+                !passwordValue || 
+                !confirmPasswordValue ||
+                passwordValue !== confirmPasswordValue ||
+                !!errors.name ||
+                !!errors.email ||
+                !!errors.password ||
+                !!errors.confirmPassword
+              }
+            >
+              {isLoading ? (
+                <>
+                  <div className="spinner"></div>
+                  Đang gửi...
+                </>
+              ) : (
+                nameValue && emailValue && passwordValue && confirmPasswordValue && 
+                passwordValue === confirmPasswordValue && !emailConflict &&
+                !errors.name && !errors.email && !errors.password && !errors.confirmPassword
+                  ? '📤 Gửi mã OTP xác thực'
+                  : '📝 Vui lòng hoàn thành form trước'
+              )}
+            </button>
+          )}
+
+          {/* OTP Field - Only show after OTP is sent */}
+          {isOTPSent && (
+            <div className="otp-section">
+              <div className="form-group">
+                <label>Mã OTP xác thực</label>
+                <input 
+                  {...register("otp")} 
+                  placeholder="000000" 
+                  maxLength={6}
+                  className="otp-input"
+                />
+                {errors.otp && <p className="err">{errors.otp.message}</p>}
+              </div>
+              
+              <div className="countdown-info">
+                {countdown > 0 ? (
+                  <span className="countdown-text">
+                    Mã sẽ hết hạn sau: <strong>{Math.floor(countdown / 60)}:{(countdown % 60).toString().padStart(2, '0')}</strong>
+                  </span>
+                ) : (
+                  <span className="expired-text">Mã OTP đã hết hạn</span>
+                )}
+              </div>
+
+              <div className="resend-section">
+                <p>Không nhận được mã?</p>
+                <button 
+                  type="button" 
+                  className={`resend-btn ${countdown > 0 ? 'disabled' : ''}`}
+                  onClick={handleResendOTP}
+                  disabled={countdown > 0 || isLoading}
+                >
+                  Gửi lại mã OTP
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Submit Button - Only show after OTP is sent */}
+          {isOTPSent && (
+            <button type="submit" disabled={auth.status === "loading" || isLoading}>
+              {auth.status === "loading" || isLoading ? "Đang xử lý..." : "Hoàn tất đăng ký"}
+            </button>
+          )}
         </form>
+
+        <div className="form-footer">
+          <p>Đã có tài khoản? <a href="/login">Đăng nhập ngay</a></p>
+        </div>
       </div>
     </div>
   );

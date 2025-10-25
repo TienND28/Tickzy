@@ -1,3 +1,6 @@
+// Import existing mock users (keeping your admin/organizer data)
+import { mockUsers } from '../mocks/users';
+
 // Environment-based configuration
 const ENV = process.env.NODE_ENV || 'development';
 
@@ -65,8 +68,172 @@ export const getAuthHeader = () => {
   return token ? { Authorization: `Bearer ${token}` } : {};
 };
 
-// Mock API functions for password reset (replace with real API calls in production)
+// OTP Storage (in real app, use Redis or database)
+const otpStorage: Record<string, { 
+  code: string; 
+  expiry: number; 
+  attempts: number; 
+  type: 'registration' | 'password_reset' 
+}> = {};
+
+// Enhanced Auth API with unified logic
 export const authAPI = {
+  // 1. Check if email exists in system (for both registration and password reset)
+  async checkEmailExists(email: string) {
+    await new Promise(resolve => setTimeout(resolve, 500));
+    
+    const user = mockUsers.find(u => u.email.toLowerCase() === email.toLowerCase());
+    
+    return {
+      success: true,
+      exists: !!user,
+      user: user ? {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        isGoogleUser: false // Since your mock users are regular accounts
+      } : null
+    };
+  },
+
+  // 2. Send OTP for registration (only if email doesn't exist)
+  async sendRegistrationOTP(email: string) {
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    
+    // Check if email already exists
+    const existingUser = mockUsers.find(u => u.email.toLowerCase() === email.toLowerCase());
+    
+    if (existingUser) {
+      throw new Error('Email này đã được đăng ký. Vui lòng đăng nhập hoặc sử dụng email khác.');
+    }
+    
+    // Generate OTP
+    const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+    otpStorage[email] = {
+      code: otpCode,
+      expiry: Date.now() + 5 * 60 * 1000, // 5 minutes
+      attempts: 0,
+      type: 'registration'
+    };
+    
+    console.log(`📧 Registration OTP for ${email}: ${otpCode}`);
+    
+    return {
+      success: true,
+      message: 'Mã OTP đã được gửi đến email của bạn',
+      demoOTP: otpCode // Remove in production
+    };
+  },
+
+  // 3. Verify OTP for registration
+  async verifyRegistrationOTP(email: string, otp: string) {
+    await new Promise(resolve => setTimeout(resolve, 800));
+
+    const storedOTP = otpStorage[email];
+    if (!storedOTP || storedOTP.type !== 'registration') {
+      throw new Error('Không tìm thấy mã OTP. Vui lòng yêu cầu gửi lại.');
+    }
+
+    if (Date.now() > storedOTP.expiry) {
+      delete otpStorage[email];
+      throw new Error('Mã OTP đã hết hạn. Vui lòng yêu cầu gửi lại.');
+    }
+
+    if (storedOTP.attempts >= 3) {
+      delete otpStorage[email];
+      throw new Error('Bạn đã nhập sai quá nhiều lần. Vui lòng yêu cầu gửi lại mã OTP.');
+    }
+
+    if (storedOTP.code !== otp) {
+      storedOTP.attempts++;
+      throw new Error(`Mã OTP không đúng. Còn lại ${3 - storedOTP.attempts} lần thử.`);
+    }
+
+    // OTP is correct
+    delete otpStorage[email];
+    
+    return {
+      success: true,
+      message: 'Xác thực email thành công! Bạn có thể hoàn tất đăng ký.'
+    };
+  },
+
+  // 4. Send OTP for password reset (only if email exists)
+  async sendPasswordResetOTP(email: string) {
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    
+    // Check if email exists in system
+    const user = mockUsers.find(u => u.email.toLowerCase() === email.toLowerCase());
+    if (!user) {
+      throw new Error('Email không tồn tại trong hệ thống');
+    }
+    
+    // Generate OTP for password reset
+    const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+    otpStorage[email] = {
+      code: otpCode,
+      expiry: Date.now() + 5 * 60 * 1000, // 5 minutes
+      attempts: 0,
+      type: 'password_reset'
+    };
+    
+    console.log(`📧 Password Reset OTP for ${email}: ${otpCode}`);
+    
+    return {
+      success: true,
+      message: 'Mã OTP đã được gửi đến email của bạn',
+      demoOTP: otpCode // Remove in production
+    };
+  },
+
+  // 5. Verify OTP and reset password (combined step)
+  async verifyOTPAndResetPassword(email: string, otp: string, newPassword: string, confirmPassword: string) {
+    await new Promise(resolve => setTimeout(resolve, 1200));
+
+    // Validate passwords match
+    if (newPassword !== confirmPassword) {
+      throw new Error('Mật khẩu xác nhận không khớp');
+    }
+
+    if (newPassword.length < 6) {
+      throw new Error('Mật khẩu phải có ít nhất 6 ký tự');
+    }
+
+    const storedOTP = otpStorage[email];
+    if (!storedOTP || storedOTP.type !== 'password_reset') {
+      throw new Error('Không tìm thấy mã OTP. Vui lòng yêu cầu gửi lại.');
+    }
+
+    if (Date.now() > storedOTP.expiry) {
+      delete otpStorage[email];
+      throw new Error('Mã OTP đã hết hạn. Vui lòng yêu cầu gửi lại.');
+    }
+
+    if (storedOTP.attempts >= 3) {
+      delete otpStorage[email];
+      throw new Error('Bạn đã nhập sai quá nhiều lần. Vui lòng yêu cầu gửi lại mã OTP.');
+    }
+
+    if (storedOTP.code !== otp) {
+      storedOTP.attempts++;
+      throw new Error(`Mã OTP không đúng. Còn lại ${3 - storedOTP.attempts} lần thử.`);
+    }
+
+    // OTP is correct - update password (in real app, hash the password)
+    const user = mockUsers.find(u => u.email.toLowerCase() === email.toLowerCase());
+    if (user) {
+      user.password = newPassword; // In production, hash this!
+    }
+    
+    delete otpStorage[email];
+    console.log('🔑 Password updated successfully for:', email);
+    
+    return {
+      success: true,
+      message: 'Mật khẩu đã được cập nhật thành công!'
+    };
+  },
   // Forgot password
   async forgotPassword(email: string) {
     // TODO: Replace with actual API call
@@ -156,6 +323,7 @@ const apiConfig = {
   ENDPOINTS: API_ENDPOINTS,
   CONFIG: API_CONFIG,
   getAuthHeader,
+  authAPI, // Add the enhanced auth API
 };
 
 export default apiConfig;
