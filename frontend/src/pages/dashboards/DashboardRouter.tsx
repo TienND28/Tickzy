@@ -11,11 +11,15 @@ const DashboardRouter: React.FC = () => {
     return <Navigate to="/login" replace />;
   }
 
+  // Redirect admin users to admin panel
+  if (role === 'admin') {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
+
   // Simple dashboard based on role
   return (
     <div style={{ padding: '40px', textAlign: 'center' }}>
       <h1>
-        {role === 'admin' && '👑 Admin Dashboard'}
         {role === 'organizer' && '🎪 Organizer Dashboard'}
         {role === 'user' && '👤 User Dashboard'}
       </h1>
