@@ -237,6 +237,13 @@ const resources = {
       'notification.delete': 'Xóa',
       'notification.created': 'Tạo',
       'notification.sent': 'Gửi',
+      'notification.createNotificationSubtitle': 'Tạo thông báo mới cho người dùng',
+      'notification.updateNotificationSubtitle': 'Cập nhật thông tin thông báo',
+      'notification.noFileSelected': 'Chưa chọn tệp',
+      'notification.createdAt': 'Ngày tạo',
+      'notification.sentAt': 'Ngày gửi',
+      'notification.scheduledAt': 'Ngày lên lịch',
+      'notification.status': 'Trạng thái',
       
       // Settings
       'settings.title': 'Cài đặt cá nhân',
@@ -502,6 +509,13 @@ const resources = {
       'notification.delete': 'Delete',
       'notification.created': 'Created',
       'notification.sent': 'Sent',
+      'notification.createNotificationSubtitle': 'Create new notification for users',
+      'notification.updateNotificationSubtitle': 'Update notification information',
+      'notification.noFileSelected': 'No file selected',
+      'notification.createdAt': 'Created At',
+      'notification.sentAt': 'Sent At',
+      'notification.scheduledAt': 'Scheduled At',
+      'notification.status': 'Status',
       
       // Settings
       'settings.title': 'Personal Settings',
@@ -768,6 +782,13 @@ const resources = {
       'notification.delete': '削除',
       'notification.created': '作成',
       'notification.sent': '送信',
+      'notification.createNotificationSubtitle': 'ユーザー向けの新しい通知を作成',
+      'notification.updateNotificationSubtitle': '通知情報を更新',
+      'notification.noFileSelected': 'ファイルが選択されていません',
+      'notification.createdAt': '作成日',
+      'notification.sentAt': '送信日',
+      'notification.scheduledAt': 'スケジュール日',
+      'notification.status': 'ステータス',
       
       // Settings
       'settings.title': '個人設定',

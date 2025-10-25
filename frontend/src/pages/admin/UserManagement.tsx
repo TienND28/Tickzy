@@ -27,7 +27,18 @@ const UserManagement: React.FC = () => {
   const [form, setForm] = useState({
     name: '', email: '', role: 'user' as User['role'], status: 'active' as User['status'], avatar: ''
   });
-  const [notifyForm, setNotifyForm] = useState({ title: '', content: '' });
+
+  const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setForm({ ...form, avatar: e.target?.result as string });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+  // Removed notifyForm state as it's no longer needed
 
   // Mock data - in real app, this would come from API
   useEffect(() => {
@@ -155,14 +166,9 @@ const UserManagement: React.FC = () => {
 
   const openDetail = (u: User) => {
     setDetailUser(u);
-    setNotifyForm({ title: '', content: '' });
   };
 
-  const sendPrivateNotification = () => {
-    if (!notifyForm.title.trim() || !notifyForm.content.trim()) { alert(t('user.enterTitleAndContent')); return; }
-    alert(`${t('user.notificationSent')} ${detailUser?.name}`);
-    setDetailUser(null);
-  };
+  // Removed sendPrivateNotification function as it's no longer needed
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -183,7 +189,9 @@ const UserManagement: React.FC = () => {
             <span className="back-icon">←</span>
             <span>{t('user.backToDashboard')}</span>
           </Link>
-          <h1 className="page-title">{t('user.management')}</h1>
+          <div className="page-title">
+            <h1>{t('user.management')}</h1>
+          </div>
         </div>
         <div className="header-right">
           <button 
@@ -272,12 +280,20 @@ const UserManagement: React.FC = () => {
 
         <div className="table-body">
           {filteredUsers.map(user => (
-            <div key={user.id} className="table-row">
+            <div 
+              key={user.id} 
+              className="table-row"
+              onClick={() => openDetail(user)}
+              style={{ cursor: 'pointer' }}
+            >
               <div className="table-cell checkbox">
                 <input
                   type="checkbox"
                   checked={selectedUsers.includes(user.id)}
-                  onChange={() => handleSelectUser(user.id)}
+                  onChange={(e) => {
+                    e.stopPropagation();
+                    handleSelectUser(user.id);
+                  }}
                 />
               </div>
               
@@ -324,16 +340,36 @@ const UserManagement: React.FC = () => {
               </div>
 
               <div className="table-cell actions">
-                <button className="btn btn-sm btn-primary" title={t('user.edit')} onClick={() => openEdit(user)}>✏️</button>
+                <button 
+                  className="btn btn-sm btn-primary" 
+                  title={t('user.edit')} 
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openEdit(user);
+                  }}
+                >
+                  ✏️
+                </button>
                 <button 
                   className={`btn btn-sm ${user.status === 'banned' ? 'btn-success' : 'btn-warning'}`}
-                  onClick={() => handleBanUser(user.id)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleBanUser(user.id);
+                  }}
                   title={user.status === 'banned' ? t('user.unban') : t('user.ban')}
                 >
                   {user.status === 'banned' ? '✅' : '🚫'}
                 </button>
-                <button className="btn btn-sm btn-info" title={t('user.detail')} onClick={() => openDetail(user)}>ℹ️</button>
-                <button className="btn btn-sm btn-danger" title={t('user.delete')} onClick={() => deleteOne(user.id)}>🗑️</button>
+                <button 
+                  className="btn btn-sm btn-danger" 
+                  title={t('user.delete')} 
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    deleteOne(user.id);
+                  }}
+                >
+                  🗑️
+                </button>
               </div>
             </div>
           ))}
@@ -369,73 +405,99 @@ const UserManagement: React.FC = () => {
             </div>
             <div className="modal-body user-modal-body">
               <div className="form-section">
-                <div className="form-row">
-                  <div className="form-group">
-                    <label className="form-label">
-                      <span className="label-icon">👤</span>
-                      {t('user.fullName')}
-                    </label>
-                    <div className="input-wrapper">
-                      <input 
-                        className="form-input" 
-                        value={form.name} 
-                        onChange={e => setForm({ ...form, name: e.target.value })}
-                        placeholder={t('user.enterFullName')}
-                      />
-                      <div className="input-focus-line"></div>
-                    </div>
-                  </div>
-                  <div className="form-group">
-                    <label className="form-label">
-                      <span className="label-icon">📧</span>
-                      {t('user.email')}
-                    </label>
-                    <div className="input-wrapper">
-                      <input 
-                        className="form-input" 
-                        type="email"
-                        value={form.email} 
-                        onChange={e => setForm({ ...form, email: e.target.value })}
-                        placeholder={t('user.enterEmail')}
-                      />
-                      <div className="input-focus-line"></div>
-                    </div>
+                <div className="form-group">
+                  <label className="form-label">
+                    <span className="label-icon">👤</span>
+                    {t('user.fullName')}
+                  </label>
+                  <div className="input-wrapper">
+                    <input 
+                      className="form-input" 
+                      value={form.name} 
+                      onChange={e => setForm({ ...form, name: e.target.value })}
+                      placeholder={t('user.enterFullName')}
+                    />
+                    <div className="input-focus-line"></div>
                   </div>
                 </div>
-                <div className="form-row">
-                  <div className="form-group">
-                    <label className="form-label">
-                      <span className="label-icon">🎭</span>
-                      {t('user.role')}
-                    </label>
-                    <div className="select-wrapper">
-                      <select 
-                        className="form-select" 
-                        value={form.role} 
-                        onChange={e => setForm({ ...form, role: e.target.value as any })}
-                      >
-                        <option value="admin">{t('user.roleAdmin')}</option>
-                        <option value="organizer">{t('user.roleOrganizer')}</option>
-                        <option value="user">{t('user.roleUser')}</option>
-                      </select>
-                      <div className="select-arrow">▼</div>
-                    </div>
+                
+                <div className="form-group">
+                  <label className="form-label">
+                    <span className="label-icon">📧</span>
+                    {t('user.email')}
+                  </label>
+                  <div className="input-wrapper">
+                    <input 
+                      className="form-input" 
+                      type="email"
+                      value={form.email} 
+                      onChange={e => setForm({ ...form, email: e.target.value })}
+                      placeholder={t('user.enterEmail')}
+                    />
+                    <div className="input-focus-line"></div>
                   </div>
-                  <div className="form-group">
-                    <label className="form-label">
-                      <span className="label-icon">🔒</span>
-                      {t('user.status')}
-                    </label>
-                    <div className="select-wrapper">
-                      <select 
-                        className="form-select" 
-                        value={form.status} 
-                        onChange={e => setForm({ ...form, status: e.target.value as any })}
-                      >
-                        <option value="active">{t('user.statusActive')}</option>
-                        <option value="banned">{t('user.statusBanned')}</option>
-                      </select>
-                      <div className="select-arrow">▼</div>
+                </div>
+                
+                <div className="form-group">
+                  <label className="form-label">
+                    <span className="label-icon">🎭</span>
+                    {t('user.role')}
+                  </label>
+                  <div className="select-wrapper">
+                    <select 
+                      className="form-select" 
+                      value={form.role} 
+                      onChange={e => setForm({ ...form, role: e.target.value as any })}
+                    >
+                      <option value="admin">{t('user.roleAdmin')}</option>
+                      <option value="organizer">{t('user.roleOrganizer')}</option>
+                      <option value="user">{t('user.roleUser')}</option>
+                    </select>
+                    <div className="select-arrow">▼</div>
+                  </div>
+                </div>
+                
+                <div className="form-group">
+                  <label className="form-label">
+                    <span className="label-icon">🔒</span>
+                    {t('user.status')}
+                  </label>
+                  <div className="select-wrapper">
+                    <select 
+                      className="form-select" 
+                      value={form.status} 
+                      onChange={e => setForm({ ...form, status: e.target.value as any })}
+                    >
+                      <option value="active">{t('user.statusActive')}</option>
+                      <option value="banned">{t('user.statusBanned')}</option>
+                    </select>
+                    <div className="select-arrow">▼</div>
+                  </div>
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">
+                    <span className="label-icon">🖼️</span>
+                    {t('user.avatar')}
+                  </label>
+                  <div className="file-upload-wrapper">
+                    <input 
+                      type="file" 
+                      accept="image/*" 
+                      onChange={handleAvatarUpload} 
+                      className="file-input"
+                    />
+                    <div className="file-upload-display">
+                      {form.avatar ? (
+                        <div className="image-preview">
+                          <img src={form.avatar} alt="Avatar Preview" />
+                        </div>
+                      ) : (
+                        <div className="file-upload-placeholder">
+                          <span className="file-icon">📁</span>
+                          <span className="file-text">{t('user.noFileSelected')}</span>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -458,27 +520,127 @@ const UserManagement: React.FC = () => {
       )}
 
       {detailUser && (
-        <div className="modal-overlay">
-          <div className="modal">
-            <div className="modal-header">
-              <h3>{t('user.userDetail')}</h3>
-              <button className="close" onClick={() => setDetailUser(null)}>✖</button>
-            </div>
-            <div className="modal-body">
-              <p><strong>{t('user.name')}:</strong> {detailUser.name}</p>
-              <p><strong>{t('user.email')}:</strong> {detailUser.email}</p>
-              <div className="form-group">
-                <label>{t('user.notificationTitle')}</label>
-                <input className="form-input" value={notifyForm.title} onChange={e => setNotifyForm({ ...notifyForm, title: e.target.value })} />
+        <div className="modal-overlay user-detail-overlay">
+          <div className="modal user-detail-modal">
+            <div className="modal-header user-detail-header">
+              <div className="modal-title-section">
+                <div className="modal-icon">👤</div>
+                <div className="modal-title-content">
+                  <h3>{t('user.userDetail')}</h3>
+                  <p>{detailUser.name}</p>
+                </div>
               </div>
-              <div className="form-group">
-                <label>{t('user.notificationContent')}</label>
-                <textarea className="form-textarea" rows={4} value={notifyForm.content} onChange={e => setNotifyForm({ ...notifyForm, content: e.target.value })} />
+              <button className="close-btn" onClick={() => setDetailUser(null)}>
+                <span className="close-icon">✖</span>
+              </button>
+            </div>
+            
+            <div className="modal-body user-detail-body">
+              <div className="user-detail-content">
+                <div className="detail-section">
+                  <div className="detail-image">
+                    {detailUser.avatar ? (
+                      <img src={detailUser.avatar} alt={detailUser.name} />
+                    ) : (
+                      <div className="image-placeholder">
+                        <span className="placeholder-icon avatar-initial">
+                          {detailUser.name.charAt(0).toUpperCase()}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                  
+                  <div className="detail-info">
+                    <div className="form-group">
+                      <label className="form-label">
+                        <span className="label-icon">👤</span>
+                        {t('user.fullName')}
+                      </label>
+                      <div className="info-value-wrapper">
+                        <span className="info-value">{detailUser.name}</span>
+                      </div>
+                    </div>
+                    
+                    <div className="form-group">
+                      <label className="form-label">
+                        <span className="label-icon">📧</span>
+                        {t('user.email')}
+                      </label>
+                      <div className="info-value-wrapper">
+                        <span className="info-value">{detailUser.email}</span>
+                      </div>
+                    </div>
+                    
+                    <div className="form-group">
+                      <label className="form-label">
+                        <span className="label-icon">🎭</span>
+                        {t('user.role')}
+                      </label>
+                      <div className="info-value-wrapper">
+                        <span 
+                          className="role-badge"
+                          style={{ backgroundColor: getRoleBadge(detailUser.role).color }}
+                        >
+                          {getRoleBadge(detailUser.role).icon} {getRoleBadge(detailUser.role).text}
+                        </span>
+                      </div>
+                    </div>
+                    
+                    <div className="form-group">
+                      <label className="form-label">
+                        <span className="label-icon">📊</span>
+                        {t('user.status')}
+                      </label>
+                      <div className="info-value-wrapper">
+                        <span 
+                          className="status-badge"
+                          style={{ backgroundColor: getStatusBadge(detailUser.status).color }}
+                        >
+                          {getStatusBadge(detailUser.status).icon} {getStatusBadge(detailUser.status).text}
+                        </span>
+                      </div>
+                    </div>
+                    
+                    <div className="form-group">
+                      <label className="form-label">
+                        <span className="label-icon">📅</span>
+                        {t('user.joinDate')}
+                      </label>
+                      <div className="info-value-wrapper">
+                        <span className="info-value">
+                          {new Date(detailUser.joinDate).toLocaleDateString('vi-VN')}
+                        </span>
+                      </div>
+                    </div>
+                    
+                    <div className="form-group">
+                      <label className="form-label">
+                        <span className="label-icon">🕒</span>
+                        {t('user.lastActive')}
+                      </label>
+                      <div className="info-value-wrapper">
+                        <span className="info-value">
+                          {new Date(detailUser.lastActive).toLocaleDateString('vi-VN')}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
               </div>
             </div>
-            <div className="modal-footer">
-              <button className="btn btn-secondary" onClick={() => setDetailUser(null)}>{t('user.close')}</button>
-              <button className="btn btn-primary" onClick={sendPrivateNotification}>{t('user.sendNotification')}</button>
+            
+            <div className="modal-footer user-detail-footer">
+              <div className="footer-actions">
+                <button className="btn btn-secondary" onClick={() => setDetailUser(null)}>
+                  <span className="btn-icon">❌</span>
+                  {t('user.close')}
+                </button>
+                <button className="btn btn-primary" onClick={() => { setDetailUser(null); openEdit(detailUser); }}>
+                  <span className="btn-icon">✏️</span>
+                  {t('user.edit')}
+                </button>
+              </div>
             </div>
           </div>
         </div>

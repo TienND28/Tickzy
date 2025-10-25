@@ -26,6 +26,8 @@ const NotificationManagement: React.FC = () => {
   const [selectedNotifications, setSelectedNotifications] = useState<string[]>([]);
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingNotification, setEditingNotification] = useState<Notification | null>(null);
+  const [showDetailModal, setShowDetailModal] = useState(false);
+  const [selectedNotification, setSelectedNotification] = useState<Notification | null>(null);
   const [form, setForm] = useState({
     title: '',
     content: '',
@@ -129,13 +131,35 @@ const NotificationManagement: React.FC = () => {
     setSelectedNotifications([]);
   };
 
-  const handleSendNotification = (notificationId: string) => {
-    setNotifications(prev => prev.map(notification => 
-      notification.id === notificationId 
-        ? { ...notification, status: 'sent', sentAt: new Date().toISOString().split('T')[0] }
-        : notification
-    ));
+  const openDetailModal = (notification: Notification) => {
+    setSelectedNotification(notification);
+    setShowDetailModal(true);
+    // Prevent body scroll when modal is open
+    document.body.classList.add('modal-open');
   };
+
+  const closeDetailModal = () => {
+    setShowDetailModal(false);
+    setSelectedNotification(null);
+    // Restore body scroll
+    document.body.classList.remove('modal-open');
+  };
+
+  const handleEditFromDetail = () => {
+    if (selectedNotification) {
+      setEditingNotification(selectedNotification);
+      closeDetailModal();
+      setShowAddModal(true);
+    }
+  };
+
+  // const handleSendNotification = (notificationId: string) => {
+  //   setNotifications(prev => prev.map(notification => 
+  //     notification.id === notificationId 
+  //       ? { ...notification, status: 'sent', sentAt: new Date().toISOString().split('T')[0] }
+  //       : notification
+  //   ));
+  // };
 
   const openCreate = () => {
     setEditingNotification(null);
@@ -270,7 +294,9 @@ const NotificationManagement: React.FC = () => {
             <span className="back-icon">←</span>
             <span>{t('notification.backToDashboard')}</span>
           </Link>
-          <h1 className="page-title">{t('notification.management')}</h1>
+          <div className="page-title">
+            <h1>{t('notification.management')}</h1>
+          </div>
         </div>
         <div className="header-right">
           <button 
@@ -344,87 +370,98 @@ const NotificationManagement: React.FC = () => {
 
       <div className="notifications-list">
         {filteredNotifications.map(notification => (
-          <div key={notification.id} className="notification-card">
-            <div className="card-header">
+          <div 
+            key={notification.id} 
+            className="notification-card"
+            onClick={() => openDetailModal(notification)}
+            style={{ cursor: 'pointer' }}
+          >
+            <div className="card-content">
               <div className="card-checkbox">
                 <input
                   type="checkbox"
                   checked={selectedNotifications.includes(notification.id)}
-                  onChange={() => handleSelectNotification(notification.id)}
+                  onChange={(e) => {
+                    e.stopPropagation();
+                    handleSelectNotification(notification.id);
+                  }}
                 />
               </div>
+              
+              {!notification.image && (
+                <div className="notification-icon">
+                  <span className="icon-megaphone">📢</span>
+                </div>
+              )}
+
+              <div className="notification-info">
+                <h3 className="notification-title">{notification.title}</h3>
+                <p className="notification-description">{notification.content}</p>
+                
+                {notification.image && (
+                  <div className="notification-image">
+                    <img src={notification.image} alt={notification.title} />
+                  </div>
+                )}
+                
+                <div className="notification-details">
+                  <div className="detail-item">
+                    <span className="detail-icon">👥</span>
+                    <span className="detail-text">{getTargetText(notification.target, notification.recipients)}</span>
+                  </div>
+                  <div className="detail-item">
+                    <span className="detail-icon">📅</span>
+                    <span className="detail-text">
+                      {t('notification.created')}: {new Date(notification.createdAt).toLocaleDateString('vi-VN')}
+                    </span>
+                  </div>
+                  {notification.sentAt && (
+                    <div className="detail-item">
+                      <span className="detail-icon">📤</span>
+                      <span className="detail-text">
+                        {t('notification.sent')}: {new Date(notification.sentAt).toLocaleDateString('vi-VN')}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
               <div className="card-badges">
                 <span 
                   className="type-badge"
                   style={{ backgroundColor: getTypeBadge(notification.type).color }}
                 >
-                  {getTypeBadge(notification.type).icon} {getTypeBadge(notification.type).text}
+                  {getTypeBadge(notification.type).text}
                 </span>
                 <span 
                   className="status-badge"
                   style={{ backgroundColor: getStatusBadge(notification.status).color }}
                 >
-                  {getStatusBadge(notification.status).icon} {getStatusBadge(notification.status).text}
+                  {getStatusBadge(notification.status).text}
                 </span>
               </div>
+
               <div className="card-actions">
-                <button className="btn btn-sm btn-primary" title={t('notification.edit')} onClick={() => openEdit(notification)}>✏️</button>
-                {notification.status === 'draft' && (
-                  <button 
-                    className="btn btn-sm btn-success"
-                    onClick={() => handleSendNotification(notification.id)}
-                    title={t('notification.sent')}
-                  >
-                    📤
-                  </button>
-                )}
-                <button className="btn btn-sm btn-danger" title={t('notification.delete')} onClick={() => deleteOne(notification.id)}>🗑️</button>
-              </div>
-            </div>
-
-            <div className="card-content">
-              <div className="notification-image">
-                {notification.image ? (
-                  <img src={notification.image} alt={notification.title} />
-                ) : (
-                  <div className="image-placeholder">
-                    <span className="placeholder-icon">📢</span>
-                  </div>
-                )}
-              </div>
-
-              <div className="notification-details">
-                <h3 className="notification-title">{notification.title}</h3>
-                <p className="notification-content">{notification.content}</p>
-
-                <div className="notification-meta">
-                  <div className="meta-item">
-                    <span className="meta-icon">👥</span>
-                    <span className="meta-text">{getTargetText(notification.target, notification.recipients)}</span>
-                  </div>
-                  <div className="meta-item">
-                    <span className="meta-icon">📅</span>
-                    <span className="meta-text">
-                      {t('notification.created')}: {new Date(notification.createdAt).toLocaleDateString('vi-VN')}
-                    </span>
-                  </div>
-                  {notification.sentAt && (
-                    <div className="meta-item">
-                      <span className="meta-icon">📤</span>
-                      <span className="meta-text">
-                        {t('notification.sent')}: {new Date(notification.sentAt).toLocaleDateString('vi-VN')}
-                      </span>
-                    </div>
-                  )}
-                  {notification.scheduledAt && (
-                    <div className="meta-item">
-                      <span className="meta-icon">⏰</span>
-                      <span className="meta-text">
-                        Lên lịch: {new Date(notification.scheduledAt).toLocaleDateString('vi-VN')}
-                      </span>
-                    </div>
-                  )}
-                </div>
+                <button 
+                  className="action-btn edit-btn" 
+                  title={t('notification.edit')} 
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openEdit(notification);
+                  }}
+                >
+                  ✏️
+                </button>
+                <button 
+                  className="action-btn delete-btn" 
+                  title={t('notification.delete')} 
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    deleteOne(notification.id);
+                  }}
+                >
+                  🗑️
+                </button>
               </div>
             </div>
           </div>
@@ -440,141 +477,328 @@ const NotificationManagement: React.FC = () => {
       )}
 
       {showAddModal && (
-        <div className="modal-overlay">
+        <div className="modal-overlay notification-modal-overlay">
           <div className="modal notification-modal">
-            <div className="modal-header">
-              <h3>{editingNotification ? t('notification.updateNotification') : t('notification.createNewNotification')}</h3>
-              <button className="close" onClick={() => setShowAddModal(false)}>✖</button>
+            <div className="modal-header notification-modal-header">
+              <div className="modal-title-section">
+                <div className="modal-icon">📢</div>
+                <div className="modal-title-content">
+                  <h3>{editingNotification ? t('notification.updateNotification') : t('notification.createNewNotification')}</h3>
+                  <p>{editingNotification ? t('notification.updateNotificationSubtitle') : t('notification.createNotificationSubtitle')}</p>
+                </div>
+              </div>
+              <button className="close-btn" onClick={() => setShowAddModal(false)}>
+                <span className="close-icon">✖</span>
+              </button>
             </div>
-            <div className="modal-body">
-
-              <div className="form-group">
-                <label className="form-label">
-                  <span className="label-text">{t('notification.title')}</span>
-                  <span className="required">*</span>
-                </label>
-                <input 
-                  className="form-input" 
-                  placeholder={t('notification.title')}
-                  value={form.title} 
-                  onChange={e => setForm({ ...form, title: e.target.value })} 
-                />
-              </div>
-              
-              <div className="form-group">
-                <label className="form-label">
-                  <span className="label-text">{t('notification.content')}</span>
-                  <span className="required">*</span>
-                </label>
-                <textarea 
-                  className="form-textarea" 
-                  rows={4} 
-                  placeholder={t('notification.content')}
-                  value={form.content} 
-                  onChange={e => setForm({ ...form, content: e.target.value })} 
-                />
-              </div>
-
-              <div className="form-group">
-                <label className="form-label">{t('notification.image')}</label>
-                <div className="image-upload-section">
-                  {imagePreview ? (
-                    <div className="image-preview">
-                      <img src={imagePreview} alt="Preview" />
-                      <button type="button" className="remove-image-btn" onClick={removeImage}>
-                        ✖
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="image-upload-area">
-                      <input
-                        type="file"
-                        id="image-upload"
-                        accept="image/*"
-                        onChange={handleImageUpload}
-                        className="image-input"
-                      />
-                      <label htmlFor="image-upload" className="upload-label">
-                        <span className="upload-icon">📷</span>
-                        <span className="upload-text">{t('notification.uploadImage')}</span>
-                        <span className="upload-hint">JPG, PNG, GIF (tối đa 5MB)</span>
-                      </label>
-                    </div>
-                  )}
-                </div>
-              </div>
-              
-              <div className="form-row">
+            
+            <div className="modal-body notification-modal-body">
+              <div className="form-section">
                 <div className="form-group">
-                  <label className="form-label">{t('notification.type')}</label>
-                  <select 
-                    className="form-input" 
-                    value={form.type} 
-                    onChange={e => setForm({ ...form, type: e.target.value as any })}
-                  >
-                    <option value="info">ℹ️ {t('notification.typeInfo')}</option>
-                    <option value="warning">⚠️ {t('notification.typeWarning')}</option>
-                    <option value="success">✅ {t('notification.typeSuccess')}</option>
-                    <option value="error">❌ {t('notification.typeError')}</option>
-                  </select>
+                  <label className="form-label">
+                    <span className="label-icon">📝</span>
+                    {t('notification.title')}
+                  </label>
+                  <div className="input-wrapper">
+                    <input 
+                      className="form-input" 
+                      placeholder={t('notification.title')}
+                      value={form.title} 
+                      onChange={e => setForm({ ...form, title: e.target.value })} 
+                    />
+                    <div className="input-focus-line"></div>
+                  </div>
                 </div>
+                
                 <div className="form-group">
-                  <label className="form-label">{t('notification.target')}</label>
-                  <select 
-                    className="form-input" 
-                    value={form.targetAll ? 'all' : 'specific'} 
-                    onChange={e => setForm({ ...form, targetAll: e.target.value === 'all' })}
-                  >
-                    <option value="all">👥 {t('notification.allUsers')}</option>
-                    <option value="specific">👤 {t('notification.selectUsers')}</option>
-                  </select>
+                  <label className="form-label">
+                    <span className="label-icon">📄</span>
+                    {t('notification.content')}
+                  </label>
+                  <div className="input-wrapper">
+                    <textarea 
+                      className="form-textarea" 
+                      rows={4} 
+                      placeholder={t('notification.content')}
+                      value={form.content} 
+                      onChange={e => setForm({ ...form, content: e.target.value })} 
+                    />
+                    <div className="input-focus-line"></div>
+                  </div>
                 </div>
-              </div>
-
-              {!form.targetAll && (
-                <div className="form-group">
-                  <label className="form-label">{t('notification.selectUsers')}</label>
-                  <div className="user-selection">
-                    <div className="user-list">
-                      {['user1', 'user2', 'user3', 'user4', 'user5'].map(userId => (
-                        <label key={userId} className="user-item">
-                          <input
-                            type="checkbox"
-                            checked={form.selectedUsers.includes(userId)}
-                            onChange={() => handleUserSelection(userId)}
-                          />
-                          <span className="user-name">{t('notification.selectUsers')} {userId}</span>
-                        </label>
-                      ))}
+                
+                <div className="form-row">
+                  <div className="form-group">
+                    <label className="form-label">
+                      <span className="label-icon">🏷️</span>
+                      {t('notification.type')}
+                    </label>
+                    <div className="select-wrapper">
+                      <select 
+                        className="form-select" 
+                        value={form.type} 
+                        onChange={e => setForm({ ...form, type: e.target.value as any })}
+                      >
+                        <option value="info">ℹ️ {t('notification.typeInfo')}</option>
+                        <option value="warning">⚠️ {t('notification.typeWarning')}</option>
+                        <option value="success">✅ {t('notification.typeSuccess')}</option>
+                        <option value="error">❌ {t('notification.typeError')}</option>
+                      </select>
+                      <div className="select-arrow">▼</div>
                     </div>
-                    <div className="selected-count">
-                      {t('notification.selectedCount', { count: form.selectedUsers.length })}
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">
+                      <span className="label-icon">👥</span>
+                      {t('notification.target')}
+                    </label>
+                    <div className="select-wrapper">
+                      <select 
+                        className="form-select" 
+                        value={form.targetAll ? 'all' : 'specific'} 
+                        onChange={e => setForm({ ...form, targetAll: e.target.value === 'all' })}
+                      >
+                        <option value="all">👥 {t('notification.allUsers')}</option>
+                        <option value="specific">👤 {t('notification.selectUsers')}</option>
+                      </select>
+                      <div className="select-arrow">▼</div>
                     </div>
                   </div>
                 </div>
-              )}
+
+                {!form.targetAll && (
+                  <div className="form-group">
+                    <label className="form-label">
+                      <span className="label-icon">👤</span>
+                      {t('notification.selectUsers')}
+                    </label>
+                    <div className="user-selection">
+                      <div className="user-list">
+                        {['user1', 'user2', 'user3', 'user4', 'user5'].map(userId => (
+                          <label key={userId} className="user-item">
+                            <input
+                              type="checkbox"
+                              checked={form.selectedUsers.includes(userId)}
+                              onChange={() => handleUserSelection(userId)}
+                            />
+                            <span className="user-name">{t('notification.selectUsers')} {userId}</span>
+                          </label>
+                        ))}
+                      </div>
+                      <div className="selected-count">
+                        {t('notification.selectedCount', { count: form.selectedUsers.length })}
+                      </div>
+                    </div>
+                  </div>
+                )}
+                
+                <div className="form-group">
+                  <label className="form-label">
+                    <span className="label-icon">🖼️</span>
+                    {t('notification.image')}
+                  </label>
+                  <div className="file-upload-wrapper">
+                    <input 
+                      type="file" 
+                      id="notification-image-upload"
+                      accept="image/*" 
+                      onChange={handleImageUpload} 
+                      className="file-input"
+                    />
+                    <label htmlFor="notification-image-upload" className="file-upload-display">
+                      {imagePreview ? (
+                        <div className="image-preview">
+                          <img src={imagePreview} alt="Preview" />
+                          <button 
+                            type="button" 
+                            className="remove-image-btn" 
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              removeImage();
+                            }}
+                          >
+                            ✖
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="file-upload-placeholder">
+                          <span className="file-icon">📁</span>
+                          <span className="file-text">{t('notification.noFileSelected')}</span>
+                        </div>
+                      )}
+                    </label>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div className="modal-footer">
-              <button 
-                className="btn btn-cancel" 
-                onClick={() => setShowAddModal(false)}
-                title={t('notification.cancel')}
-              >
-                <span className="btn-icon">🚫</span>
-                <span className="btn-text">{t('notification.cancel')}</span>
-                <span className="btn-shine"></span>
+            
+            <div className="modal-footer notification-modal-footer">
+              <div className="footer-actions">
+                <button className="btn btn-cancel" onClick={() => setShowAddModal(false)}>
+                  <span className="btn-icon">❌</span>
+                  {t('notification.cancel')}
+                </button>
+                <button className="btn btn-save" onClick={saveNotification}>
+                  <span className="btn-icon">💾</span>
+                  {editingNotification ? t('notification.save') : t('notification.create')}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showDetailModal && selectedNotification && (
+        <div className="modal-overlay notification-detail-overlay">
+          <div className="modal notification-detail-modal">
+            <div className="modal-header notification-detail-header">
+              <div className="modal-title-section">
+                <div className="modal-icon">📢</div>
+                <div className="modal-title-content">
+                  <h3>Thông báo chi tiết</h3>
+                  <p>{selectedNotification.title}</p>
+                </div>
+              </div>
+              <button className="close-btn" onClick={closeDetailModal}>
+                <span className="close-icon">✖</span>
               </button>
-              <button 
-                className="btn btn-create btn-ready"
-                onClick={saveNotification}
-                title={t('notification.create')}
-              >
-                <span className="btn-icon">{editingNotification ? '💾' : '🚀'}</span>
-                <span className="btn-text">
-                  {editingNotification ? t('notification.update') : t('notification.create')}
-                </span>
-                <span className="btn-shine"></span>
-              </button>
+            </div>
+            
+            <div className="modal-body notification-detail-body">
+              <div className="form-section">
+                <div className="detail-section">
+                  <div className="detail-image">
+                    {selectedNotification.image ? (
+                      <img src={selectedNotification.image} alt={selectedNotification.title} />
+                    ) : (
+                      <div className="image-placeholder">
+                        <span className="placeholder-icon">📢</span>
+                      </div>
+                    )}
+                  </div>
+                  
+                  <div className="detail-info">
+                    <div className="form-group">
+                      <label className="form-label">
+                        <span className="label-icon">🏷️</span>
+                        {t('notification.type')}
+                      </label>
+                      <div className="info-value-wrapper">
+                        <span className={`type-badge ${selectedNotification.type}`}>
+                          {selectedNotification.type === 'info' && '📢 Thông tin'}
+                          {selectedNotification.type === 'warning' && '⚠️ Cảnh báo'}
+                          {selectedNotification.type === 'success' && '✅ Thành công'}
+                          {selectedNotification.type === 'error' && '❌ Lỗi'}
+                        </span>
+                      </div>
+                    </div>
+                    
+                    <div className="form-group">
+                      <label className="form-label">
+                        <span className="label-icon">📊</span>
+                        {t('notification.status')}
+                      </label>
+                      <div className="info-value-wrapper">
+                        <span className={`status-badge ${selectedNotification.status}`}>
+                          {selectedNotification.status === 'draft' && '📝 Nháp'}
+                          {selectedNotification.status === 'sent' && '📤 Đã gửi'}
+                          {selectedNotification.status === 'scheduled' && '⏰ Đã lên lịch'}
+                        </span>
+                      </div>
+                    </div>
+                    
+                    <div className="form-group">
+                      <label className="form-label">
+                        <span className="label-icon">👥</span>
+                        {t('notification.target')}
+                      </label>
+                      <div className="info-value-wrapper">
+                        <span className="info-value">
+                          {selectedNotification.target === 'all' ? 'Tất cả người dùng' : `${selectedNotification.recipients.length} người dùng`}
+                        </span>
+                      </div>
+                    </div>
+                    
+                    <div className="form-group">
+                      <label className="form-label">
+                        <span className="label-icon">📅</span>
+                        {t('notification.createdAt')}
+                      </label>
+                      <div className="info-value-wrapper">
+                        <span className="info-value">
+                          {new Date(selectedNotification.createdAt).toLocaleDateString('vi-VN')}
+                        </span>
+                      </div>
+                    </div>
+                    
+                    {selectedNotification.sentAt && (
+                      <div className="form-group">
+                        <label className="form-label">
+                          <span className="label-icon">📤</span>
+                          {t('notification.sentAt')}
+                        </label>
+                        <div className="info-value-wrapper">
+                          <span className="info-value">
+                            {new Date(selectedNotification.sentAt).toLocaleDateString('vi-VN')}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                    
+                    {selectedNotification.scheduledAt && (
+                      <div className="form-group">
+                        <label className="form-label">
+                          <span className="label-icon">⏰</span>
+                          {t('notification.scheduledAt')}
+                        </label>
+                        <div className="info-value-wrapper">
+                          <span className="info-value">
+                            {new Date(selectedNotification.scheduledAt).toLocaleDateString('vi-VN')}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+                
+                <div className="form-group">
+                  <label className="form-label">
+                    <span className="label-icon">📝</span>
+                    {t('notification.content')}
+                  </label>
+                  <div className="content-wrapper">
+                    <p className="content-text">{selectedNotification.content}</p>
+                  </div>
+                </div>
+                
+                <div className="form-group">
+                  <div className={`status-message ${selectedNotification.status}`}>
+                    <span className="message-icon">
+                      {selectedNotification.status === 'sent' ? '📤' : 
+                       selectedNotification.status === 'scheduled' ? '⏰' : '📝'}
+                    </span>
+                    <span className="message-text">
+                      {selectedNotification.status === 'sent' && 'Thông báo đã được gửi'}
+                      {selectedNotification.status === 'scheduled' && 'Thông báo đã được lên lịch'}
+                      {selectedNotification.status === 'draft' && 'Thông báo đang ở trạng thái nháp'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div className="modal-footer notification-detail-footer">
+              <div className="footer-actions">
+                <button className="btn btn-cancel" onClick={closeDetailModal}>
+                  <span className="btn-icon">❌</span>
+                  {t('notification.cancel')}
+                </button>
+                <button className="btn btn-primary" onClick={handleEditFromDetail}>
+                  <span className="btn-icon">✏️</span>
+                  {t('notification.edit')}
+                </button>
+              </div>
             </div>
           </div>
         </div>

@@ -19,10 +19,18 @@
       
 
       .page-title {
-        font-size: 28px;
-        font-weight: 700;
-        color: #111827;
-        margin: 0;
+        h1 {
+          font-size: 32px;
+          font-weight: 800;
+          color: #1e293b;
+          margin: 0;
+          background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 50%, #3B82F6 100%);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+          background-clip: text;
+          text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+          letter-spacing: -0.5px;
+        }
       }
     }
 
@@ -163,7 +171,14 @@
       }
 
       .page-title {
-        color: #f9fafb;
+        h1 {
+          color: #ffffff;
+          background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 50%, #3B82F6 100%);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+          background-clip: text;
+          text-shadow: 0 2px 4px rgba(255, 255, 255, 0.2);
+        }
       }
 
       .time-filter {
@@ -211,7 +226,14 @@
       border-bottom-color: #374151;
 
       .page-title {
-        color: #f9fafb;
+        h1 {
+          color: #ffffff;
+          background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 50%, #3B82F6 100%);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+          background-clip: text;
+          text-shadow: 0 2px 4px rgba(255, 255, 255, 0.2);
+        }
       }
 
       .time-filter {
