@@ -89,6 +89,25 @@
       display: flex;
       flex-direction: column;
       gap: 16px;
+      
+      &.form-locked {
+        .form-group:not(.otp-section) {
+          position: relative;
+          opacity: 0.7;
+          
+          &::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(248, 250, 252, 0.3);
+            border-radius: 12px;
+            pointer-events: none;
+          }
+        }
+      }
 
       label {
         font-size: 14px;
@@ -110,6 +129,18 @@
           outline: none;
           border-color: #667eea;
           box-shadow: 0 0 0 5px rgba(102, 126, 234, 0.12);
+        }
+        
+        &:disabled {
+          background: #f8fafc;
+          border-color: #cbd5e1;
+          color: #64748b;
+          cursor: not-allowed;
+          
+          &:focus {
+            border-color: #cbd5e1;
+            box-shadow: none;
+          }
         }
       }
 
@@ -230,6 +261,20 @@
   font-weight: 500;
   color: #dc2626;
   animation: shake 0.5s ease-in-out;
+}
+
+.form-locked-notice {
+  background: linear-gradient(135deg, #e0e7ff, #c7d2fe);
+  border: 2px solid #6366f1;
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin: 16px 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #4338ca;
+  box-shadow: 0 4px 6px rgba(99, 102, 241, 0.1);
+  animation: slideInDown 0.4s ease-out;
+  text-align: center;
 }
 
 .demo-otp-notice {

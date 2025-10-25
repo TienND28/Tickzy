@@ -223,18 +223,33 @@ const RegisterPage: React.FC = () => {
           </div>
         )}
 
-        <form onSubmit={handleSubmit(onSubmit as any)}>
+        {isOTPSent && (
+          <div className="form-locked-notice">
+            🔒 <strong>Thông tin đã được bảo vệ.</strong> Vui lòng nhập mã OTP để hoàn tất đăng ký.
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit(onSubmit as any)} className={isOTPSent ? 'form-locked' : ''}>
           {/* Name Field */}
           <div className="form-group">
             <label>Họ và tên</label>
-            <input {...register("name")} placeholder="Nhập họ và tên" />
+            <input 
+              {...register("name")} 
+              placeholder="Nhập họ và tên" 
+              disabled={isOTPSent}
+            />
             {errors.name && <p className="err">{errors.name.message}</p>}
           </div>
 
           {/* Email Field with conflict detection */}
           <div className="form-group">
             <label>Email</label>
-            <input {...register("email")} placeholder="Nhập email" type="email" />
+            <input 
+              {...register("email")} 
+              placeholder="Nhập email" 
+              type="email" 
+              disabled={isOTPSent}
+            />
             {errors.email && <p className="err">{errors.email.message}</p>}
             {emailConflict && (
               <div className="email-conflict-warning">
@@ -246,13 +261,23 @@ const RegisterPage: React.FC = () => {
           {/* Password Fields */}
           <div className="form-group">
             <label>Mật khẩu</label>
-            <input {...register("password")} type="password" placeholder="Nhập mật khẩu" />
+            <input 
+              {...register("password")} 
+              type="password" 
+              placeholder="Nhập mật khẩu" 
+              disabled={isOTPSent}
+            />
             {errors.password && <p className="err">{errors.password.message}</p>}
           </div>
 
           <div className="form-group">
             <label>Xác nhận mật khẩu</label>
-            <input {...register("confirmPassword")} type="password" placeholder="Nhập lại mật khẩu" />
+            <input 
+              {...register("confirmPassword")} 
+              type="password" 
+              placeholder="Nhập lại mật khẩu" 
+              disabled={isOTPSent}
+            />
             {errors.confirmPassword && <p className="err">{errors.confirmPassword.message}</p>}
             {/* Real-time password match validation */}
             {passwordValue && confirmPasswordValue && passwordValue !== confirmPasswordValue && !errors.confirmPassword && (
@@ -292,7 +317,7 @@ const RegisterPage: React.FC = () => {
                 passwordValue === confirmPasswordValue && !emailConflict &&
                 !errors.name && !errors.email && !errors.password && !errors.confirmPassword
                   ? '📤 Gửi mã OTP xác thực'
-                  : '📝 Vui lòng hoàn thành form trước'
+                  : '📤 Gửi mã OTP xác thực'
               )}
             </button>
           )}
