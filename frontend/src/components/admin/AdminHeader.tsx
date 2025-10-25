@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import './AdminHeader.scss';
 
 interface User {
@@ -26,13 +27,14 @@ const AdminHeader: React.FC<AdminHeaderProps> = ({
   language,
   onLanguageChange
 }) => {
+  const { t } = useTranslation();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showLanguageMenu, setShowLanguageMenu] = useState(false);
 
   const languages = [
-    { code: 'vi', name: 'Tiếng Việt', flag: '🇻🇳' },
-    { code: 'en', name: 'English', flag: '🇺🇸' },
-    { code: 'ja', name: '日本語', flag: '🇯🇵' }
+    { code: 'vi', name: t('language.vietnamese'), flag: '🇻🇳' },
+    { code: 'en', name: t('language.english'), flag: '🇺🇸' },
+    { code: 'ja', name: t('language.japanese'), flag: '🇯🇵' }
   ];
 
   const currentLanguage = languages.find(lang => lang.code === language) || languages[0];
@@ -61,9 +63,9 @@ const AdminHeader: React.FC<AdminHeaderProps> = ({
     <header className="admin-header">
       <div className="header-left">
         <div className="breadcrumb">
-          <span className="breadcrumb-item">Admin Panel</span>
+          <span className="breadcrumb-item">{t('nav.adminPanel')}</span>
           <span className="breadcrumb-separator">/</span>
-          <span className="breadcrumb-current">Dashboard</span>
+          <span className="breadcrumb-current">{t('nav.dashboard')}</span>
         </div>
       </div>
 
@@ -72,10 +74,10 @@ const AdminHeader: React.FC<AdminHeaderProps> = ({
         <button
           className="header-btn theme-toggle"
           onClick={onToggleDarkMode}
-          title={darkMode ? 'Chuyển sang chế độ sáng' : 'Chuyển sang chế độ tối'}
+          title={t('common.themeToggle')}
         >
           <span className="btn-icon">
-            {darkMode ? '☀️' : '🌙'}
+            {darkMode ? '☀' : '🌙'}
           </span>
         </button>
 
@@ -84,10 +86,9 @@ const AdminHeader: React.FC<AdminHeaderProps> = ({
           <button
             className="header-btn language-toggle"
             onClick={handleLanguageMenuToggle}
-            title="Chuyển đổi ngôn ngữ"
+            title={t('common.languageToggle')}
           >
-            <span className="btn-icon">{currentLanguage.flag}</span>
-            <span className="btn-text">{currentLanguage.name}</span>
+            <span className="btn-icon language-icon">文A</span>
             <span className="dropdown-arrow">▼</span>
           </button>
           
@@ -128,7 +129,7 @@ const AdminHeader: React.FC<AdminHeaderProps> = ({
             </div>
             <div className="user-info">
               <span className="user-name">{user.fullName || user.name || 'admin'}</span>
-              <span className="user-role">👑 admin</span>
+              <span className="user-role"> admin</span>
             </div>
             <span className="dropdown-arrow">▼</span>
           </button>
@@ -158,7 +159,7 @@ const AdminHeader: React.FC<AdminHeaderProps> = ({
               <div className="menu-items">
                 <button className="menu-item logout" onClick={handleLogout}>
                   <span className="item-icon">🚪</span>
-                  <span className="item-text">Đăng xuất</span>
+                  <span className="item-text">{t('common.logout')}</span>
                 </button>
               </div>
             </div>

@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAppSelector } from '../../hooks/reduxHooks';
+import { useTranslation } from 'react-i18next';
 import './AdminSettings.scss';
 
 const AdminSettings: React.FC = () => {
+  const { t } = useTranslation();
   const user = useAppSelector((state) => state.auth.user);
   const [activeTab, setActiveTab] = useState('profile');
   const [formData, setFormData] = useState({
@@ -43,10 +45,10 @@ const AdminSettings: React.FC = () => {
   };
 
   const tabs = [
-    { id: 'profile', label: 'Thông tin cá nhân', icon: '👤' },
-    { id: 'security', label: 'Bảo mật', icon: '🔒' },
-    { id: 'notifications', label: 'Thông báo', icon: '🔔' },
-    { id: 'preferences', label: 'Tùy chọn', icon: '⚙️' }
+    { id: 'profile', label: t('settings.profile'), icon: '👤' },
+    { id: 'security', label: t('settings.security'), icon: '🔒' },
+    { id: 'notifications', label: t('settings.notifications'), icon: '🔔' },
+    { id: 'preferences', label: t('settings.preferences'), icon: '⚙️' }
   ];
 
   return (
@@ -57,7 +59,7 @@ const AdminSettings: React.FC = () => {
             <span className="back-icon">←</span>
             <span>Quay lại Dashboard</span>
           </Link>
-          <h1 className="page-title">Cài đặt cá nhân</h1>
+          <h1 className="page-title">{t('settings.title')}</h1>
         </div>
       </div>
 
@@ -76,6 +78,16 @@ const AdminSettings: React.FC = () => {
             <div className="profile-info">
               <h3 className="profile-name">{formData.name}</h3>
               <p className="profile-role">👑 Admin</p>
+              <div className="profile-stats">
+                <div className="stat-item">
+                  <span className="stat-value">24</span>
+                  <span className="stat-label">Sự kiện</span>
+                </div>
+                <div className="stat-item">
+                  <span className="stat-value">1,234</span>
+                  <span className="stat-label">Người dùng</span>
+                </div>
+              </div>
             </div>
           </div>
 

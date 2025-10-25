@@ -5,7 +5,7 @@ import { Provider } from "react-redux";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 import { store } from "./store/store";
 import App from "./App";
-import "./index.css";
+import "./index.scss";
 
 // TẠM THỜI dùng test ID, sau thay bằng Client ID thật
 const GOOGLE_CLIENT_ID = "test-client-id";

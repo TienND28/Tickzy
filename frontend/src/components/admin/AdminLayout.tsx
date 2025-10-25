@@ -42,6 +42,17 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     if (savedTheme) {
       setDarkMode(savedTheme === 'dark');
     }
+
+    // Load language preference from localStorage
+    const savedLanguage = localStorage.getItem('admin-lang');
+    if (savedLanguage) {
+      setLanguage(savedLanguage);
+      try {
+        i18n.changeLanguage(savedLanguage);
+      } catch (e) {
+        // no-op
+      }
+    }
   }, []);
 
   useEffect(() => {
@@ -78,7 +89,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   }
 
   return (
-    <div className={`admin-layout ${darkMode ? 'dark-theme' : 'light-theme'}`}>
+    <div className={`admin-layout ${darkMode ? 'dark-theme' : 'light-theme'}`} key={language}>
       <AdminSidebar 
         collapsed={sidebarCollapsed}
         onToggle={toggleSidebar}

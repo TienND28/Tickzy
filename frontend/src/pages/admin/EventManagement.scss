@@ -538,6 +538,55 @@
   .image-preview {
     margin-top: 8px;
   }
+
+  .category-modal {
+    width: 90vw;
+    max-width: 1200px;
+    max-height: 90vh;
+    background: white;
+    border-radius: 12px;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 20px;
+      background: #f9fafb;
+      border-bottom: 1px solid #e5e7eb;
+
+      h3 {
+        margin: 0;
+        font-size: 18px;
+        color: #111827;
+      }
+
+      .close {
+        background: transparent;
+        border: none;
+        font-size: 18px;
+        cursor: pointer;
+        color: #6b7280;
+        padding: 4px;
+        border-radius: 4px;
+
+        &:hover {
+          background: #e5e7eb;
+          color: #374151;
+        }
+      }
+    }
+
+    .modal-body {
+      padding: 0;
+      overflow-y: auto;
+      flex: 1;
+    }
+  }
 }
 
 // Dark theme
@@ -564,22 +613,91 @@
       }
     }
 
-    .filters-section,
+    .filters-section {
+      background: #1f2937;
+      border-color: #374151;
+
+      .search-input {
+        background: #374151;
+        border-color: #4b5563;
+        color: #f9fafb;
+
+        &:focus {
+          background: #4b5563;
+          border-color: #667eea;
+        }
+
+        &::placeholder {
+          color: #9ca3af;
+        }
+      }
+
+      .search-icon {
+        color: #9ca3af;
+      }
+
+      .filter-select {
+        background: #374151;
+        border-color: #4b5563;
+        color: #f9fafb;
+
+        &:focus {
+          background: #4b5563;
+          border-color: #667eea;
+        }
+      }
+    }
+
+    .actions-bar {
+      background: #374151;
+      border-color: #4b5563;
+
+      .selection-info {
+        color: #d1d5db;
+      }
+
+      .btn-danger {
+        background: #dc2626;
+        color: #ffffff;
+        border-color: #dc2626;
+
+        &:hover:not(:disabled) {
+          background: #b91c1c;
+          border-color: #b91c1c;
+        }
+      }
+    }
+
     .events-grid .event-card,
     .empty-state {
       background: #1f2937;
       border-color: #374151;
     }
 
-    .actions-bar {
-      background: #374151;
-      border-color: #4b5563;
-    }
-
     .event-card {
       .card-header {
         background: #374151;
         border-bottom-color: #4b5563;
+
+        .card-actions .btn {
+          &.btn-primary {
+            background: #2563eb;
+            color: #ffffff;
+
+            &:hover {
+              background: #1d4ed8;
+            }
+          }
+
+          &.btn-danger {
+            background: #dc2626;
+            color: #ffffff;
+
+            &:hover {
+              background: #b91c1c;
+            }
+          }
+        }
       }
 
       .card-content {
@@ -593,10 +711,18 @@
 
         .event-details .detail-item {
           color: #9ca3af;
+
+          .detail-icon {
+            color: #667eea;
+          }
         }
 
         .event-pricing {
           background: #374151;
+
+          .price-label {
+            color: #9ca3af;
+          }
 
           .price-value {
             color: #f9fafb;
@@ -604,6 +730,12 @@
 
           .ticket-info {
             color: #d1d5db;
+          }
+        }
+
+        .ticket-progress {
+          .progress-text {
+            color: #9ca3af;
           }
         }
       }
@@ -627,6 +759,7 @@
       background: #374151; 
       border-bottom-color: #4b5563; 
       h3 { color: #f9fafb; }
+      .close { color: #d1d5db; }
     }
     .form-group label { color: #f9fafb; }
     .form-input, .form-textarea { 
@@ -637,6 +770,29 @@
       &:focus {
         background: #4b5563;
         border-color: #667eea;
+      }
+    }
+
+    .category-modal {
+      background: #1f2937;
+      border-color: #374151;
+
+      .modal-header {
+        background: #374151;
+        border-bottom-color: #4b5563;
+
+        h3 {
+          color: #f9fafb;
+        }
+
+        .close {
+          color: #d1d5db;
+
+          &:hover {
+            background: #4b5563;
+            color: #f9fafb;
+          }
+        }
       }
     }
   }

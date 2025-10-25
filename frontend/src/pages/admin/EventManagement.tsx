@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import EventCategoryManager from '../../components/admin/EventCategoryManager';
 import './EventManagement.scss';
 
 interface Event {
@@ -17,13 +19,25 @@ interface Event {
   organizer: string;
 }
 
+interface EventCategory {
+  id: string;
+  name: string;
+  description: string;
+  icon: string;
+  color: string;
+  isActive: boolean;
+}
+
 const EventManagement: React.FC = () => {
+  const { t } = useTranslation();
   const [events, setEvents] = useState<Event[]>([]);
+  const [categories, setCategories] = useState<EventCategory[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [selectedEvents, setSelectedEvents] = useState<string[]>([]);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showCategoryManager, setShowCategoryManager] = useState(false);
   const [editingEvent, setEditingEvent] = useState<Event | null>(null);
   const [form, setForm] = useState({
     title: '',
@@ -194,16 +208,12 @@ const EventManagement: React.FC = () => {
     }
   };
 
-  const getCategoryBadge = (category: string) => {
-    const categories = {
-      conference: { text: 'Hội nghị', color: '#667eea', icon: '🎤' },
-      workshop: { text: 'Workshop', color: '#f59e0b', icon: '🛠️' },
-      meetup: { text: 'Meetup', color: '#10b981', icon: '🤝' },
-      seminar: { text: 'Seminar', color: '#8b5cf6', icon: '🎓' },
-      training: { text: 'Training', color: '#ef4444', icon: '📚' },
-      webinar: { text: 'Webinar', color: '#06b6d4', icon: '💻' }
-    };
-    return categories[category as keyof typeof categories] || { text: 'Khác', color: '#6b7280', icon: '📅' };
+  const getCategoryBadge = (categoryId: string) => {
+    const category = categories.find(cat => cat.id === categoryId);
+    if (category) {
+      return { text: category.name, color: category.color, icon: category.icon };
+    }
+    return { text: 'Khác', color: '#6b7280', icon: '📅' };
   };
 
   const getStatusBadge = (status: string) => {
@@ -239,6 +249,13 @@ const EventManagement: React.FC = () => {
         </div>
         <div className="header-right">
           <button 
+            className="btn btn-secondary"
+            onClick={() => setShowCategoryManager(true)}
+          >
+            <span className="btn-icon">🏷️</span>
+            <span>Quản lý loại sự kiện</span>
+          </button>
+          <button 
             className="btn btn-primary"
             onClick={openCreate}
           >
@@ -267,12 +284,11 @@ const EventManagement: React.FC = () => {
             className="filter-select"
           >
             <option value="all">Tất cả loại</option>
-            <option value="conference">Hội nghị</option>
-            <option value="workshop">Workshop</option>
-            <option value="meetup">Meetup</option>
-            <option value="seminar">Seminar</option>
-            <option value="training">Training</option>
-            <option value="webinar">Webinar</option>
+            {categories.filter(cat => cat.isActive).map(category => (
+              <option key={category.id} value={category.id}>
+                {category.icon} {category.name}
+              </option>
+            ))}
           </select>
           
           <select 
@@ -453,12 +469,11 @@ const EventManagement: React.FC = () => {
                 <div className="form-group">
                   <label>Loại sự kiện</label>
                   <select className="form-input" value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}>
-                    <option value="conference">Hội nghị</option>
-                    <option value="workshop">Workshop</option>
-                    <option value="meetup">Meetup</option>
-                    <option value="seminar">Seminar</option>
-                    <option value="training">Training</option>
-                    <option value="webinar">Webinar</option>
+                    {categories.filter(cat => cat.isActive).map(category => (
+                      <option key={category.id} value={category.id}>
+                        {category.icon} {category.name}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div className="form-group">
@@ -479,6 +494,20 @@ const EventManagement: React.FC = () => {
             <div className="modal-footer">
               <button className="btn btn-secondary" onClick={() => setShowAddModal(false)}>Hủy</button>
               <button className="btn btn-primary" onClick={saveEvent}>{editingEvent ? 'Lưu' : 'Tạo'}</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showCategoryManager && (
+        <div className="modal-overlay">
+          <div className="category-modal">
+            <div className="modal-header">
+              <h3>Quản lý loại sự kiện</h3>
+              <button className="close" onClick={() => setShowCategoryManager(false)}>✖</button>
+            </div>
+            <div className="modal-body">
+              <EventCategoryManager onCategoryChange={setCategories} />
             </div>
           </div>
         </div>

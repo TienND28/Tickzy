@@ -84,6 +84,8 @@
 
         .card-icon {
           font-size: 24px;
+          color: #374151; // Dark color for light theme
+          filter: none; // No filter for light theme
         }
 
         .card-change {
@@ -126,7 +128,7 @@
 
   .charts-section {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
     gap: 30px;
     margin-bottom: 40px;
 
@@ -139,63 +141,6 @@
     }
   }
 
-  .quick-actions {
-    background: white;
-    border-radius: 12px;
-    padding: 24px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-    border: 1px solid #e5e7eb;
-
-    h2 {
-      font-size: 20px;
-      font-weight: 600;
-      color: #111827;
-      margin: 0 0 20px 0;
-    }
-
-    .actions-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 16px;
-
-      .action-card {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        padding: 20px;
-        background: #f9fafb;
-        border: 1px solid #e5e7eb;
-        border-radius: 8px;
-        text-decoration: none;
-        color: #374151;
-        transition: all 0.2s ease;
-
-        &:hover {
-          background: #f3f4f6;
-          border-color: #d1d5db;
-          transform: translateY(-2px);
-        }
-
-        .action-icon {
-          font-size: 32px;
-          margin-bottom: 12px;
-        }
-
-        .action-title {
-          font-size: 16px;
-          font-weight: 600;
-          margin-bottom: 4px;
-          color: #111827;
-        }
-
-        .action-desc {
-          font-size: 12px;
-          color: #6b7280;
-          text-align: center;
-        }
-      }
-    }
-  }
 }
 
 // Dark theme
@@ -239,8 +184,7 @@
     }
 
     .stats-grid .stat-card,
-    .charts-section .chart-container,
-    .quick-actions {
+    .charts-section .chart-container {
       background: #1f2937;
       border-color: #374151;
     }
@@ -255,27 +199,77 @@
       }
     }
 
-    .quick-actions {
-      h2 {
+  }
+}
+
+// Dark theme
+[data-theme="dark"] {
+  .admin-dashboard {
+    background: #1a1a1a;
+
+    .dashboard-header {
+      border-bottom-color: #374151;
+
+      .page-title {
         color: #f9fafb;
       }
 
-      .action-card {
-        background: #374151;
-        border-color: #4b5563;
-        color: #d1d5db;
-
-        &:hover {
-          background: #4b5563;
-          border-color: #6b7280;
-        }
-
-        .action-title {
+      .time-filter {
+        label {
           color: #f9fafb;
         }
 
-        .action-desc {
-          color: #9ca3af;
+        .filter-select {
+          background: #374151;
+          border-color: #4b5563;
+          color: #f9fafb;
+
+          &:focus {
+            border-color: #667eea;
+          }
+        }
+      }
+    }
+
+    .stats-grid .stat-card,
+    .charts-section .chart-container {
+      background: #1f2937;
+      border-color: #374151;
+    }
+
+    .stat-card {
+      .card-header {
+        .card-icon {
+          color: #f9fafb; // White color for dark theme
+          filter: brightness(0) invert(1); // Convert to white
+        }
+
+        .card-change {
+          color: #f9fafb;
+        }
+      }
+
+      .card-content {
+        .card-title {
+          color: #f9fafb;
+        }
+
+        .card-value {
+          .value-number {
+            color: #f9fafb;
+          }
+
+          .value-currency {
+            color: #d1d5db;
+          }
+        }
+      }
+    }
+
+    .charts-section {
+      .chart-container {
+        h3, h4, h5, h6 {
+          color: #f9fafb;
         }
       }
     }
@@ -305,8 +299,9 @@
       grid-template-columns: 1fr;
     }
 
-    .quick-actions .actions-grid {
+    .charts-section {
       grid-template-columns: 1fr;
     }
+
   }
 }

@@ -2,6 +2,7 @@
   padding: 0;
   background: #f8f9fa;
   min-height: 100vh;
+  transition: background-color 0.3s ease; // Smooth transition for theme changes
 
   .page-header {
     display: flex;
@@ -438,9 +439,10 @@
 }
 
 // Dark theme
-[data-theme="dark"] {
+[data-theme="dark"], 
+.admin-layout.dark-theme {
   .notification-management {
-    background: #1a1a1a;
+    background: #000000; // Background đen hoàn toàn
 
     .page-header {
       border-bottom-color: #374151;
@@ -461,52 +463,194 @@
       }
     }
 
-    .filters-section,
-    .notifications-list .notification-card,
-    .empty-state {
-      background: #1f2937;
-      border-color: #374151;
+    .filters-section {
+      background: #1a1a1a; // Darker background for better contrast
+      border-color: #333333;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+
+      .search-input {
+        background: #374151;
+        border-color: #4b5563;
+        color: #f9fafb;
+
+        &:focus {
+          background: #4b5563;
+          border-color: #667eea;
+        }
+
+        &::placeholder {
+          color: #9ca3af;
+        }
+      }
+
+      .search-icon {
+        color: #9ca3af;
+      }
+
+      .filter-select {
+        background: #374151;
+        border-color: #4b5563;
+        color: #f9fafb;
+
+        &:focus {
+          background: #4b5563;
+          border-color: #667eea;
+        }
+      }
     }
 
     .actions-bar {
-      background: #374151;
-      border-color: #4b5563;
+      background: #1a1a1a; // Darker background
+      border: 2px solid #333333; // Stronger border
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6); // Stronger shadow
+
+      .selection-info {
+        color: #ffffff; // Pure white text for maximum contrast
+        font-weight: 500;
+      }
+
+      .btn-danger {
+        background: #dc2626;
+        color: #ffffff;
+        border-color: #dc2626;
+
+        &:hover:not(:disabled) {
+          background: #b91c1c;
+          border-color: #b91c1c;
+        }
+      }
+    }
+
+    .notifications-list .notification-card,
+    .empty-state {
+      background: #1a1a1a; // Darker card background
+      border: 2px solid #333333; // Stronger border for better separation
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7); // Stronger shadow for depth
     }
 
     .notification-card {
       .card-header {
-        background: #374151;
-        border-bottom-color: #4b5563;
+        background: #2a2a2a; // Darker header background
+        border-bottom-color: #444444; // Stronger border
+
+        .card-title {
+          color: #ffffff; // Pure white for title
+        }
+
+        .card-subtitle {
+          color: #cccccc; // Lighter gray for subtitle
+        }
       }
 
       .card-content {
         .notification-title {
-          color: #f9fafb;
+          color: #ffffff; // Pure white for notification title
+          font-weight: 600;
         }
 
         .notification-content {
-          color: #d1d5db;
+          color: #e0e0e0; // Lighter gray for content
+          line-height: 1.5;
+        }
+
+        .notification-meta {
+          .meta-item {
+            color: #b0b0b0; // Lighter gray for meta info
+            font-weight: 500;
+
+            .meta-icon {
+              color: #667eea; // Blue accent for icons
+            }
+          }
+        }
+      }
+
+      .card-actions .btn {
+        &.btn-primary {
+          background: #2563eb;
+          color: #ffffff;
+
+          &:hover {
+            background: #1d4ed8;
+          }
+        }
+
+        &.btn-danger {
+          background: #dc2626;
+          color: #ffffff;
+
+          &:hover {
+            background: #b91c1c;
+          }
+        }
+      }
+
+      .card-content {
+        .notification-title {
+          color: #ffffff; // Pure white for better visibility
+          font-weight: 600;
+        }
+
+        .notification-content {
+          color: #e0e0e0; // Light gray for content
+          line-height: 1.5;
         }
 
         .notification-meta .meta-item {
-          color: #9ca3af;
+          color: #b0b0b0; // Light gray for meta info
+          font-weight: 500;
+
+          .meta-icon {
+            color: #667eea; // Blue accent for icons
+          }
         }
       }
     }
 
     .empty-state {
       h3 {
-        color: #f9fafb;
+        color: #ffffff; // Pure white for heading
+        font-weight: 600;
       }
 
       p {
-        color: #d1d5db;
+        color: #e0e0e0; // Light gray for description
       }
     }
 
-    .modal { background: #1f2937; border-color:#374151; }
-    .modal-header { background:#374151; border-bottom-color:#4b5563; }
-    .form-input, .form-textarea { background:#374151; border-color:#4b5563; color:#f9fafb; }
+    .modal { 
+      background: #1a1a1a; // Darker modal background
+      border-color: #333333; // Stronger border
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.8); // Stronger shadow
+    }
+    .modal-header { 
+      background: #2a2a2a; // Darker header
+      border-bottom-color: #444444; // Stronger border
+      h3 { 
+        color: #ffffff; // Pure white for title
+        font-weight: 600;
+      }
+      .close { 
+        color: #ffffff; // White close button
+        font-size: 20px;
+        font-weight: bold;
+      }
+    }
+    .form-input, .form-textarea { 
+      background: #2a2a2a; // Darker input background
+      border-color: #444444; // Stronger border
+      color: #ffffff; // White text
+      
+      &:focus {
+        background: #333333; // Slightly lighter on focus
+        border-color: #667eea; // Blue border on focus
+        box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
+      }
+      
+      &::placeholder {
+        color: #888888; // Gray placeholder text
+      }
+    }
   }
 }
 

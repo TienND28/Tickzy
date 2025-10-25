@@ -32,6 +32,26 @@ const NotificationManagement: React.FC = () => {
     targetAll: true,
   });
 
+  // Debug dark mode
+  useEffect(() => {
+    const checkTheme = () => {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark' || 
+                    document.documentElement.classList.contains('dark-theme');
+      console.log('Dark mode status:', isDark);
+    };
+    
+    checkTheme();
+    
+    // Listen for theme changes
+    const observer = new MutationObserver(checkTheme);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme', 'class']
+    });
+    
+    return () => observer.disconnect();
+  }, []);
+
   // Mock data - in real app, this would come from API
   useEffect(() => {
     const mockNotifications: Notification[] = [

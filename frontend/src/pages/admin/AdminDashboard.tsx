@@ -10,6 +10,26 @@ const AdminDashboard: React.FC = () => {
   const [timeFilter, setTimeFilter] = useState('7days');
   const [revenueData, setRevenueData] = useState<any[]>([]);
   const [ticketData, setTicketData] = useState<any[]>([]);
+  const [isDarkMode, setIsDarkMode] = useState(false);
+
+  // Check for dark mode
+  useEffect(() => {
+    const checkDarkMode = () => {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      setIsDarkMode(isDark);
+    };
+    
+    checkDarkMode();
+    
+    // Listen for theme changes
+    const observer = new MutationObserver(checkDarkMode);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme']
+    });
+    
+    return () => observer.disconnect();
+  }, []);
 
   // Mock data - in real app, this would come from API
   useEffect(() => {
@@ -57,27 +77,33 @@ const AdminDashboard: React.FC = () => {
       style: {
         fontSize: '18px',
         fontWeight: '600',
-        color: '#374151'
+        color: isDarkMode ? '#f9fafb' : '#374151'
       }
     },
     xAxis: {
       type: 'datetime',
       title: {
-        text: 'Thời gian'
+        text: t('common.time'),
+        style: {
+          color: isDarkMode ? '#d1d5db' : '#374151'
+        }
       },
       labels: {
         style: {
-          color: '#6b7280'
+          color: isDarkMode ? '#d1d5db' : '#6b7280'
         }
       }
     },
     yAxis: {
       title: {
-        text: 'Doanh thu (VNĐ)'
+        text: t('common.revenue'),
+        style: {
+          color: isDarkMode ? '#d1d5db' : '#374151'
+        }
       },
       labels: {
         style: {
-          color: '#6b7280'
+          color: isDarkMode ? '#d1d5db' : '#6b7280'
         },
         formatter: function() {
           return new Intl.NumberFormat('vi-VN').format(Number(this.value));
@@ -96,10 +122,15 @@ const AdminDashboard: React.FC = () => {
       }
     }],
     tooltip: {
+      backgroundColor: isDarkMode ? '#1f2937' : '#ffffff',
+      borderColor: isDarkMode ? '#374151' : '#e5e7eb',
+      style: {
+        color: isDarkMode ? '#f9fafb' : '#374151'
+      },
       formatter: function() {
         return `<b>${this.series.name}</b><br/>
-                Thời gian: ${new Date(this.x).toLocaleDateString('vi-VN')}<br/>
-                Doanh thu: ${new Intl.NumberFormat('vi-VN', {
+                ${t('common.time')}: ${new Date(this.x).toLocaleDateString('vi-VN')}<br/>
+                ${t('common.revenue')}: ${new Intl.NumberFormat('vi-VN', {
                   style: 'currency',
                   currency: 'VND'
                 }).format(Number(this.y))}`;
@@ -124,27 +155,33 @@ const AdminDashboard: React.FC = () => {
       style: {
         fontSize: '18px',
         fontWeight: '600',
-        color: '#374151'
+        color: isDarkMode ? '#f9fafb' : '#374151'
       }
     },
     xAxis: {
       type: 'datetime',
       title: {
-        text: 'Thời gian'
+        text: t('common.time'),
+        style: {
+          color: isDarkMode ? '#d1d5db' : '#374151'
+        }
       },
       labels: {
         style: {
-          color: '#6b7280'
+          color: isDarkMode ? '#d1d5db' : '#6b7280'
         }
       }
     },
     yAxis: {
       title: {
-        text: 'Số lượng vé'
+        text: t('common.tickets'),
+        style: {
+          color: isDarkMode ? '#d1d5db' : '#374151'
+        }
       },
       labels: {
         style: {
-          color: '#6b7280'
+          color: isDarkMode ? '#d1d5db' : '#6b7280'
         }
       }
     },
@@ -156,10 +193,15 @@ const AdminDashboard: React.FC = () => {
       borderRadius: 4
     }],
     tooltip: {
+      backgroundColor: isDarkMode ? '#1f2937' : '#ffffff',
+      borderColor: isDarkMode ? '#374151' : '#e5e7eb',
+      style: {
+        color: isDarkMode ? '#f9fafb' : '#374151'
+      },
       formatter: function() {
         return `<b>${this.series.name}</b><br/>
-                Thời gian: ${new Date(this.x).toLocaleDateString('vi-VN')}<br/>
-                Số lượng: ${this.y} vé`;
+                ${t('common.time')}: ${new Date(this.x).toLocaleDateString('vi-VN')}<br/>
+                ${t('common.tickets')}: ${this.y}`;
       }
     },
     legend: {
@@ -172,31 +214,31 @@ const AdminDashboard: React.FC = () => {
 
   const statsCards = [
     {
-      title: 'Tổng doanh thu',
+      title: t('dashboard.totalRevenue'),
       value: '125,450,000',
       currency: 'VNĐ',
-      icon: '💰',
+      icon: '💲',
       color: '#10b981',
       change: '+12.5%'
     },
     {
-      title: 'Số sự kiện',
+      title: t('dashboard.totalEvents'),
       value: '24',
-      icon: '🎪',
+      icon: '🎯',
       color: '#667eea',
-      change: '+3 mới'
+      change: '+3'
     },
     {
-      title: 'Vé đã bán',
+      title: t('dashboard.ticketsSold'),
       value: '1,234',
       icon: '🎫',
       color: '#f59e0b',
       change: '+8.2%'
     },
     {
-      title: 'Người dùng hoạt động',
+      title: t('dashboard.activeUsers'),
       value: '456',
-      icon: '👥',
+      icon: '👤',
       color: '#ef4444',
       change: '+15.3%'
     }
@@ -210,15 +252,15 @@ const AdminDashboard: React.FC = () => {
         </div>
         <div className="header-right">
           <div className="time-filter">
-            <label>Lọc theo thời gian:</label>
+            <label>{t('common.timeFilter')}</label>
             <select 
               value={timeFilter} 
               onChange={(e) => setTimeFilter(e.target.value)}
               className="filter-select"
             >
-              <option value="7days">7 ngày qua</option>
-              <option value="30days">30 ngày qua</option>
-              <option value="1year">1 năm qua</option>
+              <option value="7days">{t('common.last7Days')}</option>
+              <option value="30days">{t('common.last30Days')}</option>
+              <option value="1year">{t('common.lastYear')}</option>
             </select>
           </div>
         </div>
@@ -228,7 +270,7 @@ const AdminDashboard: React.FC = () => {
         {statsCards.map((card, index) => (
           <div key={index} className="stat-card">
             <div className="card-header">
-              <span className="card-icon" style={{ color: card.color }}>
+              <span className="card-icon">
                 {card.icon}
               </span>
               <span className="card-change" style={{ color: card.color }}>
@@ -261,31 +303,6 @@ const AdminDashboard: React.FC = () => {
         </div>
       </div>
 
-      <div className="quick-actions">
-        <h2>Thao tác nhanh</h2>
-        <div className="actions-grid">
-          <Link to="/admin/events" className="action-card">
-            <span className="action-icon">🎪</span>
-            <span className="action-title">Quản lý sự kiện</span>
-            <span className="action-desc">Tạo và quản lý sự kiện</span>
-          </Link>
-          <Link to="/admin/users" className="action-card">
-            <span className="action-icon">👥</span>
-            <span className="action-title">Quản lý người dùng</span>
-            <span className="action-desc">Xem và quản lý tài khoản</span>
-          </Link>
-          <Link to="/admin/notifications" className="action-card">
-            <span className="action-icon">🔔</span>
-            <span className="action-title">Gửi thông báo</span>
-            <span className="action-desc">Thông báo đến người dùng</span>
-          </Link>
-          <Link to="/admin/settings" className="action-card">
-            <span className="action-icon">⚙️</span>
-            <span className="action-title">Cài đặt hệ thống</span>
-            <span className="action-desc">Cấu hình và tùy chỉnh</span>
-          </Link>
-        </div>
-      </div>
     </div>
   );
 };

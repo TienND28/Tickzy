@@ -429,16 +429,65 @@
       }
     }
 
-    .filters-section,
-    .users-table,
-    .empty-state {
+    .filters-section {
       background: #1f2937;
       border-color: #374151;
+
+      .search-input {
+        background: #374151;
+        border-color: #4b5563;
+        color: #f9fafb;
+
+        &:focus {
+          background: #4b5563;
+          border-color: #667eea;
+        }
+
+        &::placeholder {
+          color: #9ca3af;
+        }
+      }
+
+      .search-icon {
+        color: #9ca3af;
+      }
+
+      .filter-select {
+        background: #374151;
+        border-color: #4b5563;
+        color: #f9fafb;
+
+        &:focus {
+          background: #4b5563;
+          border-color: #667eea;
+        }
+      }
     }
 
     .actions-bar {
       background: #374151;
       border-color: #4b5563;
+
+      .selection-info {
+        color: #d1d5db;
+      }
+
+      .btn-danger {
+        background: #dc2626;
+        color: #ffffff;
+        border-color: #dc2626;
+
+        &:hover:not(:disabled) {
+          background: #b91c1c;
+          border-color: #b91c1c;
+        }
+      }
+    }
+
+    .users-table,
+    .empty-state {
+      background: #1f2937;
+      border-color: #374151;
     }
 
     .table-header {
@@ -461,6 +510,44 @@
       .user-details .user-email {
         color: #d1d5db;
       }
+
+      .actions .btn {
+        &.btn-primary {
+          background: #2563eb;
+          color: #ffffff;
+
+          &:hover {
+            background: #1d4ed8;
+          }
+        }
+
+        &.btn-success {
+          background: #059669;
+          color: #ffffff;
+
+          &:hover {
+            background: #047857;
+          }
+        }
+
+        &.btn-warning {
+          background: #d97706;
+          color: #ffffff;
+
+          &:hover {
+            background: #b45309;
+          }
+        }
+
+        &.btn-danger {
+          background: #dc2626;
+          color: #ffffff;
+
+          &:hover {
+            background: #b91c1c;
+          }
+        }
+      }
     }
 
     .empty-state {
@@ -473,9 +560,27 @@
       }
     }
 
-    .modal { background:#1f2937; border-color:#374151; }
-    .modal-header { background:#374151; border-bottom-color:#4b5563; }
-    .form-input, .form-textarea { background:#374151; border-color:#4b5563; color:#f9fafb; }
+    .modal { 
+      background: #1f2937; 
+      border-color: #374151; 
+    }
+    .modal-header { 
+      background: #374151; 
+      border-bottom-color: #4b5563; 
+      h3 { color: #f9fafb; }
+      .close { color: #d1d5db; }
+    }
+    .form-group label { color: #f9fafb; }
+    .form-input, .form-textarea { 
+      background: #374151; 
+      border-color: #4b5563; 
+      color: #f9fafb; 
+      
+      &:focus {
+        background: #4b5563;
+        border-color: #667eea;
+      }
+    }
   }
 }
 

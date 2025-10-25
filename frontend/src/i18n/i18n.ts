@@ -16,13 +16,33 @@ const resources = {
       'common.filter': 'Lọc',
       'common.reset': 'Đặt lại',
       'common.loading': 'Đang tải...',
+      'common.logout': 'Đăng xuất',
+      'common.themeToggle': 'Chuyển đổi chế độ',
+      'common.languageToggle': 'Chuyển đổi ngôn ngữ',
       
       // Navigation
+      'nav.adminPanel': 'Admin Panel',
       'nav.dashboard': 'Bảng điều khiển',
       'nav.notifications': 'Quản lý thông báo',
       'nav.users': 'Quản lý User',
       'nav.events': 'Quản lý Sự kiện',
       'nav.settings': 'Cài đặt cá nhân',
+      
+      // Sidebar
+      'sidebar.dashboard': 'Bảng điều khiển',
+      'sidebar.dashboard.tooltip': 'Tổng quan hệ thống và thống kê',
+      'sidebar.notifications': 'Quản lý thông báo',
+      'sidebar.notifications.tooltip': 'Gửi và quản lý thông báo đến người dùng',
+      'sidebar.users': 'Quản lý User',
+      'sidebar.users.tooltip': 'Quản lý tài khoản người dùng',
+      'sidebar.events': 'Quản lý Sự kiện',
+      'sidebar.events.tooltip': 'Tạo và quản lý sự kiện, vé',
+      'sidebar.settings': 'Cài đặt cá nhân',
+      'sidebar.settings.tooltip': 'Thông tin cá nhân và cài đặt',
+      'sidebar.sections.dashboard': 'BẢNG ĐIỀU KHIỂN',
+      'sidebar.sections.personal': 'TRUNG TÂM CÁ NHÂN',
+      'sidebar.collapse': 'Thu gọn thanh bên',
+      'sidebar.expand': 'Mở rộng thanh bên',
       
       // Dashboard
       'dashboard.title': 'Bảng điều khiển Admin',
@@ -90,7 +110,16 @@ const resources = {
       // Language
       'language.vietnamese': 'Tiếng Việt',
       'language.english': 'English',
-      'language.japanese': '日本語'
+      'language.japanese': '日本語',
+      
+      // Time and filters
+      'common.time': 'Thời gian',
+      'common.revenue': 'Doanh thu (VNĐ)',
+      'common.tickets': 'Số lượng vé',
+      'common.timeFilter': 'Lọc theo thời gian:',
+      'common.last7Days': '7 ngày qua',
+      'common.last30Days': '30 ngày qua',
+      'common.lastYear': '1 năm qua'
     }
   },
   en: {
@@ -106,13 +135,33 @@ const resources = {
       'common.filter': 'Filter',
       'common.reset': 'Reset',
       'common.loading': 'Loading...',
+      'common.logout': 'Logout',
+      'common.themeToggle': 'Toggle theme',
+      'common.languageToggle': 'Change language',
       
       // Navigation
+      'nav.adminPanel': 'Admin Panel',
       'nav.dashboard': 'Dashboard',
       'nav.notifications': 'Notification Management',
       'nav.users': 'User Management',
       'nav.events': 'Event Management',
       'nav.settings': 'Personal Settings',
+      
+      // Sidebar
+      'sidebar.dashboard': 'Dashboard',
+      'sidebar.dashboard.tooltip': 'System overview and statistics',
+      'sidebar.notifications': 'Notification Management',
+      'sidebar.notifications.tooltip': 'Send and manage notifications to users',
+      'sidebar.users': 'User Management',
+      'sidebar.users.tooltip': 'Manage user accounts',
+      'sidebar.events': 'Event Management',
+      'sidebar.events.tooltip': 'Create and manage events, tickets',
+      'sidebar.settings': 'Personal Settings',
+      'sidebar.settings.tooltip': 'Personal information and settings',
+      'sidebar.sections.dashboard': 'DASHBOARD',
+      'sidebar.sections.personal': 'PERSONAL CENTER',
+      'sidebar.collapse': 'Collapse sidebar',
+      'sidebar.expand': 'Expand sidebar',
       
       // Dashboard
       'dashboard.title': 'Admin Dashboard',
@@ -180,7 +229,16 @@ const resources = {
       // Language
       'language.vietnamese': 'Tiếng Việt',
       'language.english': 'English',
-      'language.japanese': '日本語'
+      'language.japanese': '日本語',
+      
+      // Time and filters
+      'common.time': 'Time',
+      'common.revenue': 'Revenue (VND)',
+      'common.tickets': 'Number of tickets',
+      'common.timeFilter': 'Filter by time:',
+      'common.last7Days': 'Last 7 days',
+      'common.last30Days': 'Last 30 days',
+      'common.lastYear': 'Last year'
     }
   },
   ja: {
@@ -196,13 +254,33 @@ const resources = {
       'common.filter': 'フィルター',
       'common.reset': 'リセット',
       'common.loading': '読み込み中...',
+      'common.logout': 'ログアウト',
+      'common.themeToggle': 'テーマ切り替え',
+      'common.languageToggle': '言語を変更',
       
       // Navigation
+      'nav.adminPanel': 'Admin Panel',
       'nav.dashboard': 'ダッシュボード',
       'nav.notifications': '通知管理',
       'nav.users': 'ユーザー管理',
       'nav.events': 'イベント管理',
       'nav.settings': '個人設定',
+      
+      // Sidebar
+      'sidebar.dashboard': 'ダッシュボード',
+      'sidebar.dashboard.tooltip': 'システム概要と統計',
+      'sidebar.notifications': '通知管理',
+      'sidebar.notifications.tooltip': 'ユーザーへの通知送信と管理',
+      'sidebar.users': 'ユーザー管理',
+      'sidebar.users.tooltip': 'ユーザーアカウントの管理',
+      'sidebar.events': 'イベント管理',
+      'sidebar.events.tooltip': 'イベントとチケットの作成・管理',
+      'sidebar.settings': '個人設定',
+      'sidebar.settings.tooltip': '個人情報と設定',
+      'sidebar.sections.dashboard': 'ダッシュボード',
+      'sidebar.sections.personal': '個人センター',
+      'sidebar.collapse': 'サイドバーを折りたたむ',
+      'sidebar.expand': 'サイドバーを展開',
       
       // Dashboard
       'dashboard.title': '管理者ダッシュボード',
@@ -270,7 +348,16 @@ const resources = {
       // Language
       'language.vietnamese': 'Tiếng Việt',
       'language.english': 'English',
-      'language.japanese': '日本語'
+      'language.japanese': '日本語',
+      
+      // Time and filters
+      'common.time': '時間',
+      'common.revenue': '収益（VND）',
+      'common.tickets': 'チケット数',
+      'common.timeFilter': '時間でフィルター:',
+      'common.last7Days': '過去7日',
+      'common.last30Days': '過去30日',
+      'common.lastYear': '過去1年'
     }
   }
 };

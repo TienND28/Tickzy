@@ -121,13 +121,15 @@
             }
 
             .nav-icon {
-              font-size: 18px;
+              font-size: 24px; // Increased from 20px to 24px
               display: flex;
               align-items: center;
               justify-content: center;
-              width: 24px;
-              height: 24px;
+              width: 28px; // Increased from 24px to 28px
+              height: 28px; // Increased from 24px to 28px
               flex-shrink: 0;
+              color: white !important; // Force white color for all sidebar icons
+              filter: brightness(0) invert(1); // Convert emoji colors to white
             }
 
             .nav-text {
@@ -136,12 +138,58 @@
               transition: opacity 0.3s ease;
             }
 
-            .nav-description {
-              font-size: 11px;
-              opacity: 0.7;
-              margin-top: 2px;
-              transition: opacity 0.3s ease;
+            .nav-tooltip {
+              position: absolute;
+              left: 100%;
+              top: 50%;
+              transform: translateY(-50%);
+              margin-left: 12px;
+              z-index: 1000;
+              opacity: 0;
+              visibility: hidden;
+              transition: all 0.3s ease;
+              pointer-events: none;
+
+              .tooltip-content {
+                background: #1f2937;
+                color: white;
+                padding: 12px 16px;
+                border-radius: 8px;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+                border: 1px solid #374151;
+                min-width: 200px;
+                position: relative;
+
+                &::before {
+                  content: '';
+                  position: absolute;
+                  left: -6px;
+                  top: 50%;
+                  transform: translateY(-50%);
+                  width: 0;
+                  height: 0;
+                  border-top: 6px solid transparent;
+                  border-bottom: 6px solid transparent;
+                  border-right: 6px solid #1f2937;
+                }
+
+                .tooltip-title {
+                  display: block;
+                  font-size: 14px;
+                  font-weight: 600;
+                  color: #f9fafb;
+                  margin-bottom: 4px;
+                }
+
+                .tooltip-desc {
+                  display: block;
+                  font-size: 12px;
+                  color: #d1d5db;
+                  line-height: 1.4;
+                }
+              }
             }
+
           }
         }
       }
@@ -158,12 +206,17 @@
     .nav-link {
       justify-content: center;
       padding: 12px;
+      position: relative;
 
-      .nav-text,
-      .nav-description {
+      .nav-text {
         opacity: 0;
         width: 0;
         overflow: hidden;
+      }
+
+      &:hover .nav-tooltip {
+        opacity: 1;
+        visibility: visible;
       }
     }
   }
@@ -199,45 +252,49 @@
         height: 20px;
       }
 
-      .collapse-text {
-        transition: opacity 0.3s ease;
-      }
     }
   }
 
   &.collapsed .collapse-btn {
     justify-content: center;
     padding: 12px;
-
-    .collapse-text {
-      opacity: 0;
-      width: 0;
-      overflow: hidden;
-    }
   }
 }
 
-// Dark theme adjustments
+// Dark theme adjustments - Keep sidebar bright purple in dark mode
 [data-theme="dark"] {
   .admin-sidebar {
-    background: linear-gradient(180deg, #2d3748 0%, #1a202c 100%);
+    // Keep the original bright purple gradient in dark mode
+    background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
     
     .sidebar-header .logo-text {
-      .logo-title { color: #f9fafb; }
-      .logo-subtitle { color: #d1d5db; }
+      .logo-title { color: #ffffff; }
+      .logo-subtitle { color: rgba(255, 255, 255, 0.8); }
     }
     
     .sidebar-nav {
-      .section-title { color: #d1d5db; }
+      .section-title { color: rgba(255, 255, 255, 0.7); }
       
       .nav-link {
         color: rgba(255, 255, 255, 0.8);
         
-        &:hover { color: white; }
-        &.active { color: white; }
+        &:hover { 
+          color: white;
+          background: rgba(255, 255, 255, 0.15);
+        }
+        &.active { 
+          color: white;
+          background: rgba(255, 255, 255, 0.2);
+        }
         
         .nav-text { color: inherit; }
-        .nav-description { color: rgba(255, 255, 255, 0.7); }
+        .nav-icon { 
+          color: white !important; // Force white color for all sidebar icons
+          filter: brightness(0) invert(1); // Convert emoji colors to white
+          font-size: 24px; // Ensure consistent size in dark theme
+          width: 28px;
+          height: 28px;
+        }
       }
     }
     
@@ -245,7 +302,10 @@
       color: white;
       background: rgba(255, 255, 255, 0.1);
       
-      &:hover { background: rgba(255, 255, 255, 0.2); }
+      &:hover { 
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+      }
     }
   }
 }

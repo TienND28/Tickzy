@@ -58,8 +58,21 @@
       border-color: #d1d5db;
     }
 
+    // Language button with icon only
+    &.language-toggle {
+      padding: 8px; // Reduced padding for icon-only button
+      gap: 4px; // Reduced gap between icon and arrow
+    }
+
     .btn-icon {
       font-size: 16px;
+      
+      // Special styling for language icon
+      &.language-icon {
+        font-family: 'Arial', sans-serif;
+        font-weight: bold;
+        letter-spacing: -1px;
+      }
     }
 
     .btn-text {
@@ -118,10 +131,35 @@
 
       .item-icon {
         font-size: 16px;
+
+        &.flag-icon {
+          width: 24px;
+          height: 18px;
+          display: inline-block;
+          border-radius: 2px;
+          margin-right: 8px;
+          position: relative;
+          border: 1px solid #e5e7eb;
+
+          &.flag-vi {
+            background: #da020e;  // Nền đỏ
+            &::after {
+              content: '★';
+              position: absolute;
+              top: 50%;
+              left: 50%;
+              transform: translate(-50%, -50%);
+              color: #ffcd00;
+              font-size: 12px;
+              text-shadow: 0 0 2px #000;
+            }
+          }
+        }
       }
 
       .item-text {
         font-weight: 500;
+        font-size: 15px;
       }
     }
   }
@@ -276,10 +314,35 @@
 
           .item-icon {
             font-size: 16px;
+
+            &.flag-icon {
+              width: 24px;
+              height: 18px;
+              display: inline-block;
+              border-radius: 2px;
+              margin-right: 8px;
+              position: relative;
+              border: 1px solid #4b5563;
+
+              &.flag-vi {
+                background: #da020e;  // Nền đỏ
+                &::after {
+                  content: '★';
+                  position: absolute;
+                  top: 50%;
+                  left: 50%;
+                  transform: translate(-50%, -50%);
+                  color: #ffcd00;
+                  font-size: 12px;
+                  text-shadow: 0 0 2px #000;
+                }
+              }
+            }
           }
 
           .item-text {
             font-weight: 500;
+            font-size: 15px;
           }
         }
       }

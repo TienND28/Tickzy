@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import './AdminSidebar.scss';
 
 interface AdminSidebarProps {
@@ -9,45 +10,46 @@ interface AdminSidebarProps {
 }
 
 const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, currentPath }) => {
+  const { t } = useTranslation();
 
   const menuItems = [
     {
       id: 'dashboard',
-      title: 'Bảng điều khiển',
-      icon: '📊',
+      title: t('sidebar.dashboard'),
+      icon: '⊞', // Grid icon for dashboard
       path: '/admin/dashboard',
-      description: 'Tổng quan hệ thống'
+      tooltip: t('sidebar.dashboard.tooltip')
     },
     {
       id: 'notifications',
-      title: 'Quản lý thông báo',
-      icon: '🔔',
+      title: t('sidebar.notifications'),
+      icon: '🔔', // Simple bell icon for notifications
       path: '/admin/notifications',
-      description: 'Gửi và quản lý thông báo'
+      tooltip: t('sidebar.notifications.tooltip')
     },
     {
       id: 'users',
-      title: 'Quản lý User',
-      icon: '👥',
+      title: t('sidebar.users'),
+      icon: '👥', // People icon for user management
       path: '/admin/users',
-      description: 'Quản lý người dùng'
+      tooltip: t('sidebar.users.tooltip')
     },
     {
       id: 'events',
-      title: 'Quản lý Sự kiện',
-      icon: '🎪',
+      title: t('sidebar.events'),
+      icon: '🎪', // Event/tent icon for events
       path: '/admin/events',
-      description: 'Quản lý sự kiện và vé'
+      tooltip: t('sidebar.events.tooltip')
     }
   ];
 
   const personalItems = [
     {
       id: 'settings',
-      title: 'Cài đặt cá nhân',
-      icon: '⚙️',
+      title: t('sidebar.settings'),
+      icon: '⚙️', // Gear icon for settings
       path: '/admin/settings',
-      description: 'Thông tin cá nhân'
+      tooltip: t('sidebar.settings.tooltip')
     }
   ];
 
@@ -71,21 +73,28 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
 
       <nav className="sidebar-nav">
         <div className="nav-section">
-          <h3 className="section-title">BẢNG ĐIỀU KHIỂN</h3>
+          <h3 className="section-title">{t('sidebar.sections.dashboard')}</h3>
           <ul className="nav-list">
             {menuItems.map((item) => (
               <li key={item.id} className="nav-item">
                 <Link
                   to={item.path}
                   className={`nav-link ${isActive(item.path) ? 'active' : ''}`}
-                  title={collapsed ? item.title : ''}
+                  title={collapsed ? item.tooltip : ''}
                 >
                   <span className="nav-icon">{item.icon}</span>
                   {!collapsed && (
                     <>
                       <span className="nav-text">{item.title}</span>
-                      <span className="nav-description">{item.description}</span>
                     </>
+                  )}
+                  {collapsed && (
+                    <div className="nav-tooltip">
+                      <div className="tooltip-content">
+                        <span className="tooltip-title">{item.title}</span>
+                        <span className="tooltip-desc">{item.tooltip}</span>
+                      </div>
+                    </div>
                   )}
                 </Link>
               </li>
@@ -94,21 +103,28 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
         </div>
 
         <div className="nav-section">
-          <h3 className="section-title">TRUNG TÂM CÁ NHÂN</h3>
+          <h3 className="section-title">{t('sidebar.sections.personal')}</h3>
           <ul className="nav-list">
             {personalItems.map((item) => (
               <li key={item.id} className="nav-item">
                 <Link
                   to={item.path}
                   className={`nav-link ${isActive(item.path) ? 'active' : ''}`}
-                  title={collapsed ? item.title : ''}
+                  title={collapsed ? item.tooltip : ''}
                 >
                   <span className="nav-icon">{item.icon}</span>
                   {!collapsed && (
                     <>
                       <span className="nav-text">{item.title}</span>
-                      <span className="nav-description">{item.description}</span>
                     </>
+                  )}
+                  {collapsed && (
+                    <div className="nav-tooltip">
+                      <div className="tooltip-content">
+                        <span className="tooltip-title">{item.title}</span>
+                        <span className="tooltip-desc">{item.tooltip}</span>
+                      </div>
+                    </div>
                   )}
                 </Link>
               </li>
@@ -121,12 +137,11 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
         <button 
           className="collapse-btn"
           onClick={onToggle}
-          title={collapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+          title={collapsed ? t('sidebar.expand') : t('sidebar.collapse')}
         >
           <span className="collapse-icon">
             {collapsed ? '▶' : '◀'}
           </span>
-          {!collapsed && <span className="collapse-text">Thu gọn thanh bên</span>}
         </button>
       </div>
     </aside>
