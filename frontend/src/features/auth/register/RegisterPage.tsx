@@ -412,7 +412,6 @@ const RegisterPage: React.FC = () => {
               </div>
 
               <div className="resend-section">
-                <p>Không nhận được mã?</p>
                 <button 
                   type="button" 
                   className={`resend-btn ${countdown > 0 ? 'disabled' : ''}`}
