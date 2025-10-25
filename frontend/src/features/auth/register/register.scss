@@ -239,6 +239,18 @@
   }
 }
 
+.realtime-error {
+  background: linear-gradient(135deg, #fef2f2, #fee2e2);
+  border: 1px solid #f87171;
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin-top: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #dc2626;
+  animation: slideInDown 0.3s ease-out;
+}
+
 .password-mismatch-warning {
   background: linear-gradient(135deg, #fef3c7, #fde68a);
   border: 1px solid #f59e0b;

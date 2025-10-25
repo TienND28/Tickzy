@@ -49,6 +49,14 @@ const RegisterPage: React.FC = () => {
     message: '',
     type: 'info'
   });
+  
+  // Real-time validation states
+  const [validationErrors, setValidationErrors] = useState<{
+    name?: string;
+    email?: string;
+    password?: string;
+    confirmPassword?: string;
+  }>({});
 
   const { register, handleSubmit, formState: { errors }, getValues, watch } = useForm<RegisterForm>({
     resolver: yupResolver(schema) as any,
@@ -95,6 +103,49 @@ const RegisterPage: React.FC = () => {
     const debounceTimer = setTimeout(checkEmail, 500);
     return () => clearTimeout(debounceTimer);
   }, [emailValue]);
+
+  // Real-time form validation
+  useEffect(() => {
+    const newErrors: typeof validationErrors = {};
+
+    // Name validation
+    if (nameValue !== undefined) {
+      if (!nameValue || nameValue.trim().length === 0) {
+        newErrors.name = 'Vui lòng nhập họ và tên';
+      } else if (nameValue.trim().length < 2) {
+        newErrors.name = 'Họ và tên phải có ít nhất 2 ký tự';
+      }
+    }
+
+    // Email validation
+    if (emailValue !== undefined) {
+      if (!emailValue) {
+        newErrors.email = 'Vui lòng nhập email';
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue)) {
+        newErrors.email = 'Email không hợp lệ';
+      }
+    }
+
+    // Password validation
+    if (passwordValue !== undefined) {
+      if (!passwordValue) {
+        newErrors.password = 'Vui lòng nhập mật khẩu';
+      } else if (passwordValue.length < 6) {
+        newErrors.password = 'Mật khẩu phải có ít nhất 6 ký tự';
+      }
+    }
+
+    // Confirm password validation
+    if (confirmPasswordValue !== undefined) {
+      if (!confirmPasswordValue) {
+        newErrors.confirmPassword = 'Vui lòng nhập xác nhận mật khẩu';
+      } else if (passwordValue && confirmPasswordValue !== passwordValue) {
+        newErrors.confirmPassword = 'Mật khẩu xác nhận không khớp';
+      }
+    }
+
+    setValidationErrors(newErrors);
+  }, [nameValue, emailValue, passwordValue, confirmPasswordValue]);
 
   // Send OTP for registration
   const handleSendOTP = async () => {
@@ -223,11 +274,6 @@ const RegisterPage: React.FC = () => {
           </div>
         )}
 
-        {isOTPSent && (
-          <div className="form-locked-notice">
-            🔒 <strong>Thông tin đã được bảo vệ.</strong> Vui lòng nhập mã OTP để hoàn tất đăng ký.
-          </div>
-        )}
 
         <form onSubmit={handleSubmit(onSubmit as any)} className={isOTPSent ? 'form-locked' : ''}>
           {/* Name Field */}
@@ -239,6 +285,11 @@ const RegisterPage: React.FC = () => {
               disabled={isOTPSent}
             />
             {errors.name && <p className="err">{errors.name.message}</p>}
+            {!errors.name && validationErrors.name && nameValue && (
+              <div className="realtime-error">
+                ⚠️ {validationErrors.name}
+              </div>
+            )}
           </div>
 
           {/* Email Field with conflict detection */}
@@ -251,6 +302,11 @@ const RegisterPage: React.FC = () => {
               disabled={isOTPSent}
             />
             {errors.email && <p className="err">{errors.email.message}</p>}
+            {!errors.email && validationErrors.email && emailValue && (
+              <div className="realtime-error">
+                ⚠️ {validationErrors.email}
+              </div>
+            )}
             {emailConflict && (
               <div className="email-conflict-warning">
                 ⚠️ {emailConflict}
@@ -268,6 +324,11 @@ const RegisterPage: React.FC = () => {
               disabled={isOTPSent}
             />
             {errors.password && <p className="err">{errors.password.message}</p>}
+            {!errors.password && validationErrors.password && passwordValue && (
+              <div className="realtime-error">
+                ⚠️ {validationErrors.password}
+              </div>
+            )}
           </div>
 
           <div className="form-group">
@@ -279,10 +340,9 @@ const RegisterPage: React.FC = () => {
               disabled={isOTPSent}
             />
             {errors.confirmPassword && <p className="err">{errors.confirmPassword.message}</p>}
-            {/* Real-time password match validation */}
-            {passwordValue && confirmPasswordValue && passwordValue !== confirmPasswordValue && !errors.confirmPassword && (
-              <div className="password-mismatch-warning">
-                ⚠️ Mật khẩu xác nhận không khớp
+            {!errors.confirmPassword && validationErrors.confirmPassword && confirmPasswordValue && (
+              <div className="realtime-error">
+                ⚠️ {validationErrors.confirmPassword}
               </div>
             )}
           </div>
@@ -300,7 +360,10 @@ const RegisterPage: React.FC = () => {
                 !!emailConflict || 
                 !passwordValue || 
                 !confirmPasswordValue ||
-                passwordValue !== confirmPasswordValue ||
+                !!validationErrors.name ||
+                !!validationErrors.email ||
+                !!validationErrors.password ||
+                !!validationErrors.confirmPassword ||
                 !!errors.name ||
                 !!errors.email ||
                 !!errors.password ||
@@ -314,7 +377,9 @@ const RegisterPage: React.FC = () => {
                 </>
               ) : (
                 nameValue && emailValue && passwordValue && confirmPasswordValue && 
-                passwordValue === confirmPasswordValue && !emailConflict &&
+                !emailConflict &&
+                !validationErrors.name && !validationErrors.email && 
+                !validationErrors.password && !validationErrors.confirmPassword &&
                 !errors.name && !errors.email && !errors.password && !errors.confirmPassword
                   ? '📤 Gửi mã OTP xác thực'
                   : '📤 Gửi mã OTP xác thực'
