@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import './EventCategoryManager.scss';
 
 interface EventCategory {
@@ -15,6 +16,7 @@ interface EventCategoryManagerProps {
 }
 
 const EventCategoryManager: React.FC<EventCategoryManagerProps> = ({ onCategoryChange }) => {
+  const { t } = useTranslation();
   const [categories, setCategories] = useState<EventCategory[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [editingCategory, setEditingCategory] = useState<EventCategory | null>(null);
@@ -113,7 +115,7 @@ const EventCategoryManager: React.FC<EventCategoryManagerProps> = ({ onCategoryC
 
   const saveCategory = () => {
     if (!form.name.trim()) {
-      alert('Vui lòng nhập tên loại sự kiện');
+      alert(t('category.nameRequired'));
       return;
     }
 
@@ -134,7 +136,7 @@ const EventCategoryManager: React.FC<EventCategoryManagerProps> = ({ onCategoryC
   };
 
   const deleteCategory = (id: string) => {
-    if (window.confirm('Bạn có chắc chắn muốn xóa loại sự kiện này?')) {
+    if (window.confirm(t('category.deleteConfirm'))) {
       setCategories(prev => prev.filter(cat => cat.id !== id));
     }
   };
@@ -161,13 +163,13 @@ const EventCategoryManager: React.FC<EventCategoryManagerProps> = ({ onCategoryC
     <div className="event-category-manager">
       <div className="category-header">
         <div className="header-left">
-          <h3>Quản lý loại sự kiện</h3>
-          <p>Thêm, chỉnh sửa và quản lý các loại sự kiện</p>
+          <h3>{t('category.manageCategories')}</h3>
+          <p>{t('category.manageCategoriesSubtitle')}</p>
         </div>
         <div className="header-right">
           <button className="btn btn-primary" onClick={openCreate}>
             <span className="btn-icon">➕</span>
-            <span>Thêm loại mới</span>
+            <span>{t('category.addCategory')}</span>
           </button>
         </div>
       </div>
@@ -183,21 +185,21 @@ const EventCategoryManager: React.FC<EventCategoryManagerProps> = ({ onCategoryC
                 <button 
                   className="btn btn-sm btn-primary" 
                   onClick={() => openEdit(category)}
-                  title="Chỉnh sửa"
+                  title={t('category.edit')}
                 >
                   ✏️
                 </button>
                 <button 
                   className="btn btn-sm btn-danger" 
                   onClick={() => deleteCategory(category.id)}
-                  title="Xóa"
+                  title={t('category.delete')}
                 >
                   🗑️
                 </button>
                 <button 
                   className={`btn btn-sm ${category.isActive ? 'btn-warning' : 'btn-success'}`}
                   onClick={() => toggleActive(category.id)}
-                  title={category.isActive ? 'Tạm dừng' : 'Kích hoạt'}
+                  title={category.isActive ? t('category.deactivate') : t('category.activate')}
                 >
                   {category.isActive ? '⏸️' : '▶️'}
                 </button>
@@ -210,7 +212,7 @@ const EventCategoryManager: React.FC<EventCategoryManagerProps> = ({ onCategoryC
               
               <div className="category-status">
                 <span className={`status-badge ${category.isActive ? 'active' : 'inactive'}`}>
-                  {category.isActive ? '✅ Hoạt động' : '⏸️ Tạm dừng'}
+                  {category.isActive ? `✅ ${t('category.active')}` : `⏸️ ${t('category.inactive')}`}
                 </span>
               </div>
             </div>
@@ -222,36 +224,36 @@ const EventCategoryManager: React.FC<EventCategoryManagerProps> = ({ onCategoryC
         <div className="modal-overlay">
           <div className="modal">
             <div className="modal-header">
-              <h3>{editingCategory ? 'Chỉnh sửa loại sự kiện' : 'Thêm loại sự kiện mới'}</h3>
+              <h3>{editingCategory ? t('category.updateCategory') : t('category.addCategory')}</h3>
               <button className="close" onClick={() => setShowModal(false)}>✖</button>
             </div>
             
             <div className="modal-body">
               <div className="form-group">
-                <label>Tên loại sự kiện *</label>
+                <label>{t('category.name')} *</label>
                 <input
                   type="text"
                   className="form-input"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="Nhập tên loại sự kiện..."
+                  placeholder={t('category.enterName')}
                 />
               </div>
 
               <div className="form-group">
-                <label>Mô tả</label>
+                <label>{t('category.description')}</label>
                 <textarea
                   className="form-textarea"
                   rows={3}
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  placeholder="Mô tả về loại sự kiện..."
+                  placeholder={t('category.enterDescription')}
                 />
               </div>
 
               <div className="form-row">
                 <div className="form-group">
-                  <label>Icon</label>
+                  <label>{t('category.icon')}</label>
                   <div className="icon-selector">
                     {iconOptions.map(icon => (
                       <button
@@ -266,7 +268,7 @@ const EventCategoryManager: React.FC<EventCategoryManagerProps> = ({ onCategoryC
                 </div>
 
                 <div className="form-group">
-                  <label>Màu sắc</label>
+                  <label>{t('category.color')}</label>
                   <div className="color-selector">
                     {colorOptions.map(color => (
                       <button
@@ -287,17 +289,17 @@ const EventCategoryManager: React.FC<EventCategoryManagerProps> = ({ onCategoryC
                     checked={form.isActive}
                     onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
                   />
-                  <span className="checkbox-text">Kích hoạt loại sự kiện này</span>
+                  <span className="checkbox-text">{t('category.activateCategory')}</span>
                 </label>
               </div>
             </div>
 
             <div className="modal-footer">
               <button className="btn btn-secondary" onClick={() => setShowModal(false)}>
-                Hủy
+                {t('category.cancel')}
               </button>
               <button className="btn btn-primary" onClick={saveCategory}>
-                {editingCategory ? 'Cập nhật' : 'Thêm mới'}
+                {editingCategory ? t('category.save') : t('category.create')}
               </button>
             </div>
           </div>
