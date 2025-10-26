@@ -8,6 +8,8 @@ import { connectDB } from "./configs/db";
 import { ENV } from "./configs/env";
 import authRouter from "./routes/auth.route";
 import adminUserRoutes from "./routes/admin/admin.user.route";
+import userProfileRoutes from "./routes/user/user.profile.route";
+
 
 // import "./jobs/sessionCleanup.job";
 // import "./jobs/loginLogCleanup.job";
@@ -31,6 +33,8 @@ const authLimiter = rateLimit({
 app.use("/api/auth", authRouter);
 
 app.use("/api/admin/users", adminUserRoutes);
+
+app.use("/api/user", userProfileRoutes);
 
 app.get("/", (req, res) => {
   res.send("Event Management System API is running");
