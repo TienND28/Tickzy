@@ -9,7 +9,7 @@ import { ENV } from "./configs/env";
 import authRouter from "./routes/auth.route";
 import adminUserRoutes from "./routes/admin/admin.user.route";
 import userProfileRoutes from "./routes/user/user.profile.route";
-
+import venueRoutes from "./routes/venue.routes";
 
 // import "./jobs/sessionCleanup.job";
 // import "./jobs/loginLogCleanup.job";
@@ -25,7 +25,9 @@ app.use(cors({ origin: ENV.CLIENT_URL, credentials: true }));
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 10, // limit each IP to 10 requests per windowMs
-  message: { error: "Too many authentication attempts, please try again later" },
+  message: {
+    error: "Too many authentication attempts, please try again later",
+  },
   standardHeaders: true,
   legacyHeaders: false,
 });
@@ -35,6 +37,8 @@ app.use("/api/auth", authRouter);
 app.use("/api/admin/users", adminUserRoutes);
 
 app.use("/api/user", userProfileRoutes);
+
+app.use("/api/venues", venueRoutes)
 
 app.get("/", (req, res) => {
   res.send("Event Management System API is running");
