@@ -2,11 +2,38 @@ import React, { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
-import { useAppDispatch, useAppSelector } from "../../../hooks/reduxHooks";
-import { registerUser } from "../authSlice";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { authAPI } from "../../../configs/api.config";
 import "./register.scss";
+
+const isValidEmail = (email: string): boolean => {
+  // Kiểm tra format cơ bản: phải có @ và dấu chấm
+  const basicEmailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!basicEmailRegex.test(email)) {
+    return false;
+  }
+  
+  // Tách phần domain (sau dấu @)
+  const domain = email.split('@')[1];
+  if (!domain) return false;
+  
+  // Các quy tắc kiểm tra domain
+  const domainRules = {
+    // Phải có ít nhất một dấu chấm
+    hasDot: domain.includes('.'),
+    // Phần cuối (TLD) phải có ít nhất 2 ký tự
+    validTLD: domain.split('.').pop()?.length! >= 2,
+    // Không được có hai dấu chấm liên tiếp
+    noConsecutiveDots: !domain.includes('..'),
+    // Chỉ được chứa ký tự hợp lệ
+    validChars: /^[a-zA-Z0-9.-]+$/.test(domain),
+    // Không được bắt đầu hoặc kết thúc bằng dấu chấm hoặc gạch ngang
+    validStartEnd: !domain.startsWith('.') && !domain.endsWith('.') && 
+                   !domain.startsWith('-') && !domain.endsWith('-')
+  };
+  
+  return Object.values(domainRules).every(rule => rule);
+};
 
 type RegisterForm = {
   name: string;
@@ -18,7 +45,12 @@ type RegisterForm = {
 
 const schema = yup.object({
   name: yup.string().required("Vui lòng nhập tên"),
-  email: yup.string().email("Email không hợp lệ").required("Bắt buộc"),
+  email: yup.string()
+    .required("Bắt buộc")
+    .test("valid-email", "Email không hợp lệ", (value) => {
+      if (!value) return false;
+      return isValidEmail(value);
+    }),
   password: yup.string().min(6, "Mật khẩu tối thiểu 6 ký tự").required("Bắt buộc"),
   confirmPassword: yup
     .string()
@@ -28,8 +60,6 @@ const schema = yup.object({
 });
 
 const RegisterPage: React.FC = () => {
-  const dispatch = useAppDispatch();
-  const auth = useAppSelector((s) => s.auth);
   const navigate = useNavigate();
   
   // OTP States
@@ -121,7 +151,7 @@ const RegisterPage: React.FC = () => {
     if (emailValue !== undefined) {
       if (!emailValue) {
         newErrors.email = 'Vui lòng nhập email';
-      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue)) {
+      } else if (!isValidEmail(emailValue)) {
         newErrors.email = 'Email không hợp lệ';
       }
     }
@@ -151,24 +181,36 @@ const RegisterPage: React.FC = () => {
   const handleSendOTP = async () => {
     const formData = getValues();
     
-    // Validate all required fields before sending OTP
-    if (!formData.email || errors.email || emailConflict) {
-      showAlert('Vui lòng nhập email hợp lệ và chưa được đăng ký', 'error');
+    // Validate email trước tiên
+    if (!formData.email) {
+      showAlert('Vui lòng nhập email', 'error');
       return;
     }
     
-    if (!formData.name || errors.name) {
-      showAlert('Vui lòng nhập họ và tên', 'error');
+    // Kiểm tra format email
+    if (errors.email || validationErrors.email || !isValidEmail(formData.email)) {
+      showAlert('Email không hợp lệ. Vui lòng kiểm tra lại định dạng email.', 'error');
       return;
     }
     
-    if (!formData.password || errors.password) {
+    // Kiểm tra email đã tồn tại chưa
+    if (emailConflict) {
+      showAlert('Email này đã được đăng ký. Vui lòng sử dụng email khác hoặc đăng nhập.', 'warning');
+      return;
+    }
+    
+    if (!formData.name || errors.name || validationErrors.name) {
+      showAlert('Vui lòng nhập họ và tên hợp lệ', 'error');
+      return;
+    }
+    
+    if (!formData.password || errors.password || validationErrors.password) {
       showAlert('Vui lòng nhập mật khẩu hợp lệ (tối thiểu 6 ký tự)', 'error');
       return;
     }
     
-    if (!formData.confirmPassword || errors.confirmPassword) {
-      showAlert('Vui lòng nhập xác nhận mật khẩu', 'error');
+    if (!formData.confirmPassword || errors.confirmPassword || validationErrors.confirmPassword) {
+      showAlert('Vui lòng nhập xác nhận mật khẩu hợp lệ', 'error');
       return;
     }
     
@@ -223,17 +265,23 @@ const RegisterPage: React.FC = () => {
     setIsLoading(true);
 
     try {
-      // First verify OTP
+      // Bước 1: Xác thực OTP trước
       const otpResponse = await authAPI.verifyRegistrationOTP(data.email, data.otp);
       
       if (otpResponse.success) {
-        // Then proceed with registration
-        const resultAction: any = await dispatch(registerUser(data));
-        if (registerUser.fulfilled.match(resultAction)) {
+        // Bước 2: Đăng ký user (KHÔNG tự động đăng nhập)
+        const registerResponse = await authAPI.registerUserOnly({
+          name: data.name,
+          email: data.email,
+          password: data.password
+        });
+        
+        if (registerResponse.success) {
+          // Bước 3: Thông báo thành công và chuyển về trang login
           showAlert("Đăng ký thành công! Vui lòng đăng nhập với tài khoản vừa tạo.", 'success');
           setTimeout(() => navigate("/login"), 2000);
         } else {
-          showAlert(resultAction.payload || "Đăng ký thất bại", 'error');
+          showAlert("Đăng ký thất bại", 'error');
         }
       }
     } catch (error: any) {
@@ -426,8 +474,8 @@ const RegisterPage: React.FC = () => {
 
           {/* Submit Button - Only show after OTP is sent */}
           {isOTPSent && (
-            <button type="submit" disabled={auth.status === "loading" || isLoading}>
-              {auth.status === "loading" || isLoading ? "Đang xử lý..." : "Hoàn tất đăng ký"}
+            <button type="submit" disabled={isLoading}>
+              {isLoading ? "Đang xử lý..." : "Hoàn tất đăng ký"}
             </button>
           )}
         </form>

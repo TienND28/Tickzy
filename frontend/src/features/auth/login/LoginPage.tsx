@@ -103,7 +103,7 @@ const LoginPage: React.FC = () => {
                 <input
                   id="email"
                   {...register("email")}
-                  placeholder="admin hoặc admin@gmail.com"
+                  placeholder="Username hoặc user@gmail.com"
                   className={errors.email ? "error" : ""}
                 />
               </div>

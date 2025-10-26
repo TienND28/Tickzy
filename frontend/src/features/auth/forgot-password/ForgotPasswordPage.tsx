@@ -6,19 +6,65 @@ import { Link, useNavigate } from 'react-router-dom';
 import { authAPI } from '../../../configs/api.config';
 import './forgot-password.scss';
 
+const isValidEmail = (email: string): boolean => {
+  // Kiểm tra format cơ bản: phải có @ và dấu chấm
+  const basicEmailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!basicEmailRegex.test(email)) {
+    return false;
+  }
+  
+  // Tách phần domain (sau dấu @)
+  const domain = email.split('@')[1];
+  if (!domain) return false;
+  
+  // Các quy tắc kiểm tra domain
+  const domainRules = {
+    // Phải có ít nhất một dấu chấm
+    hasDot: domain.includes('.'),
+    // Phần cuối (TLD) phải có ít nhất 2 ký tự
+    validTLD: domain.split('.').pop()?.length! >= 2,
+    // Không được có hai dấu chấm liên tiếp
+    noConsecutiveDots: !domain.includes('..'),
+    // Chỉ được chứa ký tự hợp lệ
+    validChars: /^[a-zA-Z0-9.-]+$/.test(domain),
+    // Không được bắt đầu hoặc kết thúc bằng dấu chấm hoặc gạch ngang
+    validStartEnd: !domain.startsWith('.') && !domain.endsWith('.') && 
+                   !domain.startsWith('-') && !domain.endsWith('-')
+  };
+  
+  return Object.values(domainRules).every(rule => rule);
+};
+
 interface ResetPasswordFormData {
-  email: string;
+  emailOrUsername: string; // Chấp nhận cả email và username
   newPassword: string;
   confirmPassword: string;
   otp?: string;
 }
 
+// Validation function for email or username
+const isValidEmailOrUsername = (value: string): boolean => {
+  if (!value) return false;
+  
+  // Nếu chứa @ thì phải là email hợp lệ
+  if (value.includes('@')) {
+    return isValidEmail(value);
+  }
+  
+  // Nếu không có @ thì coi như username (admin, organize, user, etc.)
+  // Username phải có ít nhất 3 ký tự
+  return value.length >= 3;
+};
+
 // Base validation schema
 const baseSchema = yup.object({
-  email: yup
+  emailOrUsername: yup
     .string()
-    .email('Email không hợp lệ')
-    .required('Email là bắt buộc'),
+    .required('Email hoặc tên đăng nhập là bắt buộc')
+    .test('valid-email-or-username', 'Email/tên đăng nhập không hợp lệ', (value) => {
+      if (!value) return false;
+      return isValidEmailOrUsername(value);
+    }),
   newPassword: yup
     .string()
     .min(6, 'Mật khẩu phải có ít nhất 6 ký tự')
@@ -36,6 +82,25 @@ const ForgotPasswordPage: React.FC = () => {
   const [isOTPSent, setIsOTPSent] = useState(false);
   const [countdown, setCountdown] = useState(0);
   const [demoOTP, setDemoOTP] = useState('');
+  const [accountNotFound, setAccountNotFound] = useState<string | null>(null);
+  
+  // Custom Alert State
+  const [customAlert, setCustomAlert] = useState<{
+    show: boolean;
+    message: string;
+    type: 'success' | 'error' | 'warning' | 'info';
+  }>({
+    show: false,
+    message: '',
+    type: 'info'
+  });
+  
+  // Real-time validation states
+  const [validationErrors, setValidationErrors] = useState<{
+    emailOrUsername?: string;
+    newPassword?: string;
+    confirmPassword?: string;
+  }>({});
 
   const {
     register,
@@ -47,7 +112,17 @@ const ForgotPasswordPage: React.FC = () => {
     resolver: yupResolver(baseSchema) as any
   });
 
-  const emailValue = watch('email');
+  const emailOrUsernameValue = watch('emailOrUsername');
+  const passwordValue = watch('newPassword');
+  const confirmPasswordValue = watch('confirmPassword');
+
+  // Custom Alert Function
+  const showAlert = (message: string, type: 'success' | 'error' | 'warning' | 'info' = 'info') => {
+    setCustomAlert({ show: true, message, type });
+    setTimeout(() => {
+      setCustomAlert({ show: false, message: '', type: 'info' });
+    }, 4000);
+  };
 
   // Countdown effect
   useEffect(() => {
@@ -57,29 +132,98 @@ const ForgotPasswordPage: React.FC = () => {
     }
   }, [countdown]);
 
+  // Real-time form validation
+  useEffect(() => {
+    const newErrors: typeof validationErrors = {};
+
+    // Email/Username validation
+    if (emailOrUsernameValue !== undefined) {
+      if (!emailOrUsernameValue) {
+        newErrors.emailOrUsername = 'Vui lòng nhập email hoặc tên đăng nhập';
+      } else if (!isValidEmailOrUsername(emailOrUsernameValue)) {
+        newErrors.emailOrUsername = 'Email/tên đăng nhập không hợp lệ';
+      }
+    }
+
+    // Password validation
+    if (passwordValue !== undefined) {
+      if (!passwordValue) {
+        newErrors.newPassword = 'Vui lòng nhập mật khẩu mới';
+      } else if (passwordValue.length < 6) {
+        newErrors.newPassword = 'Mật khẩu phải có ít nhất 6 ký tự';
+      }
+    }
+
+    // Confirm password validation
+    if (confirmPasswordValue !== undefined) {
+      if (!confirmPasswordValue) {
+        newErrors.confirmPassword = 'Vui lòng nhập xác nhận mật khẩu';
+      } else if (passwordValue && confirmPasswordValue !== passwordValue) {
+        newErrors.confirmPassword = 'Mật khẩu xác nhận không khớp';
+      }
+    }
+
+    setValidationErrors(newErrors);
+  }, [emailOrUsernameValue, passwordValue, confirmPasswordValue]);
+
+  // Check if account exists when emailOrUsername changes
+  useEffect(() => {
+    const checkAccount = async () => {
+      if (emailOrUsernameValue && emailOrUsernameValue.length >= 3) {
+        try {
+          const response = await authAPI.checkEmailExists(emailOrUsernameValue);
+          if (!response.exists) {
+            setAccountNotFound('Tài khoản này không tồn tại trong hệ thống');
+          } else {
+            setAccountNotFound(null);
+          }
+        } catch (error) {
+          // Ignore error for now
+        }
+      }
+    };
+
+    const debounceTimer = setTimeout(checkAccount, 500);
+    return () => clearTimeout(debounceTimer);
+  }, [emailOrUsernameValue]);
+
   // Gửi mã OTP
   const handleSendOTP = async () => {
-    const email = getValues('email');
-    if (!email || errors.email) {
-      alert('Vui lòng nhập email hợp lệ trước');
+    const emailOrUsername = getValues('emailOrUsername');
+    
+    // Validation tách biệt cho từng case
+    if (!emailOrUsername) {
+      showAlert('Vui lòng nhập email hoặc tên đăng nhập', 'error');
+      return;
+    }
+    
+    // Kiểm tra format
+    if (errors.emailOrUsername || validationErrors.emailOrUsername || !isValidEmailOrUsername(emailOrUsername)) {
+      showAlert('Email/tên đăng nhập không hợp lệ', 'error');
+      return;
+    }
+    
+    // Kiểm tra tài khoản có tồn tại
+    if (accountNotFound) {
+      showAlert('Tài khoản này không tồn tại trong hệ thống', 'warning');
       return;
     }
 
     setIsLoading(true);
     
     try {
-      const response = await authAPI.sendPasswordResetOTP(email);
+      const response = await authAPI.sendPasswordResetOTP(emailOrUsername);
       
       if (response.success) {
         setIsOTPSent(true);
         setDemoOTP(response.demoOTP || '');
         setCountdown(300); // 5 minutes
         console.log('🔑 Demo OTP:', response.demoOTP);
-        alert('Mã OTP đã được gửi đến email của bạn!');
+        showAlert('Mã OTP đã được gửi đến email của bạn!', 'success');
       }
     } catch (error: any) {
       console.error('Error sending OTP:', error);
-      alert(error.message || 'Lỗi khi gửi OTP');
+      showAlert(error.message || 'Lỗi khi gửi OTP', 'error');
     } finally {
       setIsLoading(false);
     }
@@ -92,13 +236,19 @@ const ForgotPasswordPage: React.FC = () => {
   };
   // Submit form để đổi mật khẩu
   const onSubmit = async (data: ResetPasswordFormData) => {
+    // Validation mật khẩu
+    if (data.newPassword !== data.confirmPassword) {
+      showAlert('Mật khẩu và xác nhận mật khẩu không khớp', 'error');
+      return;
+    }
+
     if (!isOTPSent) {
-      alert('Vui lòng gửi mã OTP trước');
+      showAlert('Vui lòng gửi mã OTP trước', 'warning');
       return;
     }
 
     if (!data.otp || data.otp.length !== 6) {
-      alert('Vui lòng nhập mã OTP 6 chữ số');
+      showAlert('Vui lòng nhập mã OTP 6 chữ số', 'error');
       return;
     }
 
@@ -106,19 +256,19 @@ const ForgotPasswordPage: React.FC = () => {
     
     try {
       const response = await authAPI.verifyOTPAndResetPassword(
-        data.email,
+        data.emailOrUsername, // Sử dụng emailOrUsername thay vì email
         data.otp,
         data.newPassword,
         data.confirmPassword
       );
       
       if (response.success) {
-        alert('Đổi mật khẩu thành công! Bạn có thể đăng nhập với mật khẩu mới.');
-        navigate('/login');
+        showAlert('Đổi mật khẩu thành công! Bạn có thể đăng nhập với mật khẩu mới.', 'success');
+        setTimeout(() => navigate('/login'), 2000);
       }
     } catch (error: any) {
       console.error('Error resetting password:', error);
-      alert(error.message || 'Có lỗi xảy ra khi đổi mật khẩu');
+      showAlert(error.message || 'Có lỗi xảy ra khi đổi mật khẩu', 'error');
     } finally {
       setIsLoading(false);
     }
@@ -148,6 +298,19 @@ const ForgotPasswordPage: React.FC = () => {
             Nhập thông tin để đặt lại mật khẩu mới cho tài khoản của bạn
           </p>
 
+          {/* Custom Alert */}
+          {customAlert.show && (
+            <div className={`custom-alert alert-${customAlert.type}`}>
+              <span className="alert-message">{customAlert.message}</span>
+              <button 
+                className="alert-close" 
+                onClick={() => setCustomAlert({ show: false, message: '', type: 'info' })}
+              >
+                ×
+              </button>
+            </div>
+          )}
+
           {demoOTP && (
             <div className="demo-otp-notice">
               🧪 <strong>Demo:</strong> Mã OTP của bạn là: <code>{demoOTP}</code>
@@ -155,23 +318,33 @@ const ForgotPasswordPage: React.FC = () => {
           )}
 
           <form onSubmit={handleSubmit(onSubmit as any)} className="forgot-password-form">
-            {/* Email Field */}
+            {/* Email/Username Field */}
             <div className="form-group">
-              <label htmlFor="email" className="form-label">
-                Email đã đăng ký <span className="required">*</span>
+              <label htmlFor="emailOrUsername" className="form-label">
+                Email hoặc tên đăng nhập <span className="required">*</span>
               </label>
               <div className="input-wrapper">
                 <input
-                  id="email"
-                  type="email"
-                  className={`form-input ${errors.email ? 'error' : ''}`}
-                  placeholder="Nhập email đã đăng ký"
-                  {...register('email')}
+                  id="emailOrUsername"
+                  type="text"
+                  className={`form-input ${errors.emailOrUsername ? 'error' : ''}`}
+                  placeholder="Nhập email hoặc tên đăng nhập (admin, organize, user...)"
+                  {...register('emailOrUsername')}
                 />
-                <span className="input-icon">📧</span>
+                <span className="input-icon">�</span>
               </div>
-              {errors.email && (
-                <span className="error-message">{errors.email.message}</span>
+              {errors.emailOrUsername && (
+                <span className="error-message">{errors.emailOrUsername.message}</span>
+              )}
+              {!errors.emailOrUsername && validationErrors.emailOrUsername && emailOrUsernameValue && (
+                <div className="realtime-error">
+                  ⚠️ {validationErrors.emailOrUsername}
+                </div>
+              )}
+              {accountNotFound && (
+                <div className="account-not-found-warning">
+                  ⚠️ {accountNotFound}
+                </div>
               )}
             </div>
 
@@ -193,6 +366,11 @@ const ForgotPasswordPage: React.FC = () => {
               {errors.newPassword && (
                 <span className="error-message">{errors.newPassword.message}</span>
               )}
+              {!errors.newPassword && validationErrors.newPassword && passwordValue && (
+                <div className="realtime-error">
+                  ⚠️ {validationErrors.newPassword}
+                </div>
+              )}
             </div>
 
             {/* Confirm Password Field */}
@@ -208,10 +386,15 @@ const ForgotPasswordPage: React.FC = () => {
                   placeholder="Nhập lại mật khẩu mới"
                   {...register('confirmPassword')}
                 />
-                <span className="input-icon">�</span>
+                <span className="input-icon">🔐</span>
               </div>
               {errors.confirmPassword && (
                 <span className="error-message">{errors.confirmPassword.message}</span>
+              )}
+              {!errors.confirmPassword && validationErrors.confirmPassword && confirmPasswordValue && (
+                <div className="realtime-error">
+                  ⚠️ {validationErrors.confirmPassword}
+                </div>
               )}
             </div>
 
@@ -220,7 +403,13 @@ const ForgotPasswordPage: React.FC = () => {
               type="button"
               onClick={handleSendOTP}
               className={`otp-btn ${isOTPSent ? 'sent' : ''} ${isLoading ? 'loading' : ''}`}
-              disabled={isLoading || !emailValue}
+              disabled={
+                isLoading || 
+                !emailOrUsernameValue || 
+                !!accountNotFound ||
+                !!validationErrors.emailOrUsername ||
+                !!errors.emailOrUsername
+              }
             >
               {isLoading ? (
                 <>

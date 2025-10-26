@@ -314,6 +314,50 @@ export const authAPI = {
     }
     
     return { success: true, message: 'Email đã được xác thực thành công' };
+  },
+
+  // Register user without auto-login
+  async registerUserOnly(userData: { name: string; email: string; password: string }) {
+    // TODO: Replace with actual API call when backend is ready
+    
+    // Mock implementation
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    
+    // Check if email already exists
+    const existingUser = mockUsers.find(u => u.email === userData.email);
+    if (existingUser) {
+      throw new Error('Email đã được sử dụng');
+    }
+    
+    // Create new user without returning token (no auto-login)
+    const newUser = {
+      id: `${mockUsers.length + 1}`,
+      email: userData.email,
+      password: userData.password,
+      name: userData.name,
+      role: 'user' as const, // Default role for new users
+      avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(userData.name)}&background=random`
+    };
+    
+    // Add to mock users array
+    mockUsers.push(newUser);
+    
+    console.log('Mock: User registered successfully:', { 
+      id: newUser.id, 
+      email: newUser.email, 
+      name: newUser.name 
+    });
+    
+    return { 
+      success: true, 
+      message: 'Đăng ký thành công',
+      user: {
+        id: newUser.id,
+        email: newUser.email,
+        name: newUser.name,
+        role: newUser.role
+      }
+    };
   }
 };
 
