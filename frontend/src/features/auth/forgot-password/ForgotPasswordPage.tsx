@@ -82,7 +82,6 @@ const ForgotPasswordPage: React.FC = () => {
   const [isOTPSent, setIsOTPSent] = useState(false);
   const [countdown, setCountdown] = useState(0);
   const [demoOTP, setDemoOTP] = useState('');
-  const [accountNotFound, setAccountNotFound] = useState<string | null>(null);
   
   // Custom Alert State
   const [customAlert, setCustomAlert] = useState<{
@@ -132,7 +131,7 @@ const ForgotPasswordPage: React.FC = () => {
     }
   }, [countdown]);
 
-  // Real-time form validation
+  // Real-time form validation (chỉ format, không check account exists)
   useEffect(() => {
     const newErrors: typeof validationErrors = {};
 
@@ -141,7 +140,11 @@ const ForgotPasswordPage: React.FC = () => {
       if (!emailOrUsernameValue) {
         newErrors.emailOrUsername = 'Vui lòng nhập email hoặc tên đăng nhập';
       } else if (!isValidEmailOrUsername(emailOrUsernameValue)) {
-        newErrors.emailOrUsername = 'Email/tên đăng nhập không hợp lệ';
+        if (emailOrUsernameValue.includes('@')) {
+          newErrors.emailOrUsername = 'Email không hợp lệ';
+        } else {
+          newErrors.emailOrUsername = 'Tên đăng nhập phải có ít nhất 3 ký tự';
+        }
       }
     }
 
@@ -166,46 +169,35 @@ const ForgotPasswordPage: React.FC = () => {
     setValidationErrors(newErrors);
   }, [emailOrUsernameValue, passwordValue, confirmPasswordValue]);
 
-  // Check if account exists when emailOrUsername changes
-  useEffect(() => {
-    const checkAccount = async () => {
-      if (emailOrUsernameValue && emailOrUsernameValue.length >= 3) {
-        try {
-          const response = await authAPI.checkEmailExists(emailOrUsernameValue);
-          if (!response.exists) {
-            setAccountNotFound('Tài khoản này không tồn tại trong hệ thống');
-          } else {
-            setAccountNotFound(null);
-          }
-        } catch (error) {
-          // Ignore error for now
-        }
-      }
-    };
-
-    const debounceTimer = setTimeout(checkAccount, 500);
-    return () => clearTimeout(debounceTimer);
-  }, [emailOrUsernameValue]);
-
-  // Gửi mã OTP
+  // Gửi mã OTP với validation từng bước rõ ràng
   const handleSendOTP = async () => {
     const emailOrUsername = getValues('emailOrUsername');
     
-    // Validation tách biệt cho từng case
-    if (!emailOrUsername) {
+    // Bước 1: Kiểm tra có nhập gì chưa
+    if (!emailOrUsername || emailOrUsername.trim().length === 0) {
       showAlert('Vui lòng nhập email hoặc tên đăng nhập', 'error');
       return;
     }
     
-    // Kiểm tra format
-    if (errors.emailOrUsername || validationErrors.emailOrUsername || !isValidEmailOrUsername(emailOrUsername)) {
-      showAlert('Email/tên đăng nhập không hợp lệ', 'error');
+    // Bước 2: Kiểm tra format hợp lệ trước khi check tài khoản
+    if (!isValidEmailOrUsername(emailOrUsername.trim())) {
+      if (emailOrUsername.includes('@')) {
+        showAlert('Email không hợp lệ. Vui lòng kiểm tra lại định dạng email.', 'error');
+      } else {
+        showAlert('Tên đăng nhập phải có ít nhất 3 ký tự', 'error');
+      }
       return;
     }
     
-    // Kiểm tra tài khoản có tồn tại
-    if (accountNotFound) {
-      showAlert('Tài khoản này không tồn tại trong hệ thống', 'warning');
+    // Bước 3: Chỉ kiểm tra tài khoản tồn tại khi format đã hợp lệ
+    try {
+      const response = await authAPI.checkEmailExists(emailOrUsername.trim());
+      if (!response.exists) {
+        showAlert('Tài khoản này không tồn tại trong hệ thống. Vui lòng kiểm tra lại.', 'warning');
+        return;
+      }
+    } catch (error) {
+      showAlert('Lỗi khi kiểm tra tài khoản', 'error');
       return;
     }
 
@@ -341,11 +333,6 @@ const ForgotPasswordPage: React.FC = () => {
                   ⚠️ {validationErrors.emailOrUsername}
                 </div>
               )}
-              {accountNotFound && (
-                <div className="account-not-found-warning">
-                  ⚠️ {accountNotFound}
-                </div>
-              )}
             </div>
 
             {/* New Password Field */}
@@ -406,9 +393,8 @@ const ForgotPasswordPage: React.FC = () => {
               disabled={
                 isLoading || 
                 !emailOrUsernameValue || 
-                !!accountNotFound ||
-                !!validationErrors.emailOrUsername ||
-                !!errors.emailOrUsername
+                emailOrUsernameValue.trim().length === 0 ||
+                !isValidEmailOrUsername(emailOrUsernameValue?.trim() || '')
               }
             >
               {isLoading ? (
