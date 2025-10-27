@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useAdminProfile } from '../../contexts/AdminProfileContext';
 import './AdminHeader.scss';
 
 interface User {
@@ -28,6 +29,7 @@ const AdminHeader: React.FC<AdminHeaderProps> = ({
   onLanguageChange
 }) => {
   const { t } = useTranslation();
+  const { profile } = useAdminProfile();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showLanguageMenu, setShowLanguageMenu] = useState(false);
 
@@ -37,7 +39,6 @@ const AdminHeader: React.FC<AdminHeaderProps> = ({
     { code: 'ja', name: t('language.japanese'), flag: '🇯🇵' }
   ];
 
-  const currentLanguage = languages.find(lang => lang.code === language) || languages[0];
 
   const handleUserMenuToggle = () => {
     setShowUserMenu(!showUserMenu);
@@ -115,20 +116,20 @@ const AdminHeader: React.FC<AdminHeaderProps> = ({
             onClick={handleUserMenuToggle}
           >
             <div className="user-avatar">
-              {user.avatar || user.picture ? (
+              {profile.avatar ? (
                 <img 
-                  src={user.avatar || user.picture} 
-                  alt={user.fullName || user.name || user.email}
+                  src={profile.avatar} 
+                  alt={profile.name}
                   className="avatar-image"
                 />
               ) : (
                 <span className="avatar-initial">
-                  {(user.fullName || user.name || user.email)?.charAt(0).toUpperCase()}
+                  {profile.name.charAt(0).toUpperCase()}
                 </span>
               )}
             </div>
             <div className="user-info">
-              <span className="user-name">{user.fullName || user.name || 'admin'}</span>
+              <span className="user-name">{profile.name}</span>
               <span className="user-role"> admin</span>
             </div>
             <span className="dropdown-arrow">▼</span>
@@ -138,21 +139,21 @@ const AdminHeader: React.FC<AdminHeaderProps> = ({
             <div className="dropdown-menu user-menu">
               <div className="menu-header">
                 <div className="user-avatar-large">
-                  {user.avatar || user.picture ? (
+                  {profile.avatar ? (
                     <img 
-                      src={user.avatar || user.picture} 
-                      alt={user.fullName || user.name || user.email}
+                      src={profile.avatar} 
+                      alt={profile.name}
                       className="avatar-image"
                     />
                   ) : (
                     <span className="avatar-initial">
-                      {(user.fullName || user.name || user.email)?.charAt(0).toUpperCase()}
+                      {profile.name.charAt(0).toUpperCase()}
                     </span>
                   )}
                 </div>
                 <div className="user-details">
-                  <span className="user-name">{user.fullName || user.name || 'admin'}</span>
-                  <span className="user-email">{user.email || ''}</span>
+                  <span className="user-name">{profile.name}</span>
+                  <span className="user-email">{profile.email}</span>
                 </div>
               </div>
               

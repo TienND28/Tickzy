@@ -310,6 +310,31 @@
   }
 }
 
+// Dark theme - Keep sidebar gradient unchanged
+[data-theme="dark"],
+.dark-theme {
+  .admin-sidebar {
+    // Keep the original purple gradient background
+    background: linear-gradient(180deg, #667eea 0%, #764ba2 100%) !important;
+    color: white !important;
+    
+    // Ensure all text remains white
+    .logo-text,
+    .section-title,
+    .nav-text,
+    .tooltip-title,
+    .tooltip-desc {
+      color: white !important;
+    }
+    
+    // Ensure icons remain white
+    .nav-icon {
+      color: white !important;
+      filter: brightness(0) invert(1) !important;
+    }
+  }
+}
+
 // Responsive design
 @media (max-width: 768px) {
   .admin-sidebar {
