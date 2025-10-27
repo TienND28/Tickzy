@@ -3,7 +3,7 @@ import { EventTypeService } from "../../services/eventType.service";
 import { CreateEventTypeDto, UpdateEventTypeDto } from "../../dtos/eventType.dto";
 
 export const EventTypeController = {
-  async getAll(req: Request, res: Response) {
+  async getAll(_req: Request, res: Response) {
     const types = await EventTypeService.getAll();
     res.status(200).json(types);
   },

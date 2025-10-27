@@ -4,7 +4,7 @@ import { validateInput } from "../../utils/validation/validateInput";
 import { CreateVenueDto, UpdateVenueDto } from "../../dtos/venue.dto";
 
 export const VenueController = {
-  async getAll(req: Request, res: Response) {
+  async getAll(_req: Request, res: Response) {
     try {
       const venues = await VenueService.getAll();
       return res.status(200).json({

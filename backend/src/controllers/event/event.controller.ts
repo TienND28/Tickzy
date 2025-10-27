@@ -4,7 +4,7 @@ import { validateInput } from "../../utils/validation/validateInput";
 import { CreateEventDto, UpdateEventDto } from "../../dtos/event.dto";
 
 export const EventController = {
-  async getAll(req: Request, res: Response) {
+  async getAll(_req: Request, res: Response) {
     try {
       const events = await EventService.getAll();
       return res.status(200).json({
