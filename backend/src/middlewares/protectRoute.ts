@@ -1,7 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import { verifyToken } from "../utils/jwt/jwtUtil";
 import { User } from "../models/user.model";
-import { Session } from "../models/session.model";
 
 export const protectRoute = async (
   req: Request,
@@ -20,31 +19,18 @@ export const protectRoute = async (
     }
 
     const decoded: any = verifyToken(token);
-    if (!decoded || !decoded.userId || !decoded.sessionId) {
+    if (!decoded || !decoded.userId) {
       return res.status(401).json({
         status: "error",
         message: "Invalid or expired token.",
       });
     }
 
-    const session = await Session.findOne({
-      userId: decoded.userId,
-      sessionId: decoded.sessionId,
-    });
-
-    if (!session) {
-      return res.status(401).json({
-        status: "error",
-        message: "Session has expired or user logged out.",
-      });
-    }
-
     const user = await User.findById(decoded.userId).select("-password");
     if (!user) {
-      return res.status(404).json({
-        status: "error",
-        message: "User not found.",
-      });
+      return res
+        .status(404)
+        .json({ status: "error", message: "User not found." });
     }
 
     if (user.isActive === false) {
@@ -57,7 +43,6 @@ export const protectRoute = async (
     req.user = user;
     next();
   } catch (error) {
-    console.error("protectRoute error:", error);
     return res.status(401).json({
       status: "error",
       message: "Access denied. Invalid token.",
@@ -78,4 +63,3 @@ export const requireAdmin = (
   }
   next();
 };
-

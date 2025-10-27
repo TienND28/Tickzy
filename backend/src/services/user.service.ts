@@ -10,6 +10,10 @@ export const UserService = {
     return User.findById(id).select("-password");
   },
 
+  async getUserByEmail(email: string) {
+    return User.findOne({ email: email.toLowerCase() }).select("-password");
+  },
+
   async createUser(data: Partial<IUser>) {
     const user = new User(data);
     return user.save();
