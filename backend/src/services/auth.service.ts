@@ -4,9 +4,9 @@ import type { Request, Response } from "express";
 import type { JwtPayload } from "jsonwebtoken";
 import { User } from "../models/user.model";
 import { Session } from "../models/session.model";
-import { LoginLog } from "../models/loginLog.model";
 import { generateToken, verifyToken } from "../utils/jwt/jwtUtil";
 import { AUTH_CONFIG } from "../configs/auth.config";
+import { UserService } from "./user.service";
 
 export const AuthService = {
   /** ────────────────────────────────
@@ -28,7 +28,7 @@ export const AuthService = {
   /** ────────────────────────────────
    *   User Management
    *  ──────────────────────────────── */
-  async createUser({
+  async registerUser({
     email,
     password,
     role = "attendee",
@@ -44,14 +44,14 @@ export const AuthService = {
 
     const hashedPassword = await this.hashPassword(password);
 
-    const newUser = new User({
-      name: name.trim(),
+    const newUser = await UserService.createUser({
       email: email.toLowerCase(),
       password: hashedPassword,
       role,
+      name: name.trim(),
     });
 
-    return newUser.save();
+    return newUser;
   },
 
   /** ────────────────────────────────
@@ -82,35 +82,6 @@ export const AuthService = {
   },
 
   /** ────────────────────────────────
-   *   Logging
-   *  ──────────────────────────────── */
-  async logSuccess(userId: string, email: string, req: Request) {
-    await LoginLog.create({
-      userId,
-      email,
-      status: "success",
-      ipAddress: req.ip,
-      userAgent: req.headers["user-agent"],
-    });
-  },
-
-  async logFailure(
-    email: string,
-    reason: string,
-    req: Request,
-    userId?: string
-  ) {
-    await LoginLog.create({
-      userId,
-      email,
-      status: "failed",
-      failureReason: reason,
-      ipAddress: req.ip,
-      userAgent: req.headers["user-agent"],
-    });
-  },
-
-  /** ────────────────────────────────
    *   Authentication
    *  ──────────────────────────────── */
   async loginWithEmail(
@@ -121,29 +92,22 @@ export const AuthService = {
   ) {
     const user = await this.findUserByEmail(email);
     if (!user) {
-      await this.logFailure(email, "User not found", req);
       throw new Error("Account does not exist");
     }
 
     if (user.isActive === false) {
-      await this.logFailure(
-        email,
-        "Account deactivated",
-        req,
-        String(user._id)
-      );
       throw new Error(
         "Your account has been deactivated. Please contact the administrator."
       );
     }
 
-    if (!user.password) {
-      await this.logFailure(
-        email,
-        "No local password (OAuth account)",
-        req,
-        String(user._id)
+    if (!user.isVerified) {
+      throw new Error(
+        "Your email has not been verified. Please check your inbox."
       );
+    }
+
+    if (!user.password) {
       throw new Error(
         "This account was created with social login. Please sign in with Google."
       );
@@ -151,7 +115,6 @@ export const AuthService = {
 
     const isValid = await this.verifyPassword(password, user.password);
     if (!isValid) {
-      await this.logFailure(email, "Invalid password", req, String(user._id));
       throw new Error("Incorrect email or password");
     }
 
@@ -179,7 +142,6 @@ export const AuthService = {
     });
 
     const token = await this.issueToken(String(user._id), sessionId, res);
-    await this.logSuccess(String(user._id), user.email, req);
 
     user.lastLoginAt = new Date();
     await user.save();
@@ -213,14 +175,6 @@ export const AuthService = {
     res.clearCookie("jwt");
 
     const user = await User.findById(userId);
-    if (user) {
-      await LoginLog.create({
-        userId,
-        email: user.email,
-        status: "success",
-        failureReason: "User logout",
-      });
-    }
 
     return { message: "Logout successful" };
   },

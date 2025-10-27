@@ -2,6 +2,9 @@ import type { Request, Response } from "express";
 import { AuthService } from "../../services/auth.service";
 import { LoginDto, RegisterDto } from "../../dtos/auth.dto";
 import { validateInput } from "../../utils/validation/validateInput";
+import { generateToken } from "../../utils/jwt/jwtUtil";
+import { sendVerificationEmail } from "../../email/handlers/smtp.handler";
+import { ENV } from "../../configs/env";
 
 /** ────────────────────────────────
  *  Login Controller
@@ -9,7 +12,12 @@ import { validateInput } from "../../utils/validation/validateInput";
 export const login = async (req: Request, res: Response) => {
   try {
     const { data } = await validateInput(LoginDto, req);
-    const user = await AuthService.loginWithEmail(data.email, data.password, req, res);
+    const user = await AuthService.loginWithEmail(
+      data.email,
+      data.password,
+      req,
+      res
+    );
 
     return res.status(200).json({
       status: "success",
@@ -21,7 +29,7 @@ export const login = async (req: Request, res: Response) => {
           email: user.email,
           role: user.role,
         },
-        token: user.token, 
+        token: user.token,
       },
     });
   } catch (error: any) {
@@ -44,7 +52,20 @@ export const login = async (req: Request, res: Response) => {
 export const register = async (req: Request, res: Response) => {
   try {
     const { data } = await validateInput(RegisterDto, req);
-    const newUser = await AuthService.createUser(data);
+    const newUser = await AuthService.registerUser(data);
+
+    const token = generateToken(String(newUser._id), undefined, {
+      purpose: "verify_email",
+    });
+    const verifyLink = `${ENV.API_URL}/api/auth/verify-email?token=${token}`;
+    let emailSent = false;
+    try {
+      await sendVerificationEmail(newUser.email, verifyLink);
+      emailSent = ENV.EMAIL_ENABLED;
+    } catch (e) {
+      console.error("Failed to send verification email:", e);
+      emailSent = false;
+    }
 
     return res.status(201).json({
       status: "success",
@@ -59,6 +80,7 @@ export const register = async (req: Request, res: Response) => {
           organization: newUser.organization,
           gender: newUser.gender,
         },
+        emailSent,
       },
     });
   } catch (error: any) {

@@ -13,9 +13,6 @@ import venueRoutes from "./routes/venue.routes";
 import eventTypeRouter from "./routes/eventType.route"; 
 import eventRouter from "./routes/event.route"
 
-// import "./jobs/sessionCleanup.job";
-// import "./jobs/loginLogCleanup.job";
-
 const app = express();
 
 app.use(helmet());
