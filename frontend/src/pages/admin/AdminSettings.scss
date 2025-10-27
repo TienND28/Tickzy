@@ -1,7 +1,7 @@
 // Modern Admin Settings Styles
 .admin-settings {
   min-height: 100vh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: #ffffff;
   padding: 2rem;
   color: #333;
   position: relative;
@@ -22,8 +22,8 @@
     backdrop-filter: blur(10px);
 
     .success-content {
-      display: flex;
-      align-items: center;
+    display: flex;
+    align-items: center;
       gap: 0.75rem;
       font-weight: 500;
 
@@ -49,20 +49,20 @@
         align-items: center;
         gap: 0.5rem;
         padding: 0.75rem 1.25rem;
-        background: rgba(255, 255, 255, 0.1);
-        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(0, 0, 0, 0.05);
+        border: 2px solid rgba(0, 0, 0, 0.1);
         border-radius: 12px;
-        color: white;
+        color: #333;
         text-decoration: none;
         font-weight: 500;
         transition: all 0.3s ease;
         backdrop-filter: blur(10px);
 
         &:hover {
-          background: rgba(255, 255, 255, 0.2);
-          border-color: rgba(255, 255, 255, 0.3);
+          background: rgba(0, 0, 0, 0.1);
+          border-color: rgba(0, 0, 0, 0.2);
           transform: translateY(-2px);
-          box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+          box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
         }
 
         .back-icon {
@@ -71,17 +71,20 @@
       }
 
       .page-title-section {
-        .page-title {
+      .page-title {
           font-size: 2.5rem;
           font-weight: 800;
-          color: white;
-          margin: 0;
-          text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+          background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 50%, #3B82F6 100%);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+          background-clip: text;
+        margin: 0;
+          text-shadow: 0 2px 4px rgba(139, 92, 246, 0.3);
         }
 
         .page-subtitle {
           font-size: 1.125rem;
-          color: rgba(255, 255, 255, 0.8);
+          color: rgba(0, 0, 0, 0.6);
           margin: 0.5rem 0 0 0;
           font-weight: 400;
         }
@@ -110,12 +113,13 @@
         padding: 2rem;
         box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
         backdrop-filter: blur(20px);
-        border: 1px solid rgba(255, 255, 255, 0.2);
+        border: 3px solid rgba(0, 0, 0, 0.1);
         transition: all 0.3s ease;
 
         &:hover {
           transform: translateY(-5px);
           box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+          border-color: rgba(0, 0, 0, 0.2);
         }
 
         .profile-header {
@@ -124,21 +128,21 @@
           gap: 1rem;
           margin-bottom: 1.5rem;
 
-          .profile-avatar {
+        .profile-avatar {
             position: relative;
-            width: 80px;
-            height: 80px;
+          width: 80px;
+          height: 80px;
             border-radius: 20px;
-            overflow: hidden;
+          overflow: hidden;
             box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
 
-            img {
-              width: 100%;
-              height: 100%;
-              object-fit: cover;
-            }
+          img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+          }
 
-            .avatar-initial {
+          .avatar-initial {
               width: 100%;
               height: 100%;
               background: linear-gradient(135deg, #667eea, #764ba2);
@@ -147,7 +151,7 @@
               justify-content: center;
               font-size: 2rem;
               font-weight: 700;
-              color: white;
+            color: white;
             }
 
             .avatar-status {
@@ -170,24 +174,24 @@
                 border-radius: 50%;
                 animation: pulse 2s infinite;
               }
-            }
           }
+        }
 
-          .profile-info {
+        .profile-info {
             flex: 1;
 
-            .profile-name {
+          .profile-name {
               font-size: 1.25rem;
               font-weight: 700;
               color: #1f2937;
               margin: 0 0 0.5rem 0;
-            }
+          }
 
-            .profile-role {
+          .profile-role {
               display: flex;
               align-items: center;
               gap: 0.5rem;
-              color: #6b7280;
+            color: #6b7280;
               font-weight: 500;
               margin: 0 0 0.75rem 0;
 
@@ -208,17 +212,17 @@
               letter-spacing: 0.5px;
             }
           }
-        }
+          }
 
-        .profile-stats {
+          .profile-stats {
           display: grid;
           grid-template-columns: repeat(3, 1fr);
           gap: 1rem;
           padding-top: 1.5rem;
-          border-top: 1px solid #e5e7eb;
+            border-top: 1px solid #e5e7eb;
 
-          .stat-item {
-            text-align: center;
+            .stat-item {
+              text-align: center;
 
             .stat-icon {
               font-size: 1.5rem;
@@ -252,7 +256,7 @@
         padding: 1.5rem;
         box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
         backdrop-filter: blur(20px);
-        border: 1px solid rgba(255, 255, 255, 0.2);
+        border: 3px solid rgba(0, 0, 0, 0.1);
 
         .nav-header {
           margin-bottom: 1rem;
@@ -299,14 +303,14 @@
             align-items: center;
             gap: 1rem;
 
-            .nav-icon {
+          .nav-icon {
               font-size: 1.25rem;
               width: 24px;
               text-align: center;
-            }
+          }
 
             .nav-text {
-              .nav-label {
+          .nav-label {
                 display: block;
                 font-weight: 600;
                 font-size: 0.95rem;
@@ -338,15 +342,15 @@
         padding: 2rem;
         box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
         backdrop-filter: blur(20px);
-        border: 1px solid rgba(255, 255, 255, 0.2);
+        border: 3px solid rgba(0, 0, 0, 0.1);
         animation: fadeInUp 0.6s ease-out;
 
         .section-header {
           margin-bottom: 2rem;
           padding-bottom: 1rem;
-          border-bottom: 1px solid #e5e7eb;
+          border-bottom: 3px solid rgba(0, 0, 0, 0.1);
 
-          .section-title {
+        .section-title {
             font-size: 1.75rem;
             font-weight: 700;
             color: #1f2937;
@@ -490,33 +494,33 @@
                   font-size: 1.125rem;
                   color: #6b7280;
                   z-index: 1;
-                }
+              }
 
-                .form-input,
-                .form-textarea {
-                  width: 100%;
+              .form-input,
+              .form-textarea {
+                width: 100%;
                   padding: 1rem 1rem 1rem 3rem;
-                  border: 2px solid #e5e7eb;
+                  border: 3px solid #d1d5db;
                   border-radius: 12px;
                   font-size: 1rem;
                   transition: all 0.3s ease;
                   background: white;
 
-                  &:focus {
-                    outline: none;
-                    border-color: #667eea;
-                    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+                &:focus {
+                  outline: none;
+                  border-color: #667eea;
+                  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
                     transform: translateY(-2px);
                   }
 
                   &::placeholder {
                     color: #9ca3af;
-                  }
                 }
+              }
 
-                .form-textarea {
+              .form-textarea {
                   padding-top: 1rem;
-                  resize: vertical;
+                resize: vertical;
                   min-height: 120px;
                 }
               }
@@ -595,7 +599,7 @@
               .security-status {
                 font-size: 0.8rem;
                 color: #9ca3af;
-                font-weight: 500;
+              font-weight: 500;
               }
             }
 
@@ -618,58 +622,58 @@
                 box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
               }
             }
-          }
-        }
+              }
+            }
 
         // Toggle Switch
-        .toggle-switch {
-          position: relative;
-          display: inline-block;
+            .toggle-switch {
+              position: relative;
+              display: inline-block;
           width: 60px;
           height: 34px;
 
-          input {
-            opacity: 0;
-            width: 0;
-            height: 0;
+              input {
+                opacity: 0;
+                width: 0;
+                height: 0;
 
-            &:checked + .toggle-slider {
+                &:checked + .toggle-slider {
               background: linear-gradient(135deg, #667eea, #764ba2);
 
-              &:before {
-                transform: translateX(26px);
+                  &:before {
+                    transform: translateX(26px);
+                  }
+                }
               }
-            }
-          }
 
-          .toggle-slider {
-            position: absolute;
-            cursor: pointer;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background-color: #ccc;
-            transition: 0.4s;
+              .toggle-slider {
+                position: absolute;
+                cursor: pointer;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background-color: #ccc;
+                transition: 0.4s;
             border-radius: 34px;
 
-            &:before {
-              position: absolute;
-              content: "";
+                &:before {
+                  position: absolute;
+                  content: "";
               height: 26px;
               width: 26px;
               left: 4px;
               bottom: 4px;
-              background-color: white;
-              transition: 0.4s;
-              border-radius: 50%;
+                  background-color: white;
+                  transition: 0.4s;
+                  border-radius: 50%;
               box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+                }
+              }
             }
           }
         }
       }
-    }
-  }
 
   // Buttons
   .btn {
@@ -881,16 +885,81 @@
           }
         }
       }
-    }
   }
+}
 
   // Dark theme
   [data-theme="dark"],
   .dark-theme {
     .admin-settings {
-      // Keep the original purple gradient background
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+      // Keep the white background in light mode, but override for dark mode
+      background: #0f0f0f !important;
       color: #ffffff;
+
+      // Force override ALL elements with white backgrounds
+      * {
+        &[style*="background: white"],
+        &[style*="background-color: white"],
+        &[style*="background: #fff"],
+        &[style*="background-color: #fff"],
+        &[style*="background: #ffffff"],
+        &[style*="background-color: #ffffff"],
+        &[style*="background: rgb(255, 255, 255)"],
+        &[style*="background-color: rgb(255, 255, 255)"] {
+          background: #1a1a1a !important;
+        }
+      }
+
+      // Override all white background classes
+      .bg-white,
+      .bg-light,
+      [class*="bg-white"],
+      [class*="bg-light"],
+      .white,
+      .light {
+        background: #1a1a1a !important;
+      }
+
+      // Force override ALL cards and containers with maximum specificity
+      .settings-container,
+      .settings-sidebar,
+      .settings-content,
+      .user-profile-card,
+      .settings-nav,
+      .settings-section,
+      .profile-header,
+      .profile-info,
+      .profile-stats,
+      .stat-item,
+      .stat-content,
+      .nav-header,
+      .nav-content,
+      .nav-text,
+      .section-header,
+      .form-container,
+      .avatar-section,
+      .avatar-preview,
+      .avatar-actions,
+      .avatar-info,
+      .form-grid,
+      .form-group,
+      .input-wrapper,
+      .textarea-wrapper,
+      .form-actions,
+      .security-settings,
+      .security-item,
+      .security-info,
+      .notification-settings,
+      .notification-item,
+      .notification-info,
+      .preference-settings,
+      .preference-item,
+      .preference-info,
+      .preference-control {
+        background: #1a1a1a !important;
+        border-color: #374151 !important;
+        color: #ffffff !important;
+      }
 
       // Force override ALL white backgrounds within admin-settings with maximum specificity
       * {
@@ -950,6 +1019,58 @@
         background: linear-gradient(135deg, #059669, #047857);
       }
 
+      // Force override ALL form elements
+      input,
+      textarea,
+      select,
+      [type="text"],
+      [type="email"],
+      [type="password"],
+      [type="tel"],
+      [type="url"],
+      [type="search"],
+      .form-input,
+      .form-textarea,
+      .form-select {
+        background: #1a1a1a !important;
+        border-color: #374151 !important;
+        color: #ffffff !important;
+        
+        &:focus {
+          border-color: #667eea !important;
+          box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2) !important;
+        }
+        
+        &::placeholder {
+          color: #9ca3af !important;
+        }
+
+        option {
+          background: #1a1a1a !important;
+          color: #ffffff !important;
+        }
+      }
+
+      // Force override ALL borders
+      .border,
+      .border-light,
+      .border-white,
+      [class*="border-light"],
+      [class*="border-white"],
+      [style*="border-color: white"],
+      [style*="border-color: #fff"],
+      [style*="border-color: #ffffff"] {
+        border-color: #374151 !important;
+      }
+
+      // Force override ALL shadows
+      .shadow,
+      .shadow-sm,
+      .shadow-lg,
+      [class*="shadow"] {
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
+      }
+
       // Override any remaining white backgrounds
       .bg-white,
       .bg-light,
@@ -985,35 +1106,52 @@
         color: #ffffff !important;
       }
 
+      // Force override ALL text colors with maximum specificity
+      * {
+        &[style*="color: black"],
+        &[style*="color: #000"],
+        &[style*="color: #000000"],
+        &[style*="color: #333"],
+        &[style*="color: #333333"],
+        &[style*="color: rgb(0, 0, 0)"],
+        &[style*="color: rgb(51, 51, 51)"] {
+          color: #ffffff !important;
+        }
+      }
+
       .page-header {
         .header-left {
-          .back-btn {
+      .back-btn {
             background: rgba(55, 65, 81, 0.8);
             border-color: rgba(75, 85, 99, 0.8);
             color: #ffffff;
 
-            &:hover {
+        &:hover {
               background: rgba(75, 85, 99, 0.9);
               border-color: rgba(107, 114, 128, 0.9);
-            }
-          }
+        }
+      }
 
           .page-title-section {
-            .page-title {
-              color: #ffffff;
+      .page-title {
+              background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 50%, #3B82F6 100%) !important;
+              -webkit-background-clip: text !important;
+              -webkit-text-fill-color: transparent !important;
+              background-clip: text !important;
+              color: transparent !important;
             }
 
             .page-subtitle {
               color: rgba(255, 255, 255, 0.8);
             }
           }
-        }
       }
+    }
 
-        .settings-container {
-          .settings-sidebar {
-            .user-profile-card,
-            .settings-nav {
+    .settings-container {
+      .settings-sidebar {
+        .user-profile-card,
+        .settings-nav {
               background: rgba(15, 15, 15, 0.95) !important;
               border-color: rgba(55, 65, 81, 0.5) !important;
               color: #ffffff !important;
@@ -1050,23 +1188,23 @@
             .profile-stats {
               border-top-color: #374151;
 
-              .stat-value {
+                .stat-value {
                 color: #ffffff;
-              }
+                }
 
-              .stat-label {
-                color: #d1d5db;
-              }
-            }
+                .stat-label {
+                  color: #d1d5db;
+          }
+        }
 
             .nav-item {
-              color: #d1d5db;
+          color: #d1d5db;
 
-              &:hover {
+          &:hover {
                 background: rgba(55, 65, 81, 0.5);
-              }
+          }
 
-              &.active {
+          &.active {
                 background: linear-gradient(135deg, #667eea, #764ba2);
                 color: #ffffff;
               }
@@ -1112,16 +1250,16 @@
               color: #ffffff !important;
             }
 
-            .section-title {
+        .section-title {
               color: #ffffff;
             }
 
             .section-description {
               color: #d1d5db;
-            }
+        }
 
-              .form-container {
-                .avatar-section {
+        .form-container {
+          .avatar-section {
                   background: linear-gradient(135deg, #1a1a1a, #2a2a2a) !important;
                   border-color: #4b5563 !important;
 
@@ -1145,7 +1283,7 @@
 
               .form-grid {
                 .form-group {
-                  label {
+            label {
                     color: #ffffff;
 
                     .label-required {
@@ -1161,15 +1299,15 @@
                     .input-icon,
                     .textarea-icon {
                       color: #9ca3af !important;
-                    }
+            }
 
-                    .form-input,
-                    .form-textarea {
+            .form-input,
+            .form-textarea {
                       background: #1a1a1a !important;
                       border-color: #374151 !important;
                       color: #ffffff !important;
 
-                      &:focus {
+              &:focus {
                         border-color: #667eea !important;
                         box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2) !important;
                       }
@@ -1184,18 +1322,18 @@
 
               .form-actions {
                 border-top-color: #374151;
-              }
-            }
+          }
+        }
 
-            .security-settings,
-            .notification-settings,
-            .preference-settings {
+        .security-settings,
+        .notification-settings,
+        .preference-settings {
               background: transparent !important;
               color: #ffffff !important;
 
-              .security-item,
-              .notification-item,
-              .preference-item {
+          .security-item,
+          .notification-item,
+          .preference-item {
                 background: linear-gradient(135deg, #1a1a1a, #2a2a2a) !important;
                 border-color: #4b5563 !important;
 
@@ -1205,9 +1343,9 @@
                   color: #ffffff !important;
                 }
 
-                .security-info,
-                .notification-info,
-                .preference-info {
+            .security-info,
+            .notification-info,
+            .preference-info {
                   background: transparent !important;
                   color: #ffffff !important;
 
@@ -1221,30 +1359,31 @@
 
                   .security-status {
                     color: #9ca3af !important;
-                  }
-                }
+              }
+            }
 
-                .form-select {
+            .form-select {
                   background: #1a1a1a !important;
                   border-color: #374151 !important;
                   color: #ffffff !important;
 
-                  &:focus {
+              &:focus {
                     border-color: #667eea !important;
                     box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2) !important;
-                  }
+              }
 
                   option {
                     background: #1a1a1a !important;
                     color: #ffffff !important;
-                  }
-                }
-              }
             }
           }
         }
       }
+    }
+  }
+}
 
+      // Force override ALL buttons
       .btn {
         &.btn-secondary {
           background: #1a1a1a !important;
@@ -1256,7 +1395,29 @@
             border-color: #4b5563 !important;
           }
         }
+
+        &.btn-primary {
+          // Keep gradient colors for primary buttons
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+          color: #ffffff !important;
+          border-color: transparent !important;
+
+          &:hover:not(:disabled) {
+            background: linear-gradient(135deg, #5a67d8 0%, #6a3da0 100%) !important;
+          }
+        }
+
+        &.btn-danger {
+          background: #dc2626 !important;
+          color: #ffffff !important;
+          border-color: #dc2626 !important;
+
+          &:hover:not(:disabled) {
+            background: #b91c1c !important;
+            border-color: #b91c1c !important;
+          }
+          }
+        }
       }
     }
   }
-}

@@ -358,7 +358,7 @@ const EventManagement: React.FC = () => {
 
        <div className="actions-bar">
          <div className="selection-info">
-           Chọn sự kiện để thực hiện hành động
+           {t('event.selectToAction')}
          </div>
          <div className="bulk-actions">
            <button 
@@ -367,7 +367,7 @@ const EventManagement: React.FC = () => {
              disabled={selectedEvents.length === 0}
            >
              <span className="btn-icon">🗑️</span>
-             <span>Xóa đã chọn</span>
+             <span>{t('event.deleteSelected')}</span>
            </button>
          </div>
        </div>

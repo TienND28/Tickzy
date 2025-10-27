@@ -89,10 +89,10 @@ const AdminSettings: React.FC = () => {
   };
 
   const tabs = [
-    { id: 'profile', label: 'Thông tin cá nhân', icon: '👤', description: 'Quản lý thông tin cá nhân và ảnh đại diện' },
-    { id: 'security', label: 'Bảo mật', icon: '🔒', description: 'Cài đặt mật khẩu và bảo mật tài khoản' },
-    { id: 'notifications', label: 'Thông báo', icon: '🔔', description: 'Tùy chỉnh thông báo và cảnh báo' },
-    { id: 'preferences', label: 'Tùy chọn', icon: '⚙️', description: 'Cài đặt ngôn ngữ và giao diện' }
+    { id: 'profile', label: 'Thông tin cá nhân', icon: '👤', description: '' },
+    { id: 'security', label: 'Bảo mật', icon: '🔒', description: '' },
+    { id: 'notifications', label: 'Thông báo', icon: '🔔', description: '' },
+    { id: 'preferences', label: 'Tùy chọn', icon: '⚙️', description: '' }
   ];
 
   return (
@@ -115,7 +115,6 @@ const AdminSettings: React.FC = () => {
           </Link>
           <div className="page-title-section">
             <h1 className="page-title">Cài đặt cá nhân</h1>
-            <p className="page-subtitle">Quản lý thông tin cá nhân và cài đặt tài khoản</p>
           </div>
         </div>
       </div>
@@ -187,10 +186,9 @@ const AdminSettings: React.FC = () => {
                   <span className="nav-icon">{tab.icon}</span>
                   <div className="nav-text">
                     <span className="nav-label">{tab.label}</span>
-                    <span className="nav-description">{tab.description}</span>
+                    {tab.description && <span className="nav-description">{tab.description}</span>}
                   </div>
                 </div>
-                <span className="nav-arrow">→</span>
               </button>
             ))}
           </nav>
@@ -359,7 +357,6 @@ const AdminSettings: React.FC = () => {
                   <div className="security-icon">🔑</div>
                   <div className="security-info">
                     <h3>Đổi mật khẩu</h3>
-                    <p>Cập nhật mật khẩu để bảo mật tài khoản của bạn</p>
                     <span className="security-status">Cập nhật lần cuối: 30 ngày trước</span>
                   </div>
                   <button className="btn btn-primary">
@@ -372,7 +369,6 @@ const AdminSettings: React.FC = () => {
                   <div className="security-icon">🔐</div>
                   <div className="security-info">
                     <h3>Xác thực hai yếu tố</h3>
-                    <p>Thêm lớp bảo mật bổ sung cho tài khoản</p>
                     <span className="security-status">Chưa kích hoạt</span>
                   </div>
                   <button className="btn btn-secondary">
@@ -385,7 +381,6 @@ const AdminSettings: React.FC = () => {
                   <div className="security-icon">📱</div>
                   <div className="security-info">
                     <h3>Phiên đăng nhập</h3>
-                    <p>Quản lý các thiết bị đã đăng nhập</p>
                     <span className="security-status">3 thiết bị đang hoạt động</span>
                   </div>
                   <button className="btn btn-secondary">
@@ -408,7 +403,6 @@ const AdminSettings: React.FC = () => {
                   <div className="notification-icon">📧</div>
                   <div className="notification-info">
                     <h3>Email thông báo</h3>
-                    <p>Nhận thông báo qua email về các hoạt động quan trọng</p>
                   </div>
                   <label className="toggle-switch">
                     <input type="checkbox" defaultChecked />
@@ -420,7 +414,6 @@ const AdminSettings: React.FC = () => {
                   <div className="notification-icon">📅</div>
                   <div className="notification-info">
                     <h3>Thông báo sự kiện</h3>
-                    <p>Thông báo về sự kiện mới và cập nhật</p>
                   </div>
                   <label className="toggle-switch">
                     <input type="checkbox" defaultChecked />
@@ -432,7 +425,6 @@ const AdminSettings: React.FC = () => {
                   <div className="notification-icon">⚠️</div>
                   <div className="notification-info">
                     <h3>Thông báo hệ thống</h3>
-                    <p>Thông báo về bảo trì và cập nhật hệ thống</p>
                   </div>
                   <label className="toggle-switch">
                     <input type="checkbox" defaultChecked />
@@ -444,7 +436,6 @@ const AdminSettings: React.FC = () => {
                   <div className="notification-icon">🔔</div>
                   <div className="notification-info">
                     <h3>Thông báo trình duyệt</h3>
-                    <p>Hiển thị thông báo trên trình duyệt</p>
                   </div>
                   <label className="toggle-switch">
                     <input type="checkbox" />
@@ -466,7 +457,6 @@ const AdminSettings: React.FC = () => {
                   <div className="preference-icon">🌐</div>
                   <div className="preference-info">
                     <h3>Ngôn ngữ</h3>
-                    <p>Chọn ngôn ngữ hiển thị cho giao diện</p>
                   </div>
                   <div className="preference-control">
                     <select className="form-select">
@@ -481,7 +471,6 @@ const AdminSettings: React.FC = () => {
                   <div className="preference-icon">🕐</div>
                   <div className="preference-info">
                     <h3>Múi giờ</h3>
-                    <p>Thiết lập múi giờ địa phương</p>
                   </div>
                   <div className="preference-control">
                     <select className="form-select">
@@ -496,7 +485,6 @@ const AdminSettings: React.FC = () => {
                   <div className="preference-icon">🎨</div>
                   <div className="preference-info">
                     <h3>Chế độ hiển thị</h3>
-                    <p>Chọn giao diện sáng hoặc tối</p>
                   </div>
                   <div className="preference-control">
                     <select className="form-select">
@@ -511,7 +499,6 @@ const AdminSettings: React.FC = () => {
                   <div className="preference-icon">📊</div>
                   <div className="preference-info">
                     <h3>Mật độ hiển thị</h3>
-                    <p>Chọn mật độ thông tin hiển thị</p>
                   </div>
                   <div className="preference-control">
                     <select className="form-select">
