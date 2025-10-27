@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import AdminPageHeader from '../../components/admin/AdminPageHeader';
 import './UserManagement.scss';
 
 interface User {
@@ -183,17 +183,9 @@ const UserManagement: React.FC = () => {
 
   return (
     <div className="user-management">
-      <div className="page-header">
-        <div className="header-left">
-          <Link to="/admin/dashboard" className="back-btn">
-            <span className="back-icon">←</span>
-            <span>{t('user.backToDashboard')}</span>
-          </Link>
-          <div className="page-title">
-            <h1>{t('user.management')}</h1>
-          </div>
-        </div>
-        <div className="header-right">
+      <AdminPageHeader 
+        title={t('user.management')}
+        rightContent={
           <button 
             className="btn btn-primary"
             onClick={openCreate}
@@ -201,8 +193,8 @@ const UserManagement: React.FC = () => {
             <span className="btn-icon">➕</span>
             <span>{t('user.addUser')}</span>
           </button>
-        </div>
-      </div>
+        }
+      />
 
       <div className="filters-section">
         <div className="search-box">
