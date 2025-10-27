@@ -1941,6 +1941,21 @@ body[data-theme="dark"] .event-management .event-card .card-content h3,
   display: block !important;
 }
 
+// SIMPLE AND EFFECTIVE - Target event titles directly in dark mode
+[data-theme="dark"] .event-card .card-content .event-title,
+.dark-theme .event-card .card-content .event-title,
+.event-management.dark-theme .event-card .card-content .event-title,
+[data-theme="dark"] .event-card .card-content h3,
+.dark-theme .event-card .card-content h3,
+.event-management.dark-theme .event-card .card-content h3 {
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  display: block !important;
+}
+
 // FINAL NUCLEAR OPTION - Target data attribute
 .event-management .event-card .card-content h3.event-title[data-dark-mode="true"],
 .event-management .event-card .card-content .event-title[data-dark-mode="true"],
@@ -1951,6 +1966,43 @@ body[data-theme="dark"] .event-management .event-card .card-content h3,
   opacity: 1 !important;
   visibility: visible !important;
   display: block !important;
+}
+
+// ULTIMATE SIMPLE SOLUTION - Direct targeting
+.event-card .event-title,
+.event-card h3 {
+  &[data-theme="dark"] &,
+  .dark-theme &,
+  html[data-theme="dark"] &,
+  body[data-theme="dark"] & {
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    display: block !important;
+  }
+}
+
+// ABSOLUTE FINAL SOLUTION - Maximum specificity for event titles
+html[data-theme="dark"] body .event-management .events-grid .event-card .card-content .event-title,
+html[data-theme="dark"] body .event-management .events-grid .event-card .card-content h3,
+body[data-theme="dark"] .event-management .events-grid .event-card .card-content .event-title,
+body[data-theme="dark"] .event-management .events-grid .event-card .card-content h3,
+.dark-theme .event-management .events-grid .event-card .card-content .event-title,
+.dark-theme .event-management .events-grid .event-card .card-content h3,
+.event-management.dark-theme .events-grid .event-card .card-content .event-title,
+.event-management.dark-theme .events-grid .event-card .card-content h3 {
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  display: block !important;
+  -webkit-text-fill-color: #ffffff !important;
+  background: none !important;
+  -webkit-background-clip: unset !important;
+  background-clip: unset !important;
 }
 
 // DARK MODE FOR EVENT DETAIL MODAL
