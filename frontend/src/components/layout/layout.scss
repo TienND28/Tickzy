@@ -1,12 +1,12 @@
 .layout {
-  display: flex;
-  flex-direction: column;
+  display: block;
   min-height: 100vh;
   background: #ffffff;
 }
 
 .content {
-  flex: 1;
+  min-height: calc(100vh - 80px);
   background: #ffffff;
+  padding-top: 80px; // Space for fixed header
 }
 
