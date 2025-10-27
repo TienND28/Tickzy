@@ -4,6 +4,14 @@
   min-height: 100vh;
 }
 
+// Dark mode for main container
+[data-theme="dark"] .notification-management,
+.dark-theme .notification-management,
+.notification-management.dark-theme {
+  background: #0f0f0f !important;
+  color: #ffffff !important;
+}
+
 // Page Header Styling
 .page-header {
   display: flex;
@@ -87,6 +95,50 @@
   }
 }
 
+// Dark mode for page header
+[data-theme="dark"] .page-header,
+.dark-theme .page-header,
+.notification-management.dark-theme .page-header {
+  border-bottom-color: #374151 !important;
+
+  .header-left {
+    .back-btn {
+      background: #374151 !important;
+      border-color: #4b5563 !important;
+      color: #ffffff !important;
+
+      &:hover {
+        background: #4b5563 !important;
+        border-color: #6b7280 !important;
+      }
+    }
+
+    .page-title {
+      h1 {
+        // Giữ nguyên màu gradient gốc cho tiêu đề "Quản lý thông báo"
+        background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 50%, #3B82F6 100%) !important;
+        -webkit-background-clip: text !important;
+        -webkit-text-fill-color: transparent !important;
+        background-clip: text !important;
+        text-shadow: 0 2px 4px rgba(139, 92, 246, 0.3) !important;
+      }
+    }
+  }
+
+  .header-right {
+    .btn {
+      &.btn-primary {
+        background: #667eea !important;
+        color: white !important;
+
+        &:hover {
+          background: #5a67d8 !important;
+        }
+      }
+    }
+  }
+}
+
 // Search and Filters Section
 .filters-section {
   display: flex;
@@ -150,6 +202,51 @@
   }
 }
 
+// Dark mode for filters section
+[data-theme="dark"] .filters-section,
+.dark-theme .filters-section,
+.notification-management.dark-theme .filters-section {
+  background: #1a1a1a !important;
+  border-color: #374151 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3) !important;
+
+  .search-box {
+    .search-input {
+      background: #2a2a2a !important;
+      border-color: #4b5563 !important;
+      color: #ffffff !important;
+
+      &:focus {
+        background: #374151 !important;
+        border-color: #667eea !important;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2) !important;
+      }
+
+      &::placeholder {
+        color: #9ca3af !important;
+      }
+    }
+
+    .search-icon {
+      color: #9ca3af !important;
+    }
+  }
+
+  .filter-group {
+    .filter-select {
+      background: #2a2a2a !important;
+      border-color: #4b5563 !important;
+      color: #ffffff !important;
+
+      &:focus {
+        background: #374151 !important;
+        border-color: #667eea !important;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2) !important;
+      }
+    }
+  }
+}
+
 // Actions Bar
 .actions-bar {
   display: flex;
@@ -200,6 +297,33 @@
 
     .btn-icon {
       font-size: 14px;
+      }
+    }
+  }
+}
+
+// Dark mode for actions bar
+[data-theme="dark"] .actions-bar,
+.dark-theme .actions-bar,
+.notification-management.dark-theme .actions-bar {
+  background: #1a1a1a !important;
+  border-color: #374151 !important;
+
+  .selection-info {
+    color: #d1d5db !important;
+  }
+
+  .bulk-actions {
+    .btn {
+      &.btn-danger {
+        background: #374151 !important;
+        color: #fca5a5 !important;
+        border: 1px solid #4b5563 !important;
+
+        &:hover:not(:disabled) {
+          background: #4b5563 !important;
+          border-color: #6b7280 !important;
+        }
       }
     }
   }
@@ -502,6 +626,16 @@
   animation: modalSlideIn 0.4s ease;
 }
 
+// Dark mode for notification modal
+[data-theme="dark"] .notification-modal,
+.dark-theme .notification-modal,
+.notification-management.dark-theme .notification-modal {
+  background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%) !important;
+  box-shadow: 
+    0 32px 64px rgba(0, 0, 0, 0.6),
+    0 16px 32px rgba(0, 0, 0, 0.4) !important;
+}
+
 .notification-modal-header {
   background: linear-gradient(135deg, #5B21B6 0%, #7C3AED 25%, #A855F7 50%, #C084FC 75%, #DDD6FE 100%);
   color: white;
@@ -599,6 +733,14 @@
   }
 }
 
+// Dark mode for notification modal body
+[data-theme="dark"] .notification-modal-body,
+.dark-theme .notification-modal-body,
+.notification-management.dark-theme .notification-modal-body {
+  background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%) !important;
+  color: #ffffff !important;
+}
+
 .form-group {
   margin-bottom: 0;
 }
@@ -617,6 +759,13 @@
     margin-right: 8px;
     filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.1));
   }
+}
+
+// Dark mode for form labels
+[data-theme="dark"] .form-label,
+.dark-theme .form-label,
+.notification-management.dark-theme .form-label {
+  color: #d1d5db !important;
 }
 
 .input-wrapper {
@@ -641,6 +790,28 @@
 
   &::placeholder {
     color: #9ca3af;
+  }
+}
+
+// Dark mode for form inputs
+[data-theme="dark"] .form-input,
+[data-theme="dark"] .form-textarea,
+.dark-theme .form-input,
+.dark-theme .form-textarea,
+.notification-management.dark-theme .form-input,
+.notification-management.dark-theme .form-textarea {
+  background: #2a2a2a !important;
+  border-color: #4b5563 !important;
+  color: #ffffff !important;
+
+  &:focus {
+    background: #374151 !important;
+    border-color: #8B5CF6 !important;
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2) !important;
+  }
+
+  &::placeholder {
+    color: #9ca3af !important;
   }
 }
 
@@ -691,6 +862,21 @@
     border-color: #8B5CF6;
     background: #ffffff;
     box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
+  }
+}
+
+// Dark mode for form select
+[data-theme="dark"] .form-select,
+.dark-theme .form-select,
+.notification-management.dark-theme .form-select {
+  background: #2a2a2a !important;
+  border-color: #4b5563 !important;
+  color: #ffffff !important;
+
+  &:focus {
+    background: #374151 !important;
+    border-color: #8B5CF6 !important;
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2) !important;
   }
 }
 
@@ -825,6 +1011,14 @@
   backdrop-filter: blur(10px);
 }
 
+// Dark mode for notification modal footer
+[data-theme="dark"] .notification-modal-footer,
+.dark-theme .notification-modal-footer,
+.notification-management.dark-theme .notification-modal-footer {
+  background: linear-gradient(135deg, #2d2d2d 0%, #1a1a1a 100%) !important;
+  border-top: 1px solid rgba(139, 92, 246, 0.3) !important;
+}
+
 .footer-actions {
   display: flex;
   gap: 16px;
@@ -853,6 +1047,20 @@
   &:hover {
     background: #e5e7eb;
     border-color: #d1d5db;
+  }
+}
+
+// Dark mode for cancel button
+[data-theme="dark"] .btn-cancel,
+.dark-theme .btn-cancel,
+.notification-management.dark-theme .btn-cancel {
+  background: #374151 !important;
+  color: #ffffff !important;
+  border: 2px solid #4b5563 !important;
+
+  &:hover {
+    background: #4b5563 !important;
+    border-color: #6b7280 !important;
   }
 }
 
@@ -1334,4 +1542,4 @@
       }
     }
   }
-}
+} 

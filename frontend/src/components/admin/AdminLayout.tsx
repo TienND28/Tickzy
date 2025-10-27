@@ -4,7 +4,9 @@ import { useAppSelector, useAppDispatch } from '../../hooks/reduxHooks';
 import { logout } from '../../features/auth/authSlice';
 import AdminSidebar from './AdminSidebar';
 import AdminHeader from './AdminHeader';
+import { AdminProfileProvider } from '../../contexts/AdminProfileContext';
 import './AdminLayout.scss';
+import '../../styles/selective-dark-mode.scss';
 import i18n from '../../i18n/i18n';
 
 interface AdminLayoutProps {
@@ -58,6 +60,8 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   useEffect(() => {
     // Apply theme to document
     document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
+    document.body.setAttribute('data-theme', darkMode ? 'dark' : 'light');
+    document.body.className = darkMode ? 'dark-theme' : 'light-theme';
     localStorage.setItem('admin-theme', darkMode ? 'dark' : 'light');
   }, [darkMode]);
 
@@ -89,26 +93,28 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   }
 
   return (
-    <div className={`admin-layout ${darkMode ? 'dark-theme' : 'light-theme'}`} key={language}>
-      <AdminSidebar 
-        collapsed={sidebarCollapsed}
-        onToggle={toggleSidebar}
-        currentPath={location.pathname}
-      />
-      <div className={`admin-main ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
-        <AdminHeader
-          user={user}
-          onLogout={handleLogout}
-          darkMode={darkMode}
-          onToggleDarkMode={toggleDarkMode}
-          language={language}
-          onLanguageChange={changeLanguage}
+    <AdminProfileProvider>
+      <div className={`admin-layout ${darkMode ? 'dark-theme' : 'light-theme'}`} key={language}>
+        <AdminSidebar 
+          collapsed={sidebarCollapsed}
+          onToggle={toggleSidebar}
+          currentPath={location.pathname}
         />
-        <main className="admin-content">
-          {children || <Outlet />}
-        </main>
+        <div className={`admin-main ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+          <AdminHeader
+            user={user}
+            onLogout={handleLogout}
+            darkMode={darkMode}
+            onToggleDarkMode={toggleDarkMode}
+            language={language}
+            onLanguageChange={changeLanguage}
+          />
+          <main className="admin-content">
+            {children || <Outlet />}
+          </main>
+        </div>
       </div>
-    </div>
+    </AdminProfileProvider>
   );
 };
 

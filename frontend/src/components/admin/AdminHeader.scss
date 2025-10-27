@@ -361,9 +361,10 @@
 }
 
 // Dark theme
-[data-theme="dark"] {
+[data-theme="dark"],
+.dark-theme {
   .admin-header {
-    background: #1f2937;
+    background: #1a1a1a;
     border-bottom-color: #374151;
 
     .header-left .breadcrumb {
@@ -377,18 +378,18 @@
     }
 
     .header-btn {
-      background: #374151;
-      border-color: #4b5563;
-      color: #f9fafb;
+      background: #1a1a1a;
+      border-color: #374151;
+      color: #ffffff;
 
       &:hover {
-        background: #4b5563;
-        border-color: #6b7280;
+        background: #2a2a2a;
+        border-color: #4b5563;
       }
     }
 
     .dropdown-menu {
-      background: #1f2937;
+      background: #1a1a1a;
       border-color: #374151;
 
       .dropdown-item {
@@ -407,12 +408,12 @@
 
     .user-dropdown {
       .user-profile {
-        background: #374151;
-        border-color: #4b5563;
+        background: #1a1a1a;
+        border-color: #374151;
 
         &:hover {
-          background: #4b5563;
-          border-color: #6b7280;
+          background: #2a2a2a;
+          border-color: #4b5563;
         }
 
         .user-info {
@@ -428,8 +429,8 @@
 
       .user-menu {
         .menu-header {
-          background: #374151;
-          border-bottom-color: #4b5563;
+          background: #1a1a1a;
+          border-bottom-color: #374151;
 
           .user-details {
             .user-name {
@@ -446,7 +447,7 @@
           color: #f9fafb;
 
           &:hover {
-            background: #374151;
+            background: #2a2a2a;
           }
 
           &.logout {
