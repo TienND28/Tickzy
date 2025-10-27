@@ -1,9 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAdminProfile } from '../../contexts/AdminProfileContext';
 import './AdminSettings.scss';
 
 const AdminSettings: React.FC = () => {
+  const { t } = useTranslation();
   const { profile, updateProfile, isLoading: contextLoading } = useAdminProfile();
   const [activeTab, setActiveTab] = useState('profile');
   const [showSuccess, setShowSuccess] = useState(false);
@@ -89,10 +91,10 @@ const AdminSettings: React.FC = () => {
   };
 
   const tabs = [
-    { id: 'profile', label: 'Thông tin cá nhân', icon: '👤', description: '' },
-    { id: 'security', label: 'Bảo mật', icon: '🔒', description: '' },
-    { id: 'notifications', label: 'Thông báo', icon: '🔔', description: '' },
-    { id: 'preferences', label: 'Tùy chọn', icon: '⚙️', description: '' }
+    { id: 'profile', label: t('settings.personalInfo'), icon: '👤', description: '' },
+    { id: 'security', label: t('settings.security'), icon: '🔒', description: '' },
+    { id: 'notifications', label: t('settings.notifications'), icon: '🔔', description: '' },
+    { id: 'preferences', label: t('settings.preferences'), icon: '⚙️', description: '' }
   ];
 
   return (
@@ -111,10 +113,10 @@ const AdminSettings: React.FC = () => {
         <div className="header-left">
           <Link to="/admin/dashboard" className="back-btn">
             <span className="back-icon">←</span>
-            <span>Quay lại Dashboard</span>
+            <span>{t('settings.backToDashboard')}</span>
           </Link>
           <div className="page-title-section">
-            <h1 className="page-title">Cài đặt cá nhân</h1>
+            <h1 className="page-title">{t('settings.personalSettings')}</h1>
           </div>
         </div>
       </div>
@@ -152,14 +154,14 @@ const AdminSettings: React.FC = () => {
                 <div className="stat-icon">📅</div>
                 <div className="stat-content">
                   <span className="stat-value">24</span>
-                  <span className="stat-label">Sự kiện</span>
+                  <span className="stat-label">{t('settings.events')}</span>
                 </div>
               </div>
               <div className="stat-item">
                 <div className="stat-icon">👥</div>
                 <div className="stat-content">
                   <span className="stat-value">1,234</span>
-                  <span className="stat-label">Người dùng</span>
+                  <span className="stat-label">{t('settings.users')}</span>
                 </div>
               </div>
               <div className="stat-item">
@@ -198,8 +200,8 @@ const AdminSettings: React.FC = () => {
           {activeTab === 'profile' && (
             <div className="settings-section">
               <div className="section-header">
-                <h2 className="section-title">Thông tin cá nhân</h2>
-                <p className="section-description">Cập nhật thông tin cá nhân và ảnh đại diện của bạn</p>
+                <h2 className="section-title">{t('settings.personalInfo')}</h2>
+                <p className="section-description">{t('settings.updatePersonalInfo')}</p>
               </div>
               
               <div className="form-container">
@@ -219,7 +221,7 @@ const AdminSettings: React.FC = () => {
                   <div className="avatar-actions">
                     <button className="btn btn-primary" onClick={triggerFileInput}>
                       <span className="btn-icon">📷</span>
-                      <span>Đổi ảnh đại diện</span>
+                      <span>{t('settings.changeAvatar')}</span>
                     </button>
                     <input
                       ref={fileInputRef}
@@ -234,19 +236,19 @@ const AdminSettings: React.FC = () => {
                         onClick={() => setFormData(prev => ({ ...prev, avatar: '' }))}
                       >
                         <span className="btn-icon">🗑️</span>
-                        <span>Xóa ảnh</span>
+                        <span>{t('settings.deleteImage')}</span>
                       </button>
                     )}
                   </div>
                   <div className="avatar-info">
-                    <p>JPG, PNG hoặc GIF. Tối đa 5MB.</p>
+                    <p>{t('settings.imageFormat')}</p>
                   </div>
                 </div>
 
                 <div className="form-grid">
                   <div className="form-group">
                     <label htmlFor="name">
-                      <span className="label-text">Họ và tên</span>
+                      <span className="label-text">{t('settings.fullName')}</span>
                       <span className="label-required">*</span>
                     </label>
                     <div className="input-wrapper">
@@ -284,7 +286,7 @@ const AdminSettings: React.FC = () => {
 
                   <div className="form-group">
                     <label htmlFor="phone">
-                      <span className="label-text">Số điện thoại</span>
+                      <span className="label-text">{t('settings.phoneNumber')}</span>
                     </label>
                     <div className="input-wrapper">
                       <span className="input-icon">📱</span>
@@ -302,7 +304,7 @@ const AdminSettings: React.FC = () => {
 
                   <div className="form-group full-width">
                     <label htmlFor="bio">
-                      <span className="label-text">Giới thiệu</span>
+                      <span className="label-text">{t('settings.about')}</span>
                     </label>
                     <div className="textarea-wrapper">
                       <span className="textarea-icon">📝</span>
@@ -313,7 +315,7 @@ const AdminSettings: React.FC = () => {
                         onChange={handleInputChange}
                         className="form-textarea"
                         rows={4}
-                        placeholder="Giới thiệu về bản thân..."
+                        placeholder={t('settings.aboutPlaceholder')}
                       />
                     </div>
                   </div>
@@ -333,13 +335,13 @@ const AdminSettings: React.FC = () => {
                     ) : (
                       <>
                         <span className="btn-icon">💾</span>
-                        <span>Lưu thay đổi</span>
+                        <span>{t('settings.saveChanges')}</span>
                       </>
                     )}
                   </button>
                   <button className="btn btn-secondary" onClick={handleReset}>
                     <span className="btn-icon">↻</span>
-                    <span>Đặt lại</span>
+                    <span>{t('settings.reset')}</span>
                   </button>
                 </div>
               </div>
@@ -349,43 +351,43 @@ const AdminSettings: React.FC = () => {
           {activeTab === 'security' && (
             <div className="settings-section">
               <div className="section-header">
-                <h2 className="section-title">Bảo mật</h2>
-                <p className="section-description">Quản lý bảo mật tài khoản và cài đặt đăng nhập</p>
+                <h2 className="section-title">{t('settings.security')}</h2>
+                <p className="section-description">{t('settings.securityDescription')}</p>
               </div>
               <div className="security-settings">
                 <div className="security-item">
                   <div className="security-icon">🔑</div>
                   <div className="security-info">
-                    <h3>Đổi mật khẩu</h3>
-                    <span className="security-status">Cập nhật lần cuối: 30 ngày trước</span>
+                    <h3>{t('settings.changePassword')}</h3>
+                    <span className="security-status">{t('settings.lastUpdated')}: 30 {t('settings.daysAgo')}</span>
                   </div>
                   <button className="btn btn-primary">
                     <span className="btn-icon">🔑</span>
-                    <span>Đổi mật khẩu</span>
+                    <span>{t('settings.changePassword')}</span>
                   </button>
                 </div>
 
                 <div className="security-item">
                   <div className="security-icon">🔐</div>
                   <div className="security-info">
-                    <h3>Xác thực hai yếu tố</h3>
-                    <span className="security-status">Chưa kích hoạt</span>
+                    <h3>{t('settings.twoFactorAuth')}</h3>
+                    <span className="security-status">{t('settings.notActivated')}</span>
                   </div>
                   <button className="btn btn-secondary">
                     <span className="btn-icon">🔐</span>
-                    <span>Kích hoạt 2FA</span>
+                    <span>{t('settings.activate2FA')}</span>
                   </button>
                 </div>
 
                 <div className="security-item">
                   <div className="security-icon">📱</div>
                   <div className="security-info">
-                    <h3>Phiên đăng nhập</h3>
-                    <span className="security-status">3 thiết bị đang hoạt động</span>
+                    <h3>{t('settings.loginSessions')}</h3>
+                    <span className="security-status">3 {t('settings.activeDevices')}</span>
                   </div>
                   <button className="btn btn-secondary">
                     <span className="btn-icon">📱</span>
-                    <span>Xem phiên</span>
+                    <span>{t('settings.viewSessions')}</span>
                   </button>
                 </div>
               </div>
@@ -395,14 +397,14 @@ const AdminSettings: React.FC = () => {
           {activeTab === 'notifications' && (
             <div className="settings-section">
               <div className="section-header">
-                <h2 className="section-title">Thông báo</h2>
-                <p className="section-description">Tùy chỉnh cách bạn nhận thông báo từ hệ thống</p>
+                <h2 className="section-title">{t('settings.notifications')}</h2>
+                <p className="section-description">{t('settings.notificationsDescription')}</p>
               </div>
               <div className="notification-settings">
                 <div className="notification-item">
                   <div className="notification-icon">📧</div>
                   <div className="notification-info">
-                    <h3>Email thông báo</h3>
+                    <h3>{t('settings.emailNotifications')}</h3>
                   </div>
                   <label className="toggle-switch">
                     <input type="checkbox" defaultChecked />
@@ -413,7 +415,7 @@ const AdminSettings: React.FC = () => {
                 <div className="notification-item">
                   <div className="notification-icon">📅</div>
                   <div className="notification-info">
-                    <h3>Thông báo sự kiện</h3>
+                    <h3>{t('settings.eventNotifications')}</h3>
                   </div>
                   <label className="toggle-switch">
                     <input type="checkbox" defaultChecked />
@@ -424,7 +426,7 @@ const AdminSettings: React.FC = () => {
                 <div className="notification-item">
                   <div className="notification-icon">⚠️</div>
                   <div className="notification-info">
-                    <h3>Thông báo hệ thống</h3>
+                    <h3>{t('settings.systemNotifications')}</h3>
                   </div>
                   <label className="toggle-switch">
                     <input type="checkbox" defaultChecked />
@@ -435,7 +437,7 @@ const AdminSettings: React.FC = () => {
                 <div className="notification-item">
                   <div className="notification-icon">🔔</div>
                   <div className="notification-info">
-                    <h3>Thông báo trình duyệt</h3>
+                    <h3>{t('settings.browserNotifications')}</h3>
                   </div>
                   <label className="toggle-switch">
                     <input type="checkbox" />
@@ -449,14 +451,14 @@ const AdminSettings: React.FC = () => {
           {activeTab === 'preferences' && (
             <div className="settings-section">
               <div className="section-header">
-                <h2 className="section-title">Tùy chọn</h2>
-                <p className="section-description">Cài đặt ngôn ngữ, múi giờ và giao diện</p>
+                <h2 className="section-title">{t('settings.preferences')}</h2>
+                <p className="section-description">{t('settings.preferencesDescription')}</p>
               </div>
               <div className="preference-settings">
                 <div className="preference-item">
                   <div className="preference-icon">🌐</div>
                   <div className="preference-info">
-                    <h3>Ngôn ngữ</h3>
+                    <h3>{t('settings.language')}</h3>
                   </div>
                   <div className="preference-control">
                     <select className="form-select">
@@ -470,7 +472,7 @@ const AdminSettings: React.FC = () => {
                 <div className="preference-item">
                   <div className="preference-icon">🕐</div>
                   <div className="preference-info">
-                    <h3>Múi giờ</h3>
+                    <h3>{t('settings.timezone')}</h3>
                   </div>
                   <div className="preference-control">
                     <select className="form-select">
@@ -484,7 +486,7 @@ const AdminSettings: React.FC = () => {
                 <div className="preference-item">
                   <div className="preference-icon">🎨</div>
                   <div className="preference-info">
-                    <h3>Chế độ hiển thị</h3>
+                    <h3>{t('settings.displayMode')}</h3>
                   </div>
                   <div className="preference-control">
                     <select className="form-select">
@@ -498,7 +500,7 @@ const AdminSettings: React.FC = () => {
                 <div className="preference-item">
                   <div className="preference-icon">📊</div>
                   <div className="preference-info">
-                    <h3>Mật độ hiển thị</h3>
+                    <h3>{t('settings.displayDensity')}</h3>
                   </div>
                   <div className="preference-control">
                     <select className="form-select">
