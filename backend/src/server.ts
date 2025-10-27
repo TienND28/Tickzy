@@ -10,6 +10,8 @@ import authRouter from "./routes/auth.route";
 import adminUserRoutes from "./routes/admin/admin.user.route";
 import userProfileRoutes from "./routes/user/user.profile.route";
 import venueRoutes from "./routes/venue.routes";
+import eventTypeRouter from "./routes/eventType.route"; 
+import eventRouter from "./routes/event.route"
 
 // import "./jobs/sessionCleanup.job";
 // import "./jobs/loginLogCleanup.job";
@@ -38,7 +40,12 @@ app.use("/api/admin/users", adminUserRoutes);
 
 app.use("/api/user", userProfileRoutes);
 
-app.use("/api/venues", venueRoutes)
+app.use("/api/venues", venueRoutes);
+
+app.use("/api/event-types", eventTypeRouter);
+
+app.use("/api/events", eventRouter);
+
 
 app.get("/", (req, res) => {
   res.send("Event Management System API is running");
