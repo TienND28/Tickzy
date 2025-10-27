@@ -19,7 +19,6 @@ app.use(express.json());
 app.use(cookieParser());
 app.use(cors({ origin: ENV.CLIENT_URL, credentials: true }));
 
-// Rate limiting for auth routes
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 10, // limit each IP to 10 requests per windowMs
@@ -28,7 +27,7 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-app.use("/api/auth", authRouter);
+app.use("/api/auth", authLimiter, authRouter);
 app.use("/api/admin/event-types", adminEventTypeRoutes);
 app.use("/api/event-types", eventTypeRoutes);
 app.get("/", (req, res) => {
