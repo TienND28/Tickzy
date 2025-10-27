@@ -248,7 +248,9 @@ const AdminDashboard: React.FC = () => {
     <div className="admin-dashboard">
       <div className="dashboard-header">
         <div className="header-left">
-          <h1 className="page-title">{t('dashboard.title')}</h1>
+          <div className="page-title">
+            <h1>{t('dashboard.title')}</h1>
+          </div>
         </div>
         <div className="header-right">
           <div className="time-filter">

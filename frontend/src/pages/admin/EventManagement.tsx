@@ -111,12 +111,18 @@ const EventManagement: React.FC = () => {
   useEffect(() => {
     const checkDarkMode = () => {
       const theme = document.documentElement.getAttribute('data-theme');
-      setIsDarkMode(theme === 'dark');
+      const hasDarkClass = document.documentElement.classList.contains('dark-theme');
+      const isDark = theme === 'dark' || hasDarkClass;
+      console.log('Dark mode check:', { theme, hasDarkClass, isDark });
+      setIsDarkMode(isDark);
     };
 
     checkDarkMode();
     const observer = new MutationObserver(checkDarkMode);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    observer.observe(document.documentElement, { 
+      attributes: true, 
+      attributeFilter: ['data-theme', 'class'] 
+    });
 
     return () => observer.disconnect();
   }, []);
@@ -258,14 +264,6 @@ const EventManagement: React.FC = () => {
     }
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'active': return { icon: '🎉', color: 'green' };
-      case 'inactive': return { icon: '⏰', color: 'blue' };
-      case 'cancelled': return { icon: '❌', color: 'red' };
-      default: return { icon: '❓', color: 'gray' };
-    }
-  };
 
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('vi-VN', {
@@ -307,35 +305,36 @@ const EventManagement: React.FC = () => {
           </div>
         </div>
         <div className="header-right">
-          <button className="btn btn-primary" onClick={openCreate}>
-            <span className="btn-icon">➕</span>
-            {t('event.createEvent')}
-          </button>
-          <button className="btn btn-secondary" onClick={() => setShowCategoryManager(true)}>
-            <span className="btn-icon">🏷️</span>
-            {t('event.manageEventTypes')}
-          </button>
+          <div className="action-buttons">
+            <button className="btn btn-primary" onClick={openCreate}>
+              <span className="btn-icon">🎪</span>
+              <span>{t('event.createEvent')}</span>
+            </button>
+            <button className="btn btn-secondary" onClick={() => setShowCategoryManager(true)}>
+              <span className="btn-icon">🏷️</span>
+              <span>{t('event.manageEventTypes')}</span>
+            </button>
+          </div>
         </div>
       </div>
 
       <div className="filters-section">
-        <div className="search-bar">
-          <div className="search-input-wrapper">
-            <span className="search-icon">🔍</span>
-            <input
-              type="text"
-              className="search-input"
-              placeholder={t('event.searchPlaceholder')}
-              value={searchTerm}
-              onChange={e => setSearchTerm(e.target.value)}
-            />
-          </div>
+        <div className="search-box">
+          <input
+            type="text"
+            placeholder={t('event.searchPlaceholder')}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="search-input"
+          />
+          <span className="search-icon">🔍</span>
         </div>
-        <div className="filter-controls">
-          <select
+        
+        <div className="filter-group">
+          <select 
+            value={categoryFilter} 
+            onChange={(e) => setCategoryFilter(e.target.value)}
             className="filter-select"
-            value={categoryFilter}
-            onChange={e => setCategoryFilter(e.target.value)}
           >
             <option value="all">{t('event.allCategories')}</option>
             {categories.filter(cat => cat.isActive).map(category => (
@@ -344,10 +343,11 @@ const EventManagement: React.FC = () => {
               </option>
             ))}
           </select>
-          <select
+          
+          <select 
+            value={statusFilter} 
+            onChange={(e) => setStatusFilter(e.target.value)}
             className="filter-select"
-            value={statusFilter}
-            onChange={e => setStatusFilter(e.target.value)}
           >
             <option value="all">{t('event.allStatuses')}</option>
             <option value="active">{t('event.statusActive')}</option>
@@ -356,23 +356,26 @@ const EventManagement: React.FC = () => {
         </div>
       </div>
 
-      {selectedEvents.length > 0 && (
-        <div className="actions-bar">
-          <div className="selection-info">
-            {t('event.selectedCount', { count: selectedEvents.length })}
-          </div>
-          <button className="btn btn-danger" onClick={deleteSelected}>
-            <span className="btn-icon">🗑️</span>
-            {t('event.deleteSelected')}
-          </button>
-        </div>
-      )}
+       <div className="actions-bar">
+         <div className="selection-info">
+           Chọn sự kiện để thực hiện hành động
+         </div>
+         <div className="bulk-actions">
+           <button 
+             className="btn btn-danger"
+             onClick={deleteSelected}
+             disabled={selectedEvents.length === 0}
+           >
+             <span className="btn-icon">🗑️</span>
+             <span>Xóa đã chọn</span>
+           </button>
+         </div>
+       </div>
 
       <div className="events-grid">
         {filteredEvents.length > 0 ? (
           filteredEvents.map(event => {
             const categoryBadge = getCategoryBadge(event.category);
-            const statusBadge = getStatusBadge(event.status);
             const soldPercentage = Math.round((event.ticketsSold / event.ticketsAvailable) * 100);
             
             return (
@@ -431,7 +434,20 @@ const EventManagement: React.FC = () => {
                     </span>
                   </div>
                   
-                  <h3 className="event-title">{event.title}</h3>
+                  <h3 
+                    className="event-title"
+                    style={{
+                      color: isDarkMode ? '#ffffff' : undefined,
+                      fontWeight: 700,
+                      textShadow: isDarkMode ? '0 1px 2px rgba(0, 0, 0, 0.3)' : undefined,
+                      opacity: isDarkMode ? 1 : undefined,
+                      visibility: isDarkMode ? 'visible' : undefined,
+                      display: 'block'
+                    }}
+                    data-dark-mode={isDarkMode}
+                  >
+                    {event.title}
+                  </h3>
                   <p className="event-description">{event.description}</p>
 
                   <div className="event-details">
@@ -752,40 +768,103 @@ const EventManagement: React.FC = () => {
                   
                   <div className="detail-info">
                     <div className="info-row">
-                      <span className="info-label">{t('event.eventStatus')}:</span>
+                      <span 
+                        className="info-label"
+                        style={{ color: isDarkMode ? '#d1d5db' : undefined }}
+                      >
+                        {t('event.eventStatus')}:
+                      </span>
                       <span className={`status-badge ${getEventStatus(selectedEvent)}`}>
                         {getEventStatusText(selectedEvent)}
                       </span>
                     </div>
                     
                     <div className="info-row">
-                      <span className="info-label">{t('event.startDate')}:</span>
-                      <span className="info-value">{new Date(selectedEvent.startDate).toLocaleDateString('vi-VN')}</span>
+                      <span 
+                        className="info-label"
+                        style={{ color: isDarkMode ? '#d1d5db' : undefined }}
+                      >
+                        {t('event.startDate')}:
+                      </span>
+                      <span 
+                        className="info-value"
+                        style={{ color: isDarkMode ? '#ffffff' : undefined }}
+                      >
+                        {new Date(selectedEvent.startDate).toLocaleDateString('vi-VN')}
+                      </span>
                     </div>
                     
                     <div className="info-row">
-                      <span className="info-label">{t('event.endDate')}:</span>
-                      <span className="info-value">{new Date(selectedEvent.endDate).toLocaleDateString('vi-VN')}</span>
+                      <span 
+                        className="info-label"
+                        style={{ color: isDarkMode ? '#d1d5db' : undefined }}
+                      >
+                        {t('event.endDate')}:
+                      </span>
+                      <span 
+                        className="info-value"
+                        style={{ color: isDarkMode ? '#ffffff' : undefined }}
+                      >
+                        {new Date(selectedEvent.endDate).toLocaleDateString('vi-VN')}
+                      </span>
                     </div>
                     
                     <div className="info-row">
-                      <span className="info-label">{t('event.eventLocation')}:</span>
-                      <span className="info-value">{selectedEvent.location}</span>
+                      <span 
+                        className="info-label"
+                        style={{ color: isDarkMode ? '#d1d5db' : undefined }}
+                      >
+                        {t('event.eventLocation')}:
+                      </span>
+                      <span 
+                        className="info-value"
+                        style={{ color: isDarkMode ? '#ffffff' : undefined }}
+                      >
+                        {selectedEvent.location}
+                      </span>
                     </div>
                     
                     <div className="info-row">
-                      <span className="info-label">{t('event.eventOrganizer')}:</span>
-                      <span className="info-value">{selectedEvent.organizer}</span>
+                      <span 
+                        className="info-label"
+                        style={{ color: isDarkMode ? '#d1d5db' : undefined }}
+                      >
+                        {t('event.eventOrganizer')}:
+                      </span>
+                      <span 
+                        className="info-value"
+                        style={{ color: isDarkMode ? '#ffffff' : undefined }}
+                      >
+                        {selectedEvent.organizer}
+                      </span>
                     </div>
                     
                     <div className="info-row">
-                      <span className="info-label">{t('event.eventPrice')}:</span>
-                      <span className="info-value price-value">{formatPrice(selectedEvent.price)}</span>
+                      <span 
+                        className="info-label"
+                        style={{ color: isDarkMode ? '#d1d5db' : undefined }}
+                      >
+                        {t('event.eventPrice')}:
+                      </span>
+                      <span 
+                        className="info-value price-value"
+                        style={{ color: isDarkMode ? '#ffffff' : undefined }}
+                      >
+                        {formatPrice(selectedEvent.price)}
+                      </span>
                     </div>
                     
                     <div className="info-row">
-                      <span className="info-label">{t('event.eventTickets')}:</span>
-                      <span className="info-value">
+                      <span 
+                        className="info-label"
+                        style={{ color: isDarkMode ? '#d1d5db' : undefined }}
+                      >
+                        {t('event.eventTickets')}:
+                      </span>
+                      <span 
+                        className="info-value"
+                        style={{ color: isDarkMode ? '#ffffff' : undefined }}
+                      >
                         {selectedEvent.ticketsSold} / {selectedEvent.ticketsAvailable} {t('event.ticketsLabel')}
                       </span>
                     </div>
@@ -793,8 +872,12 @@ const EventManagement: React.FC = () => {
                 </div>
                 
                 <div className="detail-description">
-                  <h4>Mô tả sự kiện</h4>
-                  <p>{selectedEvent.description}</p>
+                  <h4 style={{ color: isDarkMode ? '#ffffff' : undefined }}>
+                    Mô tả sự kiện
+                  </h4>
+                  <p style={{ color: isDarkMode ? '#d1d5db' : undefined }}>
+                    {selectedEvent.description}
+                  </p>
                 </div>
                 
                 <div className="detail-message">
@@ -804,7 +887,12 @@ const EventManagement: React.FC = () => {
                        getEventStatus(selectedEvent) === 'active' ? '🎉' :
                        getEventStatus(selectedEvent) === 'upcoming' ? '⏰' : '❌'}
                     </span>
-                    <span className="message-text">{getEventStatusMessage(selectedEvent)}</span>
+                    <span 
+                      className="message-text"
+                      style={{ color: isDarkMode ? '#ffffff' : undefined }}
+                    >
+                      {getEventStatusMessage(selectedEvent)}
+                    </span>
                   </div>
                 </div>
               </div>
