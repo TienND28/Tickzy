@@ -11,6 +11,7 @@ import ScrollToTop from "../components/ScrollToTop";
 import DashboardRouter from "../pages/dashboards/DashboardRouter";
 import AdminRouter from "../pages/admin/AdminRouter";
 import GoogleCallbackPage from "../pages/GoogleCallbackPage";
+import EventDetail from "../pages/event-detail/EventDetail";
 
 const AppRoutes: React.FC = () => {
   return (
@@ -25,6 +26,7 @@ const AppRoutes: React.FC = () => {
           <Route path="reset-password" element={<ResetPasswordPage />} />
           <Route path="verify-email" element={<EmailVerificationPage />} />
           <Route path="home" element={<HomePage />} />
+          <Route path="event/:id" element={<EventDetail />} />
         </Route>
         <Route path="/dashboard/*" element={<DashboardRouter />} />
         <Route path="/admin/*" element={<AdminRouter />} />
