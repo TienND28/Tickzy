@@ -25,9 +25,9 @@ export const AdminProfileProvider: React.FC<AdminProfileProviderProps> = ({ chil
   const user = useAppSelector((state) => state.auth.user);
   const [profile, setProfile] = useState<AdminProfile>({
     name: user?.name || user?.fullName || 'Admin Ticketbox',
-    email: user?.email || 'admin@ticketbox.com',
+    email: user?.email || 'admin@example.com',
     phone: '+84 123 456 789',
-    bio: 'Quản trị viên hệ thống với nhiều năm kinh nghiệm trong việc quản lý sự kiện và người dùng.',
+    bio: 'Chuyên gia quản lý sự kiện với hơn 5 năm kinh nghiệm trong việc tổ chức và điều hành các sự kiện lớn. Đam mê công nghệ và luôn tìm kiếm những giải pháp sáng tạo để mang đến trải nghiệm tuyệt vời cho người dùng. Cam kết xây dựng một hệ sinh thái sự kiện bền vững và phát triển.',
     avatar: user?.avatar || user?.picture || ''
   });
   const [isLoading, setIsLoading] = useState(false);

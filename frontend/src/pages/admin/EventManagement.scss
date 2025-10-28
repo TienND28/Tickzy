@@ -858,6 +858,12 @@
         background: #1a1a1a;
         
         .card-badges {
+          .category-badge {
+            color: #000000 !important;
+            font-weight: 600;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+          }
+
           .status-badge {
             &.ended {
               background: none;
@@ -943,7 +949,7 @@
             }
 
             .price-value {
-              color: #dc2626;
+              color: #dc2626 !important;
               font-weight: 800;
               text-shadow: 0 1px 3px rgba(220, 38, 38, 0.3);
               font-size: 18px;
@@ -1139,6 +1145,63 @@ body[data-theme="dark"] .event-management .event-card .card-content h3.event-tit
 .dark-theme .event-management .event-card .card-content .tickets-progress .progress-text,
 .event-management.dark-theme .event-card .card-content .tickets-progress .progress-text {
   color: #ffffff !important;
+}
+
+// Preserve status badge colors in dark mode
+[data-theme="dark"] .event-management .event-card .card-content .card-badges .status-badge.active,
+.dark-theme .event-management .event-card .card-content .card-badges .status-badge.active,
+.event-management.dark-theme .event-card .card-content .card-badges .status-badge.active,
+html[data-theme="dark"] .event-management .event-card .card-content .card-badges .status-badge.active,
+body[data-theme="dark"] .event-management .event-card .card-content .card-badges .status-badge.active {
+  color: #00ff00 !important;
+  background: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  font-size: 14px !important;
+  font-weight: 900 !important;
+  text-shadow: 0 0 1px #00ff00 !important;
+  animation: glow-green 4s ease-in-out infinite alternate !important;
+}
+
+[data-theme="dark"] .event-management .event-card .card-content .card-badges .status-badge.ended,
+.dark-theme .event-management .event-card .card-content .card-badges .status-badge.ended,
+.event-management.dark-theme .event-card .card-content .card-badges .status-badge.ended,
+html[data-theme="dark"] .event-management .event-card .card-content .card-badges .status-badge.ended,
+body[data-theme="dark"] .event-management .event-card .card-content .card-badges .status-badge.ended {
+  color: #ff0000 !important;
+  background: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  font-size: 14px !important;
+  font-weight: 900 !important;
+  text-shadow: 0 0 3px #ff0000, 0 0 6px #ff0000 !important;
+  animation: glow 3s ease-in-out infinite alternate !important;
+}
+
+// Preserve price color in dark mode
+[data-theme="dark"] .event-management .event-card .card-content .event-pricing .price-value,
+.dark-theme .event-management .event-card .card-content .event-pricing .price-value,
+.event-management.dark-theme .event-card .card-content .event-pricing .price-value,
+html[data-theme="dark"] .event-management .event-card .card-content .event-pricing .price-value,
+body[data-theme="dark"] .event-management .event-card .card-content .event-pricing .price-value {
+  color: #dc2626 !important;
+  font-weight: 700 !important;
+  text-shadow: 0 1px 3px rgba(220, 38, 38, 0.3) !important;
+}
+
+// Preserve category badge colors in dark mode - keep original background colors with black text
+[data-theme="dark"] .event-management .event-card .card-content .card-badges .category-badge,
+.dark-theme .event-management .event-card .card-content .card-badges .category-badge,
+.event-management.dark-theme .event-card .card-content .card-badges .category-badge,
+html[data-theme="dark"] .event-management .event-card .card-content .card-badges .category-badge,
+body[data-theme="dark"] .event-management .event-card .card-content .card-badges .category-badge {
+  color: #000000 !important;
+  font-weight: 600 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
 }
 
 // Direct dark theme class for Event Management - Event Pricing
@@ -1963,6 +2026,38 @@ body[data-theme="dark"] .event-management .events-grid .event-card .card-content
         background: #10b981 !important;
         color: #ffffff !important;
       }
+
+      .detail-message {
+        .status-message {
+          &.active {
+            background: linear-gradient(135deg, #065f46 0%, #047857 100%) !important;
+            color: #ffffff !important;
+            border: 1px solid #10b981 !important;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+          }
+
+          &.ended {
+            background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 100%) !important;
+            color: #ffffff !important;
+            border: 1px solid #ef4444 !important;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+          }
+
+          &.upcoming {
+            background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%) !important;
+            color: #ffffff !important;
+            border: 1px solid #3b82f6 !important;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+          }
+
+          &.cancelled {
+            background: linear-gradient(135deg, #374151 0%, #4b5563 100%) !important;
+            color: #ffffff !important;
+            border: 1px solid #6b7280 !important;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+          }
+        }
+      }
     }
   }
 
@@ -2546,6 +2641,39 @@ body[data-theme="dark"] .event-management .events-grid .event-card .card-content
             border: 1px solid #9ca3af;
           }
         }
+      }
+    }
+  }
+
+  // Dark mode styling for event detail status message
+  .detail-message {
+    .status-message {
+      &.active {
+        background: linear-gradient(135deg, #065f46 0%, #047857 100%) !important;
+        color: #ffffff !important;
+        border: 1px solid #10b981 !important;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+      }
+
+      &.ended {
+        background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 100%) !important;
+        color: #ffffff !important;
+        border: 1px solid #ef4444 !important;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+      }
+
+      &.upcoming {
+        background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%) !important;
+        color: #ffffff !important;
+        border: 1px solid #3b82f6 !important;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+      }
+
+      &.cancelled {
+        background: linear-gradient(135deg, #374151 0%, #4b5563 100%) !important;
+        color: #ffffff !important;
+        border: 1px solid #6b7280 !important;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
       }
     }
   }

@@ -8,6 +8,7 @@ const AdminSettings: React.FC = () => {
   const { t } = useTranslation();
   const { profile, updateProfile, isLoading: contextLoading } = useAdminProfile();
   const [showSuccess, setShowSuccess] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [formData, setFormData] = useState({
     name: profile.name,
@@ -16,6 +17,25 @@ const AdminSettings: React.FC = () => {
     bio: profile.bio,
     avatar: profile.avatar
   });
+
+  // Dark mode detection
+  useEffect(() => {
+    const checkDarkMode = () => {
+      const theme = document.documentElement.getAttribute('data-theme');
+      const hasDarkClass = document.documentElement.classList.contains('dark-theme');
+      const isDark = theme === 'dark' || hasDarkClass;
+      setIsDarkMode(isDark);
+    };
+
+    checkDarkMode();
+    const observer = new MutationObserver(checkDarkMode);
+    observer.observe(document.documentElement, { 
+      attributes: true, 
+      attributeFilter: ['data-theme', 'class'] 
+    });
+
+    return () => observer.disconnect();
+  }, []);
 
   // Update form data when profile changes
   useEffect(() => {
@@ -97,7 +117,7 @@ const AdminSettings: React.FC = () => {
   };
 
   return (
-    <div className="admin-settings">
+    <div className={`admin-settings ${isDarkMode ? 'dark-theme' : ''}`}>
       {/* Success Notification */}
       {showSuccess && (
         <div className="success-notification">
@@ -224,7 +244,6 @@ const AdminSettings: React.FC = () => {
                     <span className="label-required">*</span>
                   </label>
                   <div className="input-wrapper">
-                    <span className="input-icon">👤</span>
                     <input
                       type="text"
                       name="name"
@@ -243,7 +262,6 @@ const AdminSettings: React.FC = () => {
                     <span className="label-required">*</span>
                   </label>
                   <div className="input-wrapper">
-                    <span className="input-icon">📧</span>
                     <input
                       type="email"
                       name="email"
@@ -261,7 +279,6 @@ const AdminSettings: React.FC = () => {
                     <span className="label-text">📱 {t('settings.phoneNumber')}</span>
                   </label>
                   <div className="input-wrapper">
-                    <span className="input-icon">📱</span>
                     <input
                       type="tel"
                       name="phone"
@@ -278,7 +295,6 @@ const AdminSettings: React.FC = () => {
                     <span className="label-text">📝 {t('settings.about')}</span>
                   </label>
                   <div className="textarea-wrapper">
-                    <span className="textarea-icon">📝</span>
                     <textarea
                       name="bio"
                       className="form-textarea"
