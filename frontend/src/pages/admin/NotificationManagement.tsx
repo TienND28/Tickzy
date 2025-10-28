@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import AdminPageHeader from '../../components/admin/AdminPageHeader';
 import './NotificationManagement.scss';
 
 interface Notification {
@@ -147,7 +147,18 @@ const NotificationManagement: React.FC = () => {
 
   const handleEditFromDetail = () => {
     if (selectedNotification) {
+      console.log('Editing notification from detail:', selectedNotification);
       setEditingNotification(selectedNotification);
+      setForm({ 
+        title: selectedNotification.title, 
+        content: selectedNotification.content, 
+        type: selectedNotification.type, 
+        image: selectedNotification.image || '', 
+        targetAll: selectedNotification.target === 'all',
+        selectedUsers: selectedNotification.recipients || []
+      });
+      setImagePreview(selectedNotification.image || '');
+      setImageFile(null);
       closeDetailModal();
       setShowAddModal(true);
     }
@@ -170,6 +181,7 @@ const NotificationManagement: React.FC = () => {
   };
 
   const openEdit = (n: Notification) => {
+    console.log('Opening edit for notification:', n);
     setEditingNotification(n);
     setForm({ 
       title: n.title, 
@@ -288,17 +300,9 @@ const NotificationManagement: React.FC = () => {
 
   return (
     <div className="notification-management">
-      <div className="page-header">
-        <div className="header-left">
-          <Link to="/admin/dashboard" className="back-btn">
-            <span className="back-icon">←</span>
-            <span>{t('notification.backToDashboard')}</span>
-          </Link>
-          <div className="page-title">
-            <h1>{t('notification.management')}</h1>
-          </div>
-        </div>
-        <div className="header-right">
+      <AdminPageHeader 
+        title={t('notification.management')}
+        rightContent={
           <button 
             className="btn btn-primary"
             onClick={openCreate}
@@ -306,8 +310,8 @@ const NotificationManagement: React.FC = () => {
             <span className="btn-icon">➕</span>
             <span>{t('notification.createNotification')}</span>
           </button>
-        </div>
-      </div>
+        }
+      />
 
       <div className="filters-section">
         <div className="search-box">
@@ -640,8 +644,8 @@ const NotificationManagement: React.FC = () => {
                   {t('notification.cancel')}
                 </button>
                 <button className="btn btn-save" onClick={saveNotification}>
-                  <span className="btn-icon">💾</span>
-                  {editingNotification ? t('notification.save') : t('notification.create')}
+                  <span className="btn-icon">{editingNotification ? '💾' : '➕'}</span>
+                  {editingNotification ? t('notification.update') : t('notification.create')}
                 </button>
               </div>
             </div>
@@ -656,7 +660,7 @@ const NotificationManagement: React.FC = () => {
               <div className="modal-title-section">
                 <div className="modal-icon">📢</div>
                 <div className="modal-title-content">
-                  <h3>Thông báo chi tiết</h3>
+                  <h3>{t('notification.detailTitle')}</h3>
                   <p>{selectedNotification.title}</p>
                 </div>
               </div>
@@ -686,10 +690,10 @@ const NotificationManagement: React.FC = () => {
                       </label>
                       <div className="info-value-wrapper">
                         <span className={`type-badge ${selectedNotification.type}`}>
-                          {selectedNotification.type === 'info' && '📢 Thông tin'}
-                          {selectedNotification.type === 'warning' && '⚠️ Cảnh báo'}
-                          {selectedNotification.type === 'success' && '✅ Thành công'}
-                          {selectedNotification.type === 'error' && '❌ Lỗi'}
+                          {selectedNotification.type === 'info' && `📢 ${t('notification.typeInfo')}`}
+                          {selectedNotification.type === 'warning' && `⚠️ ${t('notification.typeWarning')}`}
+                          {selectedNotification.type === 'success' && `✅ ${t('notification.typeSuccess')}`}
+                          {selectedNotification.type === 'error' && `❌ ${t('notification.typeError')}`}
                         </span>
                       </div>
                     </div>
@@ -701,9 +705,9 @@ const NotificationManagement: React.FC = () => {
                       </label>
                       <div className="info-value-wrapper">
                         <span className={`status-badge ${selectedNotification.status}`}>
-                          {selectedNotification.status === 'draft' && '📝 Nháp'}
-                          {selectedNotification.status === 'sent' && '📤 Đã gửi'}
-                          {selectedNotification.status === 'scheduled' && '⏰ Đã lên lịch'}
+                          {selectedNotification.status === 'draft' && `📝 ${t('notification.statusDraft')}`}
+                          {selectedNotification.status === 'sent' && `📤 ${t('notification.statusSent')}`}
+                          {selectedNotification.status === 'scheduled' && `⏰ ${t('notification.statusScheduled')}`}
                         </span>
                       </div>
                     </div>
@@ -715,7 +719,7 @@ const NotificationManagement: React.FC = () => {
                       </label>
                       <div className="info-value-wrapper">
                         <span className="info-value">
-                          {selectedNotification.target === 'all' ? 'Tất cả người dùng' : `${selectedNotification.recipients.length} người dùng`}
+                          {selectedNotification.target === 'all' ? t('notification.allUsers') : t('notification.specificUsers', { count: selectedNotification.recipients.length })}
                         </span>
                       </div>
                     </div>
@@ -779,9 +783,9 @@ const NotificationManagement: React.FC = () => {
                        selectedNotification.status === 'scheduled' ? '⏰' : '📝'}
                     </span>
                     <span className="message-text">
-                      {selectedNotification.status === 'sent' && 'Thông báo đã được gửi'}
-                      {selectedNotification.status === 'scheduled' && 'Thông báo đã được lên lịch'}
-                      {selectedNotification.status === 'draft' && 'Thông báo đang ở trạng thái nháp'}
+                      {selectedNotification.status === 'sent' && t('notification.notificationSent')}
+                      {selectedNotification.status === 'scheduled' && t('notification.notificationScheduled')}
+                      {selectedNotification.status === 'draft' && t('notification.notificationDraft')}
                     </span>
                   </div>
                 </div>

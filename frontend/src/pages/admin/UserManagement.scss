@@ -1,89 +1,7 @@
 .user-management {
-  padding: 0;
+  padding: 0 3rem 0 1rem; // Tăng padding right lên 3rem để có nhiều không gian hơn
   background: #f8f9fa;
   min-height: 100vh;
-
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 30px;
-    padding: 20px 0;
-    border-bottom: 1px solid #e5e7eb;
-
-    .header-left {
-      display: flex;
-      align-items: center;
-      gap: 20px;
-
-      .back-btn {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 8px 16px;
-        background: #f3f4f6;
-        border: 1px solid #d1d5db;
-        border-radius: 8px;
-        color: #374151;
-        text-decoration: none;
-        font-size: 14px;
-        font-weight: 500;
-        transition: all 0.2s ease;
-
-        &:hover {
-          background: #e5e7eb;
-          border-color: #9ca3af;
-        }
-
-        .back-icon {
-          font-size: 16px;
-        }
-      }
-
-      .page-title {
-        h1 {
-          font-size: 32px;
-          font-weight: 800;
-          color: #1e293b;
-          margin: 0;
-          background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 50%, #3B82F6 100%);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-          background-clip: text;
-          text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-          letter-spacing: -0.5px;
-        }
-      }
-    }
-
-    .header-right {
-      .btn {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 10px 16px;
-        border: none;
-        border-radius: 8px;
-        font-size: 14px;
-        font-weight: 500;
-        cursor: pointer;
-        transition: all 0.2s ease;
-
-        &.btn-primary {
-          background: #667eea;
-          color: white;
-
-          &:hover {
-            background: #5a67d8;
-          }
-        }
-
-        .btn-icon {
-          font-size: 16px;
-        }
-      }
-    }
-  }
 
   .filters-section {
     display: flex;
@@ -212,7 +130,7 @@
       display: grid;
       grid-template-columns: 50px 1fr 120px 120px 120px 120px 120px;
       gap: 16px;
-      padding: 16px 20px;
+      padding: 16px 32px; // Tăng padding right lên 32px để có nhiều không gian hơn
       background: #f9fafb;
       border-bottom: 1px solid #e5e7eb;
       font-weight: 600;
@@ -234,7 +152,7 @@
         display: grid;
         grid-template-columns: 50px 1fr 120px 120px 120px 120px 120px;
         gap: 16px;
-        padding: 16px 20px;
+        padding: 16px 32px; // Tăng padding right lên 32px để có nhiều không gian hơn
         border-bottom: 1px solid #f3f4f6;
         transition: all 0.3s ease;
         border-radius: 8px;
@@ -323,13 +241,14 @@
 
           &.actions {
             display: flex;
-            gap: 8px;
+            gap: 12px; // Tăng gap từ 8px lên 12px để có nhiều không gian hơn
+            justify-content: center; // Căn giữa buttons trong cell để có khoảng trống đều hai bên
 
             .btn {
               display: flex;
               align-items: center;
               justify-content: center;
-              width: 32px;
+              width: 40px; // Tăng width từ 36px lên 40px để buttons lớn hơn
               height: 32px;
               border: none;
               border-radius: 6px;
@@ -831,41 +750,6 @@
     color: #ffffff !important;
     text-shadow: 0 1px 3px rgba(255, 255, 255, 0.1);
 
-    .page-header {
-      border-bottom-color: #374151;
-      color: #ffffff !important;
-      text-shadow: 0 1px 3px rgba(255, 255, 255, 0.2);
-
-      .back-btn {
-        background: #374151;
-        border-color: #4b5563;
-        color: #ffffff !important;
-        text-shadow: 0 1px 3px rgba(255, 255, 255, 0.2);
-
-        &:hover {
-          background: #4b5563;
-          border-color: #6b7280;
-          text-shadow: 0 1px 3px rgba(255, 255, 255, 0.3);
-        }
-      }
-
-      .page-title {
-        h1 {
-          color: #ffffff !important;
-          background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 50%, #3B82F6 100%);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-          background-clip: text;
-          text-shadow: 0 2px 4px rgba(255, 255, 255, 0.2);
-          font-weight: 800;
-        }
-      }
-      
-      .btn {
-        color: #ffffff !important;
-        text-shadow: 0 1px 3px rgba(255, 255, 255, 0.2);
-      }
-    }
 
     .filters-section {
       background: #1a1a1a !important;
@@ -1564,17 +1448,6 @@
 // Responsive design
 @media (max-width: 768px) {
   .user-management {
-    .page-header {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 16px;
-
-      .header-left {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 12px;
-      }
-    }
 
     .filters-section {
       flex-direction: column;

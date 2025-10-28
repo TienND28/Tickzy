@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import AdminPageHeader from '../../components/admin/AdminPageHeader';
 import Highcharts from 'highcharts';
 import HighchartsReact from 'highcharts-react-official';
 import './AdminDashboard.scss';
@@ -246,27 +246,23 @@ const AdminDashboard: React.FC = () => {
 
   return (
     <div className="admin-dashboard">
-      <div className="dashboard-header">
-        <div className="header-left">
-          <div className="page-title">
-            <h1>{t('dashboard.title')}</h1>
-          </div>
-        </div>
-        <div className="header-right">
-          <div className="time-filter">
-            <label>{t('common.timeFilter')}</label>
+      <AdminPageHeader 
+        title={t('dashboard.title')}
+        showBackButton={false}
+        rightContent={
+          <div className="time-filter-dropdown">
             <select 
               value={timeFilter} 
               onChange={(e) => setTimeFilter(e.target.value)}
-              className="filter-select"
+              className="btn btn-primary"
             >
               <option value="7days">{t('common.last7Days')}</option>
               <option value="30days">{t('common.last30Days')}</option>
               <option value="1year">{t('common.lastYear')}</option>
             </select>
           </div>
-        </div>
-      </div>
+        }
+      />
 
       <div className="stats-grid">
         {statsCards.map((card, index) => (

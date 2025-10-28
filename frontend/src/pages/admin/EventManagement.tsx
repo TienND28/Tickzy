@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import AdminPageHeader from '../../components/admin/AdminPageHeader';
 import EventCategoryManager from '../../components/admin/EventCategoryManager';
 import './EventManagement.scss';
 
@@ -35,9 +35,9 @@ const EventManagement: React.FC = () => {
   const [events, setEvents] = useState<Event[]>([
     {
       id: '1',
-      title: 'Tech Conference 2024',
-      description: 'Annual technology conference featuring the latest innovations',
-      image: 'https://via.placeholder.com/300x200',
+      title: t('event.mockTechConferenceTitle'),
+      description: t('event.mockTechConferenceDesc'),
+      image: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80',
       price: 500000,
       ticketsAvailable: 100,
       ticketsSold: 75,
@@ -50,8 +50,9 @@ const EventManagement: React.FC = () => {
     },
     {
       id: '2',
-      title: 'Design Workshop',
-      description: 'Hands-on design workshop for beginners',
+      title: t('event.mockDesignWorkshopTitle'),
+      description: t('event.mockDesignWorkshopDesc'),
+      image: 'https://images.unsplash.com/photo-1552664730-d307ca884978?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80',
       price: 200000,
       ticketsAvailable: 50,
       ticketsSold: 30,
@@ -64,8 +65,9 @@ const EventManagement: React.FC = () => {
     },
     {
       id: '3',
-      title: 'Startup Meetup',
-      description: 'Networking event for entrepreneurs',
+      title: t('event.mockStartupMeetupTitle'),
+      description: t('event.mockStartupMeetupDesc'),
+      image: 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80',
       price: 0,
       ticketsAvailable: 200,
       ticketsSold: 150,
@@ -75,13 +77,58 @@ const EventManagement: React.FC = () => {
       category: 'meetup',
       status: 'active',
       organizer: 'Startup Hub'
+    },
+    {
+      id: '4',
+      title: 'AI & Machine Learning Summit',
+      description: 'Hội nghị về trí tuệ nhân tạo và học máy với các chuyên gia hàng đầu',
+      image: 'https://images.unsplash.com/photo-1485827404703-89b55fcc595e?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80',
+      price: 750000,
+      ticketsAvailable: 150,
+      ticketsSold: 120,
+      startDate: '2024-04-10',
+      endDate: '2024-04-12',
+      location: 'Ho Chi Minh City',
+      category: 'conference',
+      status: 'active',
+      organizer: 'AI Research Lab'
+    },
+    {
+      id: '5',
+      title: 'Digital Marketing Bootcamp',
+      description: 'Khóa học intensive về digital marketing và social media strategy',
+      image: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80',
+      price: 300000,
+      ticketsAvailable: 80,
+      ticketsSold: 45,
+      startDate: '2024-04-15',
+      endDate: '2024-04-17',
+      location: 'Hanoi',
+      category: 'workshop',
+      status: 'active',
+      organizer: 'Marketing Pro'
+    },
+    {
+      id: '6',
+      title: 'Blockchain & Crypto Meetup',
+      description: 'Gặp gỡ và chia sẻ kiến thức về blockchain và cryptocurrency',
+      image: 'https://images.unsplash.com/photo-1639762681485-074b7f938ba0?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80',
+      price: 0,
+      ticketsAvailable: 100,
+      ticketsSold: 85,
+      startDate: '2024-04-20',
+      endDate: '2024-04-20',
+      location: 'Da Nang',
+      category: 'meetup',
+      status: 'active',
+      organizer: 'Crypto Community'
     }
   ]);
 
   const [categories, setCategories] = useState<EventCategory[]>([
-    { id: 'conference', name: 'Conference', description: 'Professional conferences', icon: '🎤', color: '#3B82F6', isActive: true },
-    { id: 'workshop', name: 'Workshop', description: 'Hands-on workshops', icon: '🛠️', color: '#10B981', isActive: true },
-    { id: 'meetup', name: 'Meetup', description: 'Networking events', icon: '🤝', color: '#F59E0B', isActive: true }
+    { id: 'conference', name: t('event.categoryConference'), description: t('event.categoryConferenceDesc'), icon: '🎤', color: '#3B82F6', isActive: true },
+    { id: 'workshop', name: t('event.categoryWorkshop'), description: t('event.categoryWorkshopDesc'), icon: '🛠️', color: '#10B981', isActive: true },
+    { id: 'meetup', name: t('event.categoryMeetup'), description: t('event.categoryMeetupDesc'), icon: '🤝', color: '#F59E0B', isActive: true }
   ]);
 
   const [searchTerm, setSearchTerm] = useState('');
@@ -126,6 +173,15 @@ const EventManagement: React.FC = () => {
 
     return () => observer.disconnect();
   }, []);
+
+  // Update categories when language changes
+  useEffect(() => {
+    setCategories([
+      { id: 'conference', name: t('event.categoryConference'), description: t('event.categoryConferenceDesc'), icon: '🎤', color: '#3B82F6', isActive: true },
+      { id: 'workshop', name: t('event.categoryWorkshop'), description: t('event.categoryWorkshopDesc'), icon: '🛠️', color: '#10B981', isActive: true },
+      { id: 'meetup', name: t('event.categoryMeetup'), description: t('event.categoryMeetupDesc'), icon: '🤝', color: '#F59E0B', isActive: true }
+    ]);
+  }, [t]);
 
   const filteredEvents = events.filter(event => {
     const matchesSearch = event.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -287,36 +343,22 @@ const EventManagement: React.FC = () => {
     const category = categories.find(cat => cat.id === categoryId);
     return {
       icon: category?.icon || '🎪',
-      text: category?.name || 'Other',
+      text: category?.name || t('event.categoryOther'),
       color: category?.color || '#6B7280'
     };
   };
 
   return (
     <div className={`event-management ${isDarkMode ? 'dark-theme' : ''}`}>
-      <div className="page-header">
-        <div className="header-left">
-          <Link to="/admin/dashboard" className="back-btn">
-            <span className="back-icon">←</span>
-            <span>{t('event.backToDashboard')}</span>
-          </Link>
-          <div className="page-title">
-            <h1>{t('event.management')}</h1>
-          </div>
-        </div>
-        <div className="header-right">
-          <div className="action-buttons">
-            <button className="btn btn-primary" onClick={openCreate}>
-              <span className="btn-icon">🎪</span>
-              <span>{t('event.createEvent')}</span>
-            </button>
-            <button className="btn btn-secondary" onClick={() => setShowCategoryManager(true)}>
-              <span className="btn-icon">🏷️</span>
-              <span>{t('event.manageEventTypes')}</span>
-            </button>
-          </div>
-        </div>
-      </div>
+      <AdminPageHeader 
+        title={t('event.management')}
+        rightContent={
+          <button className="btn btn-primary" onClick={openCreate}>
+            <span className="btn-icon">🎪</span>
+            <span>{t('event.createEvent')}</span>
+          </button>
+        }
+      />
 
       <div className="filters-section">
         <div className="search-box">
@@ -413,12 +455,25 @@ const EventManagement: React.FC = () => {
                 
                 <div className="card-image">
                   {event.image ? (
-                    <img src={event.image} alt={event.title} />
-                  ) : (
-                    <div className="image-placeholder">
-                      <span className="placeholder-icon">🎪</span>
-                    </div>
-                  )}
+                    <img 
+                      src={event.image} 
+                      alt={event.title}
+                      onError={(e) => {
+                        const target = e.target as HTMLImageElement;
+                        target.style.display = 'none';
+                        const placeholder = target.nextElementSibling as HTMLElement;
+                        if (placeholder) {
+                          placeholder.style.display = 'flex';
+                        }
+                      }}
+                    />
+                  ) : null}
+                  <div 
+                    className="image-placeholder"
+                    style={{ display: event.image ? 'none' : 'flex' }}
+                  >
+                    <span className="placeholder-icon">🎪</span>
+                  </div>
                 </div>
                 
                 <div className="card-content">
@@ -913,6 +968,18 @@ const EventManagement: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Floating Action Button - Manage Event Types */}
+      <div className="floating-action-button">
+        <button 
+          className="btn btn-secondary manage-types-btn"
+          onClick={() => setShowCategoryManager(true)}
+          title={t('event.manageEventTypes')}
+        >
+          <span className="btn-icon">🏷️</span>
+          <span className="btn-text">{t('event.manageEventTypes')}</span>
+        </button>
+      </div>
 
       {showCategoryManager && (
         <div className="modal-overlay">
