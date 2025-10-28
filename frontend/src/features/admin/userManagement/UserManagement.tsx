@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import AdminPageHeader from '../../components/admin/AdminPageHeader';
+import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
 import './UserManagement.scss';
 
 interface User {

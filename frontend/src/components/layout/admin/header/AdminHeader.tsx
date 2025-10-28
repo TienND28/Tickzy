@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useAdminProfile } from '../../contexts/AdminProfileContext';
+import { useAdminProfile } from '../../../../contexts/AdminProfileContext';
 import './AdminHeader.scss';
 
 interface User {

@@ -6,13 +6,13 @@ import ForgotPasswordPage from "../features/auth/forgot-password/ForgotPasswordP
 import ResetPasswordPage from "../features/auth/reset-password/ResetPasswordPage";
 import EmailVerificationPage from "../features/auth/email-verification/EmailVerificationPage";
 import HomePage from "../pages/HomePage";
-import Layout from "../components/layout/Layout";
+import Layout from "../components/layout/home/layout/Layout";
 import ScrollToTop from "../components/ScrollToTop";
-import DashboardRouter from "../pages/dashboards/DashboardRouter";
-import AdminRouter from "../pages/admin/AdminRouter";
+import DashboardRouter from "./DashboardRouter";
+import AdminRouter from "./AdminRouter";
 import GoogleCallbackPage from "../pages/GoogleCallbackPage";
-import EventDetailsPage from "../features/event/EventDetailsPage";
-import EventsPage from "../features/event/EventsPage";
+import EventDetailsPage from "../components/event/EventDetailsPage";
+import EventsPage from "../components/event/EventsPage";
 
 const AppRoutes: React.FC = () => {
   return (

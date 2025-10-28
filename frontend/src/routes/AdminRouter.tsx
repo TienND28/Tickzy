@@ -1,11 +1,11 @@
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
-import AdminLayout from '../../components/admin/AdminLayout';
-import AdminDashboard from './AdminDashboard';
-import UserManagement from './UserManagement';
-import EventManagement from './EventManagement';
-import NotificationManagement from './NotificationManagement';
-import AdminSettings from './AdminSettings';
+import AdminLayout from '../components/layout/admin/layout/AdminLayout';
+import AdminDashboard from '../features/admin/dashboard/AdminDashboard';
+import UserManagement from '../features/admin/userManagement/UserManagement';
+import EventManagement from '../features/admin/eventManagement/EventManagement';
+import NotificationManagement from '../features/admin/notificate/NotificationManagement';
+import AdminSettings from '../features/admin/setting/AdminSettings';
 
 const AdminRouter: React.FC = () => {
   return (

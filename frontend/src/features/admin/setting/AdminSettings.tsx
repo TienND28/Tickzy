@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useAdminProfile } from '../../contexts/AdminProfileContext';
-import AdminPageHeader from '../../components/admin/AdminPageHeader';
+import { useAdminProfile } from '../../../contexts/AdminProfileContext';
+import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
 import './AdminSettings.scss';
 
 const AdminSettings: React.FC = () => {

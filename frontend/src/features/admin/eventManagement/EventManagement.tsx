@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import AdminPageHeader from '../../components/admin/AdminPageHeader';
-import EventCategoryManager from '../../components/admin/EventCategoryManager';
+import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
+import EventCategoryManager from '../../../components/admin/EventCategoryManager';
 import './EventManagement.scss';
 
 interface Event {

@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { useAppSelector, useAppDispatch } from '../../hooks/reduxHooks';
-import { logout } from '../../features/auth/authSlice';
-import AdminSidebar from './AdminSidebar';
-import AdminHeader from './AdminHeader';
-import { AdminProfileProvider } from '../../contexts/AdminProfileContext';
+import { useAppSelector, useAppDispatch } from '../../../../hooks/reduxHooks';
+import { logout } from '../../../../features/auth/authSlice';
+import AdminSidebar from '../sidebar/AdminSidebar';
+import AdminHeader from '../header/AdminHeader';
+import { AdminProfileProvider } from '../../../../contexts/AdminProfileContext';
 import './AdminLayout.scss';
-import '../../styles/selective-dark-mode.scss';
-import i18n from '../../i18n/i18n';
+import '../../../../styles/selective-dark-mode.scss';
+import i18n from '../../../../i18n/i18n';
 
 interface AdminLayoutProps {
   children?: React.ReactNode;

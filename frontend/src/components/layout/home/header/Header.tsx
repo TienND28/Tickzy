@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { useAppDispatch, useAppSelector } from "../../hooks/reduxHooks";
-import { logout } from "../../features/auth/authSlice";
+import { useAppDispatch, useAppSelector } from '../../../../hooks/reduxHooks';
+import { logout } from '../../../../features/auth/authSlice';
 import "./header.scss";
 
 const Header: React.FC = () => {

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import Clock from './Clock';
+import Clock from '../clock/Clock';
 import './AdminSidebar.scss';
 
 interface AdminSidebarProps {
