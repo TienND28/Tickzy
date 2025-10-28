@@ -4,7 +4,7 @@ import { validateInput } from "../../utils/validation/validateInput";
 import { UpdateProfileDto } from "../../dtos/user.dto";
 
 export const UserProfileController = {
-  /** 
+  /**
    * GET /api/user/profile
    * => Lấy thông tin user hiện tại (ẩn thông tin nhạy cảm)
    */
@@ -13,7 +13,7 @@ export const UserProfileController = {
       const userId = req.user?._id;
       if (!userId) {
         return res.status(401).json({
-          status: "error",
+          status: false,
           message: "Unauthorized",
         });
       }
@@ -21,7 +21,7 @@ export const UserProfileController = {
       const user = await UserService.getUserById(String(userId));
       if (!user) {
         return res.status(404).json({
-          status: "error",
+          status: false,
           message: "User not found",
         });
       }
@@ -51,7 +51,7 @@ export const UserProfileController = {
     }
   },
 
-  /** 
+  /**
    * PUT /api/user/profile
    * => Cập nhật thông tin cá nhân người dùng
    */

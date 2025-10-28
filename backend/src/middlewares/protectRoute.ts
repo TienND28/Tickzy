@@ -13,7 +13,7 @@ export const protectRoute = async (
 
     if (!token) {
       return res.status(401).json({
-        status: "error",
+        status: false,
         message: "Access denied. No token provided.",
       });
     }
@@ -21,7 +21,7 @@ export const protectRoute = async (
     const decoded: any = verifyToken(token);
     if (!decoded || !decoded.userId) {
       return res.status(401).json({
-        status: "error",
+        status: false,
         message: "Invalid or expired token.",
       });
     }
@@ -30,12 +30,12 @@ export const protectRoute = async (
     if (!user) {
       return res
         .status(404)
-        .json({ status: "error", message: "User not found." });
+        .json({ status: false, message: "User not found." });
     }
 
     if (user.isActive === false) {
       return res.status(403).json({
-        status: "error",
+        status: false,
         message: "Account has been deactivated. Contact admin.",
       });
     }
@@ -44,7 +44,7 @@ export const protectRoute = async (
     next();
   } catch (error) {
     return res.status(401).json({
-      status: "error",
+      status: false,
       message: "Access denied. Invalid token.",
     });
   }
@@ -57,7 +57,7 @@ export const requireAdmin = (
 ) => {
   if (req.user?.role !== "admin") {
     return res.status(403).json({
-      status: "error",
+      status: false,
       message: "Access denied. Admin role required.",
     });
   }

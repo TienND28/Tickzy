@@ -20,7 +20,7 @@ export const login = async (req: Request, res: Response) => {
     );
 
     return res.status(200).json({
-      status: "success",
+      status: true,
       message: "Login successful",
       data: {
         user: {
@@ -36,7 +36,7 @@ export const login = async (req: Request, res: Response) => {
     console.error("Error in login controller:", error);
 
     return res.status(400).json({
-      status: "error",
+      status: false,
       message: "Login failed",
       error: {
         code: "LOGIN_ERROR",
@@ -68,7 +68,7 @@ export const register = async (req: Request, res: Response) => {
     }
 
     return res.status(201).json({
-      status: "success",
+      status: true,
       message: "User registered successfully",
       data: {
         user: {
@@ -88,7 +88,7 @@ export const register = async (req: Request, res: Response) => {
 
     if (error.message === "Email already exists") {
       return res.status(409).json({
-        status: "error",
+        status: false,
         message: "Email already exists",
         error: {
           code: "EMAIL_EXISTS",
@@ -98,7 +98,7 @@ export const register = async (req: Request, res: Response) => {
     }
 
     return res.status(400).json({
-      status: "error",
+      status: false,
       message: "Registration failed",
       error: {
         code: "REGISTRATION_ERROR",
@@ -116,19 +116,19 @@ export const logout = async (req: Request, res: Response) => {
     const token = req.cookies?.jwt ?? req.headers.authorization?.split(" ")[1];
     if (!token)
       return res.status(400).json({
-        status: "error",
+        status: false,
         message: "Not logged in",
       });
 
     await AuthService.logout(req, res); // truyền req + res đúng kiểu
     return res.status(200).json({
-      status: "success",
+      status: true,
       message: "Logout successful",
     });
   } catch (err: any) {
     console.error("Error in logout:", err);
     return res.status(500).json({
-      status: "error",
+      status: false,
       message: "Logout failed",
       error: {
         code: "LOGOUT_ERROR",

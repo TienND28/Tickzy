@@ -4,6 +4,6 @@ export const AUTH_CONFIG = {
   MAX_SESSIONS: {
     admin: 1,
     organizer: 1,
-    attendee: 2,
+    attendee: 20,
   },
 };
