@@ -37,7 +37,7 @@ const EventManagement: React.FC = () => {
       id: '1',
       title: t('event.mockTechConferenceTitle'),
       description: t('event.mockTechConferenceDesc'),
-      image: 'https://via.placeholder.com/300x200',
+      image: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80',
       price: 500000,
       ticketsAvailable: 100,
       ticketsSold: 75,
@@ -52,6 +52,7 @@ const EventManagement: React.FC = () => {
       id: '2',
       title: t('event.mockDesignWorkshopTitle'),
       description: t('event.mockDesignWorkshopDesc'),
+      image: 'https://images.unsplash.com/photo-1552664730-d307ca884978?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80',
       price: 200000,
       ticketsAvailable: 50,
       ticketsSold: 30,
@@ -66,6 +67,7 @@ const EventManagement: React.FC = () => {
       id: '3',
       title: t('event.mockStartupMeetupTitle'),
       description: t('event.mockStartupMeetupDesc'),
+      image: 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80',
       price: 0,
       ticketsAvailable: 200,
       ticketsSold: 150,
@@ -75,6 +77,51 @@ const EventManagement: React.FC = () => {
       category: 'meetup',
       status: 'active',
       organizer: 'Startup Hub'
+    },
+    {
+      id: '4',
+      title: 'AI & Machine Learning Summit',
+      description: 'Hội nghị về trí tuệ nhân tạo và học máy với các chuyên gia hàng đầu',
+      image: 'https://images.unsplash.com/photo-1485827404703-89b55fcc595e?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80',
+      price: 750000,
+      ticketsAvailable: 150,
+      ticketsSold: 120,
+      startDate: '2024-04-10',
+      endDate: '2024-04-12',
+      location: 'Ho Chi Minh City',
+      category: 'conference',
+      status: 'active',
+      organizer: 'AI Research Lab'
+    },
+    {
+      id: '5',
+      title: 'Digital Marketing Bootcamp',
+      description: 'Khóa học intensive về digital marketing và social media strategy',
+      image: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80',
+      price: 300000,
+      ticketsAvailable: 80,
+      ticketsSold: 45,
+      startDate: '2024-04-15',
+      endDate: '2024-04-17',
+      location: 'Hanoi',
+      category: 'workshop',
+      status: 'active',
+      organizer: 'Marketing Pro'
+    },
+    {
+      id: '6',
+      title: 'Blockchain & Crypto Meetup',
+      description: 'Gặp gỡ và chia sẻ kiến thức về blockchain và cryptocurrency',
+      image: 'https://images.unsplash.com/photo-1639762681485-074b7f938ba0?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80',
+      price: 0,
+      ticketsAvailable: 100,
+      ticketsSold: 85,
+      startDate: '2024-04-20',
+      endDate: '2024-04-20',
+      location: 'Da Nang',
+      category: 'meetup',
+      status: 'active',
+      organizer: 'Crypto Community'
     }
   ]);
 
@@ -408,12 +455,25 @@ const EventManagement: React.FC = () => {
                 
                 <div className="card-image">
                   {event.image ? (
-                    <img src={event.image} alt={event.title} />
-                  ) : (
-                    <div className="image-placeholder">
-                      <span className="placeholder-icon">🎪</span>
-                    </div>
-                  )}
+                    <img 
+                      src={event.image} 
+                      alt={event.title}
+                      onError={(e) => {
+                        const target = e.target as HTMLImageElement;
+                        target.style.display = 'none';
+                        const placeholder = target.nextElementSibling as HTMLElement;
+                        if (placeholder) {
+                          placeholder.style.display = 'flex';
+                        }
+                      }}
+                    />
+                  ) : null}
+                  <div 
+                    className="image-placeholder"
+                    style={{ display: event.image ? 'none' : 'flex' }}
+                  >
+                    <span className="placeholder-icon">🎪</span>
+                  </div>
                 </div>
                 
                 <div className="card-content">

@@ -279,11 +279,25 @@
         overflow: hidden;
         position: relative;
         background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s ease;
+
+        &:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
 
         img {
           width: 100%;
           height: 100%;
           object-fit: cover;
+          border-radius: 12px;
+          transition: transform 0.3s ease;
+
+          &:hover {
+            transform: scale(1.05);
+          }
         }
 
         .image-placeholder {
@@ -294,8 +308,9 @@
           align-items: center !important;
           justify-content: center !important;
           position: relative;
-          border-radius: 8px;
+          border-radius: 12px;
           overflow: hidden;
+          transition: all 0.3s ease;
 
           &::before {
             content: '';
@@ -305,7 +320,17 @@
             right: 0;
             bottom: 0;
             background: linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(124, 58, 237, 0.1) 100%);
-            z-index: 1;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+          }
+
+          &:hover::before {
+            opacity: 1;
+          }
+
+          &:hover {
+            background: linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%) !important;
+            transform: scale(1.02);
           }
 
           .placeholder-icon {
@@ -317,6 +342,13 @@
             text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3) !important;
             display: block !important;
             line-height: 1 !important;
+            transition: all 0.3s ease !important;
+            font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif !important;
+
+            &:hover {
+              transform: scale(1.1) !important;
+              opacity: 1 !important;
+            }
           }
         }
       }
@@ -1649,98 +1681,139 @@ body[data-theme="dark"] .event-management .event-card .card-content .card-badges
   }
 }
 
-// Dark theme for Event Modal
-[data-theme="dark"], .admin-layout.dark-theme, html[data-theme="dark"], body[data-theme="dark"], .dark-theme {
-  .event-modal {
-    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
-    border-color: #4c1d95;
-    box-shadow: 0 25px 50px rgba(139, 92, 246, 0.3);
-  }
+// Dark theme for Event Modal - Simplified
+[data-theme="dark"] .event-modal,
+.dark-theme .event-modal {
+  background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+  border-color: #4c1d95;
+  box-shadow: 0 25px 50px rgba(139, 92, 246, 0.3);
+}
 
-  .event-modal-body {
-    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
-    color: #ffffff;
+[data-theme="dark"] .event-modal-body,
+.dark-theme .event-modal-body {
+  background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%) !important;
+  color: #ffffff !important;
+}
 
-    .form-label {
-      color: #ffffff;
-    }
+[data-theme="dark"] .event-modal-body .form-label,
+.dark-theme .event-modal-body .form-label {
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+}
 
-    .form-input, .form-textarea {
-      background: #2d2d2d;
-      border-color: #4b5563;
-      color: #ffffff;
+[data-theme="dark"] .event-modal-body .form-input,
+[data-theme="dark"] .event-modal-body .form-textarea,
+.dark-theme .event-modal-body .form-input,
+.dark-theme .event-modal-body .form-textarea {
+  background: #1a1a1a !important;
+  border-color: #374151 !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
+}
 
-      &:focus {
-        background: #404040;
-        border-color: #667eea;
-      }
+[data-theme="dark"] .event-modal-body .form-input:focus,
+[data-theme="dark"] .event-modal-body .form-textarea:focus,
+.dark-theme .event-modal-body .form-input:focus,
+.dark-theme .event-modal-body .form-textarea:focus {
+  background: #2d2d2d !important;
+  border-color: #667eea !important;
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2) !important;
+  outline: none !important;
+}
 
-      &::placeholder {
-        color: #9ca3af;
-      }
-    }
+[data-theme="dark"] .event-modal-body .form-input::placeholder,
+[data-theme="dark"] .event-modal-body .form-textarea::placeholder,
+.dark-theme .event-modal-body .form-input::placeholder,
+.dark-theme .event-modal-body .form-textarea::placeholder {
+  color: #9ca3af !important;
+  opacity: 1 !important;
+}
 
-    .form-select {
-      background: #2d2d2d;
-      border-color: #4b5563;
-      color: #ffffff;
+[data-theme="dark"] .event-modal-body .form-input:hover,
+[data-theme="dark"] .event-modal-body .form-textarea:hover,
+.dark-theme .event-modal-body .form-input:hover,
+.dark-theme .event-modal-body .form-textarea:hover {
+  background: #1f1f1f !important;
+  border-color: #4b5563 !important;
+}
 
-      &:focus {
-        background: #404040;
-        border-color: #667eea;
-      }
+[data-theme="dark"] .event-modal-body .form-select,
+.dark-theme .event-modal-body .form-select {
+  background: #1a1a1a !important;
+  border-color: #374151 !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
+}
 
-      option {
-        background: #2d2d2d;
-        color: #ffffff;
-        
-        &[value="active"] {
-          color: #00ff00;
-          text-shadow: 
-            0 0 1px #00ff00;
-          font-weight: 900;
-        }
-        
-        &[value="cancelled"] {
-          color: #ff0000;
-          text-shadow: 
-            0 0 3px #ff0000,
-            0 0 6px #ff0000;
-          font-weight: 900;
-        }
-      }
-    }
+[data-theme="dark"] .event-modal-body .form-select:focus,
+.dark-theme .event-modal-body .form-select:focus {
+  background: #2d2d2d !important;
+  border-color: #667eea !important;
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2) !important;
+  outline: none !important;
+}
 
-    .file-upload-display {
-      background: #2d2d2d;
-      border-color: #4b5563;
+[data-theme="dark"] .event-modal-body .form-select:hover,
+.dark-theme .event-modal-body .form-select:hover {
+  background: #1f1f1f !important;
+  border-color: #4b5563 !important;
+}
 
-      &:hover {
-        background: #404040;
-        border-color: #667eea;
-      }
+[data-theme="dark"] .event-modal-body .form-select option,
+.dark-theme .event-modal-body .form-select option {
+  background: #1a1a1a !important;
+  color: #ffffff !important;
+}
 
-      .file-text {
-        color: #d1d5db;
-      }
-    }
-  }
+[data-theme="dark"] .event-modal-body .form-select option[value="active"],
+.dark-theme .event-modal-body .form-select option[value="active"] {
+  color: #00ff00 !important;
+  text-shadow: 0 0 1px #00ff00 !important;
+  font-weight: 900 !important;
+}
 
-  .event-modal-footer {
-    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
-    border-top-color: #4c1d95;
+[data-theme="dark"] .event-modal-body .form-select option[value="cancelled"],
+.dark-theme .event-modal-body .form-select option[value="cancelled"] {
+  color: #ff0000 !important;
+  text-shadow: 0 0 3px #ff0000, 0 0 6px #ff0000 !important;
+  font-weight: 900 !important;
+}
 
-    .btn-cancel {
-      background: #4b5563;
-      color: #ffffff;
-      border-color: #6b7280;
+[data-theme="dark"] .event-modal-body .file-upload-display,
+.dark-theme .event-modal-body .file-upload-display {
+  background: #1a1a1a !important;
+  border-color: #374151 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
+}
 
-      &:hover {
-        background: #6b7280;
-        border-color: #9ca3af;
-      }
-    }
-  }
+[data-theme="dark"] .event-modal-body .file-upload-display:hover,
+.dark-theme .event-modal-body .file-upload-display:hover {
+  background: #1f1f1f !important;
+  border-color: #4b5563 !important;
+}
+
+[data-theme="dark"] .event-modal-body .file-upload-display .file-text,
+.dark-theme .event-modal-body .file-upload-display .file-text {
+  color: #d1d5db !important;
+}
+
+[data-theme="dark"] .event-modal-footer,
+.dark-theme .event-modal-footer {
+  background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+  border-top-color: #4c1d95;
+}
+
+[data-theme="dark"] .event-modal-footer .btn-cancel,
+.dark-theme .event-modal-footer .btn-cancel {
+  background: #4b5563;
+  color: #ffffff;
+  border-color: #6b7280;
+}
+
+[data-theme="dark"] .event-modal-footer .btn-cancel:hover,
+.dark-theme .event-modal-footer .btn-cancel:hover {
+  background: #6b7280;
+  border-color: #9ca3af;
 }
 
 // Animations
@@ -1808,22 +1881,47 @@ body[data-theme="dark"] .event-management .event-card .card-content .card-badges
 }
 
 // Dark mode image placeholder fix
-[data-theme="dark"], .admin-layout.dark-theme, html[data-theme="dark"], body[data-theme="dark"], .dark-theme {
-  .event-card {
-    .card-image {
-      .image-placeholder {
-        background: linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%) !important;
-        
-        &::before {
-          background: linear-gradient(135deg, rgba(139, 92, 246, 0.2) 0%, rgba(124, 58, 237, 0.2) 100%) !important;
-        }
-        
-        .placeholder-icon {
-          color: white !important;
-          text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5) !important;
-          font-size: 48px !important;
-          display: block !important;
-          line-height: 1 !important;
+[data-theme="dark"] .event-card,
+.dark-theme .event-card {
+  .card-image {
+    background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%) !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3) !important;
+
+    &:hover {
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4) !important;
+    }
+
+    img {
+      border-radius: 12px !important;
+    }
+
+    .image-placeholder {
+      background: linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%) !important;
+      border-radius: 12px !important;
+      
+      &::before {
+        background: linear-gradient(135deg, rgba(139, 92, 246, 0.2) 0%, rgba(124, 58, 237, 0.2) 100%) !important;
+      }
+      
+      &:hover {
+        background: linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%) !important;
+      }
+      
+      .placeholder-icon {
+        color: white !important;
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5) !important;
+        font-size: 48px !important;
+        display: block !important;
+        line-height: 1 !important;
+        opacity: 0.9 !important;
+        z-index: 2 !important;
+        position: relative !important;
+        transition: all 0.3s ease !important;
+        font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif !important;
+
+        &:hover {
+          transform: scale(1.1) !important;
+          opacity: 1 !important;
         }
       }
     }
@@ -1841,6 +1939,37 @@ body[data-theme="dark"] .event-management .event-card .card-content .card-badges
   opacity: 0.9 !important;
   z-index: 2 !important;
   position: relative !important;
+  transition: all 0.3s ease !important;
+  animation: float 3s ease-in-out infinite !important;
+
+  &:hover {
+    transform: scale(1.1) !important;
+    opacity: 1 !important;
+    animation: bounce 0.6s ease !important;
+  }
+}
+
+// Floating animation for placeholder icon
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+// Bounce animation for hover
+@keyframes bounce {
+  0%, 20%, 50%, 80%, 100% {
+    transform: scale(1.1) translateY(0);
+  }
+  40% {
+    transform: scale(1.1) translateY(-10px);
+  }
+  60% {
+    transform: scale(1.1) translateY(-5px);
+  }
 }
 
 // ULTIMATE FIX - MAXIMUM PRIORITY FOR EVENT TITLES
