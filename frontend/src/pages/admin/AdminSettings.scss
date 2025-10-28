@@ -158,10 +158,9 @@
     }
   }
 
-  // Additional dark mode selectors for better coverage
-  &[data-theme="dark"],
-  html[data-theme="dark"] &,
-  body[data-theme="dark"] & {
+  // Additional dark mode selectors for better coverage - scoped to admin layout
+  .admin-layout[data-theme="dark"] &,
+  .admin-layout.dark-theme & {
     background: #0f172a !important;
     color: #f8fafc !important;
 
@@ -1113,9 +1112,9 @@
   }
 }
 
-  // Dark theme
-  [data-theme="dark"],
-  .dark-theme {
+  // Dark theme - scoped to admin layout only
+  .admin-layout[data-theme="dark"],
+  .admin-layout.dark-theme {
     .admin-settings {
       // Keep the white background in light mode, but override for dark mode
       background: #0f0f0f !important;

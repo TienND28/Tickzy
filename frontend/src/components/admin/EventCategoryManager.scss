@@ -684,8 +684,9 @@
   }
 }
 
-// Dark mode
-[data-theme="dark"], .admin-layout.dark-theme, html[data-theme="dark"], body[data-theme="dark"], .dark-theme {
+// Dark mode - scoped to admin layout only
+.admin-layout[data-theme="dark"],
+.admin-layout.dark-theme {
   .event-category-manager {
     background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
 

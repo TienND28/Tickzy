@@ -1,10 +1,13 @@
 // Selective Dark Mode for Admin Panel
-// This ensures dark mode only affects specific components while preserving gradients
+// This ensures dark mode only affects admin components while preserving gradients
+// Dark mode is scoped to admin layout only to prevent overflow to other pages
 
-[data-theme="dark"],
-.dark-theme {
+.admin-layout[data-theme="dark"],
+.admin-layout.dark-theme,
+.admin-layout .admin-layout[data-theme="dark"],
+.admin-layout .admin-layout.dark-theme {
   
-  // Force override ALL white backgrounds to black
+  // Force override ALL white backgrounds to black (only within admin layout)
   * {
     &[style*="background: white"],
     &[style*="background-color: white"],
@@ -16,7 +19,7 @@
     }
   }
 
-  // Override all white/light backgrounds
+  // Override all white/light backgrounds (only within admin layout)
   .bg-white,
   .bg-light,
   [class*="bg-white"],
@@ -26,7 +29,7 @@
     background: #1a1a1a !important;
   }
 
-  // Force override all text colors (except gradients)
+  // Force override all text colors (except gradients) - only within admin layout
   h1, h2, h3, h4, h5, h6,
   p, span, div, a, li, td, th,
   .text-dark, .text-black,
@@ -43,7 +46,7 @@
     }
   }
 
-  // Override specific text colors
+  // Override specific text colors (only within admin layout)
   .text-muted,
   .text-secondary,
   [class*="text-muted"],
@@ -486,7 +489,7 @@
     }
   }
 
-  // Force override all form elements
+  // Force override all form elements (only within admin layout)
   input,
   textarea,
   select,
@@ -513,7 +516,7 @@
     }
   }
 
-  // Force override all borders
+  // Force override all borders (only within admin layout)
   .border,
   .border-light,
   .border-white,
@@ -525,7 +528,7 @@
     border-color: #374151 !important;
   }
 
-  // Force override all shadows
+  // Force override all shadows (only within admin layout)
   .shadow,
   .shadow-sm,
   .shadow-lg,
@@ -533,7 +536,7 @@
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
   }
   
-  // Force override all buttons
+  // Force override all buttons (only within admin layout)
   .btn {
     &.btn-secondary {
       background: #1a1a1a !important;
@@ -547,7 +550,7 @@
     }
   }
 
-  // Additional overrides for common patterns
+  // Additional overrides for common patterns (only within admin layout)
   .container,
   .container-fluid,
   .row,
@@ -556,9 +559,7 @@
     background: transparent !important;
   }
 
-  // Override any remaining white backgrounds with maximum specificity
-  html,
-  body,
+  // Override any remaining white backgrounds with maximum specificity (only within admin layout)
   main,
   section,
   article,
@@ -576,7 +577,7 @@
     }
   }
 
-  // Ensure all table elements are dark
+  // Ensure all table elements are dark (only within admin layout)
   table,
   thead,
   tbody,
@@ -588,7 +589,7 @@
     border-color: #374151 !important;
   }
 
-  // Ensure all list elements are dark
+  // Ensure all list elements are dark (only within admin layout)
   ul,
   ol,
   li {
@@ -596,7 +597,7 @@
     color: #ffffff !important;
   }
 
-  // Ensure all modal and overlay elements are dark
+  // Ensure all modal and overlay elements are dark (only within admin layout)
   .modal,
   .overlay,
   .popup,
