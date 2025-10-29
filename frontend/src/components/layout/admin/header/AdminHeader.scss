@@ -360,9 +360,9 @@
   }
 }
 
-// Dark theme
-[data-theme="dark"],
-.dark-theme {
+// Dark theme - scoped to admin layout only
+.admin-layout[data-theme="dark"],
+.admin-layout.dark-theme {
   .admin-header {
     background: #1a1a1a;
     border-bottom-color: #374151;

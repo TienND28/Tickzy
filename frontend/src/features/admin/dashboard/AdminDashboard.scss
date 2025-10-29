@@ -86,151 +86,83 @@
       border: 1px solid #e5e7eb;
     }
   }
-
 }
 
-// Dark theme
-[data-theme="dark"] {
-  .admin-dashboard {
-    background: #1a1a1a;
+// Dark theme - scoped to admin layout only
+.admin-layout[data-theme="dark"] .admin-dashboard,
+.admin-layout.dark-theme .admin-dashboard {
+  background: #1a1a1a;
 
-    .dashboard-header {
-      border-bottom-color: #374151;
+  .dashboard-header {
+    border-bottom-color: #374151;
 
-      .back-btn {
+    .page-title {
+      h1 {
+        color: #ffffff;
+        background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 50%, #3B82F6 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        text-shadow: 0 2px 4px rgba(255, 255, 255, 0.2);
+      }
+    }
+
+    .time-filter {
+      label {
+        color: #f9fafb;
+      }
+
+      .filter-select {
         background: #374151;
         border-color: #4b5563;
         color: #f9fafb;
 
-        &:hover {
-          background: #4b5563;
-          border-color: #6b7280;
-        }
-      }
-
-      .page-title {
-        h1 {
-          color: #ffffff;
-          background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 50%, #3B82F6 100%);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-          background-clip: text;
-          text-shadow: 0 2px 4px rgba(255, 255, 255, 0.2);
-        }
-      }
-
-      .time-filter {
-        label {
-          color: #d1d5db;
-        }
-
-        .filter-select {
-          background: #374151;
-          border-color: #4b5563;
-          color: #f9fafb;
-
-          &:focus {
-            border-color: #667eea;
-          }
+        &:focus {
+          border-color: #667eea;
         }
       }
     }
+  }
 
-    .stats-grid .stat-card,
-    .charts-section .chart-container {
-      background: #1f2937;
-      border-color: #374151;
-    }
+  .stats-grid .stat-card,
+  .charts-section .chart-container {
+    background: #1f2937;
+    border-color: #374151;
+  }
 
-    .stat-card {
-      .card-content .card-title {
-        color: #d1d5db;
+  .stat-card {
+    .card-header {
+      .card-icon {
+        color: #f9fafb; // White color for dark theme
+        filter: brightness(0) invert(1); // Convert to white
       }
 
-      .card-value .value-number {
+      .card-change {
         color: #f9fafb;
       }
     }
 
+    .card-content {
+      .card-title {
+        color: #f9fafb;
+      }
+
+      .card-value {
+        .value-number {
+          color: #f9fafb;
+        }
+
+        .value-currency {
+          color: #d1d5db;
+        }
+      }
+    }
   }
-}
 
-// Dark theme
-[data-theme="dark"] {
-  .admin-dashboard {
-    background: #1a1a1a;
-
-    .dashboard-header {
-      border-bottom-color: #374151;
-
-      .page-title {
-        h1 {
-          color: #ffffff;
-          background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 50%, #3B82F6 100%);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-          background-clip: text;
-          text-shadow: 0 2px 4px rgba(255, 255, 255, 0.2);
-        }
-      }
-
-      .time-filter {
-        label {
-          color: #f9fafb;
-        }
-
-        .filter-select {
-          background: #374151;
-          border-color: #4b5563;
-          color: #f9fafb;
-
-          &:focus {
-            border-color: #667eea;
-          }
-        }
-      }
-    }
-
-    .stats-grid .stat-card,
-    .charts-section .chart-container {
-      background: #1f2937;
-      border-color: #374151;
-    }
-
-    .stat-card {
-      .card-header {
-        .card-icon {
-          color: #f9fafb; // White color for dark theme
-          filter: brightness(0) invert(1); // Convert to white
-        }
-
-        .card-change {
-          color: #f9fafb;
-        }
-      }
-
-      .card-content {
-        .card-title {
-          color: #f9fafb;
-        }
-
-        .card-value {
-          .value-number {
-            color: #f9fafb;
-          }
-
-          .value-currency {
-            color: #d1d5db;
-          }
-        }
-      }
-    }
-
-    .charts-section {
-      .chart-container {
-        h3, h4, h5, h6 {
-          color: #f9fafb;
-        }
+  .charts-section {
+    .chart-container {
+      h3, h4, h5, h6 {
+        color: #f9fafb;
       }
     }
   }
@@ -262,6 +194,5 @@
     .charts-section {
       grid-template-columns: 1fr;
     }
-
   }
 }

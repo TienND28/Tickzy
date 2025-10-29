@@ -261,8 +261,8 @@
   }
 }
 
-// Dark theme adjustments - Keep sidebar bright purple in dark mode
-[data-theme="dark"] {
+// Dark theme adjustments - Keep sidebar bright purple in dark mode - scoped to admin layout
+.admin-layout[data-theme="dark"] {
   .admin-sidebar {
     // Keep the original bright purple gradient in dark mode
     background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
@@ -310,9 +310,9 @@
   }
 }
 
-// Dark theme - Keep sidebar gradient unchanged
-[data-theme="dark"],
-.dark-theme {
+// Dark theme - Keep sidebar gradient unchanged - scoped to admin layout
+.admin-layout[data-theme="dark"],
+.admin-layout.dark-theme {
   .admin-sidebar {
     // Keep the original purple gradient background
     background: linear-gradient(180deg, #667eea 0%, #764ba2 100%) !important;

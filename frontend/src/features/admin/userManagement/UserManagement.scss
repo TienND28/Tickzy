@@ -743,8 +743,9 @@
   }
 }
 
-// Dark theme
-[data-theme="dark"], .admin-layout.dark-theme {
+// Dark theme - scoped to admin layout only
+.admin-layout[data-theme="dark"],
+.admin-layout.dark-theme {
   .user-management {
     background: #000000 !important;
     color: #ffffff !important;
@@ -1356,9 +1357,9 @@
   }
 }
 
-// Dark mode for user detail modal
-[data-theme="dark"] .user-detail-modal,
-.dark-theme .user-detail-modal {
+// Dark mode for user detail modal - scoped to admin layout only
+.admin-layout[data-theme="dark"] .user-detail-modal,
+.admin-layout.dark-theme .user-detail-modal {
   background: #1a1a1a;
 
   .user-detail-header {
