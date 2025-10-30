@@ -22,4 +22,7 @@ const sessionSchema = new Schema<ISession>(
   { timestamps: true }
 );
 
+// optional: auto-delete expired sessions
+sessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
 export const Session = mongoose.model<ISession>("Session", sessionSchema);
