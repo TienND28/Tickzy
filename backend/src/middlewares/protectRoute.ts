@@ -50,16 +50,3 @@ export const protectRoute = async (
   }
 };
 
-export const requireAdmin = (
-  req: Request,
-  res: Response,
-  next: NextFunction
-) => {
-  if (req.user?.role !== "admin") {
-    return res.status(403).json({
-      status: false,
-      message: "Access denied. Admin role required.",
-    });
-  }
-  next();
-};

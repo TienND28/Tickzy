@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { AdminUserController } from "../../controllers/admin/admin.user.controller";
-import { protectRoute, requireAdmin } from "../../middlewares/protectRoute";
+import { protectRoute } from "../../middlewares/protectRoute";
+import { requireAdmin } from "../../middlewares/roleCheck";
 
 const router = Router();
 

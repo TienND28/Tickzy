@@ -3,13 +3,12 @@ import mongoose, { Schema, Document } from "mongoose";
 export type UserRole = "admin" | "organizer" | "attendee";
 
 export interface IUser extends Document {
+  _id: mongoose.Types.ObjectId;
   name?: string;
   phone?: string;
   email: string;
   password?: string;
   role: UserRole;
-  organization?: string;
-  preferences?: string[];
   gender?: string;
   birthday?: Date;
   googleId?: string;
@@ -32,8 +31,6 @@ const userSchema = new Schema<IUser>(
       default: "attendee",
     },
 
-    organization: { type: String, default: null },
-    preferences: [{ type: String }],
     gender: { type: String, enum: ["Male", "Female", "Other"], default: null },
     birthday: { type: Date, default: null },
     googleId: { type: String, unique: true, sparse: true },
