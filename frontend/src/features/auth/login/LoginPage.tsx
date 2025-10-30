@@ -7,7 +7,7 @@ import { useAppDispatch, useAppSelector } from "../../../hooks/reduxHooks";
 import { loginUser, setCredentials } from "../authSlice";
 import GoogleLoginButton from "../../../components/googleLoginButton/GoogleLoginButton";
 import SuccessPopup from "../../../components/successPopup/SuccessPopup";
-import "./login.scss";
+import "./LoginPage.scss";
 
 type FormData = {
   email: string;
@@ -87,16 +87,14 @@ const LoginPage: React.FC = () => {
         <div className="login-card">
           <div className="login-header">
             <div className="logo-container">
-              <span className="logo-icon">🎉</span>
-              <h1 className="logo">EventHub</h1>
+              <img src="/Logo.png" alt="Tickzy Logo" className="footer-logo" />
             </div>
-            <p className="subtitle">Quản lý sự kiện chuyên nghiệp</p>
+            <p className="subtitle">Đăng nhập</p>
           </div>
 
           <form onSubmit={handleSubmit(onSubmit)} className="login-form">
             <div className="form-group">
               <label htmlFor="email">
-                <span className="label-icon">📧</span>
                 Email
               </label>
               <div className="input-wrapper">
@@ -114,7 +112,6 @@ const LoginPage: React.FC = () => {
 
             <div className="form-group">
               <label htmlFor="password">
-                <span className="label-icon">🔒</span>
                 Mật khẩu
               </label>
               <div className="input-wrapper password-wrapper">

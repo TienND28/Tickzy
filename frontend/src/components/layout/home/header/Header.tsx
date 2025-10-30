@@ -65,9 +65,10 @@ const Header: React.FC = () => {
       <div className="header-container">
         <Link to="/" className="logo">
           <div className="logo-wrapper">
-            <span className="logo-icon">🎉</span>
+            <img src="/Logo.png" alt="Tickzy Logo" className="footer-logo" />
             <div className="logo-text-container">
-              <span className="logo-text">EventHub Manage Better</span>
+              <span className="logo-text">Tickzy</span>
+              <p className="footer-slogan">Click là đi !</p>
             </div>
           </div>
         </Link>

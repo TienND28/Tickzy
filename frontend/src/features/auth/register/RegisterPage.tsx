@@ -301,7 +301,7 @@ const RegisterPage: React.FC = () => {
       </div>
 
       <div className="register-card">
-        <h2>🎉 Đăng ký tài khoản</h2>
+        <h2>Đăng ký tài khoản</h2>
         
         {/* Custom Alert */}
         {customAlert.show && (
