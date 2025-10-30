@@ -19,6 +19,8 @@ type AuthState = {
     phone?: string;
     avatar?: string;
     picture?: string;
+    birthday?: string;
+    gender?: string;
   } | null;
   status: "idle" | "loading" | "succeeded" | "failed";
   error?: string | null;
