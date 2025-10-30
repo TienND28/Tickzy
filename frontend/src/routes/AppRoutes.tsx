@@ -14,7 +14,7 @@ import GoogleCallbackPage from "../pages/GoogleCallbackPage";
 import EventDetailsPage from "../components/event/EventDetailsPage";
 import EventsPage from "../components/event/EventsPage";
 import VenuesPage from "../components/Venues/VenuesPage";
-
+import CustomEvent from "../components/event/CustomEventPage"
 const AppRoutes: React.FC = () => {
   return (
     <>
