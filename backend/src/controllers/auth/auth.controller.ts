@@ -25,8 +25,12 @@ export const login = async (req: Request, res: Response) => {
       data: {
         user: {
           id: user._id,
+          avatar: user.avatar ?? null,
           name: user.name,
           email: user.email,
+          phone: user.phone ?? null,
+          birthday: user.birthday ?? null,
+          gender: user.gender ?? null,
           role: user.role,
         },
         token: user.token,
@@ -72,13 +76,7 @@ export const register = async (req: Request, res: Response) => {
       message: "User registered successfully",
       data: {
         user: {
-          id: newUser._id,
-          name: newUser.name,
           email: newUser.email,
-          role: newUser.role,
-          phone: newUser.phone,
-          organization: newUser.organization,
-          gender: newUser.gender,
         },
         emailSent,
       },
@@ -120,7 +118,7 @@ export const logout = async (req: Request, res: Response) => {
         message: "Not logged in",
       });
 
-    await AuthService.logout(req, res); // truyền req + res đúng kiểu
+    await AuthService.logout(req, res); 
     return res.status(200).json({
       status: true,
       message: "Logout successful",
@@ -135,5 +133,23 @@ export const logout = async (req: Request, res: Response) => {
         details: [err.message || "Unexpected error occurred"],
       },
     });
+  }
+};
+
+export const getSessions = async (req: Request, res: Response) => {
+  try {
+    const currentUser = req.user; 
+    if (!currentUser) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+
+    let userId = String(currentUser._id);
+    if (currentUser.role === 'admin' && req.query.userId) {
+      userId = String(req.query.userId);
+    }
+    const sessions = await AuthService.getSessionsByUser(userId);
+    return res.json({ sessions });
+  } catch (error: any) {
+    return res.status(500).json({ message: 'Failed to get sessions', detail: error.message });
   }
 };

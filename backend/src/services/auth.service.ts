@@ -81,6 +81,13 @@ export const AuthService = {
     return user;
   },
 
+  async getSessionsByUser(userId: string) {
+    const now = new Date();
+    return Session.find({ userId, expiresAt: { $gt: now } })
+      .sort({ lastActive: -1 })
+      .lean();
+  },
+
   /** ────────────────────────────────
    *   Authentication
    *  ──────────────────────────────── */
@@ -118,7 +125,6 @@ export const AuthService = {
       throw new Error("Incorrect email or password");
     }
 
-    // Check existing active session
     const activeSessions = await Session.countDocuments({ userId: user._id });
     const maxAllowed = AUTH_CONFIG.MAX_SESSIONS[user.role] ?? 1;
 
@@ -151,6 +157,10 @@ export const AuthService = {
       name: user.name,
       email: user.email,
       role: user.role,
+      avatar: user.avatar,
+      phone: user.phone,
+      gender: user.gender,
+      birthday: user.birthday,
       token,
     };
   },

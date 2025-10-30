@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
 import { ENV } from "../../configs/env";
-import googleService, * as GoogleService from "../../services/google.service";
+import * as GoogleService from "../../services/google.service";
 import { User } from "../../models/user.model";
 import { Session } from "../../models/session.model";
 import { AUTH_CONFIG } from "../../configs/auth.config";
@@ -129,7 +129,7 @@ export async function googleCallback(req: Request, res: Response) {
     const token = await AuthService.issueToken(String(user._id), sessionId, res);
 
     const userData = {
-      id: (user._id as string).toString(),
+      id: user._id,
       email: user.email,
       name: user.name,
       role: user.role,

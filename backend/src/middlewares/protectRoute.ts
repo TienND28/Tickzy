@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from "express";
 import { verifyToken } from "../utils/jwt/jwtUtil";
 import { User } from "../models/user.model";
+import { Session } from "../models/session.model";
 
 export const protectRoute = async (
   req: Request,
@@ -40,6 +41,11 @@ export const protectRoute = async (
       });
     }
 
+    const session = await Session.findOne({ _id: sessionId, userId });
+    if (!session) {
+      return res.status(401).json({ message: "Session expired or logged out" });
+    }
+
     req.user = user;
     next();
   } catch (error) {
@@ -49,4 +55,5 @@ export const protectRoute = async (
     });
   }
 };
+
 
