@@ -712,9 +712,9 @@
   }
 }
 
-// Dark theme
-[data-theme="dark"], .admin-layout.dark-theme, html[data-theme="dark"], body[data-theme="dark"], .dark-theme {
-  .event-management {
+// Dark theme - scoped to admin layout only
+.admin-layout[data-theme="dark"] .event-management,
+.admin-layout.dark-theme .event-management {
     background: #000000;
 
     .page-header {
@@ -1085,7 +1085,6 @@
       }
     }
   }
-}
 
 // Direct dark theme class for Event Management
 .event-management.dark-theme {
@@ -1104,11 +1103,11 @@
 }
 
 // Force white text for event titles in dark mode - MULTIPLE APPROACHES
-[data-theme="dark"] .event-management .event-card .card-content .event-title,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content .event-title,
 .dark-theme .event-management .event-card .card-content .event-title,
 .event-management.dark-theme .event-card .card-content .event-title,
-html[data-theme="dark"] .event-management .event-card .card-content .event-title,
-body[data-theme="dark"] .event-management .event-card .card-content .event-title {
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content .event-title,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content .event-title {
   color: #ffffff !important;
   font-weight: 700 !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
@@ -1117,11 +1116,11 @@ body[data-theme="dark"] .event-management .event-card .card-content .event-title
 }
 
 // APPROACH 2: Target h3 directly
-[data-theme="dark"] .event-management .event-card .card-content h3,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content h3,
 .dark-theme .event-management .event-card .card-content h3,
 .event-management.dark-theme .event-card .card-content h3,
-html[data-theme="dark"] .event-management .event-card .card-content h3,
-body[data-theme="dark"] .event-management .event-card .card-content h3 {
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content h3,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content h3 {
   color: #ffffff !important;
   font-weight: 700 !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
@@ -1130,11 +1129,11 @@ body[data-theme="dark"] .event-management .event-card .card-content h3 {
 }
 
 // APPROACH 3: Target with class and tag
-[data-theme="dark"] .event-management .event-card .card-content h3.event-title,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content h3.event-title,
 .dark-theme .event-management .event-card .card-content h3.event-title,
 .event-management.dark-theme .event-card .card-content h3.event-title,
-html[data-theme="dark"] .event-management .event-card .card-content h3.event-title,
-body[data-theme="dark"] .event-management .event-card .card-content h3.event-title {
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content h3.event-title,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content h3.event-title {
   color: #ffffff !important;
   font-weight: 700 !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
@@ -1143,48 +1142,48 @@ body[data-theme="dark"] .event-management .event-card .card-content h3.event-tit
 }
 
 // Force white text for other elements in dark mode
-[data-theme="dark"] .event-management .event-card .card-content .event-description,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content .event-description,
 .dark-theme .event-management .event-card .card-content .event-description,
 .event-management.dark-theme .event-card .card-content .event-description {
   color: #e5e7eb !important;
 }
 
-[data-theme="dark"] .event-management .event-card .card-content .event-details .detail-item,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content .event-details .detail-item,
 .dark-theme .event-management .event-card .card-content .event-details .detail-item,
 .event-management.dark-theme .event-card .card-content .event-details .detail-item {
   color: #d1d5db !important;
 }
 
-[data-theme="dark"] .event-management .event-card .card-content .event-pricing .price-label,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content .event-pricing .price-label,
 .dark-theme .event-management .event-card .card-content .event-pricing .price-label,
 .event-management.dark-theme .event-card .card-content .event-pricing .price-label {
   color: #ffffff !important;
 }
 
-[data-theme="dark"] .event-management .event-card .card-content .event-pricing .tickets-info .tickets-label,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content .event-pricing .tickets-info .tickets-label,
 .dark-theme .event-management .event-card .card-content .event-pricing .tickets-info .tickets-label,
 .event-management.dark-theme .event-card .card-content .event-pricing .tickets-info .tickets-label {
   color: #e5e7eb !important;
 }
 
-[data-theme="dark"] .event-management .event-card .card-content .event-pricing .tickets-info .tickets-count,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content .event-pricing .tickets-info .tickets-count,
 .dark-theme .event-management .event-card .card-content .event-pricing .tickets-info .tickets-count,
 .event-management.dark-theme .event-card .card-content .event-pricing .tickets-info .tickets-count {
   color: #ffffff !important;
 }
 
-[data-theme="dark"] .event-management .event-card .card-content .tickets-progress .progress-text,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content .tickets-progress .progress-text,
 .dark-theme .event-management .event-card .card-content .tickets-progress .progress-text,
 .event-management.dark-theme .event-card .card-content .tickets-progress .progress-text {
   color: #ffffff !important;
 }
 
 // Preserve status badge colors in dark mode
-[data-theme="dark"] .event-management .event-card .card-content .card-badges .status-badge.active,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content .card-badges .status-badge.active,
 .dark-theme .event-management .event-card .card-content .card-badges .status-badge.active,
 .event-management.dark-theme .event-card .card-content .card-badges .status-badge.active,
-html[data-theme="dark"] .event-management .event-card .card-content .card-badges .status-badge.active,
-body[data-theme="dark"] .event-management .event-card .card-content .card-badges .status-badge.active {
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content .card-badges .status-badge.active,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content .card-badges .status-badge.active {
   color: #00ff00 !important;
   background: none !important;
   border: none !important;
@@ -1197,11 +1196,11 @@ body[data-theme="dark"] .event-management .event-card .card-content .card-badges
   animation: glow-green 4s ease-in-out infinite alternate !important;
 }
 
-[data-theme="dark"] .event-management .event-card .card-content .card-badges .status-badge.ended,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content .card-badges .status-badge.ended,
 .dark-theme .event-management .event-card .card-content .card-badges .status-badge.ended,
 .event-management.dark-theme .event-card .card-content .card-badges .status-badge.ended,
-html[data-theme="dark"] .event-management .event-card .card-content .card-badges .status-badge.ended,
-body[data-theme="dark"] .event-management .event-card .card-content .card-badges .status-badge.ended {
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content .card-badges .status-badge.ended,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content .card-badges .status-badge.ended {
   color: #ff0000 !important;
   background: none !important;
   border: none !important;
@@ -1215,22 +1214,22 @@ body[data-theme="dark"] .event-management .event-card .card-content .card-badges
 }
 
 // Preserve price color in dark mode
-[data-theme="dark"] .event-management .event-card .card-content .event-pricing .price-value,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content .event-pricing .price-value,
 .dark-theme .event-management .event-card .card-content .event-pricing .price-value,
 .event-management.dark-theme .event-card .card-content .event-pricing .price-value,
-html[data-theme="dark"] .event-management .event-card .card-content .event-pricing .price-value,
-body[data-theme="dark"] .event-management .event-card .card-content .event-pricing .price-value {
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content .event-pricing .price-value,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content .event-pricing .price-value {
   color: #dc2626 !important;
   font-weight: 700 !important;
   text-shadow: 0 1px 3px rgba(220, 38, 38, 0.3) !important;
 }
 
 // Preserve category badge colors in dark mode - keep original background colors with black text
-[data-theme="dark"] .event-management .event-card .card-content .card-badges .category-badge,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content .card-badges .category-badge,
 .dark-theme .event-management .event-card .card-content .card-badges .category-badge,
 .event-management.dark-theme .event-card .card-content .card-badges .category-badge,
-html[data-theme="dark"] .event-management .event-card .card-content .card-badges .category-badge,
-body[data-theme="dark"] .event-management .event-card .card-content .card-badges .category-badge {
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content .card-badges .category-badge,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content .card-badges .category-badge {
   color: #000000 !important;
   font-weight: 600 !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
@@ -1682,27 +1681,27 @@ body[data-theme="dark"] .event-management .event-card .card-content .card-badges
 }
 
 // Dark theme for Event Modal - Simplified
-[data-theme="dark"] .event-modal,
+.admin-layout[data-theme="dark"] .event-modal,
 .dark-theme .event-modal {
   background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
   border-color: #4c1d95;
   box-shadow: 0 25px 50px rgba(139, 92, 246, 0.3);
 }
 
-[data-theme="dark"] .event-modal-body,
+.admin-layout[data-theme="dark"] .event-modal-body,
 .dark-theme .event-modal-body {
   background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%) !important;
   color: #ffffff !important;
 }
 
-[data-theme="dark"] .event-modal-body .form-label,
+.admin-layout[data-theme="dark"] .event-modal-body .form-label,
 .dark-theme .event-modal-body .form-label {
   color: #ffffff !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
 }
 
-[data-theme="dark"] .event-modal-body .form-input,
-[data-theme="dark"] .event-modal-body .form-textarea,
+.admin-layout[data-theme="dark"] .event-modal-body .form-input,
+.admin-layout[data-theme="dark"] .event-modal-body .form-textarea,
 .dark-theme .event-modal-body .form-input,
 .dark-theme .event-modal-body .form-textarea {
   background: #1a1a1a !important;
@@ -1711,8 +1710,8 @@ body[data-theme="dark"] .event-management .event-card .card-content .card-badges
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
 }
 
-[data-theme="dark"] .event-modal-body .form-input:focus,
-[data-theme="dark"] .event-modal-body .form-textarea:focus,
+.admin-layout[data-theme="dark"] .event-modal-body .form-input:focus,
+.admin-layout[data-theme="dark"] .event-modal-body .form-textarea:focus,
 .dark-theme .event-modal-body .form-input:focus,
 .dark-theme .event-modal-body .form-textarea:focus {
   background: #2d2d2d !important;
@@ -1721,23 +1720,23 @@ body[data-theme="dark"] .event-management .event-card .card-content .card-badges
   outline: none !important;
 }
 
-[data-theme="dark"] .event-modal-body .form-input::placeholder,
-[data-theme="dark"] .event-modal-body .form-textarea::placeholder,
+.admin-layout[data-theme="dark"] .event-modal-body .form-input::placeholder,
+.admin-layout[data-theme="dark"] .event-modal-body .form-textarea::placeholder,
 .dark-theme .event-modal-body .form-input::placeholder,
 .dark-theme .event-modal-body .form-textarea::placeholder {
   color: #9ca3af !important;
   opacity: 1 !important;
 }
 
-[data-theme="dark"] .event-modal-body .form-input:hover,
-[data-theme="dark"] .event-modal-body .form-textarea:hover,
+.admin-layout[data-theme="dark"] .event-modal-body .form-input:hover,
+.admin-layout[data-theme="dark"] .event-modal-body .form-textarea:hover,
 .dark-theme .event-modal-body .form-input:hover,
 .dark-theme .event-modal-body .form-textarea:hover {
   background: #1f1f1f !important;
   border-color: #4b5563 !important;
 }
 
-[data-theme="dark"] .event-modal-body .form-select,
+.admin-layout[data-theme="dark"] .event-modal-body .form-select,
 .dark-theme .event-modal-body .form-select {
   background: #1a1a1a !important;
   border-color: #374151 !important;
@@ -1745,7 +1744,7 @@ body[data-theme="dark"] .event-management .event-card .card-content .card-badges
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
 }
 
-[data-theme="dark"] .event-modal-body .form-select:focus,
+.admin-layout[data-theme="dark"] .event-modal-body .form-select:focus,
 .dark-theme .event-modal-body .form-select:focus {
   background: #2d2d2d !important;
   border-color: #667eea !important;
@@ -1753,64 +1752,64 @@ body[data-theme="dark"] .event-management .event-card .card-content .card-badges
   outline: none !important;
 }
 
-[data-theme="dark"] .event-modal-body .form-select:hover,
+.admin-layout[data-theme="dark"] .event-modal-body .form-select:hover,
 .dark-theme .event-modal-body .form-select:hover {
   background: #1f1f1f !important;
   border-color: #4b5563 !important;
 }
 
-[data-theme="dark"] .event-modal-body .form-select option,
+.admin-layout[data-theme="dark"] .event-modal-body .form-select option,
 .dark-theme .event-modal-body .form-select option {
   background: #1a1a1a !important;
   color: #ffffff !important;
 }
 
-[data-theme="dark"] .event-modal-body .form-select option[value="active"],
+.admin-layout[data-theme="dark"] .event-modal-body .form-select option[value="active"],
 .dark-theme .event-modal-body .form-select option[value="active"] {
   color: #00ff00 !important;
   text-shadow: 0 0 1px #00ff00 !important;
   font-weight: 900 !important;
 }
 
-[data-theme="dark"] .event-modal-body .form-select option[value="cancelled"],
+.admin-layout[data-theme="dark"] .event-modal-body .form-select option[value="cancelled"],
 .dark-theme .event-modal-body .form-select option[value="cancelled"] {
   color: #ff0000 !important;
   text-shadow: 0 0 3px #ff0000, 0 0 6px #ff0000 !important;
   font-weight: 900 !important;
 }
 
-[data-theme="dark"] .event-modal-body .file-upload-display,
+.admin-layout[data-theme="dark"] .event-modal-body .file-upload-display,
 .dark-theme .event-modal-body .file-upload-display {
   background: #1a1a1a !important;
   border-color: #374151 !important;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
 }
 
-[data-theme="dark"] .event-modal-body .file-upload-display:hover,
+.admin-layout[data-theme="dark"] .event-modal-body .file-upload-display:hover,
 .dark-theme .event-modal-body .file-upload-display:hover {
   background: #1f1f1f !important;
   border-color: #4b5563 !important;
 }
 
-[data-theme="dark"] .event-modal-body .file-upload-display .file-text,
+.admin-layout[data-theme="dark"] .event-modal-body .file-upload-display .file-text,
 .dark-theme .event-modal-body .file-upload-display .file-text {
   color: #d1d5db !important;
 }
 
-[data-theme="dark"] .event-modal-footer,
+.admin-layout[data-theme="dark"] .event-modal-footer,
 .dark-theme .event-modal-footer {
   background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
   border-top-color: #4c1d95;
 }
 
-[data-theme="dark"] .event-modal-footer .btn-cancel,
+.admin-layout[data-theme="dark"] .event-modal-footer .btn-cancel,
 .dark-theme .event-modal-footer .btn-cancel {
   background: #4b5563;
   color: #ffffff;
   border-color: #6b7280;
 }
 
-[data-theme="dark"] .event-modal-footer .btn-cancel:hover,
+.admin-layout[data-theme="dark"] .event-modal-footer .btn-cancel:hover,
 .dark-theme .event-modal-footer .btn-cancel:hover {
   background: #6b7280;
   border-color: #9ca3af;
@@ -1881,7 +1880,7 @@ body[data-theme="dark"] .event-management .event-card .card-content .card-badges
 }
 
 // Dark mode image placeholder fix
-[data-theme="dark"] .event-card,
+.admin-layout[data-theme="dark"] .event-card,
 .dark-theme .event-card {
   .card-image {
     background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%) !important;
@@ -1973,15 +1972,15 @@ body[data-theme="dark"] .event-management .event-card .card-content .card-badges
 }
 
 // ULTIMATE FIX - MAXIMUM PRIORITY FOR EVENT TITLES
-html[data-theme="dark"] .event-management .event-card .card-content .event-title,
-html[data-theme="dark"] .event-management .event-card .card-content h3,
-html[data-theme="dark"] .event-management .event-card .card-content h3.event-title,
-body[data-theme="dark"] .event-management .event-card .card-content .event-title,
-body[data-theme="dark"] .event-management .event-card .card-content h3,
-body[data-theme="dark"] .event-management .event-card .card-content h3.event-title,
-[data-theme="dark"] .event-management .event-card .card-content .event-title,
-[data-theme="dark"] .event-management .event-card .card-content h3,
-[data-theme="dark"] .event-management .event-card .card-content h3.event-title,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content .event-title,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content h3,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content h3.event-title,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content .event-title,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content h3,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content h3.event-title,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content .event-title,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content h3,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content h3.event-title,
 .dark-theme .event-management .event-card .card-content .event-title,
 .dark-theme .event-management .event-card .card-content h3,
 .dark-theme .event-management .event-card .card-content h3.event-title,
@@ -2000,10 +1999,10 @@ body[data-theme="dark"] .event-management .event-card .card-content h3.event-tit
 .event-management .event-card .card-content .event-title,
 .event-management .event-card .card-content h3,
 .event-management .event-card .card-content h3.event-title {
-  &[data-theme="dark"] &,
+  &.admin-layout[data-theme="dark"] &,
   .dark-theme &,
-  html[data-theme="dark"] &,
-  body[data-theme="dark"] & {
+  .admin-layout[data-theme="dark"] &,
+  .admin-layout[data-theme="dark"] & {
     color: #ffffff !important;
     font-weight: 700 !important;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
@@ -2014,12 +2013,12 @@ body[data-theme="dark"] .event-management .event-card .card-content h3.event-tit
 }
 
 // NUCLEAR OPTION - Override everything with maximum specificity
-html[data-theme="dark"] .event-management .event-card .card-content h3.event-title,
-html[data-theme="dark"] .event-management .event-card .card-content .event-title,
-html[data-theme="dark"] .event-management .event-card .card-content h3,
-body[data-theme="dark"] .event-management .event-card .card-content h3.event-title,
-body[data-theme="dark"] .event-management .event-card .card-content .event-title,
-body[data-theme="dark"] .event-management .event-card .card-content h3,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content h3.event-title,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content .event-title,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content h3,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content h3.event-title,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content .event-title,
+.admin-layout[data-theme="dark"] .event-management .event-card .card-content h3,
 .dark-theme .event-management .event-card .card-content h3.event-title,
 .dark-theme .event-management .event-card .card-content .event-title,
 .dark-theme .event-management .event-card .card-content h3,
@@ -2035,10 +2034,10 @@ body[data-theme="dark"] .event-management .event-card .card-content h3,
 }
 
 // SIMPLE AND EFFECTIVE - Target event titles directly in dark mode
-[data-theme="dark"] .event-card .card-content .event-title,
+.admin-layout[data-theme="dark"] .event-card .card-content .event-title,
 .dark-theme .event-card .card-content .event-title,
 .event-management.dark-theme .event-card .card-content .event-title,
-[data-theme="dark"] .event-card .card-content h3,
+.admin-layout[data-theme="dark"] .event-card .card-content h3,
 .dark-theme .event-card .card-content h3,
 .event-management.dark-theme .event-card .card-content h3 {
   color: #ffffff !important;
@@ -2064,10 +2063,10 @@ body[data-theme="dark"] .event-management .event-card .card-content h3,
 // ULTIMATE SIMPLE SOLUTION - Direct targeting
 .event-card .event-title,
 .event-card h3 {
-  &[data-theme="dark"] &,
+  &.admin-layout[data-theme="dark"] &,
   .dark-theme &,
-  html[data-theme="dark"] &,
-  body[data-theme="dark"] & {
+  .admin-layout[data-theme="dark"] &,
+  .admin-layout[data-theme="dark"] & {
     color: #ffffff !important;
     font-weight: 700 !important;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
@@ -2078,10 +2077,10 @@ body[data-theme="dark"] .event-management .event-card .card-content h3,
 }
 
 // ABSOLUTE FINAL SOLUTION - Maximum specificity for event titles
-html[data-theme="dark"] body .event-management .events-grid .event-card .card-content .event-title,
-html[data-theme="dark"] body .event-management .events-grid .event-card .card-content h3,
-body[data-theme="dark"] .event-management .events-grid .event-card .card-content .event-title,
-body[data-theme="dark"] .event-management .events-grid .event-card .card-content h3,
+.admin-layout[data-theme="dark"] body .event-management .events-grid .event-card .card-content .event-title,
+.admin-layout[data-theme="dark"] body .event-management .events-grid .event-card .card-content h3,
+.admin-layout[data-theme="dark"] .event-management .events-grid .event-card .card-content .event-title,
+.admin-layout[data-theme="dark"] .event-management .events-grid .event-card .card-content h3,
 .dark-theme .event-management .events-grid .event-card .card-content .event-title,
 .dark-theme .event-management .events-grid .event-card .card-content h3,
 .event-management.dark-theme .events-grid .event-card .card-content .event-title,
@@ -2099,7 +2098,7 @@ body[data-theme="dark"] .event-management .events-grid .event-card .card-content
 }
 
 // DARK MODE FOR EVENT DETAIL MODAL
-[data-theme="dark"] .event-detail-modal,
+.admin-layout[data-theme="dark"] .event-detail-modal,
 .dark-theme .event-detail-modal,
 .event-management.dark-theme .event-detail-modal {
   background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%) !important;
@@ -2221,7 +2220,7 @@ body[data-theme="dark"] .event-management .events-grid .event-card .card-content
 }
 
 // DARK MODE FOR CREATE/EDIT EVENT MODAL
-[data-theme="dark"] .event-modal,
+.admin-layout[data-theme="dark"] .event-modal,
 .dark-theme .event-modal,
 .event-management.dark-theme .event-modal {
   background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%) !important;
@@ -2302,7 +2301,7 @@ body[data-theme="dark"] .event-management .events-grid .event-card .card-content
 }
 
 // DARK MODE FOR CATEGORY MODAL
-[data-theme="dark"] .category-modal,
+.admin-layout[data-theme="dark"] .category-modal,
 .dark-theme .category-modal,
 .event-management.dark-theme .category-modal {
   background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%) !important;
@@ -2920,7 +2919,7 @@ body[data-theme="dark"] .event-management .events-grid .event-card .card-content
 }
 
 // Dark theme for floating action button
-[data-theme="dark"] .floating-action-button,
+.admin-layout[data-theme="dark"] .floating-action-button,
 .dark-theme .floating-action-button {
   .manage-types-btn {
     background: linear-gradient(135deg, #667eea, #764ba2) !important;

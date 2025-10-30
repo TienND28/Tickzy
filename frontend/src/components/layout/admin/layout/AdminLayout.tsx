@@ -58,14 +58,31 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   }, []);
 
   useEffect(() => {
-    // Apply theme to document
-    document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
-    document.body.setAttribute('data-theme', darkMode ? 'dark' : 'light');
-    document.body.className = darkMode ? 'dark-theme' : 'light-theme';
-    localStorage.setItem('admin-theme', darkMode ? 'dark' : 'light');
-  }, [darkMode]);
+    // Apply theme to document only when admin is logged in
+    if (user && isAdmin) {
+      document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
+      document.body.setAttribute('data-theme', darkMode ? 'dark' : 'light');
+      document.body.className = darkMode ? 'dark-theme' : 'light-theme';
+      localStorage.setItem('admin-theme', darkMode ? 'dark' : 'light');
+    }
+  }, [darkMode, user, isAdmin]);
+
+  // Cleanup effect to reset theme when component unmounts or user logs out
+  useEffect(() => {
+    return () => {
+      // Reset theme to light mode when admin layout unmounts
+      document.documentElement.setAttribute('data-theme', 'light');
+      document.body.setAttribute('data-theme', 'light');
+      document.body.className = 'light-theme';
+    };
+  }, []);
 
   const handleLogout = () => {
+    // Reset theme to light mode immediately when logging out
+    document.documentElement.setAttribute('data-theme', 'light');
+    document.body.setAttribute('data-theme', 'light');
+    document.body.className = 'light-theme';
+    
     dispatch(logout());
     navigate('/');
   };

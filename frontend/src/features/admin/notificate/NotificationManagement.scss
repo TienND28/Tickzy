@@ -5,7 +5,7 @@
 }
 
 // Dark mode for main container
-[data-theme="dark"] .notification-management,
+.admin-layout[data-theme="dark"] .notification-management,
 .dark-theme .notification-management,
 .notification-management.dark-theme {
   background: #0f0f0f !important;
@@ -76,7 +76,7 @@
 }
 
 // Dark mode for filters section
-[data-theme="dark"] .filters-section,
+.admin-layout[data-theme="dark"] .filters-section,
 .dark-theme .filters-section,
 .notification-management.dark-theme .filters-section {
   background: #1a1a1a !important;
@@ -176,7 +176,7 @@
 }
 
 // Dark mode for actions bar
-[data-theme="dark"] .actions-bar,
+.admin-layout[data-theme="dark"] .actions-bar,
 .dark-theme .actions-bar,
 .notification-management.dark-theme .actions-bar {
   background: #1a1a1a !important;
@@ -422,7 +422,7 @@
 }
 
 // Dark mode for notification cards
-[data-theme="dark"] .notification-card,
+.admin-layout[data-theme="dark"] .notification-card,
 .dark-theme .notification-card,
 .notification-management.dark-theme .notification-card {
   background: #1a1a1a !important;
@@ -500,7 +500,7 @@
 }
 
 // Dark mode for notification modal
-[data-theme="dark"] .notification-modal,
+.admin-layout[data-theme="dark"] .notification-modal,
 .dark-theme .notification-modal,
 .notification-management.dark-theme .notification-modal {
   background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%) !important;
@@ -607,7 +607,7 @@
 }
 
 // Dark mode for notification modal body
-[data-theme="dark"] .notification-modal-body,
+.admin-layout[data-theme="dark"] .notification-modal-body,
 .dark-theme .notification-modal-body,
 .notification-management.dark-theme .notification-modal-body {
   background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%) !important;
@@ -635,7 +635,7 @@
 }
 
 // Dark mode for form labels
-[data-theme="dark"] .form-label,
+.admin-layout[data-theme="dark"] .form-label,
 .dark-theme .form-label,
 .notification-management.dark-theme .form-label {
   color: #d1d5db !important;
@@ -667,8 +667,8 @@
 }
 
 // Dark mode for form inputs
-[data-theme="dark"] .form-input,
-[data-theme="dark"] .form-textarea,
+.admin-layout[data-theme="dark"] .form-input,
+.admin-layout[data-theme="dark"] .form-textarea,
 .dark-theme .form-input,
 .dark-theme .form-textarea,
 .notification-management.dark-theme .form-input,
@@ -739,7 +739,7 @@
 }
 
 // Dark mode for form select
-[data-theme="dark"] .form-select,
+.admin-layout[data-theme="dark"] .form-select,
 .dark-theme .form-select,
 .notification-management.dark-theme .form-select {
   background: #2a2a2a !important;
@@ -885,7 +885,7 @@
 }
 
 // Dark mode for notification modal footer
-[data-theme="dark"] .notification-modal-footer,
+.admin-layout[data-theme="dark"] .notification-modal-footer,
 .dark-theme .notification-modal-footer,
 .notification-management.dark-theme .notification-modal-footer {
   background: linear-gradient(135deg, #2d2d2d 0%, #1a1a1a 100%) !important;
@@ -924,7 +924,7 @@
 }
 
 // Dark mode for cancel button
-[data-theme="dark"] .btn-cancel,
+.admin-layout[data-theme="dark"] .btn-cancel,
 .dark-theme .btn-cancel,
 .notification-management.dark-theme .btn-cancel {
   background: #374151 !important;
@@ -1305,7 +1305,7 @@
 }
 
 // Dark mode for notification detail modal
-[data-theme="dark"] .notification-detail-modal,
+.admin-layout[data-theme="dark"] .notification-detail-modal,
 .dark-theme .notification-detail-modal,
 .notification-management.dark-theme .notification-detail-modal {
   background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%) !important;
