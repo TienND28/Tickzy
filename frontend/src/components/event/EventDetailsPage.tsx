@@ -386,7 +386,7 @@ const EventDetailsPage: React.FC = () => {
               <div className="section-header">
                 <h3 className="section-title">Giới thiệu</h3>
                 <h4 className="section-subtitle">ĐIỀU KHOẢN & ĐIỀU KIỆN MUA VÉ</h4>
-                <p className="section-note">(Áp dụng trên nền tảng Ticketbox)</p>
+                <p className="section-note">(Áp dụng trên nền tảng Tickzy)</p>
               </div>
 
               <div className="terms-content">
@@ -395,7 +395,7 @@ const EventDetailsPage: React.FC = () => {
                   <ul className="term-list">
                     <li>Vị trí ghế ngồi sẽ do Ban Tổ Chức phân bổ, mua nhiều vé liền nhau sẽ được sắp xếp chỗ ngồi cạnh nhau</li>
                     <li>Mỗi tài khoản được phép mua tối đa <strong>04 vé/sự kiện</strong></li>
-                    <li>Khuyến cáo khách hàng chỉ mua vé thông qua các kênh chính thức của Ticketbox</li>
+                    <li>Khuyến cáo khách hàng chỉ mua vé thông qua các kênh chính thức của Tickzy</li>
                   </ul>
                 </div>
 

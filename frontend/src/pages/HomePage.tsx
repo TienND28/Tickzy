@@ -295,7 +295,7 @@ const HomePage: React.FC = () => {
           </div>
           <h1 className="hero-title">
             Chào mừng đến với
-            <span className="gradient-text"> EventHub</span>
+            <span className="gradient-text"> Tickzy</span>
           </h1>
           <p className="hero-subtitle">
             Nơi kết nối mọi người thông qua những sự kiện tuyệt vời.
