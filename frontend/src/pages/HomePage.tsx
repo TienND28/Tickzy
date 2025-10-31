@@ -573,36 +573,11 @@ const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* View All Events Section */}
-      <section className="view-all-section">
-        <div className="container">
-          <div className="view-all-content">
-            <h2 className="view-all-title">Xem tất cả sự kiện</h2>
-            <p className="view-all-subtitle">
-              Khám phá hàng ngàn sự kiện thú vị đang chờ đón bạn
-            </p>
-            <button 
-              className="view-all-btn"
-              onClick={() => {
-                if (user) {
-                  navigate('/events');
-                } else {
-                  navigate('/login');
-                }
-              }}
-            >
-              {user ? 'Khám phá ngay' : 'Đăng nhập để xem'}
-              <span className="btn-arrow">→</span>
-            </button>
-          </div>
-        </div>
-      </section>
-
       {/* CTA Section */}
       {!user && (
         <section className="cta-section">
           <div className="cta-content">
-            <h2 className="cta-title">Sẵn sàng bắt đầu?</h2>
+            <h2 className="cta-title">Khám phá cùng Tickzy</h2>
             <p className="cta-subtitle">
               Tham gia cộng đồng của chúng tôi và khám phá những sự kiện tuyệt vời ngay hôm nay!
             </p>
