@@ -15,6 +15,8 @@ import EventDetailsPage from "../components/event/EventDetailsPage";
 import EventsPage from "../components/event/EventsPage";
 import VenuesPage from "../components/Venues/VenuesPage";
 import CustomEvent from "../components/event/CustomEventPage"
+import OrganizerRouter from "./OrganizerRouter";
+
 const AppRoutes: React.FC = () => {
   return (
     <>
@@ -31,7 +33,9 @@ const AppRoutes: React.FC = () => {
           <Route path="events" element={<EventsPage />} />
           <Route path="event/:id" element={<EventDetailsPage />} />
           <Route path="venues" element ={<VenuesPage />} />
+          <Route path="cusevent" element={<CustomEvent />} />
         </Route>
+        <Route path="/organizer/*" element={<OrganizerRouter />} />
         <Route path="/dashboard/*" element={<DashboardRouter />} />
         <Route path="/admin/*" element={<AdminRouter />} />
         <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />

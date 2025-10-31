@@ -56,6 +56,8 @@ const LoginPage: React.FC = () => {
     // Navigate after popup closes
     if (successUser?.role === 'admin') {
       navigate("/dashboard");
+      } else if (successUser?.role === 'organizer') {
+      navigate("/organizer");
     } else {
       navigate("/home");
     }
