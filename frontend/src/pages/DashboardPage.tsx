@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import Dashboardlayout from "../features/organizer/dashboard/Dashboardlayout";
-import "../styles/Dashboardpage.scss";
+import "../styles/dashboardorganizerpage.scss";
 import { useAppSelector } from "../hooks/reduxHooks";
 
 interface DashboardStats {

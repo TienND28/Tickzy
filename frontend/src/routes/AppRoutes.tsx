@@ -13,8 +13,6 @@ import AdminRouter from "./AdminRouter";
 import GoogleCallbackPage from "../pages/GoogleCallbackPage";
 import EventDetailsPage from "../components/event/EventDetailsPage";
 import EventsPage from "../components/event/EventsPage";
-import VenuesPage from "../components/Venues/VenuesPage";
-import CustomEvent from "../components/event/CustomEventPage"
 import DashboardPage from "../pages/DashboardPage";
 import Profile from "../components/layout/home/profile/Profile";
 
@@ -34,8 +32,6 @@ const AppRoutes: React.FC = () => {
           <Route path="home" element={<HomePage />} />
           <Route path="events" element={<EventsPage />} />
           <Route path="event/:id" element={<EventDetailsPage />} />
-          <Route path="venues" element ={<VenuesPage />} />
-          <Route path="cusevent" element={<CustomEvent />} />
           <Route path="/dashboard" element={<DashboardPage />} /> 
           <Route path="profile" element={<Profile />} />
         </Route>

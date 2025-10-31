@@ -1,5 +1,5 @@
 import React from "react";
-import Sidebar from "../../../components/layout/organizer/Sidebar/Sidebar";
+import Sidebar from "../../../components/organizer/Sidebar/Sidebar";
 import "./dashboardlayout.scss";
 
 interface DashboardLayoutProps {
