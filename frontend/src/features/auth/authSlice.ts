@@ -19,6 +19,8 @@ type AuthState = {
     phone?: string;
     avatar?: string;
     picture?: string;
+    birthday?: string;
+    gender?: string;
   } | null;
   status: "idle" | "loading" | "succeeded" | "failed";
   error?: string | null;
@@ -174,6 +176,27 @@ export const loginWithGoogle = createAsyncThunk(
   }
 );
 
+// ===========================
+// Cập nhật thông tin người dùng
+// ===========================
+export const updateUserProfile = createAsyncThunk(
+  "auth/updateUserProfile",
+  async (updatedData: any, { getState }) => {
+    const state: any = getState();
+    const currentUser = state.auth.user || {};
+
+    // Giả lập cập nhật localStorage
+    const newUser = { ...currentUser, ...updatedData };
+    localStorage.setItem("auth_user", JSON.stringify(newUser));
+
+    // Giữ nguyên token
+    const token = state.auth.token;
+    if (token) localStorage.setItem("auth_token", token);
+
+    return newUser;
+  }
+);
+
 // -----------------------------
 // Slice xử lý Auth
 // -----------------------------
@@ -252,6 +275,12 @@ export const authSlice = createSlice({
       .addCase(loginWithGoogle.rejected, (state, action) => {
         state.status = "failed";
         state.error = (action.payload as string) || "Google login error";
+      });
+      // --- UPDATE USER PROFILE ---
+      builder
+      .addCase(updateUserProfile.fulfilled, (state, action) => {
+        state.user = action.payload;
+        localStorage.setItem("auth_user", JSON.stringify(action.payload));
       });
   },
 });

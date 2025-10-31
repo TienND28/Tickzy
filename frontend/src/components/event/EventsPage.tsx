@@ -14,6 +14,7 @@ const EventsPage: React.FC = () => {
     { id: 'the-thao', name: 'Thể thao', icon: '⚽' },
     { id: 'nghe-thuat', name: 'Nghệ thuật', icon: '🎨' },
     { id: 'cong-nghe', name: 'Công nghệ', icon: '💻' }
+    
   ];
 
   const allEvents = [

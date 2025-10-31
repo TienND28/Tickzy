@@ -13,6 +13,9 @@ import AdminRouter from "./AdminRouter";
 import GoogleCallbackPage from "../pages/GoogleCallbackPage";
 import EventDetailsPage from "../components/event/EventDetailsPage";
 import EventsPage from "../components/event/EventsPage";
+import DashboardPage from "../pages/DashboardPage";
+import Profile from "../components/layout/home/profile/Profile";
+
 
 const AppRoutes: React.FC = () => {
   return (
@@ -29,6 +32,8 @@ const AppRoutes: React.FC = () => {
           <Route path="home" element={<HomePage />} />
           <Route path="events" element={<EventsPage />} />
           <Route path="event/:id" element={<EventDetailsPage />} />
+          <Route path="/dashboard" element={<DashboardPage />} /> 
+          <Route path="profile" element={<Profile />} />
         </Route>
         <Route path="/dashboard/*" element={<DashboardRouter />} />
         <Route path="/admin/*" element={<AdminRouter />} />
