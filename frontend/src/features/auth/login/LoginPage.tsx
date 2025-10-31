@@ -7,7 +7,7 @@ import { useAppDispatch, useAppSelector } from "../../../hooks/reduxHooks";
 import { loginUser, setCredentials } from "../authSlice";
 import GoogleLoginButton from "../../../components/GoogleLoginButton/GoogleLoginButton";
 import SuccessPopup from "../../../components/SuccessPopup/SuccessPopup";
-import "./login.scss";
+import "./LoginPage.scss";
 
 type FormData = {
   email: string;
