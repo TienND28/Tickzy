@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import Dashboardlayout from "../components/layout/home/dashboard/Dashboardlayout";
+import Dashboardlayout from "../features/organizer/dashboard/Dashboardlayout";
 import "../styles/Dashboardpage.scss";
 import { useAppSelector } from "../hooks/reduxHooks";
 
