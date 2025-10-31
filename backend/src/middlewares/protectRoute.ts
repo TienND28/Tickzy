@@ -41,9 +41,15 @@ export const protectRoute = async (
       });
     }
 
-    const session = await Session.findOne({ _id: sessionId, userId });
+    const session = await Session.findOne({ 
+      sessionId: decoded.sessionId,
+      userId: decoded.userId 
+    });
     if (!session) {
-      return res.status(401).json({ message: "Session expired or logged out" });
+      return res.status(401).json({ 
+        status: false,
+        message: "Session expired or logged out" 
+      });
     }
 
     req.user = user;

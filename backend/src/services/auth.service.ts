@@ -58,7 +58,9 @@ export const AuthService = {
    *   Token & Session
    *  ──────────────────────────────── */
   async issueToken(userId: string, sessionId: string, res: Response) {
-    return generateToken(userId, res, { sessionId });
+    const user = await User.findById(userId);
+    if (!user) return null;
+    return generateToken(userId, res, { sessionId, role: user.role });
   },
 
   async validateSession(token: string) {

@@ -21,6 +21,7 @@ export interface IEvent extends Document {
     logo: string;
     description?: string;
   };
+  organizerId: Types.ObjectId; // NEW: reference to User (organizer)
   startTime: Date;
   endTime: Date;
   ticketTypes: Array<{
@@ -30,6 +31,7 @@ export interface IEvent extends Document {
   }>;
   createdAt: Date;
   updatedAt: Date;
+  isPublished?: boolean;
 }
 
 const EventSchema = new Schema<IEvent>(
@@ -61,15 +63,20 @@ const EventSchema = new Schema<IEvent>(
       logo: { type: String, required: true },
       description: String,
     },
-    startTime: { type: Date, required: true },
-    endTime: { type: Date, required: true },
-    ticketTypes: [
+  organizerId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+  startTime: { type: Date, required: true },
+  endTime: { type: Date, required: true },
+  ticketTypes: [
       {
         name: { type: String, required: true },
         price: { type: Number, required: true },
         quantity: { type: Number, required: true },
       },
     ],
+  // Whether the event is visible to the public. Events created by organizers
+  // and pending admin approval should remain unpublished (false) until
+  // an admin approves them.
+  isPublished: { type: Boolean, default: false, index: true },
   },
   { timestamps: true }
 );

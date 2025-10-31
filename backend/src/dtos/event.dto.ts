@@ -1,3 +1,4 @@
+import { IsDefined } from "class-validator";
 import {
   IsString,
   IsOptional,
@@ -67,6 +68,8 @@ export class CreateEventDto {
   @ValidateNested({ each: true })
   @Type(() => TicketTypeDto)
   ticketTypes!: TicketTypeDto[];
+
+  @IsOptional() @IsMongoId() organizerId?: string;
 }
 
 // UpdateEvent DTO
@@ -93,4 +96,6 @@ export class UpdateEventDto {
   @ValidateNested({ each: true })
   @Type(() => TicketTypeDto)
   ticketTypes?: TicketTypeDto[];
+
+  @IsOptional() @IsMongoId() organizerId?: string;
 }

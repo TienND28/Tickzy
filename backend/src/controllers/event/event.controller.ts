@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { Types } from "mongoose";
 import { EventService } from "../../services/event.service";
 import { validateInput } from "../../utils/validation/validateInput";
 import { CreateEventDto, UpdateEventDto } from "../../dtos/event.dto";
@@ -35,6 +36,12 @@ export const EventController = {
 
   async create(req: Request, res: Response) {
     try {
+      // Only admin or organizer can create events
+      const user = req.user;
+      if (!user || (user.role !== "admin" && user.role !== "organizer")) {
+        return res.status(403).json({ status: false, message: "Only admin or organizer can create events" });
+      }
+
       const { data } = await validateInput(CreateEventDto, req);
 
       if (!data.venue && !data.customVenue) {
@@ -44,8 +51,21 @@ export const EventController = {
         return res.status(400).json({ status: false, message: "endTime must be after startTime" });
       }
 
-      const newEvent = await EventService.create(data);
-      return res.status(201).json({ status: true, message: "Event created successfully", data: newEvent });
+      // Attach organizerId
+
+
+  // Ensure organizerId is ObjectId for service, but keep as string for DTO
+  (data as any).organizerId = new Types.ObjectId(user._id);
+
+      // If organizer, create approval record
+      if (user.role === "organizer") {
+        const approvalInfo = await EventService.createWithApproval(data as any, new Types.ObjectId(user._id));
+        return res.status(201).json({ status: true, message: "Event created and pending admin approval", data: approvalInfo });
+      }
+
+      // If admin, create event directly
+  const newEvent = await EventService.create(data as any);
+  return res.status(201).json({ status: true, message: "Event created successfully", data: newEvent });
     } catch (err: any) {
       return res.status(400).json({
         status: false,
@@ -67,7 +87,12 @@ export const EventController = {
         return res.status(400).json({ status: false, message: "Either venue or customVenue must be provided" });
       }
 
-      const updated = await EventService.update(req.params.id, data);
+      // Convert organizerId to ObjectId if present
+      if (data.organizerId && typeof data.organizerId === "string") {
+        (data as any).organizerId = new Types.ObjectId(data.organizerId);
+      }
+
+  const updated = await EventService.update(req.params.id, data as any);
       if (!updated) return res.status(404).json({ status: false, message: "Event not found" });
 
       return res.status(200).json({ status: true, message: "Event updated successfully", data: updated });
