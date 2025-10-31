@@ -2,8 +2,8 @@ import jwt from "jsonwebtoken";
 import type { Response } from "express";
 import { ENV } from "../../configs/env";
 
-const JWT_SECRET = process.env.JWT_SECRET || "your_secret";
-const JWT_EXPIRES_IN = "7d";
+const JWT_SECRET = ENV.JWT_SECRET || "your_secret";
+const JWT_EXPIRES_IN = "1d";
 const isProd = ENV.NODE_ENV === "production";
 
 export const generateToken = (
@@ -17,7 +17,7 @@ export const generateToken = (
 
   if (res) {
     res.cookie("jwt", token, {
-      maxAge: 7 * 24 * 60 * 60 * 1000,
+      maxAge: 1 * 24 * 60 * 60 * 1000,
       httpOnly: true,
       sameSite: isProd ? "none" : "lax",
       secure: isProd,

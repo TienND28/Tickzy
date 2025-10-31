@@ -1,18 +1,18 @@
-import mongoose, { Schema, Document } from "mongoose";
+import { Schema, model, Document } from "mongoose";
 
 export interface IEventType extends Document {
   name: string;
-  description?: string | null;
-  isActive: boolean;
+  description?: string;
 }
 
-const eventTypeSchema = new Schema<IEventType>(
+const EventTypeSchema = new Schema<IEventType>(
   {
-    name: { type: String, required: true, unique: true, trim: true },
-    description: { type: String, default: null },
-    isActive: { type: Boolean, default: true },
+    name: { type: String, required: true, trim: true },
+    description: { type: String, trim: true },
   },
   { timestamps: true }
 );
 
-export const EventType = mongoose.model<IEventType>("EventType", eventTypeSchema);
+EventTypeSchema.index({ name: 1 });
+
+export const EventType = model<IEventType>("EventType", EventTypeSchema);

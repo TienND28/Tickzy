@@ -3,19 +3,19 @@ import mongoose, { Schema, Document } from "mongoose";
 export type UserRole = "admin" | "organizer" | "attendee";
 
 export interface IUser extends Document {
+  _id: mongoose.Types.ObjectId;
   name?: string;
   phone?: string;
   email: string;
   password?: string;
   role: UserRole;
-  organization?: string; // for organizer
-  preferences?: string[]; // for attendee
   gender?: string;
   birthday?: Date;
   googleId?: string;
-  avatar?: string | null; // ✅ new field
+  avatar?: string | null;
   lastLoginAt?: Date | null;
-  isVerified?: boolean;
+  isVerified?: boolean; // email xác thực
+  isActive?: boolean;   // trạng thái hoạt động
 }
 
 const userSchema = new Schema<IUser>(
@@ -23,7 +23,7 @@ const userSchema = new Schema<IUser>(
     name: { type: String, trim: true },
     phone: { type: String, trim: true, default: null },
     email: { type: String, required: true, unique: true, lowercase: true, index: true },
-    password: { type: String, required: false, default: null },
+    password: { type: String, default: null },
 
     role: {
       type: String,
@@ -31,8 +31,6 @@ const userSchema = new Schema<IUser>(
       default: "attendee",
     },
 
-    organization: { type: String, default: null },
-    preferences: [{ type: String }],
     gender: { type: String, enum: ["Male", "Female", "Other"], default: null },
     birthday: { type: Date, default: null },
     googleId: { type: String, unique: true, sparse: true },
@@ -40,6 +38,7 @@ const userSchema = new Schema<IUser>(
 
     lastLoginAt: { type: Date, default: null },
     isVerified: { type: Boolean, default: true },
+    isActive: { type: Boolean, default: true },
   },
   { timestamps: true }
 );

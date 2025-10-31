@@ -6,11 +6,16 @@ import cookieParser from "cookie-parser";
 import rateLimit from "express-rate-limit";
 import { connectDB } from "./configs/db";
 import { ENV } from "./configs/env";
+
+// Routers
 import authRouter from "./routes/auth.route";
-import adminEventTypeRoutes from "./routes/admin/admin.eventType.route";
-import eventTypeRoutes from "./routes/event-types.route.ts";
-// import "./jobs/sessionCleanup.job";
-// import "./jobs/loginLogCleanup.job";
+import adminUserRoutes from "./routes/admin/admin.user.route";
+import adminOrganizationRoutes from "./routes/admin/admin.organization.route";
+import userProfileRoutes from "./routes/user/user.profile.route";
+import organizationRoutes from "./routes/organizer/organization.route";
+import venueRoutes from "./routes/venue.routes";
+import eventTypeRouter from "./routes/eventType.route";
+import eventRouter from "./routes/event.route";
 
 const app = express();
 
@@ -21,15 +26,22 @@ app.use(cors({ origin: ENV.CLIENT_URL, credentials: true }));
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 10, // limit each IP to 10 requests per windowMs
+  max: 20,
   message: { error: "Too many authentication attempts, please try again later" },
   standardHeaders: true,
   legacyHeaders: false,
 });
 
 app.use("/api/auth", authLimiter, authRouter);
-app.use("/api/admin/event-types", adminEventTypeRoutes);
-app.use("/api/event-types", eventTypeRoutes);
+
+app.use("/api/admin/users", adminUserRoutes);
+app.use("/api/admin/organizations", adminOrganizationRoutes);
+app.use("/api/organizer/organizations", organizationRoutes);
+app.use("/api/user", userProfileRoutes);
+app.use("/api/venues", venueRoutes);
+app.use("/api/event-types", eventTypeRouter);
+app.use("/api/events", eventRouter);
+
 app.get("/", (req, res) => {
   res.send("Event Management System API is running");
 });

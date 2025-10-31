@@ -1,33 +1,32 @@
 import type { Request, Response } from "express";
 import crypto from "crypto";
+import jwt from "jsonwebtoken";
 import { ENV } from "../../configs/env";
 import * as GoogleService from "../../services/google.service";
 import { User } from "../../models/user.model";
 import { Session } from "../../models/session.model";
 import { AUTH_CONFIG } from "../../configs/auth.config";
 import { AuthService } from "../../services/auth.service";
+import { sendVerificationEmail } from "../../email/handlers/smtp.handler";
 
 export async function googleStart(_req: Request, res: Response) {
-  // Generate CSRF protection state
-  const state = crypto.randomBytes(32).toString('hex');
-  
-  // Store state in httpOnly cookie
-  res.cookie('oauth_state', state, {
+  const state = crypto.randomBytes(32).toString("hex");
+
+  res.cookie("oauth_state", state, {
     httpOnly: true,
-    secure: ENV.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: 10 * 60 * 1000, // 10 minutes
+    secure: ENV.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: 10 * 60 * 1000,
   });
 
-  // Build Google OAuth URL with state
   const params = new URLSearchParams({
     client_id: ENV.GOOGLE_CLIENT_ID,
     redirect_uri: ENV.GOOGLE_REDIRECT_URI,
-    response_type: 'code',
-    scope: 'openid email profile',
+    response_type: "code",
+    scope: "openid email profile",
     state,
-    access_type: 'offline',
-    prompt: 'consent',
+    access_type: "offline",
+    prompt: "consent",
   });
 
   const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
@@ -39,16 +38,12 @@ export async function googleCallback(req: Request, res: Response) {
   const state = req.query.state as string;
   const cookieState = req.cookies?.oauth_state as string;
 
-  if (!code) {
-    return res.status(400).json({ error: "Missing authorization code" });
-  }
-
-  if (!state || !cookieState || state !== cookieState) {
-    return res.status(400).json({ error: "Invalid OAuth state - possible CSRF attack" });
-  }
+  if (!code) return res.status(400).json({ success: false, message: "Missing authorization code" });
+  if (!state || !cookieState || state !== cookieState)
+    return res.status(400).json({ success: false, message: "Invalid OAuth state" });
 
   try {
-  const tokenData = await GoogleService.getGoogleTokens(code);
+    const tokenData = await GoogleService.getGoogleTokens(code);
 
     let verified: any;
     if (tokenData.id_token) {
@@ -56,87 +51,104 @@ export async function googleCallback(req: Request, res: Response) {
     } else {
       const userInfo = await GoogleService.getGoogleUserInfo(tokenData.access_token);
       verified = {
-        iss: "https://accounts.google.com",
-        aud: "",
         sub: userInfo.sub,
         email: userInfo.email,
         email_verified: userInfo.email_verified,
         name: userInfo.name,
         picture: userInfo.picture,
-        iat: 0,
-        exp: 0,
       };
     }
 
-    // Clear state cookie after successful use
-    res.clearCookie('oauth_state');
-    console.log("Verified Google user:", verified);
+    res.clearCookie("oauth_state");
 
-    // Save or update user in database (find by googleId or email)
-    let user = await User.findOne({ $or: [{ googleId: verified.sub }, { email: verified.email }] });
-    if (user) {
-      user.name = verified.name || user.name;
-      user.avatar = verified.picture || user.avatar;
-      if (!user.googleId) user.googleId = verified.sub;
-      await user.save();
-      console.log('Updated existing user:', user.email);
-    } else {
-      user = new User({
+    // Tìm hoặc tạo user
+    let user = await User.findOne({ email: verified.email });
+
+    if (!user) {
+      user = await User.create({
         email: verified.email,
         name: verified.name,
-        googleId: verified.sub,
         avatar: verified.picture,
-        role: 'attendee',
+        googleId: verified.sub,
+        isVerified: false, 
+        isActive: true,
+        role: "attendee",
       });
-      await user.save();
-      console.log('Created new Google user:', user.email);
+
+      console.log(`[GOOGLE REGISTER] New Google user created: ${user.email}`);
+
+      // Gửi email xác thực
+      const verifyToken = jwt.sign(
+        { userId: user._id, purpose: "verify_email" },
+        ENV.JWT_SECRET,
+        { expiresIn: "24h" }
+      );
+
+      const verifyUrl = `${ENV.API_URL}/api/auth/verify-email?token=${verifyToken}`;
+      await sendVerificationEmail(user.email, verifyUrl);
+
+      return res.redirect(`${ENV.CLIENT_URL}/auth/google/pending?email=${user.email}`);
     }
 
-    // Create a session similar to email login flow
-  const activeSessions = await Session.countDocuments({ userId: user._id });
-  const roleKey = (user.role as keyof typeof AUTH_CONFIG.MAX_SESSIONS) ?? 'attendee';
-  const maxAllowed = AUTH_CONFIG.MAX_SESSIONS[roleKey] ?? 1;
+    // Nếu tài khoản chưa xác thực
+    if (!user.isVerified) {
+      console.log(`[GOOGLE LOGIN BLOCKED] User not verified: ${user.email}`);
 
-    if (activeSessions >= maxAllowed) {
-      // Optionally, you could delete old sessions here or return an error
-      console.warn('Active sessions exceed allowed for user:', user.email);
-      // For now, proceed but do not create a new session
+      // Resend verification email nếu cần
+      const verifyToken = jwt.sign(
+        { userId: user._id, purpose: "verify_email" },
+        ENV.JWT_SECRET,
+        { expiresIn: "24h" }
+      );
+      const verifyUrl = `${ENV.API_URL}/api/auth/verify-email?token=${verifyToken}`;
+      await sendVerificationEmail(user.email, verifyUrl);
+
+      return res.redirect(`${ENV.CLIENT_URL}/auth/google/pending?email=${user.email}`);
     }
 
-  const sessionId = crypto.randomUUID();
-    const expiresAt = new Date(Date.now() + AUTH_CONFIG.SESSION_EXPIRATION_HOURS * 60 * 60 * 1000);
+    // Nếu bị vô hiệu hóa
+    if (!user.isActive) {
+      console.warn(`[GOOGLE LOGIN BLOCKED] Deactivated user: ${user.email}`);
+      return res.redirect(`${ENV.CLIENT_URL}/auth/google/blocked`);
+    }
+
+    // Nếu hợp lệ → tạo session và JWT
+    const sessionId = crypto.randomUUID();
+    const expiresAt = new Date(
+      Date.now() + AUTH_CONFIG.SESSION_EXPIRATION_HOURS * 60 * 60 * 1000
+    );
+
     await Session.create({
       userId: user._id,
       sessionId,
       ipAddress: req.ip,
-      userAgent: req.headers['user-agent'],
+      userAgent: req.headers["user-agent"],
       expiresAt,
     });
 
-    // Issue JWT and set cookie
     const token = await AuthService.issueToken(String(user._id), sessionId, res);
 
-    // Prepare user data for frontend
     const userData = {
-      id: (user._id as string).toString(),
+      id: user._id,
       email: user.email,
       name: user.name,
       role: user.role,
       avatar: user.avatar,
     };
 
-    // Encode user data for URL
     const encodedUserData = encodeURIComponent(JSON.stringify(userData));
 
-    // Redirect to frontend callback with token and user data
-    res.redirect(`${ENV.CLIENT_URL}/auth/google/callback?token=${token}&user=${encodedUserData}`);
+    // Redirect về FE (đăng nhập thành công)
+    return res.redirect(
+      `${ENV.CLIENT_URL}/auth/google/callback?token=${token}&user=${encodedUserData}`
+    );
   } catch (err: any) {
-    console.error("Google OAuth Error:", err);
-    // clear state cookie on error just in case
-    try { res.clearCookie('oauth_state'); } catch {}
+    console.error("[GOOGLE CALLBACK ERROR]", err);
+    res.clearCookie("oauth_state");
     return res.status(500).json({
-      error: "Google authentication failed",
-      detail: err.message || "Internal Server Error",
+      success: false,
+      message: "Google authentication failed",
+      detail: err.message || "Internal server error",
     });
   }
 }

@@ -21,6 +21,7 @@
     "@types/node": "^24.8.1",
     "@types/node-cron": "^3.0.11",
     "@types/node-fetch": "^2.6.13",
+    "@types/nodemailer": "^7.0.3",
     "ts-node": "^10.9.2",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3"
@@ -41,6 +42,7 @@
     "mongoose": "^8.19.1",
     "multer": "^2.0.2",
     "node-cron": "^4.2.1",
+    "nodemailer": "^7.0.10",
     "reflect-metadata": "^0.2.2"
   }
 }

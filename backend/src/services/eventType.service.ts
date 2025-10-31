@@ -1,31 +1,33 @@
 import { EventType, type IEventType } from "../models/eventType.model";
 
-export const EventTypeService = {
-  async getAll(activeOnly = true) {
-    const query = activeOnly ? { isActive: true } : {};
-    return EventType.find(query).sort({ name: 1 });
-  },
+export class EventTypeService {
+  static async getAll(): Promise<IEventType[]> {
+    return EventType.find();
+  }
 
-  async getById(id: string) {
+  static async getById(id: string): Promise<IEventType | null> {
     return EventType.findById(id);
-  },
+  }
 
-  async create(data: { name: string; description?: string | null }) {
-    const exists = await EventType.findOne({ name: data.name.trim() });
-    if (exists) throw new Error("Event type with this name already exists");
-    const ev = new EventType({ name: data.name.trim(), description: data.description ?? null });
-    return ev.save();
-  },
+  static async search(keyword: string): Promise<IEventType[]> {
+    return EventType.find({ name: { $regex: keyword, $options: "i" } });
+  }
 
-  async update(id: string, data: Partial<IEventType>) {
-    if (data.name) {
-      const other = await EventType.findOne({ name: (data.name as any).trim(), _id: { $ne: id } });
-      if (other) throw new Error("Another event type with this name already exists");
-    }
+  static async create(data: {
+    name: string;
+    description?: string;
+  }): Promise<IEventType> {
+    return EventType.create(data);
+  }
+
+  static async update(
+    id: string,
+    data: Partial<{ name: string; description?: string }>
+  ): Promise<IEventType | null> {
     return EventType.findByIdAndUpdate(id, data, { new: true });
-  },
+  }
 
-  async deactivate(id: string) {
-    return EventType.findByIdAndUpdate(id, { isActive: false }, { new: true });
-  },
-};
+  static async remove(id: string): Promise<IEventType | null> {
+    return EventType.findByIdAndDelete(id);
+  }
+}

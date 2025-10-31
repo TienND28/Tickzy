@@ -1,4 +1,5 @@
 import { ENV } from "../configs/env";
+import { UserService } from "./user.service";
 
 export interface GoogleTokenResponse {
   access_token: string;
@@ -19,16 +20,19 @@ export interface GoogleUserInfo {
 
 export interface GoogleIdTokenPayload {
   iss: string;
-  aud: string; 
+  aud: string;
   sub: string;
   email: string;
   email_verified: boolean;
   name?: string;
   picture?: string;
-  iat: number; 
+  iat: number;
   exp: number;
 }
 
+/** ────────────────────────────────
+ *  Get Google OAuth tokens
+ *  ──────────────────────────────── */
 export async function getGoogleTokens(code: string): Promise<GoogleTokenResponse> {
   const res = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
@@ -46,6 +50,9 @@ export async function getGoogleTokens(code: string): Promise<GoogleTokenResponse
   return (await res.json()) as GoogleTokenResponse;
 }
 
+/** ────────────────────────────────
+ *  Get Google user info (if no id_token)
+ *  ──────────────────────────────── */
 export async function getGoogleUserInfo(access_token: string): Promise<GoogleUserInfo> {
   const res = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
     headers: { Authorization: `Bearer ${access_token}` },
@@ -54,10 +61,14 @@ export async function getGoogleUserInfo(access_token: string): Promise<GoogleUse
   return (await res.json()) as GoogleUserInfo;
 }
 
+/** ────────────────────────────────
+ *  Verify Google ID token
+ *  ──────────────────────────────── */
 export async function verifyGoogleIdToken(idToken: string): Promise<GoogleIdTokenPayload> {
-  // Lightweight verification suitable for testing environments
-  // Uses Google's tokeninfo endpoint to validate signature, expiry, and audience
-  const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
+  const res = await fetch(
+    `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`
+  );
+
   if (!res.ok) throw new Error(`Google id_token verify error: ${res.status}`);
   const payload = (await res.json()) as GoogleIdTokenPayload & { aud: string };
 
@@ -67,6 +78,7 @@ export async function verifyGoogleIdToken(idToken: string): Promise<GoogleIdToke
   if (!payload.email_verified) {
     throw new Error("Google email is not verified");
   }
+
   const now = Math.floor(Date.now() / 1000);
   if (payload.exp && payload.exp < now) {
     throw new Error("id_token is expired");
@@ -75,9 +87,43 @@ export async function verifyGoogleIdToken(idToken: string): Promise<GoogleIdToke
   return payload as GoogleIdTokenPayload;
 }
 
-// Provide a default export for compatibility with different module systems
+/** ────────────────────────────────
+ *  Handle Google login logic (create/update user)
+ *  ──────────────────────────────── */
+export async function handleGoogleLogin(googleUser: {
+  sub: string;
+  email: string;
+  name?: string;
+  avatar?: string;
+}) {
+  const existingUser = await UserService.getUserByEmail(googleUser.email);
+
+  if (existingUser) {
+    // Update existing Google-linked user
+    existingUser.googleId = existingUser.googleId ?? googleUser.sub;
+    existingUser.name = googleUser.name || existingUser.name;
+    existingUser.avatar = googleUser.avatar || existingUser.avatar;
+    await existingUser.save();
+    return existingUser;
+  }
+
+  // Create a new Google user
+  return await UserService.createUser({
+    email: googleUser.email,
+    name: googleUser.name || "",
+    googleId: googleUser.sub,
+    avatar: googleUser.avatar,
+    role: "attendee",
+    isVerified: true,
+  });
+}
+
+/** ────────────────────────────────
+ *  Default export (for compatibility)
+ *  ──────────────────────────────── */
 export default {
   getGoogleTokens,
   getGoogleUserInfo,
   verifyGoogleIdToken,
+  handleGoogleLogin,
 };
