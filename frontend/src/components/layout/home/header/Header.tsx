@@ -124,7 +124,6 @@ const Header: React.FC = () => {
             >
               <span 
                 className="nav-link dropdown-trigger user-info"
-                onClick={() => navigate("/dashboard")}
                 style={{ cursor: "pointer" }}
               >
                 <span className="user-avatar">
@@ -158,11 +157,21 @@ const Header: React.FC = () => {
                 </span>
               </span>
 
-              {/* Dropdown menu - chỉ có Đăng xuất */}
+              {/* Dropdown menu */}
               <div 
                 className={`dropdown-menu avatar-dropdown ${isAvatarMenuOpen ? "show" : ""}`}
                 onClick={(e) => e.stopPropagation()}
               >
+                <div 
+                  className="dropdown-item" 
+                  onClick={() => {
+                    navigate("/dashboard");
+                    setIsAvatarMenuOpen(false);
+                  }}
+                >
+                  <span className="dropdown-icon">👤</span>
+                  <span>Tài khoản của tôi</span>
+                </div>
                 <div className="dropdown-item" onClick={handleLogout}>
                   <span className="dropdown-icon">🚪</span>
                   <span>Đăng xuất</span>

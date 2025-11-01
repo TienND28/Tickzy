@@ -1,6 +1,10 @@
 import React from 'react';
-import { Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAppSelector } from '../hooks/reduxHooks';
+import Dashboardlayout from '../features/organizer/dashboard/Dashboardlayout';
+import DashboardPage from '../pages/DashboardPage';
+import UserSettingsPage from '../features/organizer/settings/UserSettingsPage';
+import MyTicketsPage from '../features/organizer/tickets/MyTicketsPage';
 
 const DashboardRouter: React.FC = () => {
   const user = useAppSelector(state => state.auth.user);
@@ -16,19 +20,16 @@ const DashboardRouter: React.FC = () => {
     return <Navigate to="/admin/dashboard" replace />;
   }
 
-  // Simple dashboard based on role
   return (
-    <div style={{ padding: '40px', textAlign: 'center' }}>
-      <h1>
-        {role === 'organizer' && '🎪 Organizer Dashboard'}
-        {role === 'user' && '👤 User Dashboard'}
-      </h1>
-      <p>Chào mừng {user.name}!</p>
-      <p>Role: <strong>{role}</strong></p>
-      <p style={{ marginTop: '20px', color: '#666' }}>
-        Dashboard đầy đủ đang được phát triển...
-      </p>
-    </div>
+    <Dashboardlayout>
+      <Routes>
+        <Route index element={<DashboardPage />} />
+        <Route path="settings" element={<UserSettingsPage />} />
+        <Route path="tickets" element={<MyTicketsPage />} />
+        <Route path="events" element={<div>Sự kiện của tôi</div>} />
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      </Routes>
+    </Dashboardlayout>
   );
 };
 
