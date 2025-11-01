@@ -1,8 +1,20 @@
+
 import { Event, type IEvent } from "../models/event.model";
+import { EventApproval } from "../models/eventApproval.model";
 
 export const EventService = {
+  async createWithApproval(data: Partial<IEvent>, organizerId: any) {
+    const event = new Event({ ...data, isPublished: false });
+    await event.save();
+    const approval = await EventApproval.create({
+      eventId: event._id,
+      organizerId: organizerId,
+      status: "pending"
+    });
+    return { event, approval };
+  },
   async getAll() {
-    return Event.find().populate("venue eventType organizer");
+    return Event.find({ isPublished: true }).populate("venue eventType organizer");
   },
 
   async getById(id: string) {
@@ -32,7 +44,8 @@ export const EventService = {
       }
     }
 
-    if (data.venue === undefined && data.customVenue === undefined) {
+    if ((data.venue !== undefined || data.customVenue !== undefined) && 
+        !data.venue && !data.customVenue) {
       throw new Error("Either venue or customVenue must be provided");
     }
 
