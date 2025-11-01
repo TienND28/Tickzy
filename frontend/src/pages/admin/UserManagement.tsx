@@ -31,12 +31,59 @@ const UserManagement: React.FC = () => {
   const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        alert(t('user.invalidImageFile'));
+        return;
+      }
+      
+      // Validate file size (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        alert(t('user.imageTooLarge') || 'Ảnh quá lớn. Vui lòng chọn ảnh nhỏ hơn 5MB.');
+        return;
+      }
+      
       const reader = new FileReader();
       reader.onload = (e) => {
         setForm({ ...form, avatar: e.target?.result as string });
       };
       reader.readAsDataURL(file);
     }
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        alert(t('user.invalidImageFile') || 'Vui lòng chọn file ảnh hợp lệ.');
+        return;
+      }
+      
+      // Validate file size (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        alert(t('user.imageTooLarge') || 'Ảnh quá lớn. Vui lòng chọn ảnh nhỏ hơn 5MB.');
+        return;
+      }
+      
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setForm({ ...form, avatar: e.target?.result as string });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const removeAvatar = () => {
+    setForm({ ...form, avatar: '' });
   };
   // Removed notifyForm state as it's no longer needed
 
@@ -310,7 +357,7 @@ const UserManagement: React.FC = () => {
                   className="role-badge"
                   style={{ backgroundColor: getRoleBadge(user.role).color }}
                 >
-                  {getRoleBadge(user.role).icon} {getRoleBadge(user.role).text}
+                  {getRoleBadge(user.role).text}
                 </span>
               </div>
 
@@ -319,7 +366,7 @@ const UserManagement: React.FC = () => {
                   className="status-badge"
                   style={{ backgroundColor: getStatusBadge(user.status).color }}
                 >
-                  {getStatusBadge(user.status).icon} {getStatusBadge(user.status).text}
+                  {getStatusBadge(user.status).text}
                 </span>
               </div>
 
@@ -399,7 +446,6 @@ const UserManagement: React.FC = () => {
               <div className="form-section">
                 <div className="form-group">
                   <label className="form-label">
-                    <span className="label-icon">👤</span>
                     {t('user.fullName')}
                   </label>
                   <div className="input-wrapper">
@@ -415,7 +461,6 @@ const UserManagement: React.FC = () => {
                 
                 <div className="form-group">
                   <label className="form-label">
-                    <span className="label-icon">📧</span>
                     {t('user.email')}
                   </label>
                   <div className="input-wrapper">
@@ -432,7 +477,6 @@ const UserManagement: React.FC = () => {
                 
                 <div className="form-group">
                   <label className="form-label">
-                    <span className="label-icon">🎭</span>
                     {t('user.role')}
                   </label>
                   <div className="select-wrapper">
@@ -451,7 +495,6 @@ const UserManagement: React.FC = () => {
                 
                 <div className="form-group">
                   <label className="form-label">
-                    <span className="label-icon">🔒</span>
                     {t('user.status')}
                   </label>
                   <div className="select-wrapper">
@@ -469,25 +512,73 @@ const UserManagement: React.FC = () => {
 
                 <div className="form-group">
                   <label className="form-label">
-                    <span className="label-icon">🖼️</span>
                     {t('user.avatar')}
                   </label>
-                  <div className="file-upload-wrapper">
+                  <div 
+                    className="file-upload-wrapper"
+                    onDragOver={handleDragOver}
+                    onDrop={handleDrop}
+                  >
                     <input 
                       type="file" 
                       accept="image/*" 
                       onChange={handleAvatarUpload} 
                       className="file-input"
+                      id="avatar-upload-input"
                     />
                     <div className="file-upload-display">
                       {form.avatar ? (
-                        <div className="image-preview">
-                          <img src={form.avatar} alt="Avatar Preview" />
+                        <div className="image-preview-wrapper">
+                          <div className="avatar-preview-container">
+                            <div className="avatar-preview-circle">
+                              <img src={form.avatar} alt="Avatar Preview" />
+                              <button 
+                                type="button"
+                                className="remove-image-btn"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  removeAvatar();
+                                }}
+                                title={t('user.removeImage') || 'Xóa ảnh'}
+                              >
+                                ✖
+                              </button>
+                            </div>
+                          </div>
+                          <div className="avatar-actions">
+                            <button
+                              type="button"
+                              className="change-image-btn"
+                              onClick={() => document.getElementById('avatar-upload-input')?.click()}
+                            >
+                              {t('user.changeImage') || 'Thay đổi ảnh'}
+                            </button>
+                            <button
+                              type="button"
+                              className="remove-image-btn-text"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                removeAvatar();
+                              }}
+                            >
+                              {t('user.removeImage') || 'Xóa ảnh'}
+                            </button>
+                          </div>
                         </div>
                       ) : (
                         <div className="file-upload-placeholder">
-                          <span className="file-icon">📁</span>
-                          <span className="file-text">{t('user.noFileSelected')}</span>
+                          <div className="upload-icon">📁</div>
+                          <span className="file-text">{t('user.clickOrDrag') || 'Nhấp hoặc kéo thả ảnh vào đây'}</span>
+                          <span className="file-hint">{t('user.imageHint') || 'JPG, PNG hoặc GIF (tối đa 5MB)'}</span>
+                          <button
+                            type="button"
+                            className="browse-btn"
+                            onClick={() => document.getElementById('avatar-upload-input')?.click()}
+                          >
+                            {t('user.browse') || 'Chọn ảnh'}
+                          </button>
                         </div>
                       )}
                     </div>
@@ -498,11 +589,9 @@ const UserManagement: React.FC = () => {
             <div className="modal-footer user-modal-footer">
               <div className="footer-actions">
                 <button className="btn btn-cancel" onClick={() => setShowAddModal(false)}>
-                  <span className="btn-icon">❌</span>
                   {t('user.cancel')}
                 </button>
                 <button className="btn btn-save" onClick={saveUser}>
-                  <span className="btn-icon">💾</span>
                   {editingUser ? t('user.save') : t('user.create')}
                 </button>
               </div>
@@ -515,16 +604,11 @@ const UserManagement: React.FC = () => {
         <div className="modal-overlay user-detail-overlay">
           <div className="modal user-detail-modal">
             <div className="modal-header user-detail-header">
-              <div className="modal-title-section">
-                <div className="modal-icon">👤</div>
-                <div className="modal-title-content">
-                  <h3>{t('user.userDetail')}</h3>
-                  <p>{detailUser.name}</p>
-                </div>
+              <div className="header-content">
+                <h3>{t('user.userDetail')}</h3>
+                <p>{detailUser.name}</p>
               </div>
-              <button className="close-btn" onClick={() => setDetailUser(null)}>
-                <span className="close-icon">✖</span>
-              </button>
+              <button className="close" onClick={() => setDetailUser(null)}>✖</button>
             </div>
             
             <div className="modal-body user-detail-body">
@@ -543,93 +627,72 @@ const UserManagement: React.FC = () => {
                   </div>
                   
                   <div className="detail-info">
-                    <div className="form-group">
-                      <label className="form-label">
-                        <span className="label-icon">👤</span>
-                        {t('user.fullName')}
-                      </label>
-                      <div className="info-value-wrapper">
-                        <span className="info-value">{detailUser.name}</span>
-                      </div>
+                    <div className="info-row">
+                      <span className="info-label">
+                        {t('user.fullName')}:
+                      </span>
+                      <span className="info-value">{detailUser.name}</span>
                     </div>
                     
-                    <div className="form-group">
-                      <label className="form-label">
-                        <span className="label-icon">📧</span>
-                        {t('user.email')}
-                      </label>
-                      <div className="info-value-wrapper">
-                        <span className="info-value">{detailUser.email}</span>
-                      </div>
+                    <div className="info-row">
+                      <span className="info-label">
+                        {t('user.email')}:
+                      </span>
+                      <span className="info-value">{detailUser.email}</span>
                     </div>
                     
-                    <div className="form-group">
-                      <label className="form-label">
-                        <span className="label-icon">🎭</span>
-                        {t('user.role')}
-                      </label>
-                      <div className="info-value-wrapper">
-                        <span 
-                          className="role-badge"
-                          style={{ backgroundColor: getRoleBadge(detailUser.role).color }}
-                        >
-                          {getRoleBadge(detailUser.role).icon} {getRoleBadge(detailUser.role).text}
-                        </span>
-                      </div>
+                    <div className="info-row">
+                      <span className="info-label">
+                        {t('user.role')}:
+                      </span>
+                      <span 
+                        className="role-badge"
+                        style={{ backgroundColor: getRoleBadge(detailUser.role).color }}
+                      >
+                        {getRoleBadge(detailUser.role).text}
+                      </span>
                     </div>
                     
-                    <div className="form-group">
-                      <label className="form-label">
-                        <span className="label-icon">📊</span>
-                        {t('user.status')}
-                      </label>
-                      <div className="info-value-wrapper">
-                        <span 
-                          className="status-badge"
-                          style={{ backgroundColor: getStatusBadge(detailUser.status).color }}
-                        >
-                          {getStatusBadge(detailUser.status).icon} {getStatusBadge(detailUser.status).text}
-                        </span>
-                      </div>
+                    <div className="info-row">
+                      <span className="info-label">
+                        {t('user.status')}:
+                      </span>
+                      <span 
+                        className="status-badge"
+                        style={{ backgroundColor: getStatusBadge(detailUser.status).color }}
+                      >
+                        {getStatusBadge(detailUser.status).text}
+                      </span>
                     </div>
                     
-                    <div className="form-group">
-                      <label className="form-label">
-                        <span className="label-icon">📅</span>
-                        {t('user.joinDate')}
-                      </label>
-                      <div className="info-value-wrapper">
-                        <span className="info-value">
-                          {new Date(detailUser.joinDate).toLocaleDateString('vi-VN')}
-                        </span>
-                      </div>
+                    <div className="info-row">
+                      <span className="info-label">
+                        {t('user.joinDate')}:
+                      </span>
+                      <span className="info-value">
+                        {new Date(detailUser.joinDate).toLocaleDateString('vi-VN')}
+                      </span>
                     </div>
                     
-                    <div className="form-group">
-                      <label className="form-label">
-                        <span className="label-icon">🕒</span>
-                        {t('user.lastActive')}
-                      </label>
-                      <div className="info-value-wrapper">
-                        <span className="info-value">
-                          {new Date(detailUser.lastActive).toLocaleDateString('vi-VN')}
-                        </span>
-                      </div>
+                    <div className="info-row">
+                      <span className="info-label">
+                        {t('user.lastActive')}:
+                      </span>
+                      <span className="info-value">
+                        {new Date(detailUser.lastActive).toLocaleDateString('vi-VN')}
+                      </span>
                     </div>
                   </div>
                 </div>
-                
               </div>
             </div>
             
             <div className="modal-footer user-detail-footer">
               <div className="footer-actions">
                 <button className="btn btn-secondary" onClick={() => setDetailUser(null)}>
-                  <span className="btn-icon">❌</span>
                   {t('user.close')}
                 </button>
                 <button className="btn btn-primary" onClick={() => { setDetailUser(null); openEdit(detailUser); }}>
-                  <span className="btn-icon">✏️</span>
                   {t('user.edit')}
                 </button>
               </div>

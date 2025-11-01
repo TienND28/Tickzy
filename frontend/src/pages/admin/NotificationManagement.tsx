@@ -66,7 +66,7 @@ const NotificationManagement: React.FC = () => {
         id: '1',
         title: 'Thông báo bảo trì hệ thống',
         content: 'Hệ thống sẽ được bảo trì từ 2:00 - 4:00 ngày 25/10/2024',
-        image: '',
+        image: 'https://images.unsplash.com/photo-1581090561466-c2f73d8d3d31?auto=format&fit=crop&w=1200&q=60',
         type: 'warning',
         target: 'all',
         recipients: [],
@@ -78,7 +78,7 @@ const NotificationManagement: React.FC = () => {
         id: '2',
         title: 'Sự kiện mới: Tech Conference 2024',
         content: 'Chúng tôi xin thông báo về sự kiện Tech Conference 2024 sẽ diễn ra vào ngày 15/12/2024',
-        image: '',
+        image: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=60',
         type: 'info',
         target: 'all',
         recipients: [],
@@ -90,7 +90,7 @@ const NotificationManagement: React.FC = () => {
         id: '3',
         title: 'Cảm ơn bạn đã tham gia',
         content: 'Cảm ơn bạn đã tham gia sự kiện React Workshop. Chúng tôi hy vọng bạn đã có trải nghiệm tuyệt vời!',
-        image: '',
+        image: 'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=1200&q=60',
         type: 'success',
         target: 'specific',
         recipients: ['user1', 'user2', 'user3'],
@@ -404,7 +404,16 @@ const NotificationManagement: React.FC = () => {
                 
                 {notification.image && (
                   <div className="notification-image">
-                    <img src={notification.image} alt={notification.title} />
+                    <img 
+                      src={notification.image} 
+                      alt={notification.title}
+                      onError={(e) => {
+                        const target = e.currentTarget as HTMLImageElement;
+                        if (target.src.indexOf('/Logo.png') === -1) {
+                          target.src = '/Logo.png';
+                        }
+                      }}
+                    />
                   </div>
                 )}
                 
@@ -500,7 +509,6 @@ const NotificationManagement: React.FC = () => {
               <div className="form-section">
                 <div className="form-group">
                   <label className="form-label">
-                    <span className="label-icon">📝</span>
                     {t('notification.title')}
                   </label>
                   <div className="input-wrapper">
@@ -516,7 +524,6 @@ const NotificationManagement: React.FC = () => {
                 
                 <div className="form-group">
                   <label className="form-label">
-                    <span className="label-icon">📄</span>
                     {t('notification.content')}
                   </label>
                   <div className="input-wrapper">
@@ -534,7 +541,6 @@ const NotificationManagement: React.FC = () => {
                 <div className="form-row">
                   <div className="form-group">
                     <label className="form-label">
-                      <span className="label-icon">🏷️</span>
                       {t('notification.type')}
                     </label>
                     <div className="select-wrapper">
@@ -543,17 +549,16 @@ const NotificationManagement: React.FC = () => {
                         value={form.type} 
                         onChange={e => setForm({ ...form, type: e.target.value as any })}
                       >
-                        <option value="info">ℹ️ {t('notification.typeInfo')}</option>
-                        <option value="warning">⚠️ {t('notification.typeWarning')}</option>
-                        <option value="success">✅ {t('notification.typeSuccess')}</option>
-                        <option value="error">❌ {t('notification.typeError')}</option>
+                        <option value="info">{t('notification.typeInfo')}</option>
+                        <option value="warning">{t('notification.typeWarning')}</option>
+                        <option value="success">{t('notification.typeSuccess')}</option>
+                        <option value="error">{t('notification.typeError')}</option>
                       </select>
                       <div className="select-arrow">▼</div>
                     </div>
                   </div>
                   <div className="form-group">
                     <label className="form-label">
-                      <span className="label-icon">👥</span>
                       {t('notification.target')}
                     </label>
                     <div className="select-wrapper">
@@ -562,8 +567,8 @@ const NotificationManagement: React.FC = () => {
                         value={form.targetAll ? 'all' : 'specific'} 
                         onChange={e => setForm({ ...form, targetAll: e.target.value === 'all' })}
                       >
-                        <option value="all">👥 {t('notification.allUsers')}</option>
-                        <option value="specific">👤 {t('notification.selectUsers')}</option>
+                        <option value="all">{t('notification.allUsers')}</option>
+                        <option value="specific">{t('notification.selectUsers')}</option>
                       </select>
                       <div className="select-arrow">▼</div>
                     </div>
@@ -573,7 +578,6 @@ const NotificationManagement: React.FC = () => {
                 {!form.targetAll && (
                   <div className="form-group">
                     <label className="form-label">
-                      <span className="label-icon">👤</span>
                       {t('notification.selectUsers')}
                     </label>
                     <div className="user-selection">
@@ -598,7 +602,6 @@ const NotificationManagement: React.FC = () => {
                 
                 <div className="form-group">
                   <label className="form-label">
-                    <span className="label-icon">🖼️</span>
                     {t('notification.image')}
                   </label>
                   <div className="file-upload-wrapper">
@@ -627,7 +630,6 @@ const NotificationManagement: React.FC = () => {
                         </div>
                       ) : (
                         <div className="file-upload-placeholder">
-                          <span className="file-icon">📁</span>
                           <span className="file-text">{t('notification.noFileSelected')}</span>
                         </div>
                       )}
@@ -640,11 +642,9 @@ const NotificationManagement: React.FC = () => {
             <div className="modal-footer notification-modal-footer">
               <div className="footer-actions">
                 <button className="btn btn-cancel" onClick={() => setShowAddModal(false)}>
-                  <span className="btn-icon">❌</span>
                   {t('notification.cancel')}
                 </button>
                 <button className="btn btn-save" onClick={saveNotification}>
-                  <span className="btn-icon">{editingNotification ? '💾' : '➕'}</span>
                   {editingNotification ? t('notification.update') : t('notification.create')}
                 </button>
               </div>
@@ -658,7 +658,6 @@ const NotificationManagement: React.FC = () => {
           <div className="modal notification-detail-modal">
             <div className="modal-header notification-detail-header">
               <div className="modal-title-section">
-                <div className="modal-icon">📢</div>
                 <div className="modal-title-content">
                   <h3>{t('notification.detailTitle')}</h3>
                   <p>{selectedNotification.title}</p>
@@ -672,49 +671,61 @@ const NotificationManagement: React.FC = () => {
             <div className="modal-body notification-detail-body">
               <div className="form-section">
                 <div className="detail-section">
-                  <div className="detail-image">
-                    {selectedNotification.image ? (
-                      <img src={selectedNotification.image} alt={selectedNotification.title} />
-                    ) : (
-                      <div className="image-placeholder">
-                        <span className="placeholder-icon">📢</span>
+                  <div className="detail-left">
+                    {selectedNotification.image && (
+                      <div className="detail-image">
+                        <img 
+                          src={selectedNotification.image} 
+                          alt={selectedNotification.title}
+                          onError={(e) => {
+                            const target = e.currentTarget as HTMLImageElement;
+                            if (target.src.indexOf('/Logo.png') === -1) {
+                              target.src = '/Logo.png';
+                            }
+                          }}
+                        />
                       </div>
                     )}
-                  </div>
-                  
-                  <div className="detail-info">
                     <div className="form-group">
                       <label className="form-label">
-                        <span className="label-icon">🏷️</span>
+                        {t('notification.content')}
+                      </label>
+                      <div className="content-wrapper">
+                        <p className="content-text">{selectedNotification.content}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="detail-right">
+                    <div className="form-group">
+                      <label className="form-label">
                         {t('notification.type')}
                       </label>
                       <div className="info-value-wrapper">
                         <span className={`type-badge ${selectedNotification.type}`}>
-                          {selectedNotification.type === 'info' && `📢 ${t('notification.typeInfo')}`}
-                          {selectedNotification.type === 'warning' && `⚠️ ${t('notification.typeWarning')}`}
-                          {selectedNotification.type === 'success' && `✅ ${t('notification.typeSuccess')}`}
-                          {selectedNotification.type === 'error' && `❌ ${t('notification.typeError')}`}
+                          {selectedNotification.type === 'info' && t('notification.typeInfo')}
+                          {selectedNotification.type === 'warning' && t('notification.typeWarning')}
+                          {selectedNotification.type === 'success' && t('notification.typeSuccess')}
+                          {selectedNotification.type === 'error' && t('notification.typeError')}
                         </span>
                       </div>
                     </div>
                     
                     <div className="form-group">
                       <label className="form-label">
-                        <span className="label-icon">📊</span>
                         {t('notification.status')}
                       </label>
                       <div className="info-value-wrapper">
                         <span className={`status-badge ${selectedNotification.status}`}>
-                          {selectedNotification.status === 'draft' && `📝 ${t('notification.statusDraft')}`}
-                          {selectedNotification.status === 'sent' && `📤 ${t('notification.statusSent')}`}
-                          {selectedNotification.status === 'scheduled' && `⏰ ${t('notification.statusScheduled')}`}
+                          {selectedNotification.status === 'draft' && t('notification.statusDraft')}
+                          {selectedNotification.status === 'sent' && t('notification.statusSent')}
+                          {selectedNotification.status === 'scheduled' && t('notification.statusScheduled')}
                         </span>
                       </div>
                     </div>
                     
                     <div className="form-group">
                       <label className="form-label">
-                        <span className="label-icon">👥</span>
                         {t('notification.target')}
                       </label>
                       <div className="info-value-wrapper">
@@ -726,7 +737,6 @@ const NotificationManagement: React.FC = () => {
                     
                     <div className="form-group">
                       <label className="form-label">
-                        <span className="label-icon">📅</span>
                         {t('notification.createdAt')}
                       </label>
                       <div className="info-value-wrapper">
@@ -739,7 +749,6 @@ const NotificationManagement: React.FC = () => {
                     {selectedNotification.sentAt && (
                       <div className="form-group">
                         <label className="form-label">
-                          <span className="label-icon">📤</span>
                           {t('notification.sentAt')}
                         </label>
                         <div className="info-value-wrapper">
@@ -753,7 +762,6 @@ const NotificationManagement: React.FC = () => {
                     {selectedNotification.scheduledAt && (
                       <div className="form-group">
                         <label className="form-label">
-                          <span className="label-icon">⏰</span>
                           {t('notification.scheduledAt')}
                         </label>
                         <div className="info-value-wrapper">
@@ -763,30 +771,16 @@ const NotificationManagement: React.FC = () => {
                         </div>
                       </div>
                     )}
-                  </div>
-                </div>
-                
-                <div className="form-group">
-                  <label className="form-label">
-                    <span className="label-icon">📝</span>
-                    {t('notification.content')}
-                  </label>
-                  <div className="content-wrapper">
-                    <p className="content-text">{selectedNotification.content}</p>
-                  </div>
-                </div>
-                
-                <div className="form-group">
-                  <div className={`status-message ${selectedNotification.status}`}>
-                    <span className="message-icon">
-                      {selectedNotification.status === 'sent' ? '📤' : 
-                       selectedNotification.status === 'scheduled' ? '⏰' : '📝'}
-                    </span>
-                    <span className="message-text">
-                      {selectedNotification.status === 'sent' && t('notification.notificationSent')}
-                      {selectedNotification.status === 'scheduled' && t('notification.notificationScheduled')}
-                      {selectedNotification.status === 'draft' && t('notification.notificationDraft')}
-                    </span>
+
+                    <div className="form-group">
+                      <div className={`status-message ${selectedNotification.status}`}>
+                        <span className="message-text">
+                          {selectedNotification.status === 'sent' && t('notification.notificationSent')}
+                          {selectedNotification.status === 'scheduled' && t('notification.notificationScheduled')}
+                          {selectedNotification.status === 'draft' && t('notification.notificationDraft')}
+                        </span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>

@@ -25,7 +25,7 @@ const resources = {
       'nav.adminPanel': 'Admin Panel',
       'nav.dashboard': 'Bảng điều khiển',
       'nav.notifications': 'Quản lý thông báo',
-      'nav.users': 'Quản lý User',
+      'nav.users': 'Quản lý người dùng',
       'nav.events': 'Quản lý Sự kiện',
       'nav.settings': 'Cài đặt cá nhân',
       
@@ -34,7 +34,7 @@ const resources = {
       'sidebar.dashboard.tooltip': 'Tổng quan hệ thống và thống kê',
       'sidebar.notifications': 'Quản lý thông báo',
       'sidebar.notifications.tooltip': 'Gửi và quản lý thông báo đến người dùng',
-      'sidebar.users': 'Quản lý User',
+      'sidebar.users': 'Quản lý người dùng',
       'sidebar.users.tooltip': 'Quản lý tài khoản người dùng',
       'sidebar.events': 'Quản lý Sự kiện',
       'sidebar.events.tooltip': 'Tạo và quản lý sự kiện, vé',
@@ -212,7 +212,7 @@ const resources = {
       
       // Notifications
       'notification.management': 'Quản lý thông báo',
-      'notification.detailTitle': 'Thông báo chi tiết',
+      'notification.detailTitle': 'Chi tiết thông báo',
       'notification.typeInfo': 'Thông tin',
       'notification.typeWarning': 'Cảnh báo',
       'notification.typeSuccess': 'Thành công',

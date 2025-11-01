@@ -558,7 +558,6 @@ const EventManagement: React.FC = () => {
           <div className="modal event-modal">
             <div className="modal-header event-modal-header">
               <div className="modal-title-section">
-                <div className="modal-icon">🎪</div>
                 <div className="modal-title-content">
                   <h3>{editingEvent ? t('event.updateEvent') : t('event.createNewEvent')}</h3>
                   <p>{editingEvent ? t('event.updateEventSubtitle') : t('event.createEventSubtitle')}</p>
@@ -573,7 +572,6 @@ const EventManagement: React.FC = () => {
               <div className="form-section">
                 <div className="form-group">
                   <label className="form-label">
-                    <span className="label-icon">📝</span>
                     {t('event.eventTitle')}
                   </label>
                   <div className="input-wrapper">
@@ -589,7 +587,6 @@ const EventManagement: React.FC = () => {
                 
                 <div className="form-group">
                   <label className="form-label">
-                    <span className="label-icon">📄</span>
                     {t('event.description')}
                   </label>
                   <div className="input-wrapper">
@@ -607,7 +604,6 @@ const EventManagement: React.FC = () => {
                 <div className="form-row">
                   <div className="form-group">
                     <label className="form-label">
-                      <span className="label-icon">💰</span>
                       {t('event.price')}
                     </label>
                     <div className="input-wrapper">
@@ -623,7 +619,6 @@ const EventManagement: React.FC = () => {
                   </div>
                   <div className="form-group">
                     <label className="form-label">
-                      <span className="label-icon">🎫</span>
                       {t('event.ticketsAvailable')}
                     </label>
                     <div className="input-wrapper">
@@ -642,7 +637,6 @@ const EventManagement: React.FC = () => {
                 <div className="form-row">
                   <div className="form-group">
                     <label className="form-label">
-                      <span className="label-icon">📅</span>
                       {t('event.startDate')}
                     </label>
                     <div className="input-wrapper">
@@ -657,7 +651,6 @@ const EventManagement: React.FC = () => {
                   </div>
                   <div className="form-group">
                     <label className="form-label">
-                      <span className="label-icon">🏁</span>
                       {t('event.endDate')}
                     </label>
                     <div className="input-wrapper">
@@ -673,7 +666,6 @@ const EventManagement: React.FC = () => {
                 </div>
                 <div className="form-group">
                     <label className="form-label">
-                      <span className="label-icon">📍</span>
                       {t('event.location')}
                     </label>
                     <div className="input-wrapper">
@@ -690,7 +682,6 @@ const EventManagement: React.FC = () => {
               <div className="form-row">
                 <div className="form-group">
                     <label className="form-label">
-                      <span className="label-icon">🏷️</span>
                       {t('event.eventType')}
                     </label>
                     <div className="select-wrapper">
@@ -702,7 +693,7 @@ const EventManagement: React.FC = () => {
                         <option value="">{t('event.allCategories')}</option>
                     {categories.filter(cat => cat.isActive).map(category => (
                       <option key={category.id} value={category.id}>
-                        {category.icon} {category.name}
+                        {category.name}
                       </option>
                     ))}
                   </select>
@@ -711,7 +702,6 @@ const EventManagement: React.FC = () => {
                   </div>
                   <div className="form-group">
                     <label className="form-label">
-                      <span className="label-icon">👤</span>
                       {t('event.organizer')}
                     </label>
                     <div className="input-wrapper">
@@ -729,7 +719,6 @@ const EventManagement: React.FC = () => {
                 {editingEvent && (
                   <div className="form-group">
                     <label className="form-label">
-                      <span className="label-icon">⚙️</span>
                       {t('event.eventStatus')}
                     </label>
                     <div className="select-wrapper">
@@ -754,7 +743,6 @@ const EventManagement: React.FC = () => {
                 
                 <div className="form-group">
                   <label className="form-label">
-                    <span className="label-icon">🖼️</span>
                     {t('event.eventImage')}
                   </label>
                   <div className="file-upload-wrapper">
@@ -784,11 +772,9 @@ const EventManagement: React.FC = () => {
             <div className="modal-footer event-modal-footer">
               <div className="footer-actions">
                 <button className="btn btn-cancel" onClick={() => setShowAddModal(false)}>
-                  <span className="btn-icon">❌</span>
                   {t('event.cancel')}
                 </button>
                 <button className="btn btn-save" onClick={saveEvent}>
-                  <span className="btn-icon">💾</span>
                   {editingEvent ? t('event.save') : t('event.create')}
                 </button>
               </div>
