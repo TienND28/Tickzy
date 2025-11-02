@@ -240,7 +240,7 @@ const AdminSettings: React.FC = () => {
               <div className="form-grid">
                 <div className="form-group">
                   <label>
-                    <span className="label-text">👤 {t('settings.fullName')}</span>
+                    <span className="label-text">{t('settings.fullName')}</span>
                     <span className="label-required">*</span>
                   </label>
                   <div className="input-wrapper">
@@ -258,7 +258,7 @@ const AdminSettings: React.FC = () => {
 
                 <div className="form-group">
                   <label>
-                    <span className="label-text">📧 {t('settings.email')}</span>
+                    <span className="label-text">{t('settings.email')}</span>
                     <span className="label-required">*</span>
                   </label>
                   <div className="input-wrapper">
@@ -276,7 +276,7 @@ const AdminSettings: React.FC = () => {
 
                 <div className="form-group">
                   <label>
-                    <span className="label-text">📱 {t('settings.phoneNumber')}</span>
+                    <span className="label-text">{t('settings.phoneNumber')}</span>
                   </label>
                   <div className="input-wrapper">
                     <input
@@ -292,7 +292,7 @@ const AdminSettings: React.FC = () => {
 
                 <div className="form-group full-width">
                   <label>
-                    <span className="label-text">📝 {t('settings.about')}</span>
+                    <span className="label-text">{t('settings.about')}</span>
                   </label>
                   <div className="textarea-wrapper">
                     <textarea
@@ -310,7 +310,6 @@ const AdminSettings: React.FC = () => {
               {/* Form Actions */}
               <div className="form-actions">
                 <button type="button" className="btn btn-secondary">
-                  <span className="btn-icon">↶</span>
                   {t('common.cancel')}
                 </button>
                 <button type="submit" className="btn btn-primary" disabled={contextLoading}>
@@ -321,7 +320,6 @@ const AdminSettings: React.FC = () => {
                     </>
                   ) : (
                     <>
-                      <span className="btn-icon">💾</span>
                       {t('settings.saveChanges')}
                     </>
                   )}
