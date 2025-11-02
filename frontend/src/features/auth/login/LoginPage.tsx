@@ -4,7 +4,7 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
 import { useNavigate } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../../hooks/reduxHooks";
-import { loginUser, setCredentials } from "../authSlice";
+import { loginWithMock, setCredentials } from "../authSlice";
 import GoogleLoginButton from "../../../components/googleLoginButton/GoogleLoginButton";
 import SuccessPopup from "../../../components/successPopup/SuccessPopup";
 import "./LoginPage.scss";
@@ -71,14 +71,16 @@ const LoginPage: React.FC<LoginPageProps> = ({
 
   const onSubmit = async (data: FormData) => {
     try {
-      const resultAction: any = await dispatch(loginUser(data));
-      if (loginUser.fulfilled.match(resultAction)) {
-        const user = resultAction.payload.user;
+      // Sử dụng mock login
+      const mockResultAction: any = await dispatch(loginWithMock(data));
+      if (loginWithMock.fulfilled.match(mockResultAction)) {
+        const user = mockResultAction.payload.user;
         setSuccessUser(user);
         setShowSuccessPopup(true);
+        console.log('✅ Mock login successful for:', user.email, 'Role:', user.role);
       }
     } catch (err) {
-      console.error(err);
+      console.error('Mock login failed:', err);
     }
   };
 

@@ -1,5 +1,5 @@
 import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
-import axiosClient from "../../api/axiosClient";
+import { loginWithMockData } from "../../services/authService";
 
 // -----------------------------
 // Interfaces
@@ -39,10 +39,11 @@ type AuthState = {
   } | null;
   status: "idle" | "loading" | "succeeded" | "failed";
   error?: string | null;
+  isAuthenticated: boolean;
 };
 
 // -----------------------------
-// Trạng thái khởi tạo
+// Trạng thái khởi tạo  
 // -----------------------------
 const initialState: AuthState = {
   token: localStorage.getItem("auth_token"),
@@ -51,11 +52,33 @@ const initialState: AuthState = {
     : null,
   status: "idle",
   error: null,
+  isAuthenticated: !!localStorage.getItem("auth_token"),
 };
 
 // -----------------------------
-// Đăng nhập với Backend API
+// Mock Login - Để test khi backend chưa có API
 // -----------------------------
+export const loginWithMock = createAsyncThunk<AuthResponse, { email: string; password: string }>(
+  "auth/loginWithMock",
+  async (payload: { email: string; password: string }, { rejectWithValue }) => {
+    try {
+      // ===========================================
+      // MOCK VERSION - Sử dụng mock data
+      // ===========================================
+      const result = await loginWithMockData(payload.email, payload.password);
+      return result;
+      // ===========================================
+    } catch (err: any) {
+      const errorMessage = err.message || "Mock login failed";
+      return rejectWithValue(errorMessage);
+    }
+  }
+);
+
+// -----------------------------
+// Đăng nhập với Backend API - TẠM THỜI COMMENT OUT
+// -----------------------------
+/*
 export const loginUser = createAsyncThunk<AuthResponse, { email: string; password: string }>(
   "auth/loginUser",
   async (payload: { email: string; password: string }, { rejectWithValue }) => {
@@ -75,7 +98,7 @@ export const loginUser = createAsyncThunk<AuthResponse, { email: string; passwor
 );
 
 // -----------------------------
-// Đăng ký tài khoản với Backend API
+// Đăng ký tài khoản với Backend API - TẠM THỜI COMMENT OUT
 // -----------------------------
 export const registerUser = createAsyncThunk<AuthResponse, { name: string; email: string; password: string }>(
   "auth/registerUser",
@@ -99,24 +122,25 @@ export const registerUser = createAsyncThunk<AuthResponse, { name: string; email
 );
 
 // -----------------------------
-// Đăng nhập bằng Google với Backend API
+// Đăng nhập bằng Google với Backend API - TẠM THỜI COMMENT OUT
 // -----------------------------
-export const loginWithGoogle = createAsyncThunk<AuthResponse, string>(
+export const loginWithGoogle = createAsyncThunk<AuthResponse, void>(
   "auth/loginWithGoogle",
-  async (credential: string, { rejectWithValue }) => {
+  async (_, { rejectWithValue }) => {
     try {
       // ===========================================
-      // BACKEND VERSION - Sử dụng API thực
+      // BACKEND VERSION - Sử dụng Google OAuth popup
       // ===========================================
-      const res = await axiosClient.post("/auth/google", { credential });
-      return res.data as AuthResponse;
+      const result = await initiateGoogleLogin();
+      return result;
       // ===========================================
     } catch (err: any) {
-      const errorMessage = err.response?.data?.message || err.response?.data?.error || "Đăng nhập Google thất bại";
+      const errorMessage = err.message || "Đăng nhập Google thất bại";
       return rejectWithValue(errorMessage);
     }
   }
 );
+*/
 
 // ===========================
 // Cập nhật thông tin người dùng
@@ -150,79 +174,39 @@ export const authSlice = createSlice({
       state.token = null;
       state.user = null;
       state.status = "idle";
+      state.isAuthenticated = false;
       localStorage.removeItem("auth_token");
       localStorage.removeItem("auth_user");
     },
     setCredentials(state, action: PayloadAction<{ token: string; user?: any }>) {
       state.token = action.payload.token;
       state.user = action.payload.user ?? state.user;
+      state.isAuthenticated = true;
       localStorage.setItem("auth_token", action.payload.token);
       if (action.payload.user)
         localStorage.setItem("auth_user", JSON.stringify(action.payload.user));
     },
   },
   extraReducers(builder) {
-    // --- LOGIN ---
+    // --- MOCK LOGIN ---
     builder
-      .addCase(loginUser.pending, (state) => {
+      .addCase(loginWithMock.pending, (state) => {
         state.status = "loading";
         state.error = null;
       })
-      .addCase(loginUser.fulfilled, (state, action) => {
+      .addCase(loginWithMock.fulfilled, (state, action) => {
         state.status = "succeeded";
         state.token = action.payload.token;
         state.user = action.payload.user ?? null;
+        state.isAuthenticated = true;
         localStorage.setItem("auth_token", action.payload.token);
         if (action.payload.user)
           localStorage.setItem("auth_user", JSON.stringify(action.payload.user));
       })
-      .addCase(loginUser.rejected, (state, action) => {
+      .addCase(loginWithMock.rejected, (state, action) => {
         state.status = "failed";
-        state.error = (action.payload as string) || "Login error";
-      });
-
-    // --- REGISTER ---
-    builder
-      .addCase(registerUser.pending, (state) => {
-        state.status = "loading";
-        state.error = null;
-      })
-      .addCase(registerUser.fulfilled, (state, action) => {
-        state.status = "succeeded";
-        state.token = action.payload.token;
-        state.user = action.payload.user ?? null;
-        localStorage.setItem("auth_token", action.payload.token);
-        if (action.payload.user)
-          localStorage.setItem("auth_user", JSON.stringify(action.payload.user));
-      })
-      .addCase(registerUser.rejected, (state, action) => {
-        state.status = "failed";
-        state.error = (action.payload as string) || "Register error";
-      });
-
-    // --- GOOGLE LOGIN ---
-    builder
-      .addCase(loginWithGoogle.pending, (state) => {
-        state.status = "loading";
-        state.error = null;
-      })
-      .addCase(loginWithGoogle.fulfilled, (state, action) => {
-        state.status = "succeeded";
-        state.token = action.payload.token;
-        state.user = action.payload.user ?? null;
-        localStorage.setItem("auth_token", action.payload.token);
-        if (action.payload.user)
-          localStorage.setItem("auth_user", JSON.stringify(action.payload.user));
-      })
-      .addCase(loginWithGoogle.rejected, (state, action) => {
-        state.status = "failed";
-        state.error = (action.payload as string) || "Google login error";
-      });
-      // --- UPDATE USER PROFILE ---
-      builder
-      .addCase(updateUserProfile.fulfilled, (state, action) => {
-        state.user = action.payload;
-        localStorage.setItem("auth_user", JSON.stringify(action.payload));
+        state.error = (action.payload as string) || "Mock login error";
+        state.isAuthenticated = false;
       });
   },
 });
