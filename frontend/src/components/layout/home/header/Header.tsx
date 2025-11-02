@@ -43,18 +43,6 @@ const Header: React.FC = () => {
     setIsMobileMenuOpen(!isMobileMenuOpen);
   };
 
-  const getRoleBadge = () => {
-    switch (role) {
-      case "admin":
-        return { icon: "👑", label: "Admin" };
-      case "organizer":
-        return { icon: "🎪", label: "Organizer" };
-      case "user":
-      default:
-        return { icon: "👤", label: "Member" };
-    }
-  };
-
   return (
     <header className={`event-header ${isScrolled ? "scrolled" : ""}`}>
       <div className="header-container">
@@ -134,7 +122,10 @@ const Header: React.FC = () => {
               onMouseEnter={() => setIsAvatarMenuOpen(true)}
               onMouseLeave={() => setIsAvatarMenuOpen(false)}
             >
-              <span className="nav-link dropdown-trigger user-info">
+              <span 
+                className="nav-link dropdown-trigger user-info"
+                style={{ cursor: "pointer" }}
+              >
                 <span className="user-avatar">
                   {user.avatar || user.picture ? (
                     <img
@@ -167,17 +158,16 @@ const Header: React.FC = () => {
               </span>
 
               {/* Dropdown menu */}
-              <div className={`dropdown-menu avatar-dropdown ${isAvatarMenuOpen ? "show" : ""}`}>
-                <div
-                  className="dropdown-item"
-                  onClick={() => navigate("/dashboard")}
-                >
-                  <span className="dropdown-icon">📊</span>
-                  <span>Dashboard</span>
-                </div>
-                <div
-                  className="dropdown-item"
-                  onClick={() => navigate("/profile")}
+              <div 
+                className={`dropdown-menu avatar-dropdown ${isAvatarMenuOpen ? "show" : ""}`}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div 
+                  className="dropdown-item" 
+                  onClick={() => {
+                    navigate("/dashboard");
+                    setIsAvatarMenuOpen(false);
+                  }}
                 >
                   <span className="dropdown-icon">👤</span>
                   <span>Tài khoản của tôi</span>
