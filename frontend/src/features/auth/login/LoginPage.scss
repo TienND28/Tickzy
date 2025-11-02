@@ -1,3 +1,118 @@
+// Modal overlay styles
+.login-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(8px);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: fadeIn 0.3s ease-out;
+  overflow: hidden !important;
+  
+  // Completely block all interactions with background
+  pointer-events: all;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  -khtml-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  
+  // Prevent scroll and elastic bounce on mobile
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain !important;
+  -ms-scroll-chaining: none;
+  
+  // Prevent pull-to-refresh on mobile
+  overscroll-behavior-y: contain !important;
+  
+  // Force no scroll with important
+  scroll-behavior: auto !important;
+
+  .modal-content {
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    overflow: hidden;
+    position: relative;
+    width: 480px; // Fixed width for consistency
+    min-height: 560px; // Fixed minimum height
+    max-height: 90vh;
+    overflow-y: auto;
+    margin: 0 20px;
+    animation: slideUp 0.3s ease-out;
+    
+    @media (max-width: 520px) {
+      width: 380px;
+      min-height: 520px;
+      margin: 0 10px;
+    }
+    
+    @media (max-width: 420px) {
+      width: 340px;
+      min-height: 480px;
+      margin: 0 10px;
+    }
+    
+    // Ensure content doesn't overflow and has consistent sizing
+    & > * {
+      width: 100%;
+      box-sizing: border-box;
+    }
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    color: #6b7280;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+    z-index: 10;
+    
+    &:hover {
+      background: #f3f4f6;
+      color: #374151;
+    }
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .login-page {
   min-height: 100vh;
   display: flex;
@@ -7,6 +122,123 @@
   overflow: hidden;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  
+  // When used as modal, remove full-screen styles
+  &.modal-mode {
+    min-height: auto;
+    background: none;
+    overflow: visible;
+    
+    .animated-bg {
+      display: none;
+    }
+    
+    .confetti-container {
+      display: none;
+    }
+    
+    .login-container {
+      position: static;
+      z-index: auto;
+      width: 100%;
+      max-width: none;
+      padding: 0;
+    }
+    
+    .login-card {
+      margin: 0;
+      animation: none;
+      background: none;
+      backdrop-filter: none;
+      border-radius: 0;
+      box-shadow: none;
+      
+      &.modal-form-wrapper {
+        padding: 30px 35px;
+        min-height: 520px;
+        display: flex;
+        flex-direction: column;
+        
+        @media (max-width: 520px) {
+          padding: 25px 30px;
+          min-height: 480px;
+        }
+      }
+      
+      .login-header {
+        text-align: center;
+        margin-bottom: 25px;
+        
+        .footer-logo, .logo-container {
+          display: none; // Hide logo in modal
+        }
+        
+        .subtitle {
+          display: block;
+          text-align: center;
+          margin-bottom: 0;
+          font-size: 24px !important;
+          font-weight: 600;
+          color: #2d3748;
+        }
+      }
+      
+      .login-form {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        
+        .form-group {
+          margin-bottom: 16px;
+          
+          label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #4a5568;
+            margin-bottom: 6px;
+            display: block;
+          }
+          
+          input {
+            width: 100%;
+            padding: 12px 14px;
+            font-size: 14px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            box-sizing: border-box;
+            
+            &:focus {
+              border-color: #667eea;
+              box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            }
+          }
+        }
+        
+        .btn-submit {
+          padding: 14px;
+          font-size: 15px;
+          font-weight: 600;
+          border-radius: 8px;
+          margin: 8px 0;
+        }
+      }
+      
+      .login-footer {
+        margin-top: auto;
+        padding-top: 20px;
+        border-top: 1px solid #e2e8f0;
+        text-align: center;
+        
+        p {
+          font-size: 14px;
+          color: #718096;
+          margin: 0;
+        }
+      }
+    }
+  }
 }
 
 /* Gradient nền động */

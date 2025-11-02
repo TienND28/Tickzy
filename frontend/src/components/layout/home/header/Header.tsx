@@ -2,33 +2,34 @@ import React, { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../../../hooks/reduxHooks";
 import { logout } from "../../../../features/auth/authSlice";
+import { useLoginModal } from "../../../../contexts/LoginModalContext";
 import "./header.scss";
 
 const Header: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const user = useAppSelector((state) => state.auth.user);
   const dispatch = useAppDispatch();
-  const user = useAppSelector((s) => s.auth.user);
-  const role = (user as any)?.role as "admin" | "organizer" | "user" | undefined;
-  const isAdmin = role === "admin";
+  const { openLoginModal } = useLoginModal();
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
   const [isAvatarMenuOpen, setIsAvatarMenuOpen] = useState(false);
-
-  const eventCategories = [
-    { id: "all", name: "Tất cả", icon: "🎯" },
-    { id: "conference", name: "Hội nghị", icon: "🎤" },
-    { id: "workshop", name: "Workshop", icon: "🛠️" },
-    { id: "music", name: "Âm nhạc", icon: "🎵" },
-    { id: "sports", name: "Thể thao", icon: "⚽" },
-    { id: "art", name: "Nghệ thuật", icon: "🎨" },
-    { id: "tech", name: "Công nghệ", icon: "💻" },
-  ];
+  const [searchQuery, setSearchQuery] = useState("");
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [isListening, setIsListening] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
 
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 20);
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 20);
+      
+      // Calculate scroll progress
+      const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const scrolled = window.scrollY;
+      const progress = scrollHeight > 0 ? (scrolled / scrollHeight) * 100 : 0;
+      setScrollProgress(Math.min(100, Math.max(0, progress)));
+    };
+    
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
@@ -45,6 +46,14 @@ const Header: React.FC = () => {
 
   return (
     <header className={`event-header ${isScrolled ? "scrolled" : ""}`}>
+      {/* Scroll Progress Indicator */}
+      <div className="scroll-progress">
+        <div 
+          className="scroll-progress-bar" 
+          style={{ width: `${scrollProgress}%` }}
+        ></div>
+      </div>
+      
       <div className="header-container">
         <Link to="/" className="logo">
           <div className="logo-wrapper">
@@ -58,42 +67,45 @@ const Header: React.FC = () => {
 
         {/* Desktop Navigation */}
         <nav className="desktop-nav">
-          {!isAdmin && (
-            <Link
-              to="/"
-              className={`nav-link ${location.pathname === "/" ? "active" : ""}`}
-            >
-              <span className="nav-icon">🏠</span>
-              <span>Trang chủ</span>
-            </Link>
-          )}
+          <Link
+            to="/"
+            className={`nav-link ${location.pathname === "/" ? "active" : ""}`}
+          >
+            Trang chủ
+          </Link>
 
-          {/* Event Dropdown */}
-          <div className="nav-dropdown">
-            <span className="nav-link dropdown-trigger">
-              <span className="nav-icon">🎪</span>
-              <span>Sự kiện</span>
-              <span className="dropdown-arrow">▼</span>
-            </span>
-            <div className="dropdown-menu">
-              {eventCategories.map((category) => (
-                <div
-                  key={category.id}
-                  className="dropdown-item"
-                  onClick={() => navigate(`/events?category=${category.id}`)}
-                >
-                  <span className="dropdown-icon">{category.icon}</span>
-                  <span>{category.name}</span>
-                </div>
-              ))}
-            </div>
-          </div>
+          <Link
+            to="/discover"
+            className={`nav-link ${location.pathname === "/discover" ? "active" : ""}`}
+          >
+            Khám phá
+          </Link>
+
+          <Link
+            to="/news"
+            className={`nav-link ${location.pathname === "/news" ? "active" : ""}`}
+          >
+            Tin tức
+          </Link>
+
+          <Link
+            to="/contact"
+            className={`nav-link ${location.pathname === "/contact" ? "active" : ""}`}
+          >
+            Liên hệ
+          </Link>
 
           {/* Search Bar */}
           <div className="search-container">
+            <button className="search-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="11" cy="11" r="8"/>
+                <path d="m21 21-4.35-4.35"/>
+              </svg>
+            </button>
             <input
               type="text"
-              placeholder="Tìm kiếm sự kiện..."
+              placeholder=""
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => {
@@ -103,19 +115,54 @@ const Header: React.FC = () => {
               }}
               className="search-input"
             />
-            <button
-              className="search-button"
+            <button 
+              className={`mic-button ${isListening ? 'listening' : ''}`}
               onClick={() => {
-                if (searchQuery.trim()) {
-                  navigate(`/events?search=${encodeURIComponent(searchQuery)}`);
+                // Kiểm tra browser support
+                if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                  const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+                  const recognition = new SpeechRecognition();
+                  
+                  recognition.continuous = false;
+                  recognition.interimResults = false;
+                  recognition.lang = 'vi-VN'; // Tiếng Việt
+                  
+                  recognition.onstart = () => {
+                    setIsListening(true);
+                    console.log('Bắt đầu nghe...');
+                  };
+                  
+                  recognition.onresult = (event: any) => {
+                    const transcript = event.results[0][0].transcript;
+                    setSearchQuery(transcript);
+                    setIsListening(false);
+                  };
+                  
+                  recognition.onerror = (event: any) => {
+                    console.error('Lỗi nhận diện giọng nói:', event.error);
+                    setIsListening(false);
+                  };
+                  
+                  recognition.onend = () => {
+                    setIsListening(false);
+                  };
+                  
+                  recognition.start();
+                } else {
+                  alert('Trình duyệt của bạn không hỗ trợ nhận diện giọng nói');
                 }
               }}
             >
-              🔍
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                <line x1="12" y1="19" x2="12" y2="23"/>
+                <line x1="8" y1="23" x2="16" y2="23"/>
+              </svg>
             </button>
           </div>
 
-          {/* User Section */}
+          {/* Action Buttons */}
           {user ? (
             <div
               className="nav-dropdown user-menu"
@@ -179,22 +226,33 @@ const Header: React.FC = () => {
               </div>
             </div>
           ) : (
-            <>
-              <Link
-                to="/login"
-                className={`nav-link ${location.pathname === "/login" ? "active" : ""}`}
+            <div className="action-buttons">
+              <button 
+                className="create-event-btn"
+                onClick={() => navigate('/create-event')}
               >
-                <span className="nav-icon">🔐</span>
-                <span>Đăng nhập</span>
-              </Link>
-              <Link to="/register" className="btn btn-register">
-                <span className="btn-glow"></span>
-                <span className="btn-content">
-                  <span className="btn-icon">✨</span>
-                  <span>Đăng ký ngay</span>
-                </span>
-              </Link>
-            </>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="btn-icon">
+                  <line x1="12" y1="5" x2="12" y2="19"/>
+                  <line x1="5" y1="12" x2="19" y2="12"/>
+                </svg>
+                Tạo sự kiện
+              </button>
+              <button 
+                className="upgrade-btn"
+                onClick={() => navigate('/upgrade')}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="btn-icon">
+                  <polygon points="13,2 3,14 12,14 11,22 21,10 12,10"/>
+                </svg>
+                Nâng cấp
+              </button>
+              <button 
+                className="login-btn"
+                onClick={openLoginModal}
+              >
+                Đăng nhập
+              </button>
+            </div>
           )}
         </nav>
 
@@ -247,14 +305,16 @@ const Header: React.FC = () => {
             </>
           ) : (
             <>
-              <Link
-                to="/login"
+              <button
                 className="mobile-nav-link"
-                onClick={() => setIsMobileMenuOpen(false)}
+                onClick={() => {
+                  openLoginModal();
+                  setIsMobileMenuOpen(false);
+                }}
               >
                 <span className="mobile-icon">🔐</span>
                 <span>Đăng nhập</span>
-              </Link>
+              </button>
               <Link
                 to="/register"
                 className="mobile-nav-link primary"

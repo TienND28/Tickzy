@@ -1,8 +1,5 @@
 import React from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
-import LoginPage from "../features/auth/login/LoginPage";
-import RegisterPage from "../features/auth/register/RegisterPage";
-import ForgotPasswordPage from "../features/auth/forgot-password/ForgotPasswordPage";
 import ResetPasswordPage from "../features/auth/reset-password/ResetPasswordPage";
 import EmailVerificationPage from "../features/auth/email-verification/EmailVerificationPage";
 import HomePage from "../pages/HomePage";
@@ -24,9 +21,11 @@ const AppRoutes: React.FC = () => {
       <Routes>
         <Route path="/" element={<Layout />}>
           <Route index element={<HomePage />} />
-          <Route path="login" element={<LoginPage />} />
-          <Route path="register" element={<RegisterPage />} />
-          <Route path="forgot-password" element={<ForgotPasswordPage />} />
+          {/* Redirect auth pages to home - use modal instead */}
+          <Route path="login" element={<Navigate to="/" replace />} />
+          <Route path="register" element={<Navigate to="/" replace />} />
+          <Route path="forgot-password" element={<Navigate to="/" replace />} />
+          {/* Keep these pages as they serve specific purposes */}
           <Route path="reset-password" element={<ResetPasswordPage />} />
           <Route path="verify-email" element={<EmailVerificationPage />} />
           <Route path="home" element={<HomePage />} />

@@ -2,8 +2,8 @@ import React, { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
-import { useNavigate } from "react-router-dom";
 import { authAPI } from "../../../configs/api.config";
+import { checkEmailExists } from "../../../services/authService";
 import "./register.scss";
 
 const isValidEmail = (email: string): boolean => {
@@ -59,9 +59,15 @@ const schema = yup.object({
   otp: yup.string().optional()
 });
 
-const RegisterPage: React.FC = () => {
-  const navigate = useNavigate();
-  
+interface RegisterPageProps {
+  onSuccess?: () => void;
+  onSwitchToLogin?: () => void;
+}
+
+const RegisterPage: React.FC<RegisterPageProps> = ({ 
+  onSuccess, 
+  onSwitchToLogin 
+}) => {
   // OTP States
   const [isOTPSent, setIsOTPSent] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -193,33 +199,60 @@ const RegisterPage: React.FC = () => {
       return;
     }
     
-    // Kiểm tra email đã tồn tại chưa
-    if (emailConflict) {
-      showAlert('Email này đã được đăng ký. Vui lòng sử dụng email khác hoặc đăng nhập.', 'warning');
-      return;
+    // Kiểm tra email đã tồn tại chưa TRƯỚC KHI gửi OTP
+    setIsLoading(true);
+    try {
+      const emailCheck = await checkEmailExists(formData.email);
+      
+      if (emailCheck.exists) {
+        if (emailCheck.hasGoogleId && !emailCheck.hasPassword) {
+          // Trường hợp: Email đã đăng ký bằng Google
+          showAlert(
+            'Email này đã được đăng ký bằng tài khoản Google. Vui lòng đăng nhập bằng Google hoặc sử dụng email khác.', 
+            'error'
+          );
+        } else if (emailCheck.hasPassword) {
+          // Trường hợp: Email đã đăng ký bằng password
+          showAlert(
+            'Email này đã được đăng ký. Vui lòng đăng nhập hoặc sử dụng email khác.', 
+            'error'
+          );
+        } else {
+          // Trường hợp khác
+          showAlert('Email này đã được sử dụng. Vui lòng chọn email khác.', 'error');
+        }
+        setIsLoading(false);
+        return;
+      }
+      
+    } catch (error) {
+      console.error('Error checking email:', error);
+      // Nếu API lỗi, vẫn cho phép tiếp tục (fallback)
     }
     
     if (!formData.name || errors.name || validationErrors.name) {
       showAlert('Vui lòng nhập họ và tên hợp lệ', 'error');
+      setIsLoading(false);
       return;
     }
     
     if (!formData.password || errors.password || validationErrors.password) {
       showAlert('Vui lòng nhập mật khẩu hợp lệ (tối thiểu 6 ký tự)', 'error');
+      setIsLoading(false);
       return;
     }
     
     if (!formData.confirmPassword || errors.confirmPassword || validationErrors.confirmPassword) {
       showAlert('Vui lòng nhập xác nhận mật khẩu hợp lệ', 'error');
+      setIsLoading(false);
       return;
     }
     
     if (formData.password !== formData.confirmPassword) {
       showAlert('Mật khẩu và xác nhận mật khẩu không khớp', 'error');
+      setIsLoading(false);
       return;
     }
-
-    setIsLoading(true);
     
     try {
       const response = await authAPI.sendRegistrationOTP(formData.email);
@@ -253,8 +286,44 @@ const RegisterPage: React.FC = () => {
     }
 
     if (!isOTPSent) {
-      showAlert('Vui lòng gửi và xác thực mã OTP trước', 'warning');
-      return;
+      // Kiểm tra email conflict trước khi gửi OTP
+      setIsLoading(true);
+      try {
+        const emailCheck = await checkEmailExists(data.email);
+        
+        if (emailCheck.exists) {
+          if (emailCheck.hasGoogleId && !emailCheck.hasPassword) {
+            // Trường hợp: Email đã đăng ký bằng Google
+            showAlert(
+              'Email này đã được đăng ký bằng tài khoản Google. Vui lòng đăng nhập bằng Google hoặc sử dụng email khác.', 
+              'error'
+            );
+          } else if (emailCheck.hasPassword) {
+            // Trường hợp: Email đã đăng ký bằng password
+            showAlert(
+              'Email này đã được đăng ký. Vui lòng đăng nhập hoặc sử dụng email khác.', 
+              'error'
+            );
+          } else {
+            // Trường hợp khác
+            showAlert('Email này đã được sử dụng. Vui lòng chọn email khác.', 'error');
+          }
+          setIsLoading(false);
+          return;
+        }
+        
+        // Email chưa tồn tại, tiếp tục gửi OTP
+        showAlert('Vui lòng gửi và xác thực mã OTP trước', 'warning');
+        setIsLoading(false);
+        return;
+        
+      } catch (error) {
+        console.error('Error checking email:', error);
+        // Nếu API lỗi, vẫn cho phép tiếp tục (fallback)
+        showAlert('Vui lòng gửi và xác thực mã OTP trước', 'warning');
+        setIsLoading(false);
+        return;
+      }
     }
 
     if (!data.otp || data.otp.length !== 6) {
@@ -279,7 +348,9 @@ const RegisterPage: React.FC = () => {
         if (registerResponse.success) {
           // Bước 3: Thông báo thành công và chuyển về trang login
           showAlert("Đăng ký thành công! Vui lòng đăng nhập với tài khoản vừa tạo.", 'success');
-          setTimeout(() => navigate("/login"), 2000);
+          if (onSwitchToLogin) {
+            setTimeout(() => onSwitchToLogin(), 2000);
+          }
         } else {
           showAlert("Đăng ký thất bại", 'error');
         }
@@ -292,29 +363,39 @@ const RegisterPage: React.FC = () => {
     }
   };
 
+  // Modal content  
   return (
-    <div className="register-page">
-      <div className="animated-bg">
-        <div className="shape shape-1"></div>
-        <div className="shape shape-2"></div>
-        <div className="shape shape-3"></div>
-      </div>
-
-      <div className="register-card">
-        <h2>Đăng ký tài khoản</h2>
-        
-        {/* Custom Alert */}
-        {customAlert.show && (
-          <div className={`custom-alert alert-${customAlert.type}`}>
-            <span className="alert-message">{customAlert.message}</span>
-            <button 
-              className="alert-close" 
-              onClick={() => setCustomAlert({ show: false, message: '', type: 'info' })}
-            >
-              ×
-            </button>
-          </div>
-        )}
+    <div 
+      className="login-modal-overlay"
+      onWheel={(e) => e.preventDefault()}
+      onTouchMove={(e) => e.preventDefault()}
+      onScroll={(e) => e.preventDefault()}
+      style={{ touchAction: 'none' }}
+    >
+      <div className="modal-content">
+        <button 
+          className="modal-close"
+          onClick={onSuccess}
+          type="button"
+        >
+          ×
+        </button>
+        <div className="register-page modal-mode">
+          <div className="register-card modal-form-wrapper">
+            <h2>Đăng ký tài khoản</h2>
+            
+            {/* Custom Alert */}
+            {customAlert.show && (
+              <div className={`custom-alert alert-${customAlert.type}`}>
+                <span className="alert-message">{customAlert.message}</span>
+                <button 
+                  className="alert-close" 
+                  onClick={() => setCustomAlert({ show: false, message: '', type: 'info' })}
+                >
+                  ×
+                </button>
+              </div>
+            )}
         
         {demoOTP && (
           <div className="demo-otp-notice">
@@ -481,8 +562,18 @@ const RegisterPage: React.FC = () => {
         </form>
 
         <div className="form-footer">
-          <p>Đã có tài khoản? <a href="/login">Đăng nhập ngay</a></p>
+          <p>Đã có tài khoản? 
+            <button 
+              type="button"
+              className="login-link"
+              onClick={onSwitchToLogin}
+            >
+              Đăng nhập ngay
+            </button>
+          </p>
         </div>
+      </div>
+    </div>
       </div>
     </div>
   );

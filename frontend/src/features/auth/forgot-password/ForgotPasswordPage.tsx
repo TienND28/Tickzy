@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { authAPI } from '../../../configs/api.config';
 import './forgot-password.scss';
 
@@ -76,8 +76,17 @@ const baseSchema = yup.object({
   otp: yup.string().optional()
 });
 
-const ForgotPasswordPage: React.FC = () => {
-  const navigate = useNavigate();
+interface ForgotPasswordPageProps {
+  onSuccess?: () => void;
+  onSwitchToLogin?: () => void;
+  onSwitchToRegister?: () => void;
+}
+
+const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ 
+  onSuccess, 
+  onSwitchToLogin,
+  onSwitchToRegister
+}) => {
   const [isLoading, setIsLoading] = useState(false);
   const [isOTPSent, setIsOTPSent] = useState(false);
   const [countdown, setCountdown] = useState(0);
@@ -256,7 +265,9 @@ const ForgotPasswordPage: React.FC = () => {
       
       if (response.success) {
         showAlert('Đổi mật khẩu thành công! Bạn có thể đăng nhập với mật khẩu mới.', 'success');
-        setTimeout(() => navigate('/login'), 2000);
+        if (onSwitchToLogin) {
+          setTimeout(() => onSwitchToLogin(), 2000);
+        }
       }
     } catch (error: any) {
       console.error('Error resetting password:', error);
@@ -266,15 +277,10 @@ const ForgotPasswordPage: React.FC = () => {
     }
   };
 
-  return (
-    <div className="forgot-password-page">
-      <div className="forgot-password-container">
-        <div className="header">
-          <div className="logo">
-            <span className="logo-icon">🔑</span>
-            <span className="logo-text">Đặt Lại Mật Khẩu</span>
-          </div>
-        </div>
+  // Main render with modal overlay support
+  const renderContent = () => (
+    <div className="forgot-password-page modal-mode">
+      <div className="forgot-password-container modal-form-wrapper">
 
         <div className="form-content">
           <div className="title-section">
@@ -474,12 +480,34 @@ const ForgotPasswordPage: React.FC = () => {
           </form>
 
           <div className="form-footer">
-            <Link to="/login" className="back-link">
-              ← Quay lại đăng nhập
-            </Link>
+            {onSwitchToLogin ? (
+              <button 
+                type="button"
+                className="back-link"
+                onClick={onSwitchToLogin}
+              >
+                ← Quay lại đăng nhập
+              </button>
+            ) : (
+              <Link to="/login" className="back-link">
+                ← Quay lại đăng nhập
+              </Link>
+            )}
             
             <div className="help-text">
-              <p>Bạn chưa có tài khoản? <Link to="/register">Đăng ký ngay</Link></p>
+              <p>Bạn chưa có tài khoản? {
+                onSwitchToRegister ? (
+                  <button 
+                    type="button"
+                    className="register-link"
+                    onClick={onSwitchToRegister}
+                  >
+                    Đăng ký ngay
+                  </button>
+                ) : (
+                  <Link to="/register">Đăng ký ngay</Link>
+                )
+              }</p>
             </div>
           </div>
         </div>
@@ -493,6 +521,28 @@ const ForgotPasswordPage: React.FC = () => {
             </div>
           </div>
         </div>
+      </div>
+    </div>
+  );
+
+  // Return modal overlay
+  return (
+    <div 
+      className="login-modal-overlay"
+      onWheel={(e) => e.preventDefault()}
+      onTouchMove={(e) => e.preventDefault()}
+      onScroll={(e) => e.preventDefault()}
+      style={{ touchAction: 'none' }}
+    >
+      <div className="modal-content">
+        <button 
+          className="modal-close"
+          onClick={onSuccess}
+          type="button"
+        >
+          ×
+        </button>
+        {renderContent()}
       </div>
     </div>
   );

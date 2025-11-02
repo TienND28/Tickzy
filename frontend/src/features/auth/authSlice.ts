@@ -1,9 +1,24 @@
 import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
-import { mockUsers, MockUser } from "../../mocks/users";
-import { jwtDecode } from "jwt-decode";
+import axiosClient from "../../api/axiosClient";
 
-// TODO: Uncomment dòng này khi backend ready
-// import axiosClient from "../../api/axiosClient";
+// -----------------------------
+// Interfaces
+// -----------------------------
+interface AuthResponse {
+  token: string;
+  user: {
+    id: string;
+    name?: string;
+    fullName?: string;
+    email: string;
+    role?: 'admin' | 'organizer' | 'user' | 'attendee';
+    phone?: string;
+    avatar?: string;
+    picture?: string;
+    birthday?: string;
+    gender?: string;
+  };
+}
 
 // -----------------------------
 // Kiểu dữ liệu cho Auth state
@@ -39,54 +54,30 @@ const initialState: AuthState = {
 };
 
 // -----------------------------
-// Đăng nhập với Mock Data
+// Đăng nhập với Backend API
 // -----------------------------
-export const loginUser = createAsyncThunk(
+export const loginUser = createAsyncThunk<AuthResponse, { email: string; password: string }>(
   "auth/loginUser",
   async (payload: { email: string; password: string }, { rejectWithValue }) => {
     try {
       // ===========================================
-      // MOCK VERSION - Xóa block này khi có backend
+      // BACKEND VERSION - Sử dụng API thực
       // ===========================================
-      await new Promise(resolve => setTimeout(resolve, 500));
-      const user = mockUsers.find(
-        u => u.email === payload.email && u.password === payload.password
-      );
-      if (!user) {
-        return rejectWithValue("Email hoặc mật khẩu không đúng!");
-      }
-      const token = `mock_token_${user.id}_${Date.now()}`;
-      return {
-        token,
-        user: { 
-          id: user.id, 
-          name: user.name, 
-          email: user.email,
-          role: user.role,
-          phone: user.phone,
-          avatar: user.avatar
-        }
-      };
-      // ===========================================
-      // END MOCK VERSION
-      // ===========================================
-      
-      // ===========================================
-      // BACKEND VERSION - Uncomment khi backend ready
-      // ===========================================
-      // const res = await axiosClient.post("/auth/login", payload);
-      // return res.data;
+      const res = await axiosClient.post("/auth/login", payload);
+      return res.data as AuthResponse;
       // ===========================================
     } catch (err: any) {
-      return rejectWithValue("Đã xảy ra lỗi khi đăng nhập");
+      // Handle specific error messages from backend
+      const errorMessage = err.response?.data?.message || err.response?.data?.error || "Đã xảy ra lỗi khi đăng nhập";
+      return rejectWithValue(errorMessage);
     }
   }
 );
 
 // -----------------------------
-// Đăng ký tài khoản với Mock Data
+// Đăng ký tài khoản với Backend API
 // -----------------------------
-export const registerUser = createAsyncThunk(
+export const registerUser = createAsyncThunk<AuthResponse, { name: string; email: string; password: string }>(
   "auth/registerUser",
   async (
     payload: { name: string; email: string; password: string },
@@ -94,84 +85,35 @@ export const registerUser = createAsyncThunk(
   ) => {
     try {
       // ===========================================
-      // MOCK VERSION - Xóa block này khi có backend
+      // BACKEND VERSION - Sử dụng API thực
       // ===========================================
-      await new Promise(resolve => setTimeout(resolve, 500));
-      const existingUser = mockUsers.find(u => u.email === payload.email);
-      if (existingUser) {
-        return rejectWithValue("Email đã được sử dụng!");
-      }
-      const newUser: MockUser = {
-        id: `${mockUsers.length + 1}`,
-        email: payload.email,
-        password: payload.password,
-        name: payload.name,
-        role: 'user', // Default role for new users
-        avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(payload.name)}&background=random`
-      };
-      mockUsers.push(newUser);
-      const token = `mock_token_${newUser.id}_${Date.now()}`;
-      return {
-        token,
-        user: { 
-          id: newUser.id, 
-          name: newUser.name, 
-          email: newUser.email,
-          role: newUser.role,
-          avatar: newUser.avatar
-        }
-      };
-      // ===========================================
-      // END MOCK VERSION
-      // ===========================================
-      
-      // ===========================================
-      // BACKEND VERSION - Uncomment khi backend ready
-      // ===========================================
-      // const res = await axiosClient.post("/auth/register", payload);
-      // return res.data;
+      const res = await axiosClient.post("/auth/register", payload);
+      return res.data as AuthResponse;
       // ===========================================
     } catch (err: any) {
-      return rejectWithValue("Đã xảy ra lỗi khi đăng ký");
+      // Handle specific error messages from backend
+      const errorMessage = err.response?.data?.message || err.response?.data?.error || "Đã xảy ra lỗi khi đăng ký";
+      return rejectWithValue(errorMessage);
     }
   }
 );
 
 // -----------------------------
-// Đăng nhập bằng Google
+// Đăng nhập bằng Google với Backend API
 // -----------------------------
-export const loginWithGoogle = createAsyncThunk(
+export const loginWithGoogle = createAsyncThunk<AuthResponse, string>(
   "auth/loginWithGoogle",
   async (credential: string, { rejectWithValue }) => {
     try {
-      // Decode Google JWT token
-      const decoded: any = jwtDecode(credential);
-      
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      // Tạo user từ Google data
-      const user = {
-        id: decoded.sub || `google_${Date.now()}`,
-        name: decoded.name || "Google User",
-        email: decoded.email,
-        picture: decoded.picture,
-        role: 'user' as const // Default role for Google users
-      };
-      
-      // Tạo fake token
-      const token = `google_token_${user.id}_${Date.now()}`;
-      
-      return { token, user };
-      
       // ===========================================
-      // BACKEND VERSION - Uncomment khi backend ready
+      // BACKEND VERSION - Sử dụng API thực
       // ===========================================
-      // const res = await axiosClient.post("/auth/google", { credential });
-      // return res.data;
+      const res = await axiosClient.post("/auth/google", { credential });
+      return res.data as AuthResponse;
       // ===========================================
     } catch (err: any) {
-      return rejectWithValue("Đăng nhập Google thất bại");
+      const errorMessage = err.response?.data?.message || err.response?.data?.error || "Đăng nhập Google thất bại";
+      return rejectWithValue(errorMessage);
     }
   }
 );
