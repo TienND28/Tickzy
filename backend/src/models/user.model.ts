@@ -3,52 +3,42 @@ import mongoose, { Schema, Document } from "mongoose";
 export type UserRole = "admin" | "organizer" | "attendee";
 
 export interface IUser extends Document {
-  fullName?: string;
+  _id: mongoose.Types.ObjectId;
+  name?: string;
   phone?: string;
   email: string;
-  password?: string; // Optional for Google users
-  googleId?: string; // Google user ID
-  avatar?: string; // Profile picture URL
+  password?: string;
   role: UserRole;
-  organization?: string; 
-  preferences?: string[]; // for attendee
   gender?: string;
   birthday?: Date;
-  isOrganizerApproved?: boolean; 
-  organizerVerifiedAt?: Date; 
+  googleId?: string;
+  avatar?: string | null;
+  lastLoginAt?: Date | null;
+  isVerified?: boolean; // email xác thực
+  isActive?: boolean;   // trạng thái hoạt động
 }
 
 const userSchema = new Schema<IUser>(
   {
-    fullName: { type: String, trim: true },
-    phone: { type: String, trim: true },
-    email: { type: String, required: true, unique: true, lowercase: true },
-    password: { type: String }, // Not required for Google users
-    googleId: { type: String, unique: true, sparse: true }, // Google user ID
-    avatar: { type: String }, // Profile picture URL
+    name: { type: String, trim: true },
+    phone: { type: String, trim: true, default: null },
+    email: { type: String, required: true, unique: true, lowercase: true, index: true },
+    password: { type: String, default: null },
 
-    // 🔹 role luôn mặc định là attendee khi đăng ký
     role: {
       type: String,
       enum: ["admin", "organizer", "attendee"],
       default: "attendee",
     },
 
-    organization: { type: String }, // for organizer
-    preferences: [{ type: String }], // for attendee
-    gender: { type: String, enum: ["Male", "Female", "Other"] },
-    birthday: { type: Date },
+    gender: { type: String, enum: ["Male", "Female", "Other"], default: null },
+    birthday: { type: Date, default: null },
+    googleId: { type: String, unique: true, sparse: true },
+    avatar: { type: String, default: null },
 
-    // 🔹 xác định user đã được duyệt làm organizer hay chưa
-    isOrganizerApproved: {
-      type: Boolean,
-      default: false,
-    },
-
-    // ngày được duyệt làm organizer
-    organizerVerifiedAt: {
-      type: Date,
-    },
+    lastLoginAt: { type: Date, default: null },
+    isVerified: { type: Boolean, default: true },
+    isActive: { type: Boolean, default: true },
   },
   { timestamps: true }
 );
