@@ -1,10 +1,6 @@
 import axiosClient from "../api/axiosClient";
 import { API_ENDPOINTS } from "../configs/api.config";
 
-// ===========================================
-// 🎯 EVENT TYPES SERVICE (✅ READY)
-// ===========================================
-
 export interface EventType {
   id: string;
   name: string;
@@ -76,3 +72,13 @@ export const testEventTypesConnection = async (): Promise<boolean> => {
     return false;
   }
 };
+
+// Export default eventTypesService
+const eventTypesService = {
+  getAllEventTypes: getEventTypes,
+  getEventTypes,
+  getEventTypeById,
+  testEventTypesConnection,
+};
+
+export default eventTypesService;

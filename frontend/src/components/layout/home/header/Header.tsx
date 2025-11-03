@@ -34,6 +34,24 @@ const Header: React.FC = () => {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Element;
+      if (!target.closest('.user-menu-wrapper')) {
+        setIsAvatarMenuOpen(false);
+      }
+    };
+
+    if (isAvatarMenuOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isAvatarMenuOpen]);
+
   const handleLogout = () => {
     dispatch(logout());
     navigate("/");
@@ -162,98 +180,98 @@ const Header: React.FC = () => {
             </button>
           </div>
 
-          {/* Action Buttons */}
-          {user ? (
-            <div
-              className="nav-dropdown user-menu"
-              onMouseEnter={() => setIsAvatarMenuOpen(true)}
-              onMouseLeave={() => setIsAvatarMenuOpen(false)}
+          {/* Action Buttons - Always show first two buttons */}
+          <div className="action-buttons">
+            <button 
+              className="create-event-btn"
+              onClick={() => navigate('/create-event')}
             >
-              <span 
-                className="nav-link dropdown-trigger user-info"
-                style={{ cursor: "pointer" }}
-              >
-                <span className="user-avatar">
-                  {user.avatar || user.picture ? (
-                    <img
-                      src={user.avatar || user.picture}
-                      alt={user.fullName || user.name || user.email}
-                      className="avatar-image"
-                      onError={(e) => {
-                        const img = e.currentTarget;
-                        const fallback = img.nextElementSibling as HTMLElement;
-                        img.style.display = "none";
-                        if (fallback) fallback.style.display = "flex";
-                      }}
-                    />
-                  ) : (
-                    <span className="avatar-inner">
-                      {(user.fullName || user.name || user.email)
-                        ?.charAt(0)
-                        .toUpperCase()}
-                    </span>
-                  )}
-                  <span className="status-dot"></span>
-                </span>
-
-                <span className="user-name">
-                  {user.fullName || user.name || user.email}
-                  <span className={`dropdown-arrow ${isAvatarMenuOpen ? "open" : ""}`}>
-                    ▼
-                  </span>
-                </span>
-              </span>
-
-              {/* Dropdown menu */}
-              <div 
-                className={`dropdown-menu avatar-dropdown ${isAvatarMenuOpen ? "show" : ""}`}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div 
-                  className="dropdown-item" 
-                  onClick={() => {
-                    navigate("/dashboard");
-                    setIsAvatarMenuOpen(false);
-                  }}
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="btn-icon">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+              Tạo sự kiện
+            </button>
+            <button 
+              className="upgrade-btn"
+              onClick={() => navigate('/upgrade')}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="btn-icon">
+                <polygon points="13,2 3,14 12,14 11,22 21,10 12,10"/>
+              </svg>
+              Nâng cấp
+            </button>
+            
+            {/* Login Button or User Avatar */}
+            {user ? (
+              <div className="user-menu-wrapper">
+                <button 
+                  className="login-btn user-btn"
+                  onClick={() => setIsAvatarMenuOpen(!isAvatarMenuOpen)}
+                  title={`${user.fullName || user.name || 'Người dùng'} (${user.email})`} // Tooltip hiện đầy đủ tên + email
                 >
-                  <span className="dropdown-icon">👤</span>
-                  <span>Tài khoản của tôi</span>
-                </div>
-                <div className="dropdown-item" onClick={handleLogout}>
-                  <span className="dropdown-icon">🚪</span>
-                  <span>Đăng xuất</span>
-                </div>
+                  <span className="user-avatar-small">
+                    {user.avatar || user.picture ? (
+                      <img
+                        src={user.avatar || user.picture}
+                        alt={user.fullName || user.name || user.email}
+                        className="avatar-img"
+                      />
+                    ) : (
+                      <span className="avatar-letter">
+                        {(user.fullName || user.name || user.email)
+                          ?.charAt(0)
+                          .toUpperCase()}
+                      </span>
+                    )}
+                  </span>
+                  <span className="user-name-short">
+                    {(user.fullName || user.name || user.email)?.split(' ')[0]}
+                  </span>
+                </button>
+
+                {/* Dropdown Menu */}
+                {isAvatarMenuOpen && (
+                  <div className="user-dropdown">
+                    <div className="dropdown-menu">
+                      <div 
+                        className="dropdown-item" 
+                        onClick={() => {
+                          navigate("/dashboard");
+                          setIsAvatarMenuOpen(false);
+                        }}
+                      >
+                        <span>Tài khoản của tôi</span>
+                      </div>
+                      <div 
+                        className="dropdown-item" 
+                        onClick={() => {
+                          navigate("/settings");
+                          setIsAvatarMenuOpen(false);
+                        }}
+                      >
+                        <span>Cài đặt</span>
+                      </div>
+                      <div className="dropdown-divider"></div>
+                      <div 
+                        className="dropdown-item logout-item" 
+                        onClick={handleLogout}
+                      >
+                        <span>Đăng xuất</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
-            </div>
-          ) : (
-            <div className="action-buttons">
-              <button 
-                className="create-event-btn"
-                onClick={() => navigate('/create-event')}
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="btn-icon">
-                  <line x1="12" y1="5" x2="12" y2="19"/>
-                  <line x1="5" y1="12" x2="19" y2="12"/>
-                </svg>
-                Tạo sự kiện
-              </button>
-              <button 
-                className="upgrade-btn"
-                onClick={() => navigate('/upgrade')}
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="btn-icon">
-                  <polygon points="13,2 3,14 12,14 11,22 21,10 12,10"/>
-                </svg>
-                Nâng cấp
-              </button>
+            ) : (
               <button 
                 className="login-btn"
                 onClick={openLoginModal}
               >
                 Đăng nhập
               </button>
-            </div>
-          )}
+            )}
+          </div>
         </nav>
 
         {/* Mobile Menu Toggle */}

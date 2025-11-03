@@ -1,0 +1,168 @@
+import axiosClient from '../api/axiosClient';
+
+// Types
+export interface User {
+  _id: string;
+  name: string;
+  email: string;
+  role: 'user' | 'organizer' | 'admin';
+  profileImage?: string;
+  phone?: string;
+  address?: string;
+  dateOfBirth?: string;
+  preferences?: {
+    eventTypes?: string[];
+    notifications?: boolean;
+  };
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UpdateUserProfileData {
+  name?: string;
+  phone?: string;
+  address?: string;
+  dateOfBirth?: string;
+  profileImage?: string;
+  preferences?: {
+    eventTypes?: string[];
+    notifications?: boolean;
+  };
+}
+
+/**
+ * User Service - Kết nối với backend user profile APIs
+ * Backend routes: GET/PUT /api/user/profile
+ */
+
+/**
+ * Lấy thông tin profile của user hiện tại - ✅ BACKEND CÓ SẴN
+ * GET /api/user/profile
+ */
+export const getUserProfile = async (): Promise<User> => {
+  try {
+    const response = await axiosClient.get('/user/profile');
+    const data = response.data as any;
+    
+    return data.data || data.user || data;
+  } catch (error: any) {
+    console.error('Get user profile error:', error);
+    throw new Error(error.response?.data?.message || 'Không thể lấy thông tin profile');
+  }
+};
+
+/**
+ * Cập nhật profile của user hiện tại - ✅ BACKEND CÓ SẴN
+ * PUT /api/user/profile
+ */
+export const updateUserProfile = async (profileData: UpdateUserProfileData): Promise<User> => {
+  try {
+    const response = await axiosClient.put('/user/profile', profileData);
+    const data = response.data as any;
+    
+    // Cập nhật user info trong localStorage nếu có
+    const updatedUser = data.data || data.user || data;
+    if (updatedUser) {
+      localStorage.setItem('auth_user', JSON.stringify(updatedUser));
+    }
+    
+    return updatedUser;
+  } catch (error: any) {
+    console.error('Update user profile error:', error);
+    throw new Error(error.response?.data?.message || 'Không thể cập nhật profile');
+  }
+};
+
+/**
+ * Upload ảnh profile - ✅ BACKEND CÓ SẴN (nếu có endpoint riêng)
+ * POST /api/user/profile/avatar hoặc dùng updateUserProfile với base64
+ */
+export const uploadProfileImage = async (imageFile: File): Promise<string> => {
+  try {
+    const formData = new FormData();
+    formData.append('avatar', imageFile);
+    
+    const response = await axiosClient.post('/user/profile/avatar', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    
+    const data = response.data as any;
+    const imageUrl = data.data?.imageUrl || data.imageUrl || data.url;
+    
+    return imageUrl;
+  } catch (error: any) {
+    console.error('Upload profile image error:', error);
+    
+    // Fallback: nếu không có endpoint riêng, convert to base64 và dùng updateUserProfile
+    try {
+      const base64 = await fileToBase64(imageFile);
+      const updatedUser = await updateUserProfile({ profileImage: base64 });
+      return updatedUser.profileImage || '';
+    } catch (fallbackError) {
+      throw new Error(error.response?.data?.message || 'Không thể upload ảnh profile');
+    }
+  }
+};
+
+/**
+ * Helper function: Convert file to base64
+ */
+const fileToBase64 = (file: File): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = error => reject(error);
+  });
+};
+
+/**
+ * Lấy thông tin user từ localStorage
+ */
+export const getCachedUser = (): User | null => {
+  try {
+    const userStr = localStorage.getItem('auth_user');
+    return userStr ? JSON.parse(userStr) : null;
+  } catch (error) {
+    console.error('Error parsing cached user:', error);
+    return null;
+  }
+};
+
+/**
+ * Kiểm tra xem user có đăng nhập không
+ */
+export const isAuthenticated = (): boolean => {
+  const token = localStorage.getItem('auth_token');
+  const user = getCachedUser();
+  return !!(token && user);
+};
+
+/**
+ * Lấy token từ localStorage
+ */
+export const getAuthToken = (): string | null => {
+  return localStorage.getItem('auth_token');
+};
+
+/**
+ * Xóa thông tin user khỏi localStorage
+ */
+export const clearAuthData = (): void => {
+  localStorage.removeItem('auth_token');
+  localStorage.removeItem('auth_user');
+};
+
+const userService = {
+  getUserProfile,
+  updateUserProfile,
+  uploadProfileImage,
+  getCachedUser,
+  isAuthenticated,
+  getAuthToken,
+  clearAuthData,
+};
+
+export default userService;

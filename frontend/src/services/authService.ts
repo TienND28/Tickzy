@@ -73,19 +73,80 @@ export const checkEmailExists = async (email: string): Promise<EmailCheckRespons
 };
 
 /**
- * Đăng nhập bằng email/password
+ * Đăng nhập bằng email/password - ✅ BACKEND CÓ SẴN
+ * POST /api/auth/login
  */
 export const loginWithCredentials = async (email: string, password: string): Promise<AuthResponse> => {
-  const response = await axiosClient.post('/auth/login', { email, password });
-  return response.data as AuthResponse;
+  try {
+    const response = await axiosClient.post('/auth/login', { email, password });
+    const data = response.data as AuthResponse;
+    
+    // Lưu token và user info vào localStorage
+    if (data.token) {
+      localStorage.setItem('auth_token', data.token);
+      localStorage.setItem('auth_user', JSON.stringify(data.user));
+    }
+    
+    return data;
+  } catch (error: any) {
+    console.error('Login error:', error);
+    throw new Error(error.response?.data?.message || 'Đăng nhập thất bại');
+  }
 };
 
 /**
- * Đăng ký tài khoản mới
+ * Đăng ký tài khoản mới - ✅ BACKEND CÓ SẴN
+ * POST /api/auth/register
  */
 export const registerWithCredentials = async (name: string, email: string, password: string): Promise<AuthResponse> => {
-  const response = await axiosClient.post('/auth/register', { name, email, password });
-  return response.data as AuthResponse;
+  try {
+    const response = await axiosClient.post('/auth/register', { name, email, password });
+    const data = response.data as AuthResponse;
+    
+    // Lưu token và user info vào localStorage nếu backend trả về (auto login)
+    if (data.token) {
+      localStorage.setItem('auth_token', data.token);
+      localStorage.setItem('auth_user', JSON.stringify(data.user));
+    }
+    
+    return data;
+  } catch (error: any) {
+    console.error('Register error:', error);
+    throw new Error(error.response?.data?.message || 'Đăng ký thất bại');
+  }
+};
+
+/**
+ * Đăng xuất - ✅ BACKEND CÓ SẴN
+ * POST /api/auth/logout
+ */
+export const logout = async (): Promise<void> => {
+  try {
+    await axiosClient.post('/auth/logout');
+  } catch (error: any) {
+    console.error('Logout error:', error);
+    // Vẫn xóa local storage dù API call thất bại
+  } finally {
+    // Xóa token và user info khỏi localStorage
+    localStorage.removeItem('auth_token');
+    localStorage.removeItem('auth_user');
+  }
+};
+
+/**
+ * Lấy danh sách sessions - ✅ BACKEND CÓ SẴN  
+ * GET /api/auth/sessions
+ */
+export const getSessions = async (): Promise<any[]> => {
+  try {
+    const response = await axiosClient.get('/auth/sessions');
+    const data = response.data as any;
+    
+    return data.data || data.sessions || [];
+  } catch (error: any) {
+    console.error('Get sessions error:', error);
+    throw new Error(error.response?.data?.message || 'Không thể lấy danh sách sessions');
+  }
 };
 
 /**
@@ -170,3 +231,16 @@ export const initiateGoogleLogin = (): Promise<AuthResponse> => {
     }, 1000);
   });
 };
+
+// Export default authService
+const authService = {
+  loginWithCredentials,
+  registerWithCredentials,
+  logout,
+  getSessions,
+  loginWithGoogle,
+  linkGoogleAccount,
+  initiateGoogleLogin,
+};
+
+export default authService;

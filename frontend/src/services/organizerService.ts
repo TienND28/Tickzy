@@ -186,3 +186,15 @@ export const uploadOrganizationLogo = async (orgId: string, logoFile: File): Pro
     throw new Error(error.response?.data?.message || 'Không thể upload logo');
   }
 };
+
+// Export default organizerService
+const organizerService = {
+  getMyOrganizations,
+  getOrganizationById,
+  createOrganization,
+  updateOrganization,
+  deleteOrganization,
+  uploadOrganizationLogo,
+};
+
+export default organizerService;

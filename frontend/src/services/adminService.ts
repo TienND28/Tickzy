@@ -230,3 +230,23 @@ export const testAdminEventsConnection = async (): Promise<boolean> => {
     return false;
   }
 };
+
+// Export default adminService
+const adminService = {
+  // User management
+  getAllUsers,
+  getUserById,
+  createUser,
+  updateUser,
+  
+  // Event management
+  getAllEvents,
+  approveEvent,
+  rejectEvent,
+  
+  // Connection testing
+  testAdminUsersConnection,
+  testAdminEventsConnection,
+};
+
+export default adminService;
