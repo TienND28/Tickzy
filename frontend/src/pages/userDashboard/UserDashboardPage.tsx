@@ -1,8 +1,8 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { useAppSelector } from "../hooks/reduxHooks";
+import { useAppSelector } from "../../hooks/reduxHooks";
 import { Ticket, Calendar, DollarSign, Plus, Eye, Calendar as CalendarIcon, Crown, Sparkles, Zap } from "lucide-react";
-import "../styles/dashboardorganizerpage.scss";
+import "./UserDashboard.scss";
 
 const DashboardPage: React.FC = () => {
   const user = useAppSelector((state) => state.auth.user);
@@ -93,7 +93,7 @@ const DashboardPage: React.FC = () => {
       <div className="dashboard-header">
         <div className="welcome-section">
           <div className="header-top">
-            <h1>👋 Chào mừng trở lại, {user?.fullName || user?.name || "Organizer"}!</h1>
+            <h1>👋 Chào mừng trở lại, {user?.fullName || user?.name || "User"}!</h1>
             <div
               className="subscription-badge"
               style={{ background: planBadge.gradient }}

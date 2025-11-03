@@ -5,9 +5,8 @@
   right: 0 !important;
   width: 100% !important;
   z-index: 1000 !important;
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(20px) saturate(180%);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  background: #ffffff; // Background trắng đặc, không trong suốt
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
   animation: none !important;
 
   .header-container {
@@ -33,22 +32,25 @@
       }
 
       .footer-logo {
-        width: 60px;
-        height: 60px;
+        padding-top: 2px;
+        width: 90px;
+        height: 90px;
         object-fit: contain;
       }
 
       .logo-text-container {
+        margin-left: -10px; // căn chỉnh chữ Tickzy sát logo hơn
         display: flex;
         flex-direction: column;
         justify-content: center;
         line-height: 1.1;
-        margin-top: 2px; // ✅ giúp chữ “Trang chủ” thẳng hàng với nav
+        margin-top: 1px; 
       }
 
       .logo-text {
-        font-size: 1.8rem;
-        font-weight: 700;
+        padding-top: 1px;
+        font-size: 1.2rem;
+        font-weight: 800;
         background: linear-gradient(135deg, #6366f1, #ec4899);
         -webkit-background-clip: text;
         background-clip: text;
@@ -58,9 +60,9 @@
       }
 
       .footer-slogan {
-        font-size: 0.75rem;
+        font-size: 0.77rem;
         color: #6b7280;
-        margin-top: 0.15rem;
+        margin-top: 0.2rem;
         margin-bottom: 0;
       }
     }
@@ -87,7 +89,7 @@
       &::after {
         content: "";
         position: absolute;
-        bottom: -8px;
+        bottom: -1px;
         left: 50%;
         width: 0;
         height: 2px;
@@ -119,9 +121,9 @@
       display: flex;
       align-items: center;
       background: #f9fafb;
-      border: 1px solid #e5e7eb;
+      border: 1.5px solid #000000;
       border-radius: 50px;
-      padding: 0.5rem;
+      padding: -3rem;
       margin-left: 1rem;
       transition: all 0.2s ease;
       min-width: 300px;
@@ -243,7 +245,7 @@
       padding: 0 1.2rem;
 
       &:hover {
-        background: #5145e7;
+        background: #2719e5;
         transform: translateY(-1px);
         box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
       }
@@ -254,28 +256,86 @@
       }
     }
 
-    .upgrade-btn {
-      background: #f59e0b;
-      color: #fff;
-      border: none;
-      padding: 0 1.2rem;
+.upgrade-btn {
+  position: relative;
+  overflow: hidden;
+  border: none;
+  border-radius: 20px;
+  padding: 0rem 1.2rem;
+  font-weight: 1000;
+  letter-spacing: 0.1px;
+  color: #2b2b2b;
+  cursor: pointer;
+  background: linear-gradient(135deg, #ffd700, #ffb700, #fff1a8);
+  background-size: 200% 200%;
+  box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4);
+  transition: all 0.4s ease;
 
-      &:hover {
-        background: #d97706;
-        transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
-      }
+  // ánh sáng viền di chuyển quanh
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 2px;
+    background: linear-gradient(120deg, #fffbe0, #ffe44d, #ffd700, #ffcc00);
+    background-size: 300% 300%;
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    animation: borderShine 10s linear infinite;
+  }
 
-      .btn-icon {
-        width: 14px;
-        height: 14px;
-      }
-    }
+  // ánh sáng quét qua khi hover
+  &::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -75%;
+    width: 50%;
+    height: 100%;
+    background: linear-gradient(
+      120deg,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(255, 255, 255, 0.6) 50%,
+      rgba(255, 255, 255, 0) 100%
+    );
+    transform: skewX(-25deg);
+    transition: 0.5s;
+  }
+
+  &:hover::after {
+    left: 125%;
+  }
+
+  &:hover {
+    transform: translateY(-3px) scale(1.05);
+    box-shadow: 0 8px 25px rgba(255, 215, 0, 0.7);
+    background-position: right center;
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+
+  @keyframes borderShine {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 300% 50%; }
+  }
+
+  .btn-icon {
+    width: 18px;
+    height: 18px;
+    margin-right: 8px;
+  }
+}
 
     .login-btn {
       background: transparent;
-      color: #374151;
-      border: 1px solid #d1d5db;
+      color: #000000;
+      border: 1.3px solid #000000;
       padding: 0 1.2rem;
 
       &:hover {

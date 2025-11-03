@@ -2,7 +2,7 @@ import React from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import ResetPasswordPage from "../features/auth/reset-password/ResetPasswordPage";
 import EmailVerificationPage from "../features/auth/email-verification/EmailVerificationPage";
-import HomePage from "../pages/HomePage";
+import HomePage from "../pages/home/HomePage";
 import Layout from "../components/layout/home/layout/Layout";
 import ScrollToTop from "../components/ScrollToTop";
 import DashboardRouter from "./DashboardRouter";
@@ -11,7 +11,11 @@ import GoogleCallbackPage from "../pages/GoogleCallbackPage";
 import EventDetailsPage from "../components/event/EventDetailsPage";
 import EventsPage from "../components/event/EventsPage";
 import Profile from "../components/layout/home/profile/Profile";
-import PricingPage from "../pages/PricingPage";
+import PricingPage from "../pages/princing/PricingPage";
+import DiscoverPage from "../pages/discover/DiscoverPage";
+import NewsPage from "../pages/news/NewsPage";
+import ContactPage from "../pages/contact/ContactPage";
+import CreateEventPage from "../pages/createEvent/CreateEventPage";
 
 
 const AppRoutes: React.FC = () => {
@@ -33,6 +37,11 @@ const AppRoutes: React.FC = () => {
           <Route path="event/:id" element={<EventDetailsPage />} />
           <Route path="profile" element={<Profile />} />
           <Route path="pricing" element={<PricingPage />} />
+          <Route path="upgrade" element={<PricingPage />} />
+          <Route path="discover" element={<DiscoverPage />} />
+          <Route path="news" element={<NewsPage />} />
+          <Route path="contact" element={<ContactPage />} />
+          <Route path="create-event" element={<CreateEventPage />} />
         </Route>
         <Route path="/dashboard/*" element={<DashboardRouter />} />
         <Route path="/admin/*" element={<AdminRouter />} />

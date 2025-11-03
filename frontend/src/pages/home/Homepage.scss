@@ -9,6 +9,7 @@ $white: #FFFFFF;
 $border-color: #E5E7EB;
 $shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 $shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
+$bg-dark: #0f172a; // Màu nền tối chính
 
 // Font
 $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
@@ -18,6 +19,7 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
   font-family: $font-family;
   color: $text-dark;
   min-height: 100vh;
+  background: $bg-dark; // Đặt background tối cho toàn bộ homepage
 }
 
 .container {
@@ -271,13 +273,14 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
 // Search Section
 .search-section {
   padding: 4rem 0;
-  background: $bg-light;
+  background: $bg-dark; // Đổi từ $bg-light sang $bg-dark
 
   .search-card {
-    background: $white;
+    background: rgba(255, 255, 255, 0.05); // Background trong suốt tối
     padding: 3rem;
     border-radius: 20px;
-    box-shadow: $shadow-lg;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.1);
   }
 
   .search-title {
@@ -285,7 +288,7 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
     font-weight: 700;
     text-align: center;
     margin-bottom: 2rem;
-    color: $text-dark;
+    color: $white; // Đổi text sang màu trắng
   }
 
   .search-form {
@@ -298,22 +301,33 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
     .search-select,
     .search-date {
       padding: 1rem 1.25rem;
-      border: 2px solid $border-color;
+      border: 2px solid rgba(255, 255, 255, 0.2); // Border trắng trong suốt
       border-radius: 12px;
       font-size: 1rem;
       font-family: $font-family;
       transition: all 0.3s ease;
+      background: rgba(255, 255, 255, 0.1); // Background tối trong suốt
+      color: $white; // Text màu trắng
+
+      &::placeholder {
+        color: rgba(255, 255, 255, 0.6); // Placeholder màu trắng mờ
+      }
 
       &:focus {
         outline: none;
         border-color: $primary-color;
-        box-shadow: 0 0 0 3px rgba($primary-color, 0.1);
+        box-shadow: 0 0 0 3px rgba($primary-color, 0.2);
+        background: rgba(255, 255, 255, 0.15);
       }
     }
 
     .search-select {
       cursor: pointer;
-      background: $white;
+      
+      option {
+        background: $bg-dark; // Background option
+        color: $white;
+      }
     }
 
     .btn-search {
@@ -339,7 +353,7 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
 // Trending Events Section
 .trending-events-section {
   padding: 4rem 0;
-  background: #2a2a2a;
+  background: $bg-dark; // Đổi từ #2a2a2a sang $bg-dark
 
   .trending-title {
     font-size: 2.5rem;
@@ -494,7 +508,7 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
 // Events For You Section
 .for-you-section {
   padding: 4rem 0;
-  background: #1a1a1a;
+  background: $bg-dark; // Đổi từ #1a1a1a sang $bg-dark
 
   .for-you-title {
     font-size: 2.5rem;
@@ -554,6 +568,7 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
           line-height: 1.4;
           display: -webkit-box;
           -webkit-line-clamp: 2;
+          line-clamp: 2; // Thêm standard property
           -webkit-box-orient: vertical;
           overflow: hidden;
         }
@@ -618,7 +633,7 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
 // View All Events Section
 .view-all-section {
   padding: 6rem 0;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: $bg-dark; // Đổi sang background tối để đồng nhất
   position: relative;
   overflow: hidden;
 
@@ -719,7 +734,7 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
 // Events Section
 .events-section {
   padding: 5rem 0;
-  background: linear-gradient(180deg, #ffffff 0%, #f9fafb 100%);
+  background: $bg-dark; // Đổi sang background tối
   position: relative;
 
   &::before {
@@ -732,7 +747,7 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
     height: 1px;
     background: linear-gradient(90deg, 
       transparent 0%, 
-      rgba(75, 107, 251, 0.2) 50%, 
+      rgba(255, 255, 255, 0.2) 50%, // Đổi sang màu trắng trong suốt
       transparent 100%
     );
   }
@@ -747,7 +762,7 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
   font-size: 2.75rem;
   font-weight: 800;
   margin-bottom: 1rem;
-  background: linear-gradient(135deg, $text-dark 0%, $primary-color 100%);
+  background: linear-gradient(135deg, $white 0%, rgba(255, 255, 255, 0.8) 100%); // Đổi sang gradient trắng
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -759,7 +774,7 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
 
 .section-subtitle {
   font-size: 1.125rem;
-  color: $text-light;
+  color: rgba(255, 255, 255, 0.7); // Đổi sang màu trắng trong suốt
   max-width: 600px;
   margin: 0 auto;
   line-height: 1.7;
@@ -817,12 +832,14 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
     position: absolute;
     top: calc(100% + 0.5rem);
     left: 0;
-    background: white;
+    background: rgba(15, 23, 42, 0.95); // Background tối với opacity
+    backdrop-filter: blur(10px);
     border-radius: 12px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
     min-width: 250px;
     z-index: 100;
     overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.1);
 
     .category-item {
       display: flex;
@@ -831,15 +848,16 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
       padding: 1rem 1.5rem;
       cursor: pointer;
       transition: all 0.2s ease;
-      color: $text-dark;
+      color: rgba(255, 255, 255, 0.9); // Text màu trắng
 
       &:hover {
-        background: rgba(75, 107, 251, 0.05);
+        background: rgba(75, 107, 251, 0.2);
+        color: $white;
       }
 
       &.active {
-        background: linear-gradient(135deg, rgba(75, 107, 251, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%);
-        color: $primary-color;
+        background: linear-gradient(135deg, rgba(75, 107, 251, 0.3) 0%, rgba(139, 92, 246, 0.3) 100%);
+        color: $white;
         font-weight: 600;
       }
 
@@ -854,8 +872,9 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
     flex: 1;
     border-radius: 16px;
     overflow: hidden;
-    background: #f5f5f5;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    background: rgba(255, 255, 255, 0.1); // Background tối trong suốt
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.1);
 
     .search-input {
       flex: 1;
@@ -863,11 +882,11 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
       border: none;
       background: transparent;
       font-size: 1rem;
-      color: $text-dark;
+      color: $white; // Text màu trắng
       outline: none;
 
       &::placeholder {
-        color: $text-light;
+        color: rgba(255, 255, 255, 0.6); // Placeholder màu trắng mờ
       }
     }
 
@@ -1099,7 +1118,7 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
 // Featured Events Carousel
 .featured-carousel {
   padding: 4rem 0;
-  background: #2a2a2a;
+  background: $bg-dark; // Đổi từ #2a2a2a sang $bg-dark
   position: relative;
 
   .carousel-container {
@@ -1776,7 +1795,7 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
 // Features Section
 .features-section {
   padding: 5rem 0;
-  background: $white;
+  background: $bg-dark; // Đổi sang background tối
 
   .features-grid {
     display: grid;
@@ -1791,13 +1810,13 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
   }
 
   .feature-card {
-    background: linear-gradient(135deg, #ffffff 0%, #f9fafb 100%);
+    background: $white; // Background màu trắng
     padding: 2.5rem 2rem;
     border-radius: 20px;
     text-align: center;
     box-shadow: 
-      0 4px 20px rgba(0, 0, 0, 0.06),
-      0 0 0 1px rgba(0, 0, 0, 0.04);
+      0 4px 20px rgba(0, 0, 0, 0.1),
+      0 0 0 1px rgba(0, 0, 0, 0.05);
     transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
     position: relative;
     overflow: hidden;
@@ -1809,7 +1828,7 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
       right: -50%;
       width: 200%;
       height: 200%;
-      background: radial-gradient(circle, rgba(75, 107, 251, 0.1) 0%, transparent 70%);
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.8) 0%, transparent 70%);
       opacity: 0;
       transition: opacity 0.4s ease;
     }
@@ -1817,8 +1836,9 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
     &:hover {
       transform: translateY(-12px);
       box-shadow: 
-        0 20px 50px rgba(75, 107, 251, 0.15),
-        0 0 0 1px rgba(75, 107, 251, 0.1);
+        0 20px 50px rgba(255, 255, 255, 0.3), // Shadow màu trắng
+        0 0 0 1px rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.95); // Background trắng nhẹ khi hover
 
       &::before {
         opacity: 1;
@@ -1826,6 +1846,15 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
 
       .feature-icon {
         transform: scale(1.2) rotate(10deg);
+      }
+
+      // Giữ nguyên màu text khi hover
+      .feature-title {
+        color: $text-dark; // Giữ nguyên màu tối
+      }
+
+      .feature-description {
+        color: $text-light; // Giữ nguyên màu xám
       }
     }
 
@@ -1840,13 +1869,13 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
     .feature-title {
       font-size: 1.25rem;
       font-weight: 700;
-      color: $text-dark;
+      color: $text-dark; // Text màu tối trên background trắng
       margin-bottom: 1rem;
     }
 
     .feature-description {
       font-size: 0.95rem;
-      color: $text-light;
+      color: $text-light; // Text màu xám nhẹ
       line-height: 1.7;
     }
   }
@@ -1855,7 +1884,7 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
 // About Section
 .about-section {
   padding: 5rem 0;
-  background: $bg-light;
+  background: $bg-dark; // Đổi sang background tối
 
   .features-grid {
     display: grid;
@@ -1865,16 +1894,17 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
   }
 
   .feature-box {
-    background: $white;
+    background: rgba(255, 255, 255, 0.05); // Background tối trong suốt
     padding: 2.5rem 2rem;
     border-radius: 16px;
     text-align: center;
-    box-shadow: $shadow;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
     transition: all 0.3s ease;
+    border: 1px solid rgba(255, 255, 255, 0.1);
 
     &:hover {
       transform: translateY(-8px);
-      box-shadow: $shadow-lg;
+      box-shadow: 0 8px 30px rgba(75, 107, 251, 0.25);
 
       .feature-icon {
         transform: scale(1.1);
@@ -1890,13 +1920,13 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
     .feature-title {
       font-size: 1.5rem;
       font-weight: 700;
-      color: $text-dark;
+      color: $white; // Đổi sang màu trắng
       margin-bottom: 1rem;
     }
 
     .feature-description {
       font-size: 1rem;
-      color: $text-light;
+      color: rgba(255, 255, 255, 0.7); // Đổi sang màu trắng trong suốt
       line-height: 1.6;
     }
   }
@@ -1904,26 +1934,67 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
 
 // Newsletter Section
 .newsletter-section {
-  padding: 5rem 0;
-  background: linear-gradient(135deg, $primary-color 0%, #5850EC 100%);
+  padding: 6rem 0;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); // Gradient nổi bật
   color: $white;
+  position: relative;
+  overflow: hidden;
+
+  // Thêm hiệu ứng background
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: 
+      radial-gradient(circle at 20% 50%, rgba(255, 255, 255, 0.1) 0%, transparent 50%),
+      radial-gradient(circle at 80% 80%, rgba(255, 255, 255, 0.08) 0%, transparent 50%);
+    opacity: 1;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: url('data:image/svg+xml,<svg width="60" height="60" xmlns="http://www.w3.org/2000/svg"><circle cx="30" cy="30" r="1.5" fill="rgba(255,255,255,0.1)"/></svg>');
+    opacity: 0.3;
+  }
 
   .newsletter-content {
-    max-width: 600px;
+    max-width: 700px;
     margin: 0 auto;
     text-align: center;
+    position: relative;
+    z-index: 1;
   }
 
   .newsletter-title {
-    font-size: 2.5rem;
-    font-weight: 700;
-    margin-bottom: 1rem;
+    font-size: 3rem;
+    font-weight: 800;
+    margin-bottom: 1.5rem;
+    line-height: 1.2;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+
+    @media (max-width: 768px) {
+      font-size: 2.2rem;
+    }
   }
 
   .newsletter-subtitle {
-    font-size: 1.125rem;
+    font-size: 1.25rem;
     opacity: 0.95;
-    margin-bottom: 2rem;
+    margin-bottom: 3rem;
+    line-height: 1.7;
+
+    @media (max-width: 768px) {
+      font-size: 1.1rem;
+      margin-bottom: 2.5rem;
+    }
   }
 
   .newsletter-form {
@@ -1932,34 +2003,53 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
     max-width: 500px;
     margin: 0 auto;
 
+    @media (max-width: 640px) {
+      flex-direction: column;
+      gap: 1rem;
+    }
+
     .newsletter-input {
       flex: 1;
-      padding: 1rem 1.5rem;
+      padding: 1.25rem 1.5rem;
       border: none;
-      border-radius: 12px;
+      border-radius: 16px;
       font-size: 1rem;
       font-family: $font-family;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      transition: all 0.3s ease;
 
       &:focus {
         outline: none;
         box-shadow: 0 0 0 3px rgba(white, 0.3);
+        transform: translateY(-2px);
+      }
+
+      &::placeholder {
+        color: #999;
       }
     }
 
     .btn-subscribe {
-      padding: 1rem 2rem;
+      padding: 1.25rem 2.5rem;
       background: $white;
-      color: $primary-color;
+      color: #667eea;
       border: none;
-      border-radius: 12px;
+      border-radius: 16px;
       font-size: 1rem;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
       transition: all 0.3s ease;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      white-space: nowrap;
+
+      @media (max-width: 640px) {
+        width: 100%;
+      }
 
       &:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 8px 16px rgba(255, 255, 255, 0.3);
+        background: rgba(255, 255, 255, 0.95);
+        transform: translateY(-3px);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
       }
     }
   }
@@ -1981,7 +2071,7 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
 // CTA Section
 .cta-section {
   padding: 6rem 2rem;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: $bg-dark; // Đổi sang background tối để đồng nhất
   color: $white;
   text-align: center;
   position: relative;

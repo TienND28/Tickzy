@@ -3,7 +3,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../../../hooks/reduxHooks";
 import { logout } from "../../../../features/auth/authSlice";
 import { useLoginModal } from "../../../../contexts/LoginModalContext";
-import "./header.scss";
+import "./Header.scss";
 
 const Header: React.FC = () => {
   const navigate = useNavigate();
@@ -15,19 +15,12 @@ const Header: React.FC = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isAvatarMenuOpen, setIsAvatarMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [scrollProgress, setScrollProgress] = useState(0);
   const [isListening, setIsListening] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 20);
-      
-      // Calculate scroll progress
-      const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
-      const scrolled = window.scrollY;
-      const progress = scrollHeight > 0 ? (scrolled / scrollHeight) * 100 : 0;
-      setScrollProgress(Math.min(100, Math.max(0, progress)));
     };
     
     window.addEventListener("scroll", handleScroll);
@@ -64,14 +57,6 @@ const Header: React.FC = () => {
 
   return (
     <header className={`event-header ${isScrolled ? "scrolled" : ""}`}>
-      {/* Scroll Progress Indicator */}
-      <div className="scroll-progress">
-        <div 
-          className="scroll-progress-bar" 
-          style={{ width: `${scrollProgress}%` }}
-        ></div>
-      </div>
-      
       <div className="header-container">
         <Link to="/" className="logo">
           <div className="logo-wrapper">
@@ -298,15 +283,42 @@ const Header: React.FC = () => {
             <span>Trang chủ</span>
           </Link>
 
+          <Link
+            to="/discover"
+            className={`mobile-nav-link ${location.pathname === "/discover" ? "active" : ""}`}
+            onClick={() => setIsMobileMenuOpen(false)}
+          >
+            <span className="mobile-icon">🔍</span>
+            <span>Khám phá</span>
+          </Link>
+
+          <Link
+            to="/news"
+            className={`mobile-nav-link ${location.pathname === "/news" ? "active" : ""}`}
+            onClick={() => setIsMobileMenuOpen(false)}
+          >
+            <span className="mobile-icon">📰</span>
+            <span>Tin tức</span>
+          </Link>
+
+          <Link
+            to="/contact"
+            className={`mobile-nav-link ${location.pathname === "/contact" ? "active" : ""}`}
+            onClick={() => setIsMobileMenuOpen(false)}
+          >
+            <span className="mobile-icon">📞</span>
+            <span>Liên hệ</span>
+          </Link>
+
           {user ? (
             <>
               <Link
-                to="/events"
-                className={`mobile-nav-link ${location.pathname === "/events" ? "active" : ""}`}
+                to="/create-event"
+                className={`mobile-nav-link ${location.pathname === "/create-event" ? "active" : ""}`}
                 onClick={() => setIsMobileMenuOpen(false)}
               >
-                <span className="mobile-icon">🎪</span>
-                <span>Sự kiện</span>
+                <span className="mobile-icon">➕</span>
+                <span>Tạo sự kiện</span>
               </Link>
               <Link
                 to="/dashboard"

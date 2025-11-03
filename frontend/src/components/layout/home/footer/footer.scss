@@ -5,8 +5,8 @@ $bg-dark: #0f172a !default;
 $bg-darker: #020617 !default;
 
 .event-footer {
-  background: linear-gradient(180deg, $bg-dark 0%, $bg-darker 100%);
-  color: $white;
+  background: $white;
+  color: $bg-darker;
   padding: 0rem; // giảm chiều cao footer
   position: relative;
   overflow: hidden;
@@ -69,11 +69,11 @@ $bg-darker: #020617 !default;
   }
 
   .footer-section {
-    .footer-title {
-      display: flex;
-      align-items: center;
-      gap: 0rem;
-      margin-bottom: 0.5rem;
+  .footer-title {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-bottom: 0rem; //giảm mạnh khoảng cách giữa logo và đoạn mô tả
 
       .footer-logo {
         width: 120px;
@@ -88,26 +88,30 @@ $bg-darker: #020617 !default;
 
         h3 {
           font-size: 1.5rem;
-          font-weight: 1000;
-          color: $white;
+          font-weight: 800;
+          background: linear-gradient(135deg, #6366f1, #ec4899);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
           margin: 0;
           line-height: 1;
         }
 
         .footer-slogan {
-          font-size: 0.85rem;
-          color: rgba(255, 255, 255, 0.7);
+          font-size: 0.95rem;
+          color: #6b7280;
           margin-top: 0.5rem;
         }
       }
     }
 
-    .footer-description {
-      color: rgba(255, 255, 255, 0.68);
-      line-height: 1.6;
-      margin-bottom: 0.75rem;
-      font-size: 0.85rem;
-    }
+  .footer-description {
+    margin-top: 0rem; //xoá khoảng cách thừa
+    margin-bottom: 0;
+    color: $bg-dark;
+    line-height: 1.6;
+    font-size: 0.85rem;
+  }
 
     .social-links {
       display: flex;
@@ -127,28 +131,29 @@ $bg-darker: #020617 !default;
         transition: all 0.25s ease;
 
         .social-icon {
-          width: 22px;
-          height: 22px;
+          margin-bottom: -1.5rem;
+          width: 30px;
+          height: 30px;
           object-fit: contain;
           filter: brightness(1) invert(0); // bạn có thể chỉnh để phù hợp màu nền
           transition: transform 0.2s ease;
         }
 
         &:hover {
-          background: linear-gradient(135deg, $primary-color, $secondary-color);
           transform: translateY(-2px);
 
           .social-icon {
-            transform: scale(1.1);
+            transform: scale(2.1);
           }
         }
       }
     }
 
     h4 {
+      padding-top: 15px;
       font-size: 1.1rem;
-      font-weight: 700;
-      color: $white;
+      font-weight: 600;
+      color: $bg-dark;
       margin-bottom: 1rem;
       position: relative;
 
@@ -172,7 +177,7 @@ $bg-darker: #020617 !default;
       li {
         margin-bottom: 0.6rem;
         a {
-          color: rgba(255, 255, 255, 0.75);
+          color: $bg-dark;
           text-decoration: none;
           font-size: 0.95rem;
         }
@@ -182,7 +187,7 @@ $bg-darker: #020617 !default;
 
   .footer-bottom {
     border-top: 1px solid rgba(255, 255, 255, 0.04);
-    padding-top: 1rem;
+    padding-top: 0rem;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -195,7 +200,7 @@ $bg-darker: #020617 !default;
     }
 
     .copyright {
-      color: rgba(255, 255, 255, 0.45);
+      color: $bg-dark;
       font-size: 0.85rem;
     }
 

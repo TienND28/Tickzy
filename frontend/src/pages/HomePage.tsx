@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppSelector } from '../hooks/reduxHooks';
+import { useLoginModal } from '../contexts/LoginModalContext';
 import '../styles/homepage.scss';
 
 const HomePage: React.FC = () => {
   const navigate = useNavigate();
   const user = useAppSelector((s) => s.auth.user);
+  const { openLoginModal } = useLoginModal();
   const role = (user as any)?.role;
   const isAdmin = role === 'admin';
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -305,7 +307,7 @@ const HomePage: React.FC = () => {
           <div className="hero-actions">
             {user ? (
               <>
-                <button className="btn btn-primary" onClick={() => navigate('/events')}>
+                <button className="btn btn-primary" onClick={() => navigate('/discover')}>
                   <span>Khám phá sự kiện</span>
                   <span className="btn-icon">→</span>
                 </button>
@@ -315,11 +317,11 @@ const HomePage: React.FC = () => {
               </>
             ) : (
               <>
-                <button className="btn btn-primary" onClick={() => navigate('/register')}>
+                <button className="btn btn-primary" onClick={openLoginModal}>
                   <span>Đăng ký ngay</span>
                   <span className="btn-icon">→</span>
                 </button>
-                <button className="btn btn-secondary" onClick={() => navigate('/login')}>
+                <button className="btn btn-secondary" onClick={openLoginModal}>
                   <span>Đăng nhập</span>
                 </button>
               </>
@@ -582,7 +584,7 @@ const HomePage: React.FC = () => {
               Tham gia cộng đồng của chúng tôi và khám phá những sự kiện tuyệt vời ngay hôm nay!
             </p>
             <div className="cta-actions">
-              <button className="btn btn-primary btn-lg" onClick={() => navigate('/register')}>
+              <button className="btn btn-primary btn-lg" onClick={openLoginModal}>
                 <span>Đăng ký miễn phí</span>
                 <span className="btn-icon">✨</span>
               </button>

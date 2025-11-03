@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import "./footer.scss";
+import "./Footer.scss";
 
 const Footer: React.FC = () => {
   return (
@@ -17,7 +17,7 @@ const Footer: React.FC = () => {
             </div>
 
             <p className="footer-description">
-              Tickzy – người bạn đồng hành cùng bạn trong mọi sự kiện. <p />
+              Tickzy – người bạn đồng hành cùng bạn trong mọi sự kiện. <br />
               Cùng bạn lan tỏa cảm xúc và niềm vui.
             </p>
             <div className="social-links">
