@@ -4,7 +4,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { Link } from 'react-router-dom';
 import { authAPI } from '../../../configs/api.config';
-import './forgot-password.scss';
+import './Forgot-password.scss';
 
 const isValidEmail = (email: string): boolean => {
   // Kiểm tra format cơ bản: phải có @ và dấu chấm

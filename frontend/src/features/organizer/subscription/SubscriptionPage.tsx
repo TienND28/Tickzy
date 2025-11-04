@@ -2,11 +2,11 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import { useAppSelector } from "../../../hooks/reduxHooks";
 import { Crown, Sparkles, Zap, CreditCard, Settings } from "lucide-react";
-import "./Upgrade.scss";
+import "./SubscriptionPage.scss";
 
 type SubscriptionPlan = "free" | "pro" | "premium";
 
-const Upgrade: React.FC = () => {
+const SubscriptionPage: React.FC = () => {
   const user = useAppSelector((state) => state.auth.user);
   const navigate = useNavigate();
   
@@ -156,5 +156,5 @@ const Upgrade: React.FC = () => {
   );
 };
 
-export default Upgrade;
+export default SubscriptionPage;
 

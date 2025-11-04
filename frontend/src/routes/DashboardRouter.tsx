@@ -5,7 +5,7 @@ import Dashboardlayout from '../features/organizer/dashboard/Dashboardlayout';
 import DashboardPage from '../pages/userDashboard/UserDashboardPage';
 import UserSettingsPage from '../features/organizer/settings/UserSettingsPage';
 import MyTicketsPage from '../features/organizer/tickets/MyTicketsPage';
-import Upgrade from '../features/organizer/upgradeRole/Upgrade';
+import SubscriptionPage from '../features/organizer/subscription/SubscriptionPage';
 
 const DashboardRouter: React.FC = () => {
   const user = useAppSelector(state => state.auth.user);
@@ -28,7 +28,7 @@ const DashboardRouter: React.FC = () => {
             <Route path="settings" element={<UserSettingsPage />} />
             <Route path="tickets" element={<MyTicketsPage />} />
             <Route path="events" element={<div>Sự kiện của tôi</div>} />
-            <Route path="upgrade" element={<Upgrade />} />
+            <Route path="subscription" element={<SubscriptionPage />} />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </Dashboardlayout>
