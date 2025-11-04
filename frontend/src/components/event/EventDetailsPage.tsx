@@ -1,0 +1,442 @@
+import React from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import "./EventDetailsPage.scss";
+
+// Mock data for different events
+const eventDetailsData: { [key: string]: any } = {
+  // Regular events (1-17)
+  "1": {
+    title: "Hội nghị Khởi nghiệp Quốc gia 2025",
+    date: "08:00 - 17:00, 15 Tháng 11, 2025",
+    location: "Trung tâm Hội nghị Quốc gia",
+    address: "Đại Lộ Thăng Long, Phường Mễ Trì, Quận Nam Từ Liêm, Hà Nội",
+    price: "1.500.000",
+    currency: "₫",
+    poster: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1200&h=800&fit=crop",
+    speakers: [{ name: "Phạm Minh Chính", role: "Thủ tướng" }, { name: "Nguyễn Minh Quang", role: "Bộ trưởng" }, { name: "Nguyễn Văn An", role: "Chủ tịch Startup" }],
+    topics: ["Khởi nghiệp", "Đổi mới sáng tạo", "Kinh doanh số", "Công nghệ 4.0"],
+    sponsors: ["VCCI", "Bộ Kế hoạch Đầu tư", "TECHCOMBANK", "VPBank"]
+  },
+  "2": {
+    title: "Diễn đàn Doanh nghiệp 2025",
+    date: "09:00 - 18:00, 10 Tháng 12, 2025",
+    location: "Thành phố Hồ Chí Minh",
+    address: "Lầu 12, Tòa nhà VietinBank, 91 Pasteur, Quận 1, TP.HCM",
+    price: "2.000.000",
+    currency: "₫",
+    poster: "https://images.unsplash.com/photo-1505373877841-8d25f7d46678?w=1200&h=800&fit=crop",
+    speakers: [{ name: "Đỗ Văn Phúc", role: "CEO FPT" }, { name: "Lê Thành Tâm", role: "Chủ tịch VINGROUP" }],
+    sponsors: ["FPT", "VINGROUP", "SAMSUNG"]
+  },
+  "3": {
+    title: "Workshop React & TypeScript",
+    date: "09:00 - 17:00, 20 Tháng 11, 2025",
+    location: "TP.HCM",
+    address: "FPT Software, Công viên Phần mềm Quang Trung, Quận 12, TP.HCM",
+    price: "500.000",
+    currency: "₫",
+    poster: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=1200&h=800&fit=crop",
+    speakers: [{ name: "Nguyễn Văn A", role: "Senior Developer" }, { name: "Trần Thị B", role: "Tech Lead" }],
+    sponsors: ["FPT", "GOOGLE", "MICROSOFT"]
+  },
+  "4": {
+    title: "Workshop UI/UX Design",
+    date: "09:00 - 17:00, 28 Tháng 11, 2025",
+    location: "Đà Nẵng",
+    address: "Đại học Duy Tân, 254 Nguyễn Văn Linh, Quận Thanh Khê, Đà Nẵng",
+    price: "650.000",
+    currency: "₫",
+    poster: "https://images.unsplash.com/photo-1561070791-2526d30994b5?w=1200&h=800&fit=crop",
+    speakers: [{ name: "Lê Văn C", role: "Design Director" }],
+    sponsors: ["ADOBE", "FIGMA", "SKETCH"]
+  },
+  "5": {
+    title: "Workshop Marketing Digital",
+    date: "09:00 - 17:00, 05 Tháng 12, 2025",
+    location: "Hà Nội",
+    address: "Văn phòng Facebook Vietnam, 10 Phạm Ngũ Lão, Quận Hoàn Kiếm, Hà Nội",
+    price: "750.000",
+    currency: "₫",
+    poster: "https://images.unsplash.com/photo-1556761175-b413da4baf72?w=1200&h=800&fit=crop",
+    speakers: [{ name: "Phạm Thị D", role: "CMO" }],
+    sponsors: ["FACEBOOK", "GOOGLE", "TIKTOK"]
+  },
+  "6": {
+    title: "Music Festival 2025",
+    date: "18:00 - 23:00, 01 Tháng 12, 2025",
+    location: "Đà Nẵng",
+    address: "Công viên Biển Đông, Quận Sơn Trà, Đà Nẵng",
+    price: "800.000",
+    currency: "₫",
+    poster: "https://images.unsplash.com/photo-1501281668745-f7f57e1463d9?w=1200&h=800&fit=crop",
+    speakers: [{ name: "Sơn Tùng M-TP", role: "Ca sĩ" }, { name: "Đen Vâu", role: "Rapper" }],
+    sponsors: ["ZING", "VIETTEL", "PEPSI"]
+  },
+  "7": {
+    title: "Jazz Night Concert",
+    date: "19:00 - 22:00, 18 Tháng 11, 2025",
+    location: "TP.HCM",
+    address: "Phòng trà Sax n' Art, 28 Lê Lợi, Quận 1, TP.HCM",
+    price: "400.000",
+    currency: "₫",
+    poster: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=1200&h=800&fit=crop",
+    speakers: [{ name: "Hoài Linh", role: "Nghệ sĩ Jazz" }],
+    sponsors: ["ZING", "MOBILE WORLD"]
+  },
+  "8": {
+    title: "EDM Party Night",
+    date: "20:00 - 02:00, 08 Tháng 12, 2025",
+    location: "Hà Nội",
+    address: "Club Octagon, 28 Chùa Láng, Quận Đống Đa, Hà Nội",
+    price: "600.000",
+    currency: "₫",
+    poster: "https://images.unsplash.com/photo-1571330735066-03aaa9429d89?w=1200&h=800&fit=crop",
+    speakers: [{ name: "DJ Snake", role: "DJ Quốc tế" }],
+    sponsors: ["HEINEKEN", "RED BULL"]
+  },
+  "9": {
+    title: "Giải Marathon Hà Nội",
+    date: "06:00 - 11:00, 15 Tháng 12, 2025",
+    location: "Hà Nội",
+    address: "Quảng trường Ba Đình, Hà Nội",
+    price: "300.000",
+    currency: "₫",
+    poster: "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=1200&h=800&fit=crop",
+    speakers: [{ name: "Văn Trọng", role: "VĐV quốc gia" }],
+    sponsors: ["NIKE", "WATER AQUAFINA"]
+  },
+  "10": {
+    title: "Giải Bóng đá Nghiệp dư",
+    date: "14:00 - 17:00, 22 Tháng 11, 2025",
+    location: "TP.HCM",
+    address: "Sân vận động Thống Nhất, 138 Điện Biên Phủ, Quận Bình Thạnh, TP.HCM",
+    price: "Miễn phí",
+    currency: "",
+    poster: "https://images.unsplash.com/photo-1579952363873-27f3bade9f55?w=1200&h=800&fit=crop",
+    speakers: [],
+    sponsors: ["LOTTE", "VIETCOMBANK"]
+  },
+  "11": {
+    title: "Tournament Bơi lội 2025",
+    date: "08:00 - 17:00, 12 Tháng 12, 2025",
+    location: "Đà Nẵng",
+    address: "Trung tâm Thể thao Tuyên Sơn, Đà Nẵng",
+    price: "200.000",
+    currency: "₫",
+    poster: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=1200&h=800&fit=crop",
+    speakers: [{ name: "Nguyễn Thị Ánh Viên", role: "Kình ngư quốc gia" }],
+    sponsors: ["SPEEDO", "VINAMILK"]
+  },
+  "12": {
+    title: "Triển lãm Nghệ thuật Đương đại",
+    date: "09:00 - 18:00, 25 Tháng 11, 2025",
+    location: "Hà Nội",
+    address: "Bảo tàng Mỹ thuật Việt Nam, 66 Nguyễn Thái Học, Quận Ba Đình, Hà Nội",
+    price: "350.000",
+    currency: "₫",
+    poster: "https://images.unsplash.com/photo-1549490349-8643362247b5?w=1200&h=800&fit=crop",
+    speakers: [{ name: "Trần Thị E", role: "Nghệ sĩ" }],
+    sponsors: ["SAMSUNG", "LOTTE"]
+  },
+  "13": {
+    title: "Show Thời trang 2025",
+    date: "19:00 - 22:00, 20 Tháng 12, 2025",
+    location: "TP.HCM",
+    address: "Gem Center, 8 Nguyễn Bỉnh Khiêm, Quận 1, TP.HCM",
+    price: "1.200.000",
+    currency: "₫",
+    poster: "https://images.unsplash.com/photo-1519162808019-7de1683fa2ad?w=1200&h=800&fit=crop",
+    speakers: [{ name: "Nguyễn Công Trí", role: "Nhà thiết kế" }],
+    sponsors: ["GUCCI", "CHANEL"]
+  },
+  "14": {
+    title: "Biểu diễn Nhạc kịch",
+    date: "19:30 - 22:00, 30 Tháng 11, 2025",
+    location: "Hà Nội",
+    address: "Nhà hát Lớn Hà Nội, Số 1 Tràng Tiền, Quận Hoàn Kiếm, Hà Nội",
+    price: "550.000",
+    currency: "₫",
+    poster: "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=1200&h=800&fit=crop",
+    speakers: [{ name: "NSND Lan Hương", role: "Nghệ sĩ" }],
+    sponsors: ["VINHOMES", "RUSSIA"]
+  },
+  "15": {
+    title: "Hội thảo AI & Machine Learning",
+    date: "09:00 - 17:00, 03 Tháng 12, 2025",
+    location: "TP.HCM",
+    address: "Dreamplex, 21 Nguyễn Trung Ngạn, Quận 1, TP.HCM",
+    price: "1.800.000",
+    currency: "₫",
+    poster: "https://images.unsplash.com/photo-1677442136019-21780ecad995?w=1200&h=800&fit=crop",
+    speakers: [{ name: "Nguyễn Đức Thái", role: "AI Researcher" }],
+    sponsors: ["GOOGLE AI", "MICROSOFT", "IBM"]
+  },
+  "16": {
+    title: "Tech Summit 2025",
+    date: "09:00 - 18:00, 18 Tháng 12, 2025",
+    location: "Hà Nội",
+    address: "Trung tâm Hội nghị Quốc gia, Hà Nội",
+    price: "2.500.000",
+    currency: "₫",
+    poster: "https://images.unsplash.com/photo-1511578314322-379afb476865?w=1200&h=800&fit=crop",
+    speakers: [{ name: "Bill Gates", role: "Microsoft" }, { name: "Tim Cook", role: "Apple" }],
+    sponsors: ["MICROSOFT", "APPLE", "GOOGLE"]
+  },
+  "17": {
+    title: "Blockchain Conference",
+    date: "09:00 - 18:00, 25 Tháng 12, 2025",
+    location: "TP.HCM",
+    address: "Convention Center, TP.HCM",
+    price: "2.200.000",
+    currency: "₫",
+    poster: "https://images.unsplash.com/photo-1639762681485-074b7f938ba0?w=1200&h=800&fit=crop",
+    speakers: [{ name: "Vitalik Buterin", role: "Ethereum Founder" }],
+    sponsors: ["BINANCE", "COINBASE", "CRYPTO.COM"]
+  },
+  // Trending events (101-108)
+  "101": {
+    title: "CONCERT",
+    subtitle: "Minh đoàn viên thôi",
+    date: "20:00 - 22:00, 20 Tháng 12, 2025",
+    location: "VINHOMES OCEAN PARK 3",
+    address: "Khu đô thị Vinhomes Ocean Park, Gia Lâm, Hà Nội",
+    price: "800.000",
+    currency: "₫",
+    poster: "https://images.unsplash.com/photo-1501281668745-f7f57e1463d9?w=1200&h=800&fit=crop",
+    speakers: [{ name: "ĐỨC PHÚC", role: "Ca sĩ" }],
+    sponsors: ["VINHOMES PRODUCTION", "TECHCOMBANK", "VISA"]
+  },
+  "102": {
+    title: "SYMPHONY OF STARS",
+    subtitle: "ARTIST LINEUP",
+    date: "19:00 - 22:00, 09 Tháng 12, 2025",
+    location: "VEC, HANOI",
+    address: "Sân vận động Cung Điền kinh trong nhà Hà Nội, Hà Nội",
+    price: "1.200.000",
+    currency: "₫",
+    poster: "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=1200&h=800&fit=crop",
+    speakers: [{ name: "aespa", role: "K-Pop" }, { name: "DIMASH", role: "Ca sĩ" }],
+    sponsors: ["SAMSUNG", "APPLE"]
+  },
+  "103": {
+    title: "Hà Nội OUTDOOR",
+    date: "18:00 - 22:00, 21 Tháng 12, 2025",
+    location: "Hanoi",
+    address: "Công viên Thống Nhất, Hà Nội",
+    price: "500.000",
+    currency: "₫",
+    poster: "https://images.unsplash.com/photo-1571330735066-03aaa9429d89?w=1200&h=800&fit=crop",
+    speakers: [{ name: "VŨ", role: "Rapper" }, { name: "HIEUTHUHAI", role: "Rapper" }],
+    sponsors: ["PEPSI", "RED BULL"]
+  },
+  "104": {
+    title: "TÔI! Người VIỆT NAM",
+    subtitle: "CHƯƠNG TRÌNH GÂY QUỸ ỦNG HỘ ĐỒNG BÀO",
+    date: "20:30 - 23:00, 29 Tháng 10, 2025",
+    location: "NHÀ THI ĐẤU NGUYỄN DU",
+    address: "Nhà thi đấu Nguyễn Du, TP.HCM",
+    price: "600.000",
+    currency: "₫",
+    poster: "https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=1200&h=800&fit=crop",
+    speakers: [{ name: "Nhóm nghệ sĩ", role: "Biểu diễn" }],
+    sponsors: ["NHÂN ÁI"]
+  },
+  "105": {
+    title: "EDM FESTIVAL",
+    subtitle: "ELECTRONIC DANCE MUSIC",
+    date: "20:00 - 02:00, 15 Tháng 12, 2025",
+    location: "HO CHI MINH",
+    address: "Club Lush, Quận 1, TP.HCM",
+    price: "900.000",
+    currency: "₫",
+    poster: "https://images.unsplash.com/photo-1571330735066-03aaa9429d89?w=1200&h=800&fit=crop",
+    speakers: [{ name: "DJ Snake", role: "DJ" }],
+    sponsors: ["HEINEKEN", "SPOTIFY"]
+  },
+  "106": {
+    title: "JAZZ NIGHT",
+    subtitle: "SMOOTH MELODIES",
+    date: "19:30 - 22:30, 05 Tháng 12, 2025",
+    location: "HANOI",
+    address: "L'Espace, 24 Tràng Tiền, Hà Nội",
+    price: "400.000",
+    currency: "₫",
+    poster: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=1200&h=800&fit=crop",
+    speakers: [{ name: "Quang Linh", role: "Nghệ sĩ Jazz" }],
+    sponsors: ["WINE"]
+  },
+  "107": {
+    title: "ROCK CONCERT",
+    subtitle: "EPIC SHOW",
+    date: "19:00 - 22:00, 10 Tháng 12, 2025",
+    location: "DA NANG",
+    address: "Sân vận động Chi Lăng, Đà Nẵng",
+    price: "500.000",
+    currency: "₫",
+    poster: "https://images.unsplash.com/photo-1546833999-b9f582aec259?w=1200&h=800&fit=crop",
+    speakers: [{ name: "Rock Band", role: "Nhạc sĩ" }],
+    sponsors: ["GUITAR CENTER"]
+  },
+  "108": {
+    title: "POP STARS",
+    subtitle: "MEGA CONCERT",
+    date: "19:00 - 22:30, 25 Tháng 12, 2025",
+    location: "HO CHI MINH",
+    address: "Sân vận động Quân khu 7, TP.HCM",
+    price: "1.500.000",
+    currency: "₫",
+    poster: "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=1200&h=800&fit=crop",
+    speakers: [{ name: "Sơn Tùng M-TP", role: "Ca sĩ" }, { name: "Mỹ Tâm", role: "Ca sĩ" }],
+    sponsors: ["VINGROUP", "VINFAST"]
+  }
+};
+
+const defaultEventData = {
+  title: "Sự kiện",
+  date: "09:00 - 18:00",
+  location: "Địa điểm",
+  address: "Địa chỉ sự kiện",
+  price: "0",
+  currency: "₫",
+  poster: "https://images.unsplash.com/photo-1501281668745-f7f57e1463d9?w=1200&h=800&fit=crop",
+  speakers: [],
+  topics: [],
+  sponsors: []
+};
+
+const EventDetailsPage: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+
+  const eventData = eventDetailsData[id || ""] || defaultEventData;
+
+  return (
+    <div className="event-details-page">
+      <section className="event-header-section">
+        <div className="container">
+          <div className="event-header-grid">
+            <div className="event-details-panel">
+              <h1 className="event-title">{eventData.title}</h1>
+              
+              <div className="event-info">
+                <div className="info-item">
+                  <span className="info-icon">📅</span>
+                  <span className="info-text">{eventData.date}</span>
+                </div>
+                
+                <div className="info-item">
+                  <span className="info-icon">📍</span>
+                  <div className="info-location">
+                    <div className="location-name">{eventData.location}</div>
+                    <div className="location-address">{eventData.address}</div>
+                  </div>
+                </div>
+                
+                <div className="info-item price-info">
+                  <div className="price-label">Giá từ</div>
+                  <div className="price-value">{eventData.price} {eventData.currency}</div>
+                  <span className="price-arrow">→</span>
+                </div>
+              </div>
+
+              <button className="buy-ticket-btn" onClick={() => console.log("Buy ticket")}>
+                Mua vé ngay
+              </button>
+            </div>
+
+            <div className="event-poster-panel">
+              <div className="poster-background" style={{ backgroundImage: `url(${eventData.poster})` }}></div>
+              <div className="poster-overlay"></div>
+              <div className="poster-content">
+                <div className="poster-title-group">
+                  <h2 className="poster-title">{eventData.title}</h2>
+                  <div className="poster-date">{eventData.date}</div>
+                </div>
+
+                {eventData.speakers && eventData.speakers.length > 0 && (
+                  <div className="poster-artists">
+                    {eventData.speakers.map((speaker: any, idx: number) => (
+                      <div key={idx} className="artist-box">
+                        <div className="artist-name">{speaker.name}</div>
+                        <div className="artist-role">{speaker.role}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {eventData.sponsors && eventData.sponsors.length > 0 && (
+                  <div className="poster-sponsors">
+                    <div className="sponsors-list">
+                      {eventData.sponsors.map((sponsor: any, idx: number) => (
+                        <span key={idx} className="sponsor-item">{sponsor}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="event-footer-section">
+        <div className="container">
+          <div className="footer-grid">
+            <div className="terms-panel">
+              <div className="section-header">
+                <h3 className="section-title">Giới thiệu</h3>
+                <h4 className="section-subtitle">ĐIỀU KHOẢN & ĐIỀU KIỆN MUA VÉ</h4>
+                <p className="section-note">(Áp dụng trên nền tảng Tickzy)</p>
+              </div>
+
+              <div className="terms-content">
+                <div className="term-item">
+                  <h5 className="term-number">1. Quy định chung</h5>
+                  <ul className="term-list">
+                    <li>Vị trí ghế ngồi sẽ do Ban Tổ Chức phân bổ, mua nhiều vé liền nhau sẽ được sắp xếp chỗ ngồi cạnh nhau</li>
+                    <li>Mỗi tài khoản được phép mua tối đa <strong>04 vé/sự kiện</strong></li>
+                    <li>Khuyến cáo khách hàng chỉ mua vé thông qua các kênh chính thức của Tickzy</li>
+                  </ul>
+                </div>
+
+                <div className="term-item">
+                  <h5 className="term-number">2. Quy định về độ tuổi</h5>
+                  <ul className="term-list">
+                    <li>Chương trình <strong>không phù hợp</strong> dành cho trẻ em dưới 7 tuổi</li>
+                    <li>Người chưa đủ 16 tuổi cần có người giám hộ đi kèm</li>
+                  </ul>
+                </div>
+
+                <div className="term-item">
+                  <h5 className="term-number">3. Quy định về vé và sử dụng vé</h5>
+                  <ul className="term-list">
+                    <li>Vé đã mua <strong>không thể hoàn tiền, đổi vé</strong></li>
+                    <li><strong>Không được phép</strong> bán lại vé</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <div className="ad-panel">
+              <div className="ad-content">
+                <h3 className="ad-title">MUA VÉ THẢ GA<br />+ TÍCH ĐIỂM CỰC ĐÃ</h3>
+                <div className="ad-points">
+                  <span className="points-value">Tích 20%</span>
+                  <div className="points-logo">S</div>
+                </div>
+                <div className="ad-character">
+                  <div className="character-icon">🐶</div>
+                  <div className="card-icon">💳</div>
+                </div>
+                <button className="ad-button">SĂN VÉ NGAY</button>
+                <p className="ad-disclaimer">Chương trình áp dụng cho các vé do chính Ticketbox phát hành</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+};
+
+export default EventDetailsPage;

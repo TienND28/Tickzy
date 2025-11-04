@@ -13,7 +13,7 @@ export const mockUsers: MockUser[] = [
     id: '1', 
     email: 'admin', 
     password: 'admin123', 
-    name: 'Admin Ticketbox',
+    name: 'Admin ',
     role: 'admin',
     phone: '0901234567',
     avatar: 'https://ui-avatars.com/api/?name=Admin&background=667eea&color=fff'

@@ -1,0 +1,609 @@
+// Selective Dark Mode for Admin Panel
+// This ensures dark mode only affects admin components while preserving gradients
+// Dark mode is scoped to admin layout only to prevent overflow to other pages
+
+.admin-layout[data-theme="dark"],
+.admin-layout.dark-theme,
+.admin-layout .admin-layout[data-theme="dark"],
+.admin-layout .admin-layout.dark-theme {
+  
+  // Force override ALL white backgrounds to black (only within admin layout)
+  * {
+    &[style*="background: white"],
+    &[style*="background-color: white"],
+    &[style*="background: #fff"],
+    &[style*="background-color: #fff"],
+    &[style*="background: #ffffff"],
+    &[style*="background-color: #ffffff"] {
+      background: #1a1a1a !important;
+    }
+  }
+
+  // Override all white/light backgrounds (only within admin layout)
+  .bg-white,
+  .bg-light,
+  [class*="bg-white"],
+  [class*="bg-light"],
+  .white,
+  .light {
+    background: #1a1a1a !important;
+  }
+
+  // Force override all text colors (except gradients) - only within admin layout
+  h1, h2, h3, h4, h5, h6,
+  p, span, div, a, li, td, th,
+  .text-dark, .text-black,
+  [class*="text-dark"],
+  [class*="text-black"],
+  [style*="color: black"],
+  [style*="color: #000"],
+  [style*="color: #000000"],
+  [style*="color: #333"],
+  [style*="color: #333333"] {
+    // Only apply white color if not a gradient element
+    &:not([style*="background: linear-gradient"]):not([style*="background-image: linear-gradient"]):not(.gradient-text):not(.page-title):not(.section-title) {
+      color: #ffffff !important;
+    }
+  }
+
+  // Override specific text colors (only within admin layout)
+  .text-muted,
+  .text-secondary,
+  [class*="text-muted"],
+  [class*="text-secondary"] {
+    color: #9ca3af !important;
+  }
+  
+  // Admin Header - Dark theme
+  .admin-header {
+    background: #1a1a1a !important;
+    border-bottom-color: #374151 !important;
+    
+    .header-left .breadcrumb {
+      .breadcrumb-item {
+        color: #9ca3af !important;
+      }
+      .breadcrumb-current {
+        color: #f9fafb !important;
+      }
+    }
+    
+    .header-btn {
+      background: #374151 !important;
+      border-color: #4b5563 !important;
+      color: #f9fafb !important;
+      
+      &:hover {
+        background: #4b5563 !important;
+        border-color: #6b7280 !important;
+      }
+    }
+    
+    .dropdown-menu {
+      background: #1a1a1a !important;
+      border-color: #374151 !important;
+      
+      .dropdown-item {
+        color: #f9fafb !important;
+        
+        &:hover {
+          background: #374151 !important;
+        }
+        
+        &.active {
+          background: #1e40af !important;
+          color: #dbeafe !important;
+        }
+      }
+    }
+    
+    .user-dropdown {
+      .user-profile {
+        background: #374151 !important;
+        border-color: #4b5563 !important;
+        
+        &:hover {
+          background: #4b5563 !important;
+          border-color: #6b7280 !important;
+        }
+        
+        .user-info {
+          .user-name {
+            color: #f9fafb !important;
+          }
+          .user-role {
+            color: #d1d5db !important;
+          }
+        }
+      }
+      
+      .user-menu {
+        background: #1a1a1a !important;
+        border-color: #374151 !important;
+        
+        .menu-header {
+          background: #374151 !important;
+          border-bottom-color: #4b5563 !important;
+          
+          .user-details {
+            .user-name {
+              color: #f9fafb !important;
+            }
+            .user-email {
+              color: #d1d5db !important;
+            }
+          }
+        }
+        
+        .menu-items .menu-item {
+          color: #f9fafb !important;
+          
+          &:hover {
+            background: #374151 !important;
+          }
+          
+          &.logout {
+            color: #f87171 !important;
+            
+            &:hover {
+              background: #7f1d1d !important;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Admin Dashboard - Dark theme
+  .admin-dashboard {
+    background: #0f0f0f !important;
+    
+    .dashboard-header {
+      border-bottom-color: #374151 !important;
+      
+      .back-btn {
+        background: #374151 !important;
+        border-color: #4b5563 !important;
+        color: #f9fafb !important;
+        
+        &:hover {
+          background: #4b5563 !important;
+          border-color: #6b7280 !important;
+        }
+      }
+      
+      .page-title h1 {
+        // Keep gradient colors for dashboard titles
+        background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 50%, #3B82F6 100%) !important;
+        -webkit-background-clip: text !important;
+        -webkit-text-fill-color: transparent !important;
+        background-clip: text !important;
+        text-shadow: 0 2px 4px rgba(139, 92, 246, 0.3) !important;
+      }
+      
+      .time-filter {
+        label {
+          color: #d1d5db !important;
+        }
+        
+        .filter-select {
+          background: #374151 !important;
+          border-color: #4b5563 !important;
+          color: #f9fafb !important;
+          
+          &:focus {
+            border-color: #667eea !important;
+          }
+        }
+      }
+    }
+    
+    .stats-grid .stat-card,
+    .charts-section .chart-container {
+      background: #1a1a1a !important;
+      border-color: #374151 !important;
+    }
+    
+    .stat-card {
+      .card-header {
+        .card-icon {
+          color: #f9fafb !important;
+          filter: brightness(0) invert(1) !important;
+        }
+        .card-change {
+          color: #f9fafb !important;
+        }
+      }
+      
+      .card-content {
+        .card-title {
+          color: #d1d5db !important;
+        }
+        .card-value {
+          .value-number {
+            color: #f9fafb !important;
+          }
+          .value-currency {
+            color: #d1d5db !important;
+          }
+        }
+      }
+    }
+    
+    .charts-section {
+      .chart-container {
+        h3, h4, h5, h6 {
+          color: #f9fafb !important;
+        }
+      }
+    }
+  }
+
+  // Event Management - Dark theme
+  .event-management {
+    background: #0f0f0f !important;
+    
+    .page-header {
+      background: #1a1a1a !important;
+      border-bottom-color: #374151 !important;
+      
+      .back-btn {
+        background: #374151 !important;
+        border-color: #4b5563 !important;
+        color: #ffffff !important;
+        
+        &:hover {
+          background: #4b5563 !important;
+          border-color: #6b7280 !important;
+        }
+      }
+      
+      .page-title h1 {
+        // Keep gradient colors for event management titles
+        background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 50%, #3B82F6 100%) !important;
+        -webkit-background-clip: text !important;
+        -webkit-text-fill-color: transparent !important;
+        background-clip: text !important;
+        text-shadow: 0 2px 4px rgba(139, 92, 246, 0.3) !important;
+      }
+    }
+    
+    .filters-section {
+      background: #1a1a1a !important;
+      border-color: #374151 !important;
+      
+      .search-input {
+        background: #374151 !important;
+        border-color: #4b5563 !important;
+        color: #f9fafb !important;
+        
+        &:focus {
+          background: #4b5563 !important;
+          border-color: #667eea !important;
+        }
+        
+        &::placeholder {
+          color: #9ca3af !important;
+        }
+      }
+      
+      .filter-select {
+        background: #374151 !important;
+        border-color: #4b5563 !important;
+        color: #f9fafb !important;
+        
+        &:focus {
+          background: #4b5563 !important;
+          border-color: #667eea !important;
+        }
+      }
+    }
+    
+    .events-grid {
+      .event-card {
+        background: #1a1a1a !important;
+        border-color: #374151 !important;
+        
+        .card-content {
+          .event-title,
+          h3 {
+            color: #ffffff !important;
+            font-weight: 700 !important;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            display: block !important;
+            -webkit-text-fill-color: #ffffff !important;
+            background: none !important;
+            -webkit-background-clip: unset !important;
+            background-clip: unset !important;
+          }
+          
+          .event-meta {
+            color: #d1d5db !important;
+          }
+          
+          .event-description {
+            color: #9ca3af !important;
+          }
+        }
+      }
+    }
+  }
+
+  // Notification Management - Dark theme
+  .notification-management {
+    background: #0f0f0f !important;
+    
+    .page-header {
+      background: #1a1a1a !important;
+      border-bottom-color: #374151 !important;
+      
+      .back-btn {
+        background: #374151 !important;
+        border-color: #4b5563 !important;
+        color: #ffffff !important;
+        
+        &:hover {
+          background: #4b5563 !important;
+          border-color: #6b7280 !important;
+        }
+      }
+      
+      .page-title h1 {
+        // Keep gradient colors for notification management titles
+        background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 50%, #3B82F6 100%) !important;
+        -webkit-background-clip: text !important;
+        -webkit-text-fill-color: transparent !important;
+        background-clip: text !important;
+        text-shadow: 0 2px 4px rgba(139, 92, 246, 0.3) !important;
+      }
+    }
+    
+    .filters-section {
+      background: #1a1a1a !important;
+      border-color: #374151 !important;
+      
+      .search-input {
+        background: #374151 !important;
+        border-color: #4b5563 !important;
+        color: #f9fafb !important;
+        
+        &:focus {
+          background: #4b5563 !important;
+          border-color: #667eea !important;
+        }
+        
+        &::placeholder {
+          color: #9ca3af !important;
+        }
+      }
+      
+      .filter-select {
+        background: #374151 !important;
+        border-color: #4b5563 !important;
+        color: #f9fafb !important;
+        
+        &:focus {
+          background: #4b5563 !important;
+          border-color: #667eea !important;
+        }
+      }
+    }
+    
+    .notification-card {
+      background: #1a1a1a !important;
+      border-color: #374151 !important;
+      
+      .notification-content {
+        .notification-title {
+          color: #ffffff !important;
+        }
+        .notification-message {
+          color: #d1d5db !important;
+        }
+        .notification-meta {
+          color: #9ca3af !important;
+        }
+      }
+    }
+  }
+
+  // User Management - Dark theme
+  .user-management {
+    background: #0f0f0f !important;
+    
+    .page-header {
+      background: #1a1a1a !important;
+      border-bottom-color: #374151 !important;
+      
+      .back-btn {
+        background: #374151 !important;
+        border-color: #4b5563 !important;
+        color: #ffffff !important;
+        
+        &:hover {
+          background: #4b5563 !important;
+          border-color: #6b7280 !important;
+        }
+      }
+      
+      .page-title h1 {
+        // Keep gradient colors for user management titles
+        background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 50%, #3B82F6 100%) !important;
+        -webkit-background-clip: text !important;
+        -webkit-text-fill-color: transparent !important;
+        background-clip: text !important;
+        text-shadow: 0 2px 4px rgba(139, 92, 246, 0.3) !important;
+      }
+    }
+    
+    .filters-section {
+      background: #1a1a1a !important;
+      border-color: #374151 !important;
+      
+      .search-input {
+        background: #374151 !important;
+        border-color: #4b5563 !important;
+        color: #f9fafb !important;
+        
+        &:focus {
+          background: #4b5563 !important;
+          border-color: #667eea !important;
+        }
+        
+        &::placeholder {
+          color: #9ca3af !important;
+        }
+      }
+      
+      .filter-select {
+        background: #374151 !important;
+        border-color: #4b5563 !important;
+        color: #f9fafb !important;
+        
+        &:focus {
+          background: #4b5563 !important;
+          border-color: #667eea !important;
+        }
+      }
+    }
+    
+    .users-grid {
+      .user-card {
+        background: #1a1a1a !important;
+        border-color: #374151 !important;
+        
+        .user-info {
+          .user-name {
+            color: #ffffff !important;
+          }
+          .user-email {
+            color: #d1d5db !important;
+          }
+          .user-role {
+            color: #9ca3af !important;
+          }
+        }
+      }
+    }
+  }
+
+  // Force override all form elements (only within admin layout)
+  input,
+  textarea,
+  select,
+  [type="text"],
+  [type="email"],
+  [type="password"],
+  [type="tel"],
+  [type="url"],
+  [type="search"],
+  .form-input,
+  .form-textarea,
+  .form-select {
+    background: #1a1a1a !important;
+    border-color: #374151 !important;
+    color: #ffffff !important;
+    
+    &:focus {
+      border-color: #667eea !important;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2) !important;
+    }
+    
+    &::placeholder {
+      color: #9ca3af !important;
+    }
+  }
+
+  // Force override all borders (only within admin layout)
+  .border,
+  .border-light,
+  .border-white,
+  [class*="border-light"],
+  [class*="border-white"],
+  [style*="border-color: white"],
+  [style*="border-color: #fff"],
+  [style*="border-color: #ffffff"] {
+    border-color: #374151 !important;
+  }
+
+  // Force override all shadows (only within admin layout)
+  .shadow,
+  .shadow-sm,
+  .shadow-lg,
+  [class*="shadow"] {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
+  }
+  
+  // Force override all buttons (only within admin layout)
+  .btn {
+    &.btn-secondary {
+      background: #1a1a1a !important;
+      color: #ffffff !important;
+      border-color: #374151 !important;
+      
+      &:hover:not(:disabled) {
+        background: #2a2a2a !important;
+        border-color: #4b5563 !important;
+      }
+    }
+  }
+
+  // Additional overrides for common patterns (only within admin layout)
+  .container,
+  .container-fluid,
+  .row,
+  .col,
+  [class*="col-"] {
+    background: transparent !important;
+  }
+
+  // Override any remaining white backgrounds with maximum specificity (only within admin layout)
+  main,
+  section,
+  article,
+  aside,
+  nav,
+  header,
+  footer {
+    &[style*="background: white"],
+    &[style*="background-color: white"],
+    &[style*="background: #fff"],
+    &[style*="background-color: #fff"],
+    &[style*="background: #ffffff"],
+    &[style*="background-color: #ffffff"] {
+      background: #1a1a1a !important;
+    }
+  }
+
+  // Ensure all table elements are dark (only within admin layout)
+  table,
+  thead,
+  tbody,
+  tr,
+  td,
+  th {
+    background: #1a1a1a !important;
+    color: #ffffff !important;
+    border-color: #374151 !important;
+  }
+
+  // Ensure all list elements are dark (only within admin layout)
+  ul,
+  ol,
+  li {
+    background: transparent !important;
+    color: #ffffff !important;
+  }
+
+  // Ensure all modal and overlay elements are dark (only within admin layout)
+  .modal,
+  .overlay,
+  .popup,
+  .tooltip {
+    background: #1a1a1a !important;
+    border-color: #374151 !important;
+    color: #ffffff !important;
+  }
+}

@@ -1,17 +1,23 @@
 import React from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
-import LoginPage from "../features/auth/login/LoginPage";
-import RegisterPage from "../features/auth/register/RegisterPage";
-import ForgotPasswordPage from "../features/auth/forgot-password/ForgotPasswordPage";
 import ResetPasswordPage from "../features/auth/reset-password/ResetPasswordPage";
 import EmailVerificationPage from "../features/auth/email-verification/EmailVerificationPage";
-import HomePage from "../pages/HomePage";
-import Layout from "../components/layout/Layout";
+import HomePage from "../pages/home/HomePage";
+import Layout from "../components/layout/home/layout/Layout";
 import ScrollToTop from "../components/ScrollToTop";
-import DashboardRouter from "../pages/dashboards/DashboardRouter";
-import AdminRouter from "../pages/admin/AdminRouter";
+import DashboardRouter from "./DashboardRouter";
+import AdminRouter from "./AdminRouter";
 import GoogleCallbackPage from "../pages/GoogleCallbackPage";
-import EventDetail from "../pages/event-detail/EventDetail";
+import EventDetailsPage from "../components/event/EventDetailsPage";
+import EventsPage from "../components/event/EventsPage";
+import Profile from "../components/layout/home/profile/Profile";
+import PricingPage from "../pages/upgrade/UpgradePage";
+import DiscoverPage from "../pages/discover/DiscoverPage";
+import NewsPage from "../pages/news/NewsPage";
+import ContactPage from "../pages/contact/ContactPage";
+import CreateEventPage from "../pages/createEvent/CreateEventPage";
+import UpgradePage from "../pages/upgrade/UpgradePage";
+
 
 const AppRoutes: React.FC = () => {
   return (
@@ -20,13 +26,23 @@ const AppRoutes: React.FC = () => {
       <Routes>
         <Route path="/" element={<Layout />}>
           <Route index element={<HomePage />} />
-          <Route path="login" element={<LoginPage />} />
-          <Route path="register" element={<RegisterPage />} />
-          <Route path="forgot-password" element={<ForgotPasswordPage />} />
+          {/* Redirect auth pages to home - use modal instead */}
+          <Route path="login" element={<Navigate to="/" replace />} />
+          <Route path="register" element={<Navigate to="/" replace />} />
+          <Route path="forgot-password" element={<Navigate to="/" replace />} />
+          {/* Keep these pages as they serve specific purposes */}
           <Route path="reset-password" element={<ResetPasswordPage />} />
           <Route path="verify-email" element={<EmailVerificationPage />} />
           <Route path="home" element={<HomePage />} />
-          <Route path="event/:id" element={<EventDetail />} />
+          <Route path="events" element={<EventsPage />} />
+          <Route path="event/:id" element={<EventDetailsPage />} />
+          <Route path="profile" element={<Profile />} />
+          <Route path="pricing" element={<PricingPage />} />
+          <Route path="upgrade" element={<UpgradePage />} />
+          <Route path="discover" element={<DiscoverPage />} />
+          <Route path="news" element={<NewsPage />} />
+          <Route path="contact" element={<ContactPage />} />
+          <Route path="create-event" element={<CreateEventPage />} />
         </Route>
         <Route path="/dashboard/*" element={<DashboardRouter />} />
         <Route path="/admin/*" element={<AdminRouter />} />

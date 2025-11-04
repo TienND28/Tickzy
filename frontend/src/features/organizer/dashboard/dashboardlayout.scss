@@ -1,0 +1,43 @@
+.dashboard-layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: #f9fafc;
+  position: relative;
+  margin: 0;
+  padding: 0;
+
+  .dashboard-main-container {
+    display: flex;
+    flex: 1; // Take all available space between header and footer
+    margin-top: 80px; // Space for fixed header
+    margin-bottom: 0; // Remove any margin
+    min-height: calc(100vh - 80px); // Minimum height: viewport minus header
+    align-items: stretch; // Ensure sidebar stretches to footer
+    position: relative;
+  }
+
+  .sidebar {
+    flex-shrink: 0; // Prevent sidebar from shrinking
+    width: 240px; // Fixed width to prevent overlap
+    align-self: stretch; // Stretch to match container height
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 0;
+    position: relative; // Changed from sticky
+  }
+
+  .dashboard-content {
+    flex: 1;
+    padding: 0;
+    overflow-y: auto;
+    transition: all 0.3s ease;
+    min-width: 0;
+    width: calc(100% - 240px); // Ensure content doesn't overlap sidebar
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    background: #f9fafc;
+  }
+}

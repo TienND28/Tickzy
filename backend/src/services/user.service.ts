@@ -1,71 +1,29 @@
-import { User } from "../models/user.model";
-import type { IUser } from "../models/user.model";
+import { User, type IUser } from "../models/user.model";
 
-export interface GoogleUserData {
-  sub: string; // Google ID
-  email: string;
-  name: string;
-  picture?: string;
-}
+export const UserService = {
+  async getAllUsers(activeOnly = true) {
+    const query = activeOnly ? { isActive: true } : {};
+    return User.find(query).select("-password");
+  },
 
-export async function findOrCreateGoogleUser(googleData: GoogleUserData): Promise<IUser> {
-  try {
-    // 1. Tìm user theo googleId hoặc email
-    let user = await User.findOne({
-      $or: [
-        { googleId: googleData.sub },
-        { email: googleData.email }
-      ]
-    });
+  async getUserById(id: string) {
+    return User.findById(id).select("-password");
+  },
 
-    if (user) {
-      // 2. Nếu user đã tồn tại, update thông tin từ Google
-      user.fullName = googleData.name;
-      user.avatar = googleData.picture;
-      
-      // Nếu user chưa có googleId (đăng ký bằng email/password trước đó)
-      if (!user.googleId) {
-        user.googleId = googleData.sub;
-      }
-      
-      await user.save();
-      console.log('Updated existing user:', user.email);
-    } else {
-      // 3. Nếu chưa có user, tạo mới
-      user = new User({
-        email: googleData.email,
-        fullName: googleData.name,
-        googleId: googleData.sub,
-        avatar: googleData.picture,
-        role: 'attendee', // Default role for Google users
-        // password không cần vì đăng nhập bằng Google
-      });
-      
-      await user.save();
-      console.log('Created new Google user:', user.email);
-    }
+  async getUserByEmail(email: string) {
+    return User.findOne({ email: email.toLowerCase() }).select("-password");
+  },
 
-    return user;
-  } catch (error) {
-    console.error('Error in findOrCreateGoogleUser:', error);
-    throw error;
-  }
-}
+  async createUser(data: Partial<IUser>) {
+    const user = new User(data);
+    return user.save();
+  },
 
-export async function findUserByGoogleId(googleId: string): Promise<IUser | null> {
-  try {
-    return await User.findOne({ googleId });
-  } catch (error) {
-    console.error('Error finding user by Google ID:', error);
-    throw error;
-  }
-}
+  async updateUser(id: string, data: Partial<IUser>) {
+    return User.findByIdAndUpdate(id, data, { new: true }).select("-password");
+  },
 
-export async function findUserByEmail(email: string): Promise<IUser | null> {
-  try {
-    return await User.findOne({ email });
-  } catch (error) {
-    console.error('Error finding user by email:', error);
-    throw error;
-  }
-}
+  async deactivateUser(id: string) {
+    return User.findByIdAndUpdate(id, { isActive: false }, { new: true }).select("-password");
+  },
+};

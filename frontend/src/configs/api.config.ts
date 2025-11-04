@@ -14,15 +14,16 @@ const API_BASE_URLS = {
 // Current base URL
 export const API_BASE_URL = API_BASE_URLS[ENV as keyof typeof API_BASE_URLS] || API_BASE_URLS.development;
 
-// API Endpoints
+// API Endpoints - ✅ CẬP NHẬT THEO BACKEND CÓ SẴN
 export const API_ENDPOINTS = {
-  // Auth endpoints
+  // Auth endpoints - ✅ BACKEND CÓ SẴN
   AUTH: {
     LOGIN: `${API_BASE_URL}/api/auth/login`,
     REGISTER: `${API_BASE_URL}/api/auth/register`,
-    GOOGLE_START: `${API_BASE_URL}/api/auth/google/start`,
+    GOOGLE_START: `${API_BASE_URL}/api/auth/google/start`,     // ✅ FIXED: /google/start
     GOOGLE_CALLBACK: `${API_BASE_URL}/api/auth/google/callback`,
     LOGOUT: `${API_BASE_URL}/api/auth/logout`,
+    SESSIONS: `${API_BASE_URL}/api/auth/sessions`,             // Backend có sẵn
     REFRESH_TOKEN: `${API_BASE_URL}/api/auth/refresh`,
     FORGOT_PASSWORD: `${API_BASE_URL}/api/auth/forgot-password`,
     VERIFY_RESET_TOKEN: `${API_BASE_URL}/api/auth/verify-reset-token`,
@@ -30,27 +31,50 @@ export const API_ENDPOINTS = {
     VERIFY_EMAIL: `${API_BASE_URL}/api/auth/verify-email`,
   },
   
-  // User endpoints
+  // User endpoints - ✅ BACKEND CÓ SẴN
   USER: {
-    PROFILE: `${API_BASE_URL}/api/user/profile`,
-    UPDATE: `${API_BASE_URL}/api/user/update`,
-    DELETE: `${API_BASE_URL}/api/user/delete`,
+    PROFILE: `${API_BASE_URL}/api/user/profile`,               // Backend có sẵn
+    UPDATE: `${API_BASE_URL}/api/user/profile`,                // PUT /api/user/profile
   },
   
-  // Event endpoints (for future)
-  EVENT: {
-    LIST: `${API_BASE_URL}/api/events`,
+  // Admin endpoints - ✅ BACKEND CÓ SẴN
+  ADMIN: {
+    USERS: `${API_BASE_URL}/api/admin/users`,                  // Backend có sẵn
+    ORGANIZATIONS: `${API_BASE_URL}/api/admin/organizations`,  // Backend có sẵn  
+    EVENTS: `${API_BASE_URL}/api/admin/events`,                // Backend có sẵn
+  },
+  
+  // Organizer endpoints - ✅ BACKEND CÓ SẴN
+  ORGANIZER: {
+    ORGANIZATIONS: `${API_BASE_URL}/api/organizer/organizations`, // Backend có sẵn
+    EVENTS: `${API_BASE_URL}/api/organizer/events`,            // Backend có sẵn
+  },
+  
+  // Event endpoints - ✅ BACKEND CÓ SẴN
+  EVENTS: {
+    PUBLIC: `${API_BASE_URL}/api/events`,                      // Backend có sẵn
     DETAIL: (id: string) => `${API_BASE_URL}/api/events/${id}`,
     CREATE: `${API_BASE_URL}/api/events`,
     UPDATE: (id: string) => `${API_BASE_URL}/api/events/${id}`,
     DELETE: (id: string) => `${API_BASE_URL}/api/events/${id}`,
   },
   
-  // Ticket endpoints (for future)
-  TICKET: {
-    LIST: `${API_BASE_URL}/api/tickets`,
-    PURCHASE: `${API_BASE_URL}/api/tickets/purchase`,
-    MY_TICKETS: `${API_BASE_URL}/api/tickets/my-tickets`,
+  // Event Types endpoints - ✅ BACKEND CÓ SẴN
+  EVENT_TYPES: {
+    LIST: `${API_BASE_URL}/api/event-types`,                   // Backend có sẵn
+    DETAIL: (id: string) => `${API_BASE_URL}/api/event-types/${id}`,
+    CREATE: `${API_BASE_URL}/api/event-types`,
+    UPDATE: (id: string) => `${API_BASE_URL}/api/event-types/${id}`,
+    DELETE: (id: string) => `${API_BASE_URL}/api/event-types/${id}`,
+  },
+  
+  // Venue endpoints - ✅ BACKEND CÓ SẴN
+  VENUES: {
+    LIST: `${API_BASE_URL}/api/venues`,                        // Backend có sẵn
+    DETAIL: (id: string) => `${API_BASE_URL}/api/venues/${id}`,
+    CREATE: `${API_BASE_URL}/api/venues`,
+    UPDATE: (id: string) => `${API_BASE_URL}/api/venues/${id}`,
+    DELETE: (id: string) => `${API_BASE_URL}/api/venues/${id}`,
   },
 };
 
