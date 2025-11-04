@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, Crown, Zap, Sparkles, ArrowLeft } from "lucide-react";
-import "./PricingPage.scss";
+import "./UpgradePage.scss";
 
 export type SubscriptionPlan = "free" | "pro" | "premium";
 

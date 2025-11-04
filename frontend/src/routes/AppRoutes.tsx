@@ -11,11 +11,12 @@ import GoogleCallbackPage from "../pages/GoogleCallbackPage";
 import EventDetailsPage from "../components/event/EventDetailsPage";
 import EventsPage from "../components/event/EventsPage";
 import Profile from "../components/layout/home/profile/Profile";
-import PricingPage from "../pages/princing/PricingPage";
+import PricingPage from "../pages/upgrade/UpgradePage";
 import DiscoverPage from "../pages/discover/DiscoverPage";
 import NewsPage from "../pages/news/NewsPage";
 import ContactPage from "../pages/contact/ContactPage";
 import CreateEventPage from "../pages/createEvent/CreateEventPage";
+import UpgradePage from "../pages/upgrade/UpgradePage";
 
 
 const AppRoutes: React.FC = () => {
@@ -37,7 +38,7 @@ const AppRoutes: React.FC = () => {
           <Route path="event/:id" element={<EventDetailsPage />} />
           <Route path="profile" element={<Profile />} />
           <Route path="pricing" element={<PricingPage />} />
-          <Route path="upgrade" element={<PricingPage />} />
+          <Route path="upgrade" element={<UpgradePage />} />
           <Route path="discover" element={<DiscoverPage />} />
           <Route path="news" element={<NewsPage />} />
           <Route path="contact" element={<ContactPage />} />

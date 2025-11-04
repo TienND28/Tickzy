@@ -69,15 +69,15 @@ $bg-darker: #020617 !default;
   }
 
   .footer-section {
-  .footer-title {
-    display: flex;
-    align-items: center;
-    gap: 0;
-    margin-bottom: 0rem; //giảm mạnh khoảng cách giữa logo và đoạn mô tả
+    .footer-title {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      margin-bottom: 0rem; //giảm mạnh khoảng cách giữa logo và đoạn mô tả
 
       .footer-logo {
-        width: 120px;
-        height: 120px;
+        width: 90px;
+        height: 90px;
         object-fit: contain;
       }
 
@@ -87,31 +87,31 @@ $bg-darker: #020617 !default;
         justify-content: center;
 
         h3 {
-          font-size: 1.5rem;
+          font-size: 1.3rem;
           font-weight: 800;
           background: linear-gradient(135deg, #6366f1, #ec4899);
-        -webkit-background-clip: text;
-        background-clip: text;
-        -webkit-text-fill-color: transparent;
-          margin: 0;
+          -webkit-background-clip: text;
+          background-clip: text;
+          -webkit-text-fill-color: transparent;
+          margin-top: 1.3px;
           line-height: 1;
         }
 
         .footer-slogan {
-          font-size: 0.95rem;
+          font-size: 0.85rem;
           color: #6b7280;
-          margin-top: 0.5rem;
+          margin-top: 0.2rem;
         }
       }
     }
 
-  .footer-description {
-    margin-top: 0rem; //xoá khoảng cách thừa
-    margin-bottom: 0;
-    color: $bg-dark;
-    line-height: 1.6;
-    font-size: 0.85rem;
-  }
+    .footer-description {
+      margin-top: 0rem; //xoá khoảng cách thừa
+      margin-bottom: 0;
+      color: $bg-dark;
+      line-height: 1.6;
+      font-size: 0.85rem;
+    }
 
     .social-links {
       display: flex;
@@ -150,8 +150,8 @@ $bg-darker: #020617 !default;
     }
 
     h4 {
-      padding-top: 15px;
-      font-size: 1.1rem;
+      padding-top: 30px;
+      font-size: 1rem;
       font-weight: 600;
       color: $bg-dark;
       margin-bottom: 1rem;
@@ -179,7 +179,7 @@ $bg-darker: #020617 !default;
         a {
           color: $bg-dark;
           text-decoration: none;
-          font-size: 0.95rem;
+          font-size: 0.9rem;
         }
       }
     }
