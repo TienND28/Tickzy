@@ -1,11 +1,11 @@
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAppSelector } from '../hooks/reduxHooks';
-import Dashboardlayout from '../features/organizer/dashboard/Dashboardlayout';
+import Dashboardlayout from '../features/user/dashboard/Dashboardlayout';
 import DashboardPage from '../pages/userDashboard/UserDashboardPage';
-import UserSettingsPage from '../features/organizer/settings/UserSettingsPage';
-import MyTicketsPage from '../features/organizer/tickets/MyTicketsPage';
-import SubscriptionPage from '../features/organizer/subscription/SubscriptionPage';
+import UserSettingsPage from '../features/user/settings/UserSettingsPage';
+import MyTicketsPage from '../features/user/tickets/MyTicketsPage';
+import SubscriptionPage from '../features/user/subscription/SubscriptionPage';
 
 const DashboardRouter: React.FC = () => {
   const user = useAppSelector(state => state.auth.user);
