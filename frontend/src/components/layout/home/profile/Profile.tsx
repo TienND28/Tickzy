@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useAppSelector, useAppDispatch } from "../../../../hooks/reduxHooks";
 import { updateUserProfile } from "../../../../features/auth/authSlice";
-import "./Profile.scss";
+import "./profile.scss";
 
 const Profile: React.FC = () => {
   const dispatch = useAppDispatch();
