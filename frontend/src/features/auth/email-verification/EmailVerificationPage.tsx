@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { authAPI } from '../../../configs/api.config';
-import './Email-verification.scss';
+import './email-verification.scss';
 
 const EmailVerificationPage: React.FC = () => {
   const [verificationStatus, setVerificationStatus] = useState<'loading' | 'success' | 'error'>('loading');

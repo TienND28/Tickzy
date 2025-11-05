@@ -4,7 +4,7 @@ import { useAppDispatch } from '../../hooks/reduxHooks';
 import { setCredentials } from '../../features/auth/authSlice';
 import { API_ENDPOINTS } from '../../configs/api.config';
 import { checkEmailExists, loginWithGoogle, linkGoogleAccount } from '../../services/authService';
-import AccountLinkModal from '../accountLinkModal/AccountLinkModal';
+import AccountLinkModal from '../AccountLinkModal/AccountLinkModal';
 import './GoogleLoginButton.scss';
 
 interface GoogleUser {
