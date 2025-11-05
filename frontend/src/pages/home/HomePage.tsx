@@ -13,7 +13,7 @@ const HomePage: React.FC = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [trendingSlide, setTrendingSlide] = useState(0);
   const [forYouSlide, setForYouSlide] = useState(0);
-  const startSeconds = 135;
+  const startSeconds = 15;
 
   // Redirect admin to dashboard automatically
   useEffect(() => {

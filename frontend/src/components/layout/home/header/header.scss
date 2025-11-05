@@ -4,10 +4,19 @@
   left: 0 !important;
   right: 0 !important;
   width: 100% !important;
-  z-index: 1000 !important;
-  background: #ffffff; // Background trắng đặc, không trong suốt
+  z-index: 9999 !important; // Tăng z-index để đảm bảo luôn ở trên cùng
+  background: #ffffff !important; // Background trắng đặc, không trong suốt
   border-bottom: 1px solid rgba(0, 0, 0, 0.1);
   animation: none !important;
+  transform: translateZ(0) !important; // Tạo stacking context riêng
+  will-change: transform; // Tối ưu hóa performance
+  transition: all 0.3s ease; // Thêm transition mượt mà
+
+  // Thêm class khi scroll để có thể thay đổi style
+  &.scrolled {
+    box-shadow: 0 2px 20px rgba(0, 0, 0, 0.1);
+    backdrop-filter: blur(10px);
+  }
 
   .header-container {
     max-width: 1400px;
@@ -282,6 +291,8 @@
         background: linear-gradient(120deg, #fffbe0, #ffe44d, #ffd700, #ffcc00);
         background-size: 300% 300%;
         -webkit-mask: linear-gradient(#fff 0 0) content-box,
+          linear-gradient(#fff 0 0);
+        mask: linear-gradient(#fff 0 0) content-box,
           linear-gradient(#fff 0 0);
         -webkit-mask-composite: xor;
         mask-composite: exclude;
