@@ -5,14 +5,15 @@ import LoginPage from "./features/auth/login/LoginPage";
 import RegisterPage from "./features/auth/register/RegisterPage";
 import ForgotPasswordPage from "./features/auth/forgot-password/ForgotPasswordPage";
 import "./i18n/i18n";
+import Header from "./components/layout/home/header/Header";
 
 const AppContent: React.FC = () => {
   const { currentModal, closeModal, switchToModal } = useAuthModal();
 
   return (
     <>
+      <Header /> 
       <AppRoutes />
-      
       {/* Render modal versions of auth pages */}
       {currentModal === 'login' && (
         <LoginPage
@@ -21,14 +22,14 @@ const AppContent: React.FC = () => {
           onSwitchToForgotPassword={() => switchToModal('forgot-password')}
         />
       )}
-      
+
       {currentModal === 'register' && (
         <RegisterPage
           onSuccess={closeModal}
           onSwitchToLogin={() => switchToModal('login')}
         />
       )}
-      
+
       {currentModal === 'forgot-password' && (
         <ForgotPasswordPage
           onSuccess={closeModal}
