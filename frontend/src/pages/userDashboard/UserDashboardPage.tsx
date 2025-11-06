@@ -1,4 +1,4 @@
-import React, { useMemo, useEffect, useRef } from "react";
+import React, { useMemo, useEffect, useRef, useState } from "react";
 import { DollarSign, Calendar, Ticket, Star } from "lucide-react";
 import Highcharts from "highcharts";
 import HighchartsReact from "highcharts-react-official";
@@ -7,6 +7,7 @@ import "./UserDashboard.scss";
 const DashboardPage: React.FC = () => {
   const barChartRef = useRef<HighchartsReact.RefObject>(null);
   const donutChartRef = useRef<HighchartsReact.RefObject>(null);
+  const [timeFilter, setTimeFilter] = useState<string>("all");
 
   // Reflow charts on window resize
   useEffect(() => {
@@ -66,8 +67,8 @@ const DashboardPage: React.FC = () => {
 
   // Mock data - Revenue Fluctuation (Bar Chart) - Match với hình (chỉ 8 dates)
   const revenueFluctuationData = useMemo(() => {
-    // Chỉ 8 dates như trong hình
-    const dates = [
+    // Base data - tất cả dates
+    const allDates = [
       "18/07/2025",
       "21/07/2025", 
       "24/07/2025",
@@ -78,8 +79,7 @@ const DashboardPage: React.FC = () => {
       "07/09/2025"
     ];
     
-    // Revenue data - 24/07/2025 có spike cao (320M), các ngày khác rất thấp (15-30M)
-    const revenues = [
+    const allRevenues = [
       25,  // 18/07/2025
       30,  // 21/07/2025
       320, // 24/07/2025 - spike cao
@@ -89,9 +89,28 @@ const DashboardPage: React.FC = () => {
       22,  // 04/09/2025
       28   // 07/09/2025
     ];
+
+    // Filter data based on timeFilter
+    let dates = allDates;
+    let revenues = allRevenues;
+
+    if (timeFilter === "month") {
+      // Tháng này - chỉ lấy tháng 7 (18, 21, 24, 26, 29)
+      dates = allDates.slice(0, 5);
+      revenues = allRevenues.slice(0, 5);
+    } else if (timeFilter === "quarter") {
+      // Quý này - lấy tất cả (Q3: tháng 7, 8, 9)
+      dates = allDates;
+      revenues = allRevenues;
+    } else if (timeFilter === "year") {
+      // Năm nay - lấy tất cả
+      dates = allDates;
+      revenues = allRevenues;
+    }
+    // "all" - lấy tất cả
     
     return { dates, revenues };
-  }, []);
+  }, [timeFilter]);
 
   // Bar Chart Options
   const barChartOptions = useMemo(() => ({
@@ -302,7 +321,7 @@ const DashboardPage: React.FC = () => {
     <div className="dashboard-page">
       {/* PHẦN 1: THỐNG KÊ TỔNG QUAN */}
       <div className="stats-section">
-        <h2 className="section-title">Thống Kê Tổng Quan</h2>
+        <h2 className="section-title">Thống kê tổng quan</h2>
         <div className="stats-grid">
           {stats.map((stat) => (
             <div
@@ -334,10 +353,14 @@ const DashboardPage: React.FC = () => {
         <div className="chart-container chart-large">
           <div className="chart-header">
             <div>
-              <h2 className="chart-title">Biến Động Doanh Thu</h2>
-              <div className="chart-subtitle">Doanh Thu Theo Thời Gian</div>
+              <h2 className="chart-title">Biến động doanh thu</h2>
+              <div className="chart-subtitle">Doanh thu theo thời gian</div>
             </div>
-            <select className="time-filter">
+            <select 
+              className="time-filter"
+              value={timeFilter}
+              onChange={(e) => setTimeFilter(e.target.value)}
+            >
               <option value="all">Tất cả thời gian</option>
               <option value="month">Tháng này</option>
               <option value="quarter">Quý này</option>
@@ -355,8 +378,8 @@ const DashboardPage: React.FC = () => {
         <div className="chart-container chart-small">
           <div className="chart-header">
             <div>
-              <h2 className="chart-title">Cơ Cấu Doanh Thu</h2>
-              <div className="chart-subtitle">Phân bổ Doanh Thu Theo Sự Kiện</div>
+              <h2 className="chart-title">Cơ cấu doanh thu</h2>
+              <div className="chart-subtitle">Phân bổ doanh thu theo sự kiện</div>
             </div>
           </div>
           <HighchartsReact 
@@ -369,7 +392,7 @@ const DashboardPage: React.FC = () => {
 
       {/* PHẦN 3: BẢNG SỰ KIỆN HÀNG ĐẦU */}
       <div className="events-table-section">
-        <h2 className="section-title">Sự Kiện Hàng Đầu Theo Doanh Thu</h2>
+        <h2 className="section-title">Sự kiện hàng đầu theo doanh thu</h2>
         <div className="events-table-container">
           <table className="events-table">
             <thead>

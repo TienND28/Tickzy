@@ -10,6 +10,8 @@ import {
   LogOut,
   ChevronLeft,
   ChevronRight,
+  Star,
+  MessageCircle,
 } from "lucide-react";
 import "./Sidebar.scss";
 
@@ -25,6 +27,8 @@ const Sidebar: React.FC = () => {
     { label: "Cài đặt tài khoản", icon: <Settings size={24} />, path: "/dashboard/settings" },
     { label: "Vé của tôi", icon: <Ticket size={24} />, path: "/dashboard/tickets" },
     { label: "Sự kiện của tôi", icon: <Calendar size={24} />, path: "/dashboard/events" },
+    { label: "Đánh Giá", icon: <Star size={24} />, path: "/dashboard/review" },
+    { label: "Liên Lạc Với Admin", icon: <MessageCircle size={24} />, path: "/dashboard/contact-admin" },
   ];
 
   const handleLogout = () => {

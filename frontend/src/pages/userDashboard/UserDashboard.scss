@@ -548,7 +548,7 @@
   // Events Table Section
   .events-table-section {
     margin-top: 3rem;
-    filter: opacity(0.7); // Làm mờ toàn bộ section một chút
+    filter: opacity(0.85); // Tăng độ đậm
 
     .section-title {
       font-size: 1.3rem;
@@ -561,14 +561,14 @@
     }
 
     .events-table-container {
-      background: rgba(255, 255, 255, 0.75); // Màu trắng mờ nhẹ
+      background: rgba(255, 255, 255, 0.9); // Tăng độ đậm của background
       border-radius: 16px;
       padding: 1.5rem;
-      box-shadow: 0 2px 10px rgba(102, 126, 234, 0.06); // Shadow nhẹ hơn
-      border: 1px solid rgba(102, 126, 234, 0.1); // Border mờ
+      box-shadow: 0 3px 12px rgba(102, 126, 234, 0.1); // Shadow đậm hơn
+      border: 1px solid rgba(102, 126, 234, 0.15); // Border đậm hơn
       overflow-x: auto;
-      backdrop-filter: blur(5px); // Thêm blur nhẹ để mờ mờ
-      -webkit-backdrop-filter: blur(5px); // Safari support
+      backdrop-filter: blur(3px); // Giảm blur để đậm hơn
+      -webkit-backdrop-filter: blur(3px); // Safari support
     }
 
     .events-table {
@@ -576,7 +576,7 @@
       border-collapse: collapse;
 
       thead {
-        background: rgba(102, 126, 234, 0.05);
+        background: rgba(102, 126, 234, 0.08); // Đậm hơn
         
         th {
           padding: 1rem;
@@ -586,17 +586,17 @@
           color: #1f2937;
           text-transform: uppercase;
           letter-spacing: 0.5px;
-          border-bottom: 2px solid rgba(102, 126, 234, 0.1);
+          border-bottom: 2px solid rgba(102, 126, 234, 0.15); // Border đậm hơn
         }
       }
 
       tbody {
         tr {
-          border-bottom: 1px solid rgba(102, 126, 234, 0.05);
+          border-bottom: 1px solid rgba(102, 126, 234, 0.08); // Border đậm hơn
           transition: background-color 0.2s ease;
 
           &:hover {
-            background-color: rgba(102, 126, 234, 0.02);
+            background-color: rgba(102, 126, 234, 0.05); // Hover đậm hơn
           }
 
           &:last-child {
@@ -606,7 +606,7 @@
           td {
             padding: 1rem;
             font-size: 0.95rem;
-            color: #4b5563;
+            color: #374151; // Màu đậm hơn
           }
         }
       }
@@ -618,13 +618,13 @@
 
         .event-name {
           font-weight: 600;
-          color: #1f2937;
+          color: #111827; // Màu đậm hơn
           font-size: 1rem;
         }
 
         .event-id {
           font-size: 0.75rem;
-          color: #9ca3af;
+          color: #6b7280; // Màu đậm hơn
           font-family: monospace;
         }
       }
