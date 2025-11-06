@@ -1,7 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
+import adminService, { AdminUser } from '../../../services/adminService';
 import './UserManagement.scss';
+
+// UserManagement CHỈ dùng API thật từ backend để hiển thị users thật từ database
+// TUYỆT ĐỐI KHÔNG dùng mock data trong admin panel
+// Mock data chỉ dùng để login test (admin/organizer/user accounts)
+// Users từ: đăng ký thường, login bằng Google, login bằng password - TẤT CẢ đều từ database
 
 interface User {
   id: string;
@@ -87,42 +93,119 @@ const UserManagement: React.FC = () => {
   };
   // Removed notifyForm state as it's no longer needed
 
-  // Mock data - in real app, this would come from API
+  // Load users từ API thật - TUYỆT ĐỐI KHÔNG dùng mock data
   useEffect(() => {
-    const mockUsers: User[] = [
-      {
-        id: '1',
-        name: 'Nguyễn Văn A',
-        email: 'nguyenvana@example.com',
-        avatar: '',
-        role: 'user',
-        status: 'active',
-        joinDate: '2024-01-15',
-        lastActive: '2024-10-20'
-      },
-      {
-        id: '2',
-        name: 'Trần Thị B',
-        email: 'tranthib@example.com',
-        avatar: '',
-        role: 'organizer',
-        status: 'active',
-        joinDate: '2024-02-20',
-        lastActive: '2024-10-19'
-      },
-      {
-        id: '3',
-        name: 'Lê Văn C',
-        email: 'levanc@example.com',
-        avatar: '',
-        role: 'user',
-        status: 'banned',
-        joinDate: '2024-03-10',
-        lastActive: '2024-10-15'
+    const loadUsers = async () => {
+      // Kiểm tra token trước khi gọi API
+      const token = localStorage.getItem('auth_token');
+      if (!token) {
+        console.error('❌ No auth token found. User needs to login first.');
+        setUsers([]);
+        return;
       }
-    ];
-    setUsers(mockUsers);
-  }, []);
+      
+      try {
+        console.log('🔄 [UserManagement] Loading users from REAL API...');
+        console.log('🔑 [UserManagement] Token exists:', !!token);
+        console.log('📋 [UserManagement] Filters:', { searchTerm, statusFilter, roleFilter });
+        
+        // CHỈ dùng API thật từ backend - TUYỆT ĐỐI KHÔNG merge với mock data
+        const response = await adminService.getAllUsers({
+          page: 1,
+          limit: 100,
+          search: searchTerm || undefined,
+          role: roleFilter !== 'all' ? roleFilter : undefined,
+          status: statusFilter !== 'all' ? statusFilter : undefined,
+          includeInactive: true, // Include cả inactive users để thấy tất cả (bao gồm cả Google users chưa verify)
+        });
+        
+        console.log('📦 [UserManagement] getAllUsers API Response:', response);
+        console.log('👥 [UserManagement] Users count from API:', response.users?.length || 0);
+        
+        if (!response || !response.users) {
+          console.warn('⚠️ [UserManagement] Invalid response - no users property:', response);
+          setUsers([]);
+          return;
+        }
+        
+        if (!Array.isArray(response.users)) {
+          console.warn('⚠️ [UserManagement] Users is not an array:', typeof response.users, response.users);
+          console.warn('⚠️ [UserManagement] Full response:', JSON.stringify(response, null, 2));
+          setUsers([]);
+          return;
+        }
+        
+        // Map API response to component User interface
+        const mappedUsers: User[] = response.users.map((user: any) => {
+          // MongoDB uses _id, convert to id for frontend
+          const userId = user._id 
+            ? (typeof user._id === 'object' ? String(user._id) : user._id.toString())
+            : (user.id ? String(user.id) : 'unknown');
+          
+          // MongoDB uses createdAt (from timestamps: true)
+          const createdAt = user.createdAt || user.created_at;
+          const joinDate = createdAt 
+            ? new Date(createdAt).toISOString().split('T')[0] 
+            : new Date().toISOString().split('T')[0];
+          
+          // MongoDB uses lastLoginAt (from model schema)
+          const lastLogin = user.lastLoginAt || user.lastLogin || user.last_login;
+          const lastActive = lastLogin 
+            ? new Date(lastLogin).toISOString().split('T')[0] 
+            : joinDate; // Fallback to joinDate if no lastLogin
+          
+          const mappedUser: User = {
+            id: userId,
+            name: user.name || user.fullName || 'Unknown',
+            email: user.email || '',
+            avatar: user.avatar || '',
+            role: user.role === 'attendee' ? 'user' : (user.role || 'user'),
+            status: user.isActive !== false ? 'active' : 'banned', // Default to active if not specified
+            joinDate,
+            lastActive,
+          };
+          
+          console.log('👤 Mapped user from API:', { 
+            id: mappedUser.id, 
+            email: mappedUser.email, 
+            name: mappedUser.name,
+            role: mappedUser.role,
+            isActive: user.isActive,
+            isVerified: user.isVerified,
+            googleId: user.googleId ? 'Yes' : 'No',
+            createdAt: user.createdAt,
+            lastLoginAt: user.lastLoginAt
+          });
+          return mappedUser;
+        });
+        
+        console.log('✅ Successfully loaded users from API, total:', mappedUsers.length);
+        console.log('📋 Users list:', mappedUsers.map(u => ({ email: u.email, name: u.name, role: u.role })));
+        setUsers(mappedUsers);
+      } catch (error: any) {
+        console.error('❌ Error loading users from API:', error);
+        console.error('❌ Error details:', {
+          message: error.message,
+          response: error.response?.data,
+          status: error.response?.status,
+          url: error.config?.url,
+          method: error.config?.method
+        });
+        
+        // TUYỆT ĐỐI KHÔNG dùng mock data - chỉ hiển thị empty khi API fail
+        // Mock data chỉ để login test, KHÔNG hiển thị trong admin panel
+        console.error('❌ Không thể load users từ API. Vui lòng kiểm tra:');
+        console.error('   1. Backend server có đang chạy không?');
+        console.error('   2. Token authentication có hợp lệ không?');
+        console.error('   3. User có quyền admin không?');
+        
+        // Hiển thị empty list - không dùng mock data
+        setUsers([]);
+      }
+    };
+    
+    loadUsers();
+  }, [searchTerm, statusFilter, roleFilter]);
 
   const filteredUsers = users.filter(user => {
     const matchesSearch = user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -149,17 +232,61 @@ const UserManagement: React.FC = () => {
     }
   };
 
-  const handleBanUser = (userId: string) => {
-    setUsers(prev => prev.map(user => 
-      user.id === userId 
-        ? { ...user, status: user.status === 'banned' ? 'active' : 'banned' }
-        : user
-    ));
+  const handleBanUser = async (userId: string) => {
+    try {
+      const user = users.find(u => u.id === userId);
+      if (!user) return;
+      
+      await adminService.updateUser(userId, {
+        isActive: user.status === 'banned',
+      });
+      
+      // Reload users after update
+      const response = await adminService.getAllUsers();
+      const mappedUsers: User[] = response.users.map((user: AdminUser) => ({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        avatar: user.avatar || '',
+        role: user.role === 'attendee' ? 'user' : user.role,
+        status: user.isActive ? 'active' : 'banned',
+        joinDate: user.createdAt ? new Date(user.createdAt).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+        lastActive: user.lastLogin ? new Date(user.lastLogin).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+      }));
+      setUsers(mappedUsers);
+    } catch (error) {
+      console.error('Error updating user:', error);
+      alert(t('user.updateError') || 'Không thể cập nhật user');
+    }
   };
 
-  const handleDeleteUsers = () => {
-    setUsers(prev => prev.filter(user => !selectedUsers.includes(user.id)));
-    setSelectedUsers([]);
+  const handleDeleteUsers = async () => {
+    if (!window.confirm(t('user.deleteConfirm') || 'Bạn có chắc muốn xóa các user đã chọn?')) {
+      return;
+    }
+    
+    try {
+      // Delete all selected users
+      await Promise.all(selectedUsers.map(id => adminService.deactivateUser(id)));
+      
+      // Reload users after deletion
+      const response = await adminService.getAllUsers();
+      const mappedUsers: User[] = response.users.map((user: AdminUser) => ({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        avatar: user.avatar || '',
+        role: user.role === 'attendee' ? 'user' : user.role,
+        status: user.isActive ? 'active' : 'banned',
+        joinDate: user.createdAt ? new Date(user.createdAt).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+        lastActive: user.lastLogin ? new Date(user.lastLogin).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+      }));
+      setUsers(mappedUsers);
+      setSelectedUsers([]);
+    } catch (error) {
+      console.error('Error deleting users:', error);
+      alert(t('user.deleteError') || 'Không thể xóa users');
+    }
   };
 
   const getRoleBadge = (role: string) => {
@@ -187,28 +314,77 @@ const UserManagement: React.FC = () => {
     setShowAddModal(true);
   };
 
-  const saveUser = () => {
-    if (!form.name.trim() || !form.email.trim()) { alert(t('user.enterNameAndEmail')); return; }
-    if (editingUser) {
-      setUsers(prev => prev.map(u => u.id === editingUser.id ? { ...u, ...form } as User : u));
-    } else {
-      const newU: User = {
-        id: Date.now().toString(),
-        name: form.name,
-        email: form.email,
-        avatar: form.avatar,
-        role: form.role,
-        status: form.status,
-        joinDate: new Date().toISOString().split('T')[0],
-        lastActive: new Date().toISOString().split('T')[0]
-      };
-      setUsers(prev => [newU, ...prev]);
+  const saveUser = async () => {
+    if (!form.name.trim() || !form.email.trim()) { 
+      alert(t('user.enterNameAndEmail')); 
+      return; 
     }
-    setShowAddModal(false);
+    
+    try {
+      if (editingUser) {
+        // Update existing user
+        await adminService.updateUser(editingUser.id, {
+          name: form.name,
+          email: form.email,
+          role: form.role === 'user' ? 'attendee' : form.role,
+          isActive: form.status === 'active',
+        });
+      } else {
+        // Create new user - Note: Backend requires password, but we'll use a default
+        // In real app, you should ask for password or generate one
+        await adminService.createUser({
+          name: form.name,
+          email: form.email,
+          password: 'TempPassword123!', // TODO: Should ask user for password or generate one
+          role: form.role === 'user' ? 'attendee' : form.role,
+        });
+      }
+      
+      // Reload users after save
+      const response = await adminService.getAllUsers();
+      const mappedUsers: User[] = response.users.map((user: AdminUser) => ({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        avatar: user.avatar || '',
+        role: user.role === 'attendee' ? 'user' : user.role,
+        status: user.isActive ? 'active' : 'banned',
+        joinDate: user.createdAt ? new Date(user.createdAt).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+        lastActive: user.lastLogin ? new Date(user.lastLogin).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+      }));
+      setUsers(mappedUsers);
+      setShowAddModal(false);
+    } catch (error) {
+      console.error('Error saving user:', error);
+      alert(t('user.saveError') || 'Không thể lưu user');
+    }
   };
 
-  const deleteOne = (id: string) => {
-    setUsers(prev => prev.filter(u => u.id !== id));
+  const deleteOne = async (id: string) => {
+    if (!window.confirm(t('user.deleteConfirm') || 'Bạn có chắc muốn xóa user này?')) {
+      return;
+    }
+    
+    try {
+      await adminService.deactivateUser(id);
+      
+      // Reload users after deletion
+      const response = await adminService.getAllUsers();
+      const mappedUsers: User[] = response.users.map((user: AdminUser) => ({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        avatar: user.avatar || '',
+        role: user.role === 'attendee' ? 'user' : user.role,
+        status: user.isActive ? 'active' : 'banned',
+        joinDate: user.createdAt ? new Date(user.createdAt).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+        lastActive: user.lastLogin ? new Date(user.lastLogin).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+      }));
+      setUsers(mappedUsers);
+    } catch (error) {
+      console.error('Error deleting user:', error);
+      alert(t('user.deleteError') || 'Không thể xóa user');
+    }
   };
 
   const openDetail = (u: User) => {

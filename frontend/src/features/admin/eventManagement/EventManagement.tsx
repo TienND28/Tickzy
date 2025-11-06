@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
 import EventCategoryManager from '../../../components/admin/EventCategoryManager';
+import adminService, { AdminEvent } from '../../../services/adminService';
 import './EventManagement.scss';
 
 interface Event {
@@ -32,98 +33,8 @@ interface EventCategory {
 const EventManagement: React.FC = () => {
   const { t } = useTranslation();
   
-  const [events, setEvents] = useState<Event[]>([
-    {
-      id: '1',
-      title: t('event.mockTechConferenceTitle'),
-      description: t('event.mockTechConferenceDesc'),
-      image: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80',
-      price: 500000,
-      ticketsAvailable: 100,
-      ticketsSold: 75,
-      startDate: '2024-03-15',
-      endDate: '2024-03-16',
-      location: 'Ho Chi Minh City',
-      category: 'conference',
-      status: 'active',
-      organizer: 'Tech Corp'
-    },
-    {
-      id: '2',
-      title: t('event.mockDesignWorkshopTitle'),
-      description: t('event.mockDesignWorkshopDesc'),
-      image: 'https://images.unsplash.com/photo-1552664730-d307ca884978?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80',
-      price: 200000,
-      ticketsAvailable: 50,
-      ticketsSold: 30,
-      startDate: '2024-03-20',
-      endDate: '2024-03-20',
-      location: 'Hanoi',
-      category: 'workshop',
-      status: 'active',
-      organizer: 'Design Studio'
-    },
-    {
-      id: '3',
-      title: t('event.mockStartupMeetupTitle'),
-      description: t('event.mockStartupMeetupDesc'),
-      image: 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80',
-      price: 0,
-      ticketsAvailable: 200,
-      ticketsSold: 150,
-      startDate: '2024-03-25',
-      endDate: '2024-03-25',
-      location: 'Da Nang',
-      category: 'meetup',
-      status: 'active',
-      organizer: 'Startup Hub'
-    },
-    {
-      id: '4',
-      title: 'AI & Machine Learning Summit',
-      description: 'Hội nghị về trí tuệ nhân tạo và học máy với các chuyên gia hàng đầu',
-      image: 'https://images.unsplash.com/photo-1485827404703-89b55fcc595e?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80',
-      price: 750000,
-      ticketsAvailable: 150,
-      ticketsSold: 120,
-      startDate: '2024-04-10',
-      endDate: '2024-04-12',
-      location: 'Ho Chi Minh City',
-      category: 'conference',
-      status: 'active',
-      organizer: 'AI Research Lab'
-    },
-    {
-      id: '5',
-      title: 'Digital Marketing Bootcamp',
-      description: 'Khóa học intensive về digital marketing và social media strategy',
-      image: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80',
-      price: 300000,
-      ticketsAvailable: 80,
-      ticketsSold: 45,
-      startDate: '2024-04-15',
-      endDate: '2024-04-17',
-      location: 'Hanoi',
-      category: 'workshop',
-      status: 'active',
-      organizer: 'Marketing Pro'
-    },
-    {
-      id: '6',
-      title: 'Blockchain & Crypto Meetup',
-      description: 'Gặp gỡ và chia sẻ kiến thức về blockchain và cryptocurrency',
-      image: 'https://images.unsplash.com/photo-1639762681485-074b7f938ba0?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80',
-      price: 0,
-      ticketsAvailable: 100,
-      ticketsSold: 85,
-      startDate: '2024-04-20',
-      endDate: '2024-04-20',
-      location: 'Da Nang',
-      category: 'meetup',
-      status: 'active',
-      organizer: 'Crypto Community'
-    }
-  ]);
+  const [events, setEvents] = useState<Event[]>([]);
+  const [loading, setLoading] = useState(true);
 
   const [categories, setCategories] = useState<EventCategory[]>([
     { id: 'conference', name: t('event.categoryConference'), description: t('event.categoryConferenceDesc'), icon: '🎤', color: '#3B82F6', isActive: true },
@@ -173,6 +84,53 @@ const EventManagement: React.FC = () => {
 
     return () => observer.disconnect();
   }, []);
+
+  // Load events from API
+  useEffect(() => {
+    const loadEvents = async () => {
+      try {
+        setLoading(true);
+        const apiEvents = await adminService.getAllEvents({
+          status: statusFilter !== 'all' ? statusFilter : undefined,
+          q: searchTerm || undefined,
+          page: 1,
+          limit: 100,
+        });
+        
+        // Map API response to component Event interface
+        // Note: Backend returns events with approval data, need to extract event data
+        const mappedEvents: Event[] = apiEvents.map((item: any) => {
+          const event = item.event || item; // Backend may wrap in event object
+          return {
+            id: event._id || event.id,
+            title: event.name || event.title,
+            description: event.description || '',
+            image: event.image || event.bannerImage || '',
+            price: event.price || 0,
+            ticketsAvailable: event.capacity || event.ticketsAvailable || 0,
+            ticketsSold: event.ticketsSold || 0,
+            startDate: event.startTime ? new Date(event.startTime).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+            endDate: event.endTime ? new Date(event.endTime).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+            location: event.location || event.venue?.name || '',
+            category: event.eventType?.name || event.category || 'conference',
+            status: item.approval?.status === 'approved' ? 'active' : 
+                   item.approval?.status === 'rejected' ? 'cancelled' : 'inactive',
+            organizer: event.organizer?.name || event.organizerName || 'Unknown',
+          };
+        });
+        
+        setEvents(mappedEvents);
+      } catch (error) {
+        console.error('Error loading events:', error);
+        // Fallback to empty array on error
+        setEvents([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    loadEvents();
+  }, [searchTerm, statusFilter, categoryFilter]);
 
   // Update categories when language changes
   useEffect(() => {

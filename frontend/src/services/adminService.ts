@@ -65,21 +65,90 @@ export const getAllUsers = async (params?: {
   search?: string;
   role?: string;
   status?: string;
+  includeInactive?: boolean;
 }): Promise<{ users: AdminUser[]; totalCount: number }> => {
   try {
-    const response = await axiosClient.get('/admin/users', { params });
+    // Build query params - backend expects includeInactive as "true"/"false" string
+    const queryParams: any = {};
+    if (params?.includeInactive !== undefined) {
+      queryParams.includeInactive = params.includeInactive ? 'true' : 'false';
+    }
+    if (params?.page) queryParams.page = params.page;
+    if (params?.limit) queryParams.limit = params.limit;
+    if (params?.search) queryParams.search = params.search;
+    if (params?.role) queryParams.role = params.role;
+    if (params?.status) queryParams.status = params.status;
+    
+    console.log('📤 [adminService] getAllUsers - Request URL:', '/api/admin/users');
+    console.log('📤 [adminService] getAllUsers - Request params:', queryParams);
+    console.log('📤 [adminService] getAllUsers - Base URL:', axiosClient.defaults.baseURL);
+    console.log('📤 [adminService] getAllUsers - Full URL will be:', `${axiosClient.defaults.baseURL}/api/admin/users`);
+    
+    const token = localStorage.getItem('auth_token');
+    console.log('🔑 [adminService] Token exists:', !!token);
+    if (token) {
+      console.log('🔑 [adminService] Token preview:', token.substring(0, 30) + '...');
+    }
+    
+    const response = await axiosClient.get('/api/admin/users', { params: queryParams });
     const data = response.data as any;
     
-    if (data.data) {
+    console.log('🔍 [adminService] getAllUsers - Response status:', response.status);
+    console.log('🔍 [adminService] getAllUsers - Response headers:', response.headers);
+    console.log('🔍 [adminService] getAllUsers - Response data:', data);
+    console.log('🔍 [adminService] getAllUsers - Response data.success:', data?.success);
+    console.log('🔍 [adminService] getAllUsers - Response data.data type:', typeof data?.data);
+    console.log('🔍 [adminService] getAllUsers - Response data.data is array:', Array.isArray(data?.data));
+    if (Array.isArray(data?.data)) {
+      console.log('🔍 [adminService] getAllUsers - Response data.data length:', data.data.length);
+    }
+    
+    // Backend trả về: { success: true, data: [...users], message: "..." }
+    if (data.success && Array.isArray(data.data)) {
+      console.log('✅ Found users array in data.data, count:', data.data.length);
+      return { 
+        users: data.data, 
+        totalCount: data.data.length 
+      };
+    } 
+    // Nếu data.data là object có users property
+    else if (data.data && data.data.users && Array.isArray(data.data.users)) {
+      console.log('✅ Found users in data.data.users, count:', data.data.users.length);
       return data.data;
-    } else if (Array.isArray(data)) {
+    }
+    // Nếu response là array trực tiếp
+    else if (Array.isArray(data)) {
+      console.log('✅ Response is direct array, count:', data.length);
       return { users: data, totalCount: data.length };
-    } else {
-      return data;
+    }
+    // Nếu data có users property
+    else if (data.users && Array.isArray(data.users)) {
+      console.log('✅ Found users in data.users, count:', data.users.length);
+      return { 
+        users: data.users, 
+        totalCount: data.totalCount || data.users.length 
+      };
+    }
+    // Fallback
+    else {
+      console.warn('⚠️ Unexpected response structure:', data);
+      return { users: [], totalCount: 0 };
     }
   } catch (error: any) {
-    console.error('Error fetching users:', error);
-    throw new Error(error.response?.data?.message || 'Không thể lấy danh sách users');
+    console.error('❌ Error fetching users from API:', error);
+    console.error('❌ Error details:', {
+      message: error.message,
+      response: error.response?.data,
+      status: error.response?.status,
+      url: error.config?.url,
+      headers: error.config?.headers
+    });
+    
+    // Log thêm thông tin về token nếu có
+    const token = localStorage.getItem('auth_token');
+    console.log('🔑 Current auth token:', token ? `${token.substring(0, 20)}...` : 'NO TOKEN');
+    
+    throw new Error(error.response?.data?.message || error.response?.data?.error?.details?.[0] || 'Không thể lấy danh sách users');
   }
 };
 
@@ -89,7 +158,7 @@ export const getAllUsers = async (params?: {
  */
 export const getUserById = async (userId: string): Promise<AdminUser> => {
   try {
-    const response = await axiosClient.get(`/admin/users/${userId}`);
+    const response = await axiosClient.get(`/api/admin/users/${userId}`);
     const data = response.data as any;
     
     return data.data || data;
@@ -105,7 +174,7 @@ export const getUserById = async (userId: string): Promise<AdminUser> => {
  */
 export const createUser = async (userData: CreateUserRequest): Promise<AdminUser> => {
   try {
-    const response = await axiosClient.post('/admin/users', userData);
+    const response = await axiosClient.post('/api/admin/users', userData);
     const data = response.data as any;
     
     return data.data || data;
@@ -121,7 +190,7 @@ export const createUser = async (userData: CreateUserRequest): Promise<AdminUser
  */
 export const updateUser = async (userId: string, userData: UpdateUserRequest): Promise<AdminUser> => {
   try {
-    const response = await axiosClient.put(`/admin/users/${userId}`, userData);
+    const response = await axiosClient.put(`/api/admin/users/${userId}`, userData);
     const data = response.data as any;
     
     return data.data || data;
@@ -137,7 +206,7 @@ export const updateUser = async (userId: string, userData: UpdateUserRequest): P
  */
 export const deactivateUser = async (userId: string): Promise<void> => {
   try {
-    await axiosClient.delete(`/admin/users/${userId}`);
+    await axiosClient.delete(`/api/admin/users/${userId}`);
   } catch (error: any) {
     console.error('Error deactivating user:', error);
     throw new Error(error.response?.data?.message || 'Không thể vô hiệu hóa user');
@@ -161,7 +230,7 @@ export const getAllEvents = async (params?: {
   limit?: number;
 }): Promise<AdminEvent[]> => {
   try {
-    const response = await axiosClient.get('/admin/events', { params });
+    const response = await axiosClient.get('/api/admin/events', { params });
     const data = response.data as any;
     
     if (data.data && Array.isArray(data.data)) {
@@ -183,7 +252,7 @@ export const getAllEvents = async (params?: {
  */
 export const approveEvent = async (eventId: string): Promise<void> => {
   try {
-    await axiosClient.post(`/admin/events/${eventId}/approve`);
+    await axiosClient.post(`/api/admin/events/${eventId}/approve`);
     console.log(`✅ Event ${eventId} approved successfully`);
   } catch (error: any) {
     console.error('Error approving event:', error);
@@ -197,11 +266,250 @@ export const approveEvent = async (eventId: string): Promise<void> => {
  */
 export const rejectEvent = async (eventId: string, reason?: string): Promise<void> => {
   try {
-    await axiosClient.post(`/admin/events/${eventId}/reject`, { reason });
+    await axiosClient.post(`/api/admin/events/${eventId}/reject`, { reason });
     console.log(`❌ Event ${eventId} rejected successfully`);
   } catch (error: any) {
     console.error('Error rejecting event:', error);
     throw new Error(error.response?.data?.message || 'Không thể từ chối event');
+  }
+};
+
+// ===========================================
+// 🏢 ADMIN ORGANIZATION MANAGEMENT
+// ===========================================
+
+export interface AdminOrganization {
+  id: string;
+  name: string;
+  description?: string;
+  logo?: string;
+  website?: string;
+  email?: string;
+  phone?: string;
+  address?: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  owner?: {
+    id: string;
+    name: string;
+    email: string;
+  };
+}
+
+export interface CreateOrganizationRequest {
+  name: string;
+  description?: string;
+  website?: string;
+  email?: string;
+  phone?: string;
+  address?: string;
+}
+
+export interface UpdateOrganizationRequest {
+  name?: string;
+  description?: string;
+  website?: string;
+  email?: string;
+  phone?: string;
+  address?: string;
+  isActive?: boolean;
+}
+
+/**
+ * Lấy danh sách tất cả organizations (admin)
+ * GET /api/admin/organizations
+ */
+export const getAllOrganizations = async (): Promise<AdminOrganization[]> => {
+  try {
+    const response = await axiosClient.get('/api/admin/organizations');
+    const data = response.data as any;
+    
+    if (data.data && Array.isArray(data.data)) {
+      return data.data;
+    } else if (Array.isArray(data)) {
+      return data;
+    } else {
+      return [];
+    }
+  } catch (error: any) {
+    console.error('Error fetching organizations:', error);
+    throw new Error(error.response?.data?.message || 'Không thể lấy danh sách organizations');
+  }
+};
+
+/**
+ * Lấy chi tiết organization
+ * GET /api/admin/organizations/:id
+ */
+export const getOrganizationById = async (orgId: string): Promise<AdminOrganization> => {
+  try {
+    const response = await axiosClient.get(`/api/admin/organizations/${orgId}`);
+    const data = response.data as any;
+    
+    return data.data || data;
+  } catch (error: any) {
+    console.error('Error fetching organization:', error);
+    throw new Error(error.response?.data?.message || 'Không thể lấy thông tin organization');
+  }
+};
+
+/**
+ * Tạo organization mới
+ * POST /api/admin/organizations
+ */
+export const createOrganization = async (orgData: CreateOrganizationRequest): Promise<AdminOrganization> => {
+  try {
+    const response = await axiosClient.post('/api/admin/organizations', orgData);
+    const data = response.data as any;
+    
+    return data.data || data.organization || data;
+  } catch (error: any) {
+    console.error('Error creating organization:', error);
+    throw new Error(error.response?.data?.message || 'Không thể tạo organization');
+  }
+};
+
+/**
+ * Cập nhật organization
+ * PUT /api/admin/organizations/:id
+ */
+export const updateOrganization = async (orgId: string, orgData: UpdateOrganizationRequest): Promise<AdminOrganization> => {
+  try {
+    const response = await axiosClient.put(`/admin/organizations/${orgId}`, orgData);
+    const data = response.data as any;
+    
+    return data.data || data.organization || data;
+  } catch (error: any) {
+    console.error('Error updating organization:', error);
+    throw new Error(error.response?.data?.message || 'Không thể cập nhật organization');
+  }
+};
+
+/**
+ * Xóa organization
+ * DELETE /api/admin/organizations/:id
+ */
+export const deleteOrganization = async (orgId: string): Promise<void> => {
+  try {
+    await axiosClient.delete(`/admin/organizations/${orgId}`);
+  } catch (error: any) {
+    console.error('Error deleting organization:', error);
+    throw new Error(error.response?.data?.message || 'Không thể xóa organization');
+  }
+};
+
+// ===========================================
+// 🏷️ ADMIN EVENT TYPE MANAGEMENT
+// ===========================================
+
+export interface AdminEventType {
+  id: string;
+  name: string;
+  description?: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateEventTypeRequest {
+  name: string;
+  description?: string;
+}
+
+export interface UpdateEventTypeRequest {
+  name?: string;
+  description?: string;
+  isActive?: boolean;
+}
+
+/**
+ * Lấy danh sách tất cả event types (admin)
+ * GET /api/admin/event-types
+ */
+export const getAllEventTypes = async (params?: {
+  includeInactive?: boolean;
+}): Promise<AdminEventType[]> => {
+  try {
+    const queryParams: any = {};
+    if (params?.includeInactive) {
+      queryParams.includeInactive = 'true';
+    }
+    
+    const response = await axiosClient.get('/api/admin/event-types', { params: queryParams });
+    const data = response.data as any;
+    
+    if (data.data && Array.isArray(data.data)) {
+      return data.data;
+    } else if (Array.isArray(data)) {
+      return data;
+    } else {
+      return [];
+    }
+  } catch (error: any) {
+    console.error('Error fetching event types:', error);
+    throw new Error(error.response?.data?.message || 'Không thể lấy danh sách event types');
+  }
+};
+
+/**
+ * Lấy chi tiết event type
+ * GET /api/admin/event-types/:id
+ */
+export const getEventTypeById = async (typeId: string): Promise<AdminEventType> => {
+  try {
+    const response = await axiosClient.get(`/admin/event-types/${typeId}`);
+    const data = response.data as any;
+    
+    return data.data || data;
+  } catch (error: any) {
+    console.error('Error fetching event type:', error);
+    throw new Error(error.response?.data?.message || 'Không thể lấy thông tin event type');
+  }
+};
+
+/**
+ * Tạo event type mới
+ * POST /api/admin/event-types
+ */
+export const createEventType = async (typeData: CreateEventTypeRequest): Promise<AdminEventType> => {
+  try {
+    const response = await axiosClient.post('/api/admin/event-types', typeData);
+    const data = response.data as any;
+    
+    return data.data || data;
+  } catch (error: any) {
+    console.error('Error creating event type:', error);
+    throw new Error(error.response?.data?.message || 'Không thể tạo event type');
+  }
+};
+
+/**
+ * Cập nhật event type
+ * PUT /api/admin/event-types/:id
+ */
+export const updateEventType = async (typeId: string, typeData: UpdateEventTypeRequest): Promise<AdminEventType> => {
+  try {
+    const response = await axiosClient.put(`/admin/event-types/${typeId}`, typeData);
+    const data = response.data as any;
+    
+    return data.data || data;
+  } catch (error: any) {
+    console.error('Error updating event type:', error);
+    throw new Error(error.response?.data?.message || 'Không thể cập nhật event type');
+  }
+};
+
+/**
+ * Vô hiệu hóa event type
+ * DELETE /api/admin/event-types/:id
+ */
+export const deactivateEventType = async (typeId: string): Promise<void> => {
+  try {
+    await axiosClient.delete(`/admin/event-types/${typeId}`);
+  } catch (error: any) {
+    console.error('Error deactivating event type:', error);
+    throw new Error(error.response?.data?.message || 'Không thể vô hiệu hóa event type');
   }
 };
 
@@ -238,11 +546,26 @@ const adminService = {
   getUserById,
   createUser,
   updateUser,
+  deactivateUser,
   
   // Event management
   getAllEvents,
   approveEvent,
   rejectEvent,
+  
+  // Organization management
+  getAllOrganizations,
+  getOrganizationById,
+  createOrganization,
+  updateOrganization,
+  deleteOrganization,
+  
+  // Event Type management
+  getAllEventTypes,
+  getEventTypeById,
+  createEventType,
+  updateEventType,
+  deactivateEventType,
   
   // Connection testing
   testAdminUsersConnection,

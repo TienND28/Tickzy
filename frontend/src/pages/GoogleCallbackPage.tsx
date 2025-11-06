@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAppDispatch } from '../hooks/reduxHooks';
 import { setCredentials } from '../features/auth/authSlice';
+import { useAuthModal } from '../contexts/LoginModalContext';
 import axiosClient from '../api/axiosClient';
 import SuccessPopup from '../components/successPopup/SuccessPopup';
 
@@ -9,6 +10,7 @@ const GoogleCallbackPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
+  const { openLoginModal } = useAuthModal();
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [errorMessage, setErrorMessage] = useState('');
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
@@ -21,6 +23,17 @@ const GoogleCallbackPage: React.FC = () => {
         console.log('Current URL:', window.location.href);
         console.log('Search params:', searchParams.toString());
         
+        // Kiểm tra nếu đang ở backend URL (localhost:8000), redirect về frontend với error
+        if (window.location.hostname === 'localhost' && window.location.port === '8000') {
+          const error = new URLSearchParams(window.location.search).get('error');
+          if (error) {
+            console.log('Detected backend URL with error, redirecting to frontend...');
+            // Redirect về frontend callback page với error param
+            window.location.href = `${window.location.protocol}//${window.location.hostname}:3000/auth/google/callback?error=${error}`;
+            return;
+          }
+        }
+        
         // Check for direct token (if backend already processed)
         const token = searchParams.get('token');
         const userParam = searchParams.get('user');
@@ -30,19 +43,59 @@ const GoogleCallbackPage: React.FC = () => {
         const error = searchParams.get('error');
         const state = searchParams.get('state');
 
+        // Xử lý error từ Google OAuth (khi user cancel)
         if (error) {
-          console.error('Google OAuth error:', error);
+          console.error('Google OAuth error detected:', error);
+          
+          // Nếu user cancel (access_denied)
+          if (error === 'access_denied') {
+            console.log('User cancelled Google login');
+            
+            if (window.opener && !window.opener.closed) {
+              // Gửi message về parent window để mở modal login
+              try {
+                window.opener.postMessage({
+                  type: 'GOOGLE_LOGIN_ERROR',
+                  error: 'User cancelled',
+                  shouldOpenLogin: true
+                }, '*');
+                console.log('✅ Sent cancel message to parent window');
+              } catch (err) {
+                console.error('Error sending message:', err);
+              }
+              
+              // Đóng popup ngay lập tức
+              setTimeout(() => {
+                window.close();
+              }, 200);
+            } else {
+              // Nếu không phải popup, mở modal login và redirect về home
+              openLoginModal();
+              setTimeout(() => navigate('/home'), 100);
+            }
+            return;
+          }
+          
+          // Các error khác
           setStatus('error');
           setErrorMessage(`Đăng nhập thất bại: ${error}`);
           
-          if (window.opener) {
-            window.opener.postMessage({
-              type: 'GOOGLE_LOGIN_ERROR',
-              error: error
-            }, window.location.origin);
-            window.close();
+          if (window.opener && !window.opener.closed) {
+            try {
+              window.opener.postMessage({
+                type: 'GOOGLE_LOGIN_ERROR',
+                error: error,
+                shouldOpenLogin: true
+              }, '*');
+            } catch (err) {
+              console.error('Error sending message:', err);
+            }
+            setTimeout(() => {
+              window.close();
+            }, 300);
           } else {
-            setTimeout(() => navigate('/login'), 3000);
+            openLoginModal();
+            setTimeout(() => navigate('/home'), 300);
           }
           return;
         }
@@ -110,14 +163,24 @@ const GoogleCallbackPage: React.FC = () => {
           setStatus('error');
           setErrorMessage('Không tìm thấy mã xác thực từ Google');
           
-          if (window.opener) {
-            window.opener.postMessage({
-              type: 'GOOGLE_LOGIN_ERROR',
-              error: 'No authorization code or token'
-            }, window.location.origin);
-            window.close();
+          if (window.opener && !window.opener.closed) {
+            try {
+              window.opener.postMessage({
+                type: 'GOOGLE_LOGIN_ERROR',
+                error: 'No authorization code or token',
+                shouldOpenLogin: true
+              }, '*');
+              console.log('✅ Sent error message to parent window');
+            } catch (err) {
+              console.error('Error sending message:', err);
+            }
+            setTimeout(() => {
+              window.close();
+            }, 300);
           } else {
-            setTimeout(() => navigate('/login'), 3000);
+            // Mở modal login và redirect về home
+            openLoginModal();
+            setTimeout(() => navigate('/home'), 300);
           }
           return;
         }
@@ -126,50 +189,62 @@ const GoogleCallbackPage: React.FC = () => {
         setStatus('loading');
         console.log('Calling backend with code:', code);
 
-        const response = await axiosClient.get(`/api/auth/google/callback?code=${code}&state=${state || ''}`);
-        
-        console.log('Backend response:', response.data);
-
-        const { token: backendToken, user: backendUser } = response.data as { token: string; user: any };
-
-        if (backendToken && backendUser) {
-          // Lưu vào Redux store
-          dispatch(setCredentials({ token: backendToken, user: backendUser }));
+        try {
+          const response = await axiosClient.get(`/auth/google/callback?code=${code}&state=${state || ''}`);
           
-          // Lưu vào localStorage
-          localStorage.setItem('auth_token', backendToken);
-          localStorage.setItem('auth_user', JSON.stringify(backendUser));
-          
-          setStatus('success');
+          console.log('Backend response:', response.data);
 
-          // Debug user object
-          console.log('User object from backend:', backendUser);
-          
-          // LUÔN gửi message về parent window (popup → main tab)
-          if (window.opener && !window.opener.closed) {
-            console.log('Sending success message to parent window...');
-            try {
-              window.opener.postMessage({
-                type: 'GOOGLE_LOGIN_SUCCESS',
-                payload: { token: backendToken, user: backendUser }
-              }, window.location.origin);
-              console.log('Message sent successfully, closing popup...');
-              // Đóng popup sau 500ms để đảm bảo message được gửi
-              setTimeout(() => {
-                window.close();
-              }, 500);
-            } catch (error) {
-              console.error('Error sending message to parent:', error);
-              // Fallback: redirect trực tiếp
-              window.location.href = '/';
-            }
+          // Kiểm tra nếu backend trả về error (JSON response với success: false)
+          const responseData = response.data as any;
+          if (responseData && responseData.success === false) {
+            throw new Error(responseData.message || 'Google authentication failed');
+          }
+
+          const { token: backendToken, user: backendUser } = responseData as { token: string; user: any };
+
+          if (backendToken && backendUser) {
+            // Lưu vào Redux store
+            dispatch(setCredentials({ token: backendToken, user: backendUser }));
+            
+            // Lưu vào localStorage
+            localStorage.setItem('auth_token', backendToken);
+            localStorage.setItem('auth_user', JSON.stringify(backendUser));
+            
+            setStatus('success');
+
+            // Debug user object
+            console.log('User object from backend:', backendUser);
+            
+            // LUÔN gửi message về parent window (popup → main tab)
+            if (window.opener && !window.opener.closed) {
+              console.log('Sending success message to parent window...');
+              try {
+                window.opener.postMessage({
+                  type: 'GOOGLE_LOGIN_SUCCESS',
+                  payload: { token: backendToken, user: backendUser }
+                }, window.location.origin);
+                console.log('Message sent successfully, closing popup...');
+                // Đóng popup sau 500ms để đảm bảo message được gửi
+                setTimeout(() => {
+                  window.close();
+                }, 500);
+              } catch (error) {
+                console.error('Error sending message to parent:', error);
+                // Fallback: redirect trực tiếp
+                window.location.href = '/';
+              }
             } else {
               // If callback opened in same tab, show the same SuccessPopup
               setSuccessUser(backendUser);
               setShowSuccessPopup(true);
+            }
+          } else {
+            throw new Error('Invalid response from backend');
           }
-        } else {
-          throw new Error('Invalid response from backend');
+        } catch (apiError: any) {
+          // Xử lý lỗi từ API call (bao gồm cả JSON error response)
+          console.error('Backend API error:', apiError);
+          throw apiError; // Re-throw để xử lý ở catch block bên ngoài
         }
 
       } catch (error: any) {
@@ -177,20 +252,30 @@ const GoogleCallbackPage: React.FC = () => {
         setStatus('error');
         setErrorMessage(error.response?.data?.message || error.message || 'Có lỗi xảy ra trong quá trình đăng nhập');
         
-        if (window.opener) {
-          window.opener.postMessage({
-            type: 'GOOGLE_LOGIN_ERROR',
-            error: error.response?.data?.message || error.message
-          }, window.location.origin);
-          window.close();
+        if (window.opener && !window.opener.closed) {
+          try {
+            window.opener.postMessage({
+              type: 'GOOGLE_LOGIN_ERROR',
+              error: error.response?.data?.message || error.message,
+              shouldOpenLogin: true
+            }, '*');
+            console.log('✅ Sent error message to parent window');
+          } catch (err) {
+            console.error('Error sending message:', err);
+          }
+          setTimeout(() => {
+            window.close();
+          }, 300);
         } else {
-          setTimeout(() => navigate('/login'), 3000);
+          // Mở modal login và redirect về home
+          openLoginModal();
+          setTimeout(() => navigate('/home'), 300);
         }
       }
     };
 
     handleGoogleCallback();
-  }, [searchParams, navigate, dispatch]);
+  }, [searchParams, navigate, dispatch, openLoginModal]);
 
   // If this page is opened as a popup (window.opener exists) we avoid rendering the large
   // inline card UI — the popup will send a postMessage to the opener and close itself.

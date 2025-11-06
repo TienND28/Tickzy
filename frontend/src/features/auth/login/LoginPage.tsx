@@ -4,7 +4,8 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
 import { useNavigate } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../../hooks/reduxHooks";
-import { loginWithMock, setCredentials } from "../authSlice";
+import { loginUser, loginWithMock, setCredentials } from "../authSlice";
+import { mockUsers } from "../../../mocks/users";
 import GoogleLoginButton from "../../../components/googleLoginButton/GoogleLoginButton";
 import SuccessPopup from "../../../components/successPopup/SuccessPopup";
 import "./LoginPage.scss";
@@ -71,16 +72,90 @@ const LoginPage: React.FC<LoginPageProps> = ({
 
   const onSubmit = async (data: FormData) => {
     try {
-      // Sử dụng mock login
-      const mockResultAction: any = await dispatch(loginWithMock(data));
-      if (loginWithMock.fulfilled.match(mockResultAction)) {
-        const user = mockResultAction.payload.user;
-        setSuccessUser(user);
-        setShowSuccessPopup(true);
-        console.log('✅ Mock login successful for:', user.email, 'Role:', user.role);
+      let resultAction: any;
+      
+      // LUÔN ưu tiên dùng API thật trước - để có token hợp lệ từ backend
+      // Mock data chỉ dùng khi API hoàn toàn không khả dụng (server down)
+      console.log('🔄 Attempting login with API first...');
+      
+      try {
+        // Thử login bằng API thật trước
+        resultAction = await dispatch(loginUser(data));
+        
+        if (loginUser.fulfilled.match(resultAction)) {
+          // API login thành công - có token thật từ backend
+          console.log('✅ API login successful - using real token from backend');
+          const user = resultAction.payload.user;
+          setSuccessUser(user);
+          setShowSuccessPopup(true);
+          console.log('✅ Login successful for:', user.email, 'Role:', user.role);
+          return;
+        }
+        
+        // API login failed - kiểm tra lỗi
+        const errorMessage = (resultAction.payload as string) || '';
+        console.warn('⚠️ API login failed:', errorMessage);
+        
+        // Chỉ fallback sang mock nếu là lỗi server (500+) hoặc network error
+        // KHÔNG fallback nếu là lỗi authentication (401/403) - user cần đăng ký/login đúng
+        if (errorMessage.includes('network') || errorMessage.includes('timeout') || errorMessage.includes('ECONNREFUSED')) {
+          console.warn('⚠️ Network/server error - falling back to mock data for UI testing only');
+          console.warn('⚠️ NOTE: Mock token will NOT work with admin API - you need real token');
+          
+          // Kiểm tra nếu là mock account
+          const mockUser = mockUsers.find(u => 
+            u.email.toLowerCase() === data.email.toLowerCase() && 
+            u.password === data.password
+          );
+          
+          if (mockUser) {
+            resultAction = await dispatch(loginWithMock(data));
+            if (loginWithMock.fulfilled.match(resultAction)) {
+              const user = resultAction.payload.user;
+              setSuccessUser(user);
+              setShowSuccessPopup(true);
+              console.warn('⚠️ Using mock login - Admin panel will NOT work with mock token!');
+              console.warn('⚠️ Please create admin account in database and login with real API');
+              return;
+            }
+          }
+        }
+        
+        // Nếu không phải network error, hiển thị lỗi từ API
+        console.error('❌ Login failed:', errorMessage);
+        
+      } catch (apiError: any) {
+        // Network error hoặc server down
+        console.error('❌ API login error:', apiError);
+        
+        // Chỉ fallback nếu thực sự là network/server error
+        if (!apiError.response || apiError.response.status >= 500) {
+          console.warn('⚠️ Server error - falling back to mock data for UI testing only');
+          
+          const mockUser = mockUsers.find(u => 
+            u.email.toLowerCase() === data.email.toLowerCase() && 
+            u.password === data.password
+          );
+          
+          if (mockUser) {
+            resultAction = await dispatch(loginWithMock(data));
+            if (loginWithMock.fulfilled.match(resultAction)) {
+              const user = resultAction.payload.user;
+              setSuccessUser(user);
+              setShowSuccessPopup(true);
+              console.warn('⚠️ Using mock login - Admin panel will NOT work!');
+              return;
+            }
+          }
+        }
+      }
+      
+      // Nếu đến đây mà chưa login thành công, hiển thị error
+      if (loginUser.rejected.match(resultAction) || loginWithMock.rejected.match(resultAction)) {
+        console.error('❌ Login failed:', resultAction.payload);
       }
     } catch (err) {
-      console.error('Mock login failed:', err);
+      console.error('Login error:', err);
     }
   };
 
