@@ -4,7 +4,7 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
 import { authAPI } from "../../../configs/api.config";
 import { checkEmailExists } from "../../../services/authService";
-import "./Register.scss";
+import "./register.scss";
 
 const isValidEmail = (email: string): boolean => {
   // Kiểm tra format cơ bản: phải có @ và dấu chấm

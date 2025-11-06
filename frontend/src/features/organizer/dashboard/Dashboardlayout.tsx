@@ -2,10 +2,10 @@ import React from "react";
 import Sidebar from "../sidebar/Sidebar";
 import Header from "../../../components/layout/home/header/Header";
 import Footer from "../../../components/layout/home/footer/Footer";
-import "./Dashboardlayout.scss";
+import "./dashboardlayout.scss";
 
 interface DashboardLayoutProps {
-  children: React.ReactNode;
+  children?: React.ReactNode;
 }
 
 const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
@@ -22,3 +22,4 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
 };
 
 export default DashboardLayout;
+

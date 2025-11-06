@@ -6,6 +6,12 @@ import DashboardPage from '../pages/userDashboard/UserDashboardPage';
 import UserSettingsPage from '../features/organizer/settings/UserSettingsPage';
 import MyTicketsPage from '../features/organizer/tickets/MyTicketsPage';
 import SubscriptionPage from '../features/organizer/subscription/SubscriptionPage';
+import CreateEventForm from '../features/event/CreateEventForm';
+import MyEventsPage from '../features/organizer/events/MyEventsPage';
+import ReportsPage from '../features/organizer/reports/ReportsPage';
+import TermsPage from '../features/organizer/terms/TermsPage';
+import RevenueDashboard from '../features/organizer/revenue/RevenueDashboard';
+import EventManagementPage from '../features/organizer/event-management/EventManagementPage';
 
 const DashboardRouter: React.FC = () => {
   const user = useAppSelector(state => state.auth.user);
@@ -22,18 +28,29 @@ const DashboardRouter: React.FC = () => {
   }
 
   return (
-    <Dashboardlayout>
-      <Routes>
-            <Route index element={<DashboardPage />} />
-            <Route path="settings" element={<UserSettingsPage />} />
-            <Route path="tickets" element={<MyTicketsPage />} />
-            <Route path="events" element={<div>Sự kiện của tôi</div>} />
-            <Route path="subscription" element={<SubscriptionPage />} />
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
-      </Routes>
-    </Dashboardlayout>
+    <Routes>
+      <Route path="events/create" element={<CreateEventForm />} />
+      <Route path="events" element={<MyEventsPage />} />
+      <Route path="events/:eventId/manage" element={<EventManagementPage />} />
+      <Route path="events/:eventId/revenue" element={<RevenueDashboard />} />
+      <Route path="reports" element={<ReportsPage />} />
+      <Route path="terms" element={<TermsPage />} />
+      <Route
+        path="*"
+        element={
+          <Dashboardlayout>
+            <Routes>
+              <Route index element={<DashboardPage />} />
+              <Route path="settings" element={<UserSettingsPage />} />
+              <Route path="tickets" element={<MyTicketsPage />} />
+              <Route path="subscription" element={<SubscriptionPage />} />
+              <Route path="*" element={<Navigate to="/dashboard" replace />} />
+            </Routes>
+          </Dashboardlayout>
+        }
+      />
+    </Routes>
   );
 };
 
 export default DashboardRouter;
-

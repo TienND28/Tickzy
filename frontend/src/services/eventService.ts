@@ -52,9 +52,16 @@ export const getPublicEvents = async (): Promise<Event[]> => {
  * Tạo event mới - ✅ BACKEND CÓ SẴN
  * POST /api/events
  */
-export const createEvent = async (eventData: CreateEventData): Promise<Event> => {
+export const createEvent = async (eventData: CreateEventData | FormData): Promise<Event> => {
   try {
-    const response = await axiosClient.post('/events', eventData);
+    const isFormData = eventData instanceof FormData;
+    const config = isFormData ? {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    } : {};
+    
+    const response = await axiosClient.post('/events', eventData, config);
     const data = response.data as any;
     
     return data.data || data.event || data;

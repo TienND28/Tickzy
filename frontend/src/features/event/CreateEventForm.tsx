@@ -1,0 +1,3286 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { 
+  Calendar, 
+  Image as ImageIcon, 
+  MapPin, 
+  Ticket, 
+  Building2,
+  ChevronRight,
+  ChevronLeft,
+  Check,
+  X,
+  Upload,
+  Plus,
+  Trash2,
+  Edit,
+  Clock,
+  LayoutDashboard,
+  Settings,
+  LogOut,
+  ChevronDown,
+  ChevronUp,
+  Star,
+  Move,
+  Type,
+  Bold,
+  Italic,
+  Underline,
+  List,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  Link as LinkIcon,
+  Copy,
+  FileText,
+  Folder,
+  Eye,
+  Undo,
+  Redo,
+  Strikethrough,
+  AlignJustify,
+  Indent,
+  Outdent,
+  Video,
+  Code,
+  CreditCard,
+  User,
+  Lock,
+  Mail,
+  Users,
+  MoreVertical
+} from 'lucide-react';
+import { useAppSelector } from '../../hooks/reduxHooks';
+import { getEventTypes, EventType } from '../../services/eventTypesService';
+import { getAllVenues, Venue } from '../../services/venueService';
+import { createOrganizerEvent } from '../../services/eventService';
+import { vietnamAddresses } from '../../data/vietnamAddresses';
+import './CreateEventForm.scss';
+
+interface TicketType {
+  id?: string;
+  name: string;
+  price: number | string;
+  quantity: number | string;
+  minOrderQuantity?: number | string; // Số vé tối thiểu trong một đơn hàng
+  maxOrderQuantity?: number | string; // Số vé tối đa trong một đơn hàng
+  description?: string;
+  image?: File | string | null;
+  isFree?: boolean;
+  saleStartTime?: string; // Thời gian bắt đầu bán vé
+  saleEndTime?: string; // Thời gian kết thúc bán vé
+}
+
+// DateTimePicker Component
+interface DateTimePickerProps {
+  value: string;
+  onChange: (value: string) => void;
+  label: string;
+  error?: string;
+  minDate?: Date;
+  maxDate?: Date;
+}
+
+const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange, label, error, minDate, maxDate }) => {
+  const [showPicker, setShowPicker] = useState(false);
+  const [currentMonth, setCurrentMonth] = useState(new Date());
+  const [selectedTime, setSelectedTime] = useState({ hour: 0, minute: 0 });
+  const pickerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [pickerPosition, setPickerPosition] = useState({ top: 0, left: 0 });
+
+  // Parse value to get selected date (handle YYYY-MM-DDTHH:mm format)
+  const selectedDate = value ? (() => {
+    try {
+      // Parse YYYY-MM-DDTHH:mm format directly to avoid timezone issues
+      if (value.includes('T')) {
+        const [datePart, timePart] = value.split('T');
+        const [year, month, day] = datePart.split('-').map(Number);
+        const [hour = 0, minute = 0] = (timePart || '').split(':').map(Number);
+        return new Date(year, month - 1, day, hour, minute);
+      }
+      // Fallback to standard Date parsing
+      const date = new Date(value);
+      return isNaN(date.getTime()) ? null : date;
+    } catch {
+      return null;
+    }
+  })() : null;
+
+  const displayValue = selectedDate 
+    ? `${String(selectedDate.getDate()).padStart(2, '0')}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}-${selectedDate.getFullYear()} ${String(selectedDate.getHours()).padStart(2, '0')}:${String(selectedDate.getMinutes()).padStart(2, '0')}`
+    : '';
+
+  useEffect(() => {
+    if (selectedDate) {
+      const hour = selectedDate.getHours();
+      const minute = selectedDate.getMinutes();
+      setSelectedTime({ hour, minute });
+      setCurrentMonth(new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1));
+    } else {
+      // Initialize with current time if no date selected
+      const now = new Date();
+      const hour = now.getHours();
+      const minute = now.getMinutes();
+      setSelectedTime({ hour, minute });
+      setCurrentMonth(new Date(now.getFullYear(), now.getMonth(), 1));
+    }
+  }, [value]);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (pickerRef.current && !pickerRef.current.contains(event.target as Node)) {
+        setShowPicker(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    const updatePickerPosition = () => {
+      if (showPicker && inputRef.current) {
+        const rect = inputRef.current.getBoundingClientRect();
+        const pickerHeight = 400; // Approximate height of picker
+        const viewportHeight = window.innerHeight;
+        const spaceBelow = viewportHeight - rect.bottom;
+        const spaceAbove = rect.top;
+        
+        let top: number;
+        let left: number;
+        
+        // Calculate left position
+        left = rect.left;
+        
+        // If there's not enough space below, show above the input
+        if (spaceBelow < pickerHeight && spaceAbove > spaceBelow) {
+          top = rect.top - pickerHeight - 8;
+        } else {
+          top = rect.bottom + 8;
+        }
+        
+        // Ensure picker doesn't go off screen
+        if (top < 8) top = 8;
+        if (left < 8) left = 8;
+        if (left + 400 > window.innerWidth) {
+          left = window.innerWidth - 400 - 8;
+        }
+        
+        setPickerPosition({
+          top,
+          left
+        });
+      }
+    };
+
+    if (showPicker) {
+      updatePickerPosition();
+      window.addEventListener('scroll', updatePickerPosition, true);
+      window.addEventListener('resize', updatePickerPosition);
+    }
+
+    return () => {
+      window.removeEventListener('scroll', updatePickerPosition, true);
+      window.removeEventListener('resize', updatePickerPosition);
+    };
+  }, [showPicker]);
+
+  const getDaysInMonth = (date: Date) => {
+    const year = date.getFullYear();
+    const month = date.getMonth();
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+    const daysInMonth = lastDay.getDate();
+    const startingDayOfWeek = firstDay.getDay();
+
+    const days = [];
+    // Empty cells for days before month starts
+    for (let i = 0; i < startingDayOfWeek; i++) {
+      days.push(null);
+    }
+    // Days of the month
+    for (let i = 1; i <= daysInMonth; i++) {
+      days.push(new Date(year, month, i));
+    }
+    return days;
+  };
+
+  const handleDateSelect = (date: Date) => {
+    const newDate = new Date(date);
+    // Use selected time if available, otherwise use current time
+    const hour = selectedTime.hour;
+    const minute = selectedTime.minute;
+    newDate.setHours(hour);
+    newDate.setMinutes(minute);
+    newDate.setSeconds(0);
+    newDate.setMilliseconds(0);
+    
+    // Update selectedTime state to reflect the change
+    setSelectedTime({ hour, minute });
+    
+    // Format as YYYY-MM-DDTHH:mm
+    const year = newDate.getFullYear();
+    const month = String(newDate.getMonth() + 1).padStart(2, '0');
+    const day = String(newDate.getDate()).padStart(2, '0');
+    const hours = String(newDate.getHours()).padStart(2, '0');
+    const minutes = String(newDate.getMinutes()).padStart(2, '0');
+    onChange(`${year}-${month}-${day}T${hours}:${minutes}`);
+  };
+
+  const handleTimeSelect = (hour: number, minute: number) => {
+    // Create test date to check if this time is valid
+    // Use selectedDate if available, otherwise use today's date
+    const baseDate = selectedDate ? new Date(selectedDate) : new Date();
+    const testDate = new Date(baseDate);
+    testDate.setHours(hour);
+    testDate.setMinutes(minute);
+    testDate.setSeconds(0);
+    testDate.setMilliseconds(0);
+    
+    // Check if this time is disabled
+    if (isDisabled(testDate)) {
+      // If selecting hour and current minute is invalid, try to find a valid minute
+      if (hour !== selectedTime.hour) {
+        const availableMinutes = getAvailableMinutes(hour);
+        if (availableMinutes.length > 0) {
+          const validMinute = availableMinutes[0];
+          testDate.setMinutes(validMinute);
+          if (!isDisabled(testDate)) {
+            const newTime = { hour, minute: validMinute };
+            setSelectedTime(newTime);
+            
+            const year = testDate.getFullYear();
+            const month = String(testDate.getMonth() + 1).padStart(2, '0');
+            const day = String(testDate.getDate()).padStart(2, '0');
+            const hours = String(testDate.getHours()).padStart(2, '0');
+            const minutes = String(testDate.getMinutes()).padStart(2, '0');
+            onChange(`${year}-${month}-${day}T${hours}:${minutes}`);
+            return;
+          }
+        }
+      }
+      return; // Don't allow selecting disabled time
+    }
+    
+    // Update selectedTime state
+    const newTime = { hour, minute };
+    setSelectedTime(newTime);
+    
+    // Always update the date with new time
+    // Format as YYYY-MM-DDTHH:mm
+    const year = testDate.getFullYear();
+    const month = String(testDate.getMonth() + 1).padStart(2, '0');
+    const day = String(testDate.getDate()).padStart(2, '0');
+    const hours = String(testDate.getHours()).padStart(2, '0');
+    const minutes = String(testDate.getMinutes()).padStart(2, '0');
+    onChange(`${year}-${month}-${day}T${hours}:${minutes}`);
+  };
+
+  const handleNow = () => {
+    const now = new Date();
+    setCurrentMonth(new Date(now.getFullYear(), now.getMonth(), 1));
+    const hour = now.getHours();
+    const minute = now.getMinutes();
+    setSelectedTime({ hour, minute });
+    
+    // Format as YYYY-MM-DDTHH:mm
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    const hours = String(hour).padStart(2, '0');
+    const minutes = String(minute).padStart(2, '0');
+    onChange(`${year}-${month}-${day}T${hours}:${minutes}`);
+  };
+
+  const handleOk = () => {
+    setShowPicker(false);
+  };
+
+  const handlePrevMonth = () => {
+    setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1));
+  };
+
+  const handleNextMonth = () => {
+    setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1));
+  };
+
+  const handlePrevYear = () => {
+    setCurrentMonth(new Date(currentMonth.getFullYear() - 1, currentMonth.getMonth(), 1));
+  };
+
+  const handleNextYear = () => {
+    setCurrentMonth(new Date(currentMonth.getFullYear() + 1, currentMonth.getMonth(), 1));
+  };
+
+  const days = getDaysInMonth(currentMonth);
+  const today = new Date();
+  const isToday = (date: Date | null) => {
+    if (!date) return false;
+    return date.toDateString() === today.toDateString();
+  };
+  const isSelected = (date: Date | null) => {
+    if (!date || !selectedDate) return false;
+    // Compare date, month, and year only (ignore time)
+    return date.getDate() === selectedDate.getDate() &&
+           date.getMonth() === selectedDate.getMonth() &&
+           date.getFullYear() === selectedDate.getFullYear();
+  };
+  const isDisabled = (date: Date | null) => {
+    if (!date) return false;
+    
+    // Check minDate
+    if (minDate) {
+      // If minDate is provided, disable dates before minDate
+      // For endTime picker, also disable dates equal to minDate (startTime)
+      const minDateOnly = new Date(minDate.getFullYear(), minDate.getMonth(), minDate.getDate());
+      const dateOnly = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      
+      // Check if this is for endTime (minDate is startTime)
+      // If same date, check time - endTime must be after startTime
+      if (dateOnly.getTime() === minDateOnly.getTime()) {
+        // Same date, check if time is after minDate
+        const dateTime = date.getHours() * 60 + date.getMinutes();
+        const minDateTime = minDate.getHours() * 60 + minDate.getMinutes();
+        if (dateTime <= minDateTime) return true;
+      } else if (dateOnly < minDateOnly) {
+        return true;
+      }
+    }
+    
+    // Check maxDate
+    if (maxDate) {
+      const maxDateOnly = new Date(maxDate.getFullYear(), maxDate.getMonth(), maxDate.getDate());
+      const dateOnly = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      
+      // If same date, check time - must be before or equal to maxDate
+      if (dateOnly.getTime() === maxDateOnly.getTime()) {
+        const dateTime = date.getHours() * 60 + date.getMinutes();
+        const maxDateTime = maxDate.getHours() * 60 + maxDate.getMinutes();
+        if (dateTime > maxDateTime) return true;
+      } else if (dateOnly > maxDateOnly) {
+        return true;
+      }
+    }
+    
+    return false;
+  };
+
+  // Filter hours and minutes based on minDate and maxDate if selectedDate exists
+  const getAvailableHours = () => {
+    const allHours = Array.from({ length: 24 }, (_, i) => i);
+    const baseDate = selectedDate || new Date();
+    if (!minDate && !maxDate) return allHours;
+    
+    return allHours.filter(hour => {
+      const testDate = new Date(baseDate);
+      testDate.setHours(hour);
+      testDate.setMinutes(selectedTime.minute);
+      return !isDisabled(testDate);
+    });
+  };
+
+  const getAvailableMinutes = (hour: number) => {
+    const allMinutes = Array.from({ length: 60 }, (_, i) => i);
+    const baseDate = selectedDate || new Date();
+    if (!minDate && !maxDate) return allMinutes;
+    
+    return allMinutes.filter(minute => {
+      const testDate = new Date(baseDate);
+      testDate.setHours(hour);
+      testDate.setMinutes(minute);
+      return !isDisabled(testDate);
+    });
+  };
+
+  const hours = getAvailableHours();
+  const minutes = getAvailableMinutes(selectedTime.hour);
+
+  const labelParts = label.split('*');
+  const hasRequired = labelParts.length > 1;
+  const labelText = labelParts[0].trim();
+
+  return (
+    <div className="date-time-field">
+      <label className="form-label">
+        {labelText}
+        {hasRequired && <span className="required">*</span>}
+      </label>
+      <div className="date-input-wrapper" ref={pickerRef}>
+        <input
+          ref={inputRef}
+          type="text"
+          className={`form-input date-input ${showPicker ? 'focused' : ''}`}
+          value={displayValue}
+          readOnly
+          onClick={() => setShowPicker(!showPicker)}
+          placeholder="Select date"
+        />
+        {displayValue && (
+          <X 
+            className="clear-icon" 
+            size={16}
+            onClick={(e) => {
+              e.stopPropagation();
+              onChange('');
+              setShowPicker(false);
+            }}
+          />
+        )}
+        <Calendar 
+          className="calendar-icon-inside" 
+          onClick={() => setShowPicker(!showPicker)}
+        />
+        {showPicker && (
+          <div 
+            className="date-time-picker"
+            style={{
+              position: 'fixed',
+              top: `${pickerPosition.top}px`,
+              left: `${pickerPosition.left}px`,
+            }}
+          >
+            <div className="picker-content-wrapper">
+              <div className="calendar-container">
+                <div className="calendar-header">
+                  <button type="button" className="nav-btn" onClick={handlePrevYear} title="Năm trước">
+                    <ChevronLeft size={16} />
+                    <ChevronLeft size={16} style={{ marginLeft: '-8px' }} />
+                  </button>
+                  <button type="button" className="nav-btn" onClick={handlePrevMonth} title="Tháng trước">
+                    <ChevronLeft size={16} />
+                  </button>
+                  <div className="month-year">
+                    {currentMonth.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
+                  </div>
+                  <button type="button" className="nav-btn" onClick={handleNextMonth} title="Tháng sau">
+                    <ChevronRight size={16} />
+                  </button>
+                  <button type="button" className="nav-btn" onClick={handleNextYear} title="Năm sau">
+                    <ChevronRight size={16} />
+                    <ChevronRight size={16} style={{ marginLeft: '-8px' }} />
+                  </button>
+                </div>
+                <div className="calendar-grid">
+                  <div className="calendar-weekdays">
+                    {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(day => (
+                      <div key={day} className="weekday">{day}</div>
+                    ))}
+                  </div>
+                  <div className="calendar-days">
+                    {days.map((date, index) => {
+                      // Check if date is from previous/next month
+                      const isOtherMonth = date && (date.getMonth() !== currentMonth.getMonth());
+                      return (
+                        <div
+                          key={index}
+                          className={`calendar-day ${!date ? 'empty' : ''} ${isOtherMonth ? 'other-month' : ''} ${isToday(date) ? 'today' : ''} ${isSelected(date) ? 'selected' : ''} ${isDisabled(date) ? 'disabled' : ''}`}
+                          onClick={() => date && !isDisabled(date) && handleDateSelect(date)}
+                        >
+                          {date ? date.getDate() : ''}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+              <div className="time-picker-container">
+                <div className="time-column scrollable">
+                  {hours.map(hour => (
+                    <div
+                      key={hour}
+                      className={`time-item ${selectedTime.hour === hour ? 'selected' : ''}`}
+                      onClick={() => handleTimeSelect(hour, selectedTime.minute)}
+                    >
+                      {String(hour).padStart(2, '0')}
+                    </div>
+                  ))}
+                </div>
+                <div className="time-column scrollable">
+                  {minutes.map(minute => (
+                    <div
+                      key={minute}
+                      className={`time-item ${selectedTime.minute === minute ? 'selected' : ''}`}
+                      onClick={() => handleTimeSelect(selectedTime.hour, minute)}
+                    >
+                      {String(minute).padStart(2, '0')}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="picker-footer">
+              <button type="button" className="now-btn" onClick={handleNow}>
+                Now
+              </button>
+              <button type="button" className="ok-btn" onClick={handleOk}>
+                OK
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+      {error && <span className="error-message">{error}</span>}
+    </div>
+  );
+};
+
+// Rich Text Editor Component
+interface RichTextEditorProps {
+  value: string;
+  onChange: (value: string) => void;
+}
+
+const RichTextEditor: React.FC<RichTextEditorProps> = ({ value, onChange }) => {
+  const editorRef = useRef<HTMLDivElement>(null);
+  const [charCount, setCharCount] = useState(0);
+  const [isEmpty, setIsEmpty] = useState(true);
+
+  const execCommand = (command: string, value?: string) => {
+    document.execCommand(command, false, value);
+    editorRef.current?.focus();
+    updateContent();
+  };
+
+  const updateContent = () => {
+    if (editorRef.current) {
+      const html = editorRef.current.innerHTML;
+      const text = editorRef.current.innerText || '';
+      setCharCount(text.length);
+      setIsEmpty(text.trim().length === 0);
+      onChange(html);
+    }
+  };
+
+  // Initialize editor with placeholder if empty
+  useEffect(() => {
+    if (editorRef.current && !value) {
+      const text = editorRef.current.innerText || '';
+      if (text.trim().length === 0) {
+        editorRef.current.innerHTML = placeholderHtml;
+        editorRef.current.classList.add('editor-placeholder');
+        setIsEmpty(true);
+        setCharCount(0);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (editorRef.current) {
+      const currentHtml = editorRef.current.innerHTML;
+      const currentText = editorRef.current.innerText || '';
+      
+      if (value && value !== currentHtml) {
+        editorRef.current.innerHTML = value;
+        const newText = editorRef.current.innerText || '';
+        setCharCount(newText.length);
+        setIsEmpty(newText.trim().length === 0);
+        if (newText.trim().length > 0) {
+          editorRef.current.classList.remove('editor-placeholder');
+        }
+      } else if (!value && currentText.trim().length === 0 && !editorRef.current.classList.contains('editor-placeholder')) {
+        // Show placeholder if empty
+        setIsEmpty(true);
+        editorRef.current.innerHTML = placeholderHtml;
+        editorRef.current.classList.add('editor-placeholder');
+        setCharCount(0);
+      }
+    }
+  }, [value]);
+
+  const handleFocus = () => {
+    if (editorRef.current && isEmpty && !value) {
+      editorRef.current.innerHTML = '';
+      editorRef.current.classList.remove('editor-placeholder');
+    }
+  };
+
+  const handleBlur = () => {
+    if (editorRef.current) {
+      const text = editorRef.current.innerText || '';
+      if (text.trim().length === 0) {
+        setIsEmpty(true);
+        editorRef.current.classList.add('editor-placeholder');
+      }
+    }
+  };
+
+  const placeholderHtml = `
+    <div style="color: #999; font-style: italic;">
+      <p><strong>Giới thiệu sự kiện:</strong></p>
+      <p>[Tóm tắt ngắn gọn về sự kiện: Nội dung chính của sự kiện, điểm đặc sắc nhất và lý do khiến người tham gia không nên bỏ lỡ]</p>
+      <p><br></p>
+      <p><strong>Chi tiết sự kiện:</strong></p>
+      <ul>
+        <li>Chương trình chính: [Liệt kê những hoạt động nổi bật trong sự kiện: các phần trình diễn, khách mời đặc biệt, lịch trình các tiết mục cụ thể nếu có.]</li>
+        <li>Khách mời: [Thông tin về các khách mời đặc biệt, nghệ sĩ, diễn giả sẽ tham gia sự kiện. Có thể bao gồm phần mô tả ngắn gọn về họ và những gì họ sẽ mang lại cho sự kiện.]</li>
+        <li>Trải nghiệm đặc biệt: [Nếu có các hoạt động đặc biệt khác như workshop, khu trải nghiệm, photo booth, khu vực check-in hay các phần quà ưu đãi dành riêng cho người tham dự.]</li>
+      </ul>
+      <p><br></p>
+      <p><strong>Điều khoản và điều kiện:</strong></p>
+      <ul>
+        <li>[TnC] sự kiện</li>
+        <li>Lưu ý về điều khoản trẻ em</li>
+        <li>Lưu ý về điều khoản VAT</li>
+      </ul>
+    </div>
+  `;
+
+  return (
+    <div className="rich-text-editor">
+      <div className="editor-toolbar">
+        <button type="button" className="toolbar-btn" onClick={() => execCommand('undo')} title="Undo">
+          <Undo size={16} />
+        </button>
+        <button type="button" className="toolbar-btn" onClick={() => execCommand('redo')} title="Redo">
+          <Redo size={16} />
+        </button>
+        <div className="toolbar-divider" />
+        <select 
+          className="toolbar-select" 
+          onChange={(e) => execCommand('formatBlock', e.target.value)}
+          defaultValue="p"
+        >
+          <option value="p">Paragraph</option>
+          <option value="h1">Heading 1</option>
+          <option value="h2">Heading 2</option>
+          <option value="h3">Heading 3</option>
+        </select>
+        <select 
+          className="toolbar-select" 
+          onChange={(e) => execCommand('fontSize', e.target.value)}
+          defaultValue="3"
+        >
+          <option value="1">10px</option>
+          <option value="2">12px</option>
+          <option value="3">14px</option>
+          <option value="4">16px</option>
+          <option value="5">18px</option>
+          <option value="6">20px</option>
+          <option value="7">24px</option>
+        </select>
+        <div className="toolbar-divider" />
+        <button type="button" className="toolbar-btn" onClick={() => execCommand('bold')} title="Bold">
+          <Bold size={16} />
+        </button>
+        <button type="button" className="toolbar-btn" onClick={() => execCommand('italic')} title="Italic">
+          <Italic size={16} />
+        </button>
+        <button type="button" className="toolbar-btn" onClick={() => execCommand('underline')} title="Underline">
+          <Underline size={16} />
+        </button>
+        <div className="toolbar-divider" />
+        <div className="color-picker-wrapper">
+          <button type="button" className="toolbar-btn color-btn" title="Text Color">
+            <Type size={16} />
+          </button>
+          <input
+            type="color"
+            className="color-input"
+            onChange={(e) => execCommand('foreColor', e.target.value)}
+            title="Text Color"
+          />
+        </div>
+        <div className="toolbar-divider" />
+        <button type="button" className="toolbar-btn" onClick={() => execCommand('justifyLeft')} title="Align Left">
+          <AlignLeft size={16} />
+        </button>
+        <button type="button" className="toolbar-btn" onClick={() => execCommand('justifyCenter')} title="Align Center">
+          <AlignCenter size={16} />
+        </button>
+        <button type="button" className="toolbar-btn" onClick={() => execCommand('justifyRight')} title="Align Right">
+          <AlignRight size={16} />
+        </button>
+        <button type="button" className="toolbar-btn" onClick={() => execCommand('justifyFull')} title="Justify">
+          <AlignJustify size={16} />
+        </button>
+        <div className="toolbar-divider" />
+        <button type="button" className="toolbar-btn" onClick={() => execCommand('insertUnorderedList')} title="Bullet List">
+          <List size={16} />
+        </button>
+        <button type="button" className="toolbar-btn" onClick={() => execCommand('insertOrderedList')} title="Numbered List">
+          <List size={16} />
+        </button>
+        <div className="toolbar-divider" />
+        <button type="button" className="toolbar-btn" onClick={() => {
+          const url = prompt('Enter image URL:');
+          if (url) execCommand('insertImage', url);
+        }} title="Insert Image">
+          <ImageIcon size={16} />
+        </button>
+        <button type="button" className="toolbar-btn" onClick={() => {
+          const url = prompt('Enter video URL:');
+          if (url) {
+            const video = `<iframe src="${url}" width="560" height="315"></iframe>`;
+            execCommand('insertHTML', video);
+          }
+        }} title="Insert Video">
+          <Video size={16} />
+        </button>
+        <button type="button" className="toolbar-btn" onClick={() => {
+          const code = prompt('Enter code:');
+          if (code) execCommand('insertHTML', `<code>${code}</code>`);
+        }} title="Insert Code">
+          <Code size={16} />
+        </button>
+      </div>
+      <div
+        ref={editorRef}
+        className={`editor-content ${isEmpty && !value ? 'editor-placeholder' : ''}`}
+        contentEditable
+        onInput={updateContent}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
+        suppressContentEditableWarning
+      />
+      <div className="editor-footer">
+        <span className="char-counter">{charCount} ký tự</span>
+      </div>
+    </div>
+  );
+};
+
+// Image Position Modal Component
+interface ImagePositionModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+const ImagePositionModal: React.FC<ImagePositionModalProps> = ({ isOpen, onClose }) => {
+  if (!isOpen) return null;
+
+  return (
+    <div className="image-position-modal-overlay" onClick={onClose}>
+      <div className="image-position-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header">
+          <h3 className="modal-title">Vị trí hiển thị ảnh</h3>
+          <button type="button" className="modal-close-btn" onClick={onClose}>
+            <X size={20} />
+          </button>
+        </div>
+        <div className="modal-content">
+          <div className="image-position-section">
+            <div className="position-section-title">
+              <ImageIcon size={20} />
+              <span>Ảnh sự kiện (720x958)</span>
+            </div>
+            <p className="position-section-desc">
+              Ảnh này sẽ được hiển thị ở các vị trí khác nhau trên trang chi tiết sự kiện và trang danh sách sự kiện.
+            </p>
+          </div>
+          <div className="image-position-section">
+            <div className="position-section-title">
+              <ImageIcon size={20} />
+              <span>Ảnh nền sự kiện (1280x720)</span>
+            </div>
+            <p className="position-section-desc">
+              Ảnh nền này sẽ được sử dụng làm ảnh bìa chính của sự kiện, hiển thị ở đầu trang chi tiết sự kiện.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Ticket Modal Component
+interface TicketModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  ticket: TicketType | null;
+  onSave: (ticket: TicketType) => void;
+  eventStartTime?: string; // Thời gian bắt đầu sự kiện để validate
+  eventEndTime?: string; // Thời gian kết thúc sự kiện để validate
+}
+
+const TicketModal: React.FC<TicketModalProps> = ({ isOpen, onClose, ticket, onSave, eventStartTime, eventEndTime }) => {
+  const [formData, setFormData] = useState<TicketType>({
+    name: '',
+    price: 0,
+    quantity: 10,
+    minOrderQuantity: 1,
+    maxOrderQuantity: 10,
+    description: '',
+    image: null,
+    isFree: false,
+    saleStartTime: '',
+    saleEndTime: '',
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (ticket) {
+      setFormData({ 
+        ...ticket,
+        minOrderQuantity: ticket.minOrderQuantity || 1,
+        maxOrderQuantity: ticket.maxOrderQuantity || 10,
+        quantity: ticket.quantity || 10,
+        saleStartTime: ticket.saleStartTime || '',
+        saleEndTime: ticket.saleEndTime || '',
+      });
+    } else {
+      setFormData({
+        name: '',
+        price: 0,
+        quantity: 10,
+        minOrderQuantity: 1,
+        maxOrderQuantity: 10,
+        description: '',
+        image: null,
+        isFree: false,
+        saleStartTime: '',
+        saleEndTime: '',
+      });
+    }
+    setErrors({});
+  }, [ticket, isOpen]);
+
+  const handleChange = (field: keyof TicketType, value: any) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+    if (errors[field]) {
+      setErrors(prev => ({ ...prev, [field]: '' }));
+    }
+  };
+
+  const handleImageChange = (file: File | null) => {
+    handleChange('image', file);
+  };
+
+  const handleSubmit = () => {
+    const newErrors: Record<string, string> = {};
+    if (!formData.name.trim()) newErrors.name = 'Vui lòng nhập tên vé';
+    const priceNum = typeof formData.price === 'string' ? parseFloat(formData.price) || 0 : formData.price;
+    if (!formData.isFree && priceNum <= 0) newErrors.price = 'Giá vé phải lớn hơn 0';
+    const quantityNum = typeof formData.quantity === 'string' ? parseInt(String(formData.quantity), 10) || 0 : formData.quantity;
+    if (quantityNum <= 0) newErrors.quantity = 'Số lượng phải lớn hơn 0';
+    
+    // Validate ticket sale dates
+    if (formData.saleStartTime && formData.saleEndTime) {
+      const saleStart = new Date(formData.saleStartTime);
+      const saleEnd = new Date(formData.saleEndTime);
+      
+      if (saleEnd <= saleStart) {
+        newErrors.saleEndTime = 'Thời gian kết thúc bán vé phải sau thời gian bắt đầu';
+      }
+      
+      // Validate sale dates are within event dates
+      if (eventStartTime && eventEndTime) {
+        const eventStart = new Date(eventStartTime);
+        const eventEnd = new Date(eventEndTime);
+        
+        if (saleStart < eventStart) {
+          newErrors.saleStartTime = 'Thời gian bắt đầu bán vé phải sau hoặc bằng thời gian bắt đầu sự kiện';
+        }
+        if (saleEnd > eventEnd) {
+          newErrors.saleEndTime = 'Thời gian kết thúc bán vé phải trước hoặc bằng thời gian kết thúc sự kiện';
+        }
+        if (saleStart >= eventEnd) {
+          newErrors.saleStartTime = 'Thời gian bắt đầu bán vé phải trước thời gian kết thúc sự kiện';
+        }
+        if (saleEnd <= eventStart) {
+          newErrors.saleEndTime = 'Thời gian kết thúc bán vé phải sau thời gian bắt đầu sự kiện';
+        }
+      }
+    } else {
+      // Both sale times are required
+      if (!formData.saleStartTime) {
+        newErrors.saleStartTime = 'Vui lòng chọn thời gian bắt đầu bán vé';
+      }
+      if (!formData.saleEndTime) {
+        newErrors.saleEndTime = 'Vui lòng chọn thời gian kết thúc bán vé';
+      }
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      return;
+    }
+
+    onSave(formData);
+    onClose();
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="ticket-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header">
+          <h3>Tạo loại vé mới</h3>
+          <button type="button" className="close-btn" onClick={onClose}>
+            <X size={20} />
+          </button>
+        </div>
+        <div className="modal-content">
+          {/* Tên vé - Full width */}
+          <div className="form-field">
+            <label className="form-label">Tên vé <span className="required">*</span></label>
+            <div className="input-with-counter">
+              <input
+                type="text"
+                className={`form-input ${errors.name ? 'error' : ''}`}
+                value={formData.name}
+                onChange={(e) => handleChange('name', e.target.value)}
+                placeholder="Tên vé"
+                maxLength={50}
+              />
+              <span className="char-counter">{formData.name.length}/50</span>
+            </div>
+            {errors.name && <span className="error-message">{errors.name}</span>}
+          </div>
+
+          {/* Giá vé và Miễn phí - Horizontal */}
+          <div className="form-row">
+            <div className="form-field price-field">
+              <label className="form-label">Giá vé <span className="required">*</span></label>
+              <div className="price-input-group">
+                <input
+                  type="number"
+                  className={`form-input price-input ${errors.price ? 'error' : ''}`}
+                  value={formData.price || ''}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    // Remove leading zeros but allow single 0
+                    if (value === '') {
+                      handleChange('price', '');
+                    } else if (value === '0') {
+                      handleChange('price', 0);
+                    } else {
+                      // Remove leading zeros from numbers like "00123" -> "123"
+                      const cleanedValue = value.replace(/^0+(?=\d)/, '');
+                      const numValue = parseFloat(cleanedValue);
+                      handleChange('price', isNaN(numValue) ? '' : numValue);
+                    }
+                  }}
+                  onBlur={(e) => {
+                    const value = e.target.value;
+                    if (value === '' || value === '0') {
+                      handleChange('price', 0);
+                    }
+                  }}
+                  placeholder="0"
+                  disabled={formData.isFree}
+                  min="0"
+                />
+                <label className="checkbox-label">
+                  <input
+                    type="checkbox"
+                    checked={formData.isFree}
+                    onChange={(e) => handleChange('isFree', e.target.checked)}
+                  />
+                  Miễn phí
+                </label>
+              </div>
+              {errors.price && <span className="error-message">{errors.price}</span>}
+            </div>
+          </div>
+          
+          {/* Tổng số lượng, Min, Max - Horizontal 3 columns */}
+          <div className="form-row">
+            <div className="form-field">
+              <label className="form-label">Tổng số lượng vé <span className="required">*</span></label>
+              <input
+                type="number"
+                className={`form-input ${errors.quantity ? 'error' : ''}`}
+                value={formData.quantity || ''}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  // Remove leading zeros but allow single 0
+                  if (value === '') {
+                    handleChange('quantity', '');
+                  } else if (value === '0') {
+                    handleChange('quantity', 0);
+                  } else {
+                    // Remove leading zeros from numbers like "00123" -> "123"
+                    const cleanedValue = value.replace(/^0+(?=\d)/, '');
+                    const numValue = parseInt(cleanedValue || '0', 10);
+                    handleChange('quantity', isNaN(numValue) ? '' : numValue);
+                  }
+                }}
+                onBlur={(e) => {
+                  const value = e.target.value;
+                  if (value === '' || value === '0') {
+                    handleChange('quantity', 0);
+                  }
+                }}
+                placeholder="10"
+                min="0"
+              />
+              {errors.quantity && <span className="error-message">{errors.quantity}</span>}
+            </div>
+            <div className="form-field">
+              <label className="form-label">Số vé tối thiểu trong một đơn hàng <span className="required">*</span></label>
+              <input
+                type="number"
+                className={`form-input ${errors.minOrderQuantity ? 'error' : ''}`}
+                value={formData.minOrderQuantity || ''}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  // Remove leading zeros but allow single 0
+                  if (value === '') {
+                    handleChange('minOrderQuantity', '');
+                  } else if (value === '0') {
+                    handleChange('minOrderQuantity', 0);
+                  } else {
+                    // Remove leading zeros from numbers like "00123" -> "123"
+                    const cleanedValue = value.replace(/^0+(?=\d)/, '');
+                    const numValue = parseInt(cleanedValue || '0', 10);
+                    handleChange('minOrderQuantity', isNaN(numValue) ? '' : numValue);
+                  }
+                }}
+                onBlur={(e) => {
+                  const value = e.target.value;
+                  if (value === '' || value === '0') {
+                    handleChange('minOrderQuantity', 0);
+                  }
+                }}
+                placeholder="1"
+                min="0"
+              />
+              {errors.minOrderQuantity && <span className="error-message">{errors.minOrderQuantity}</span>}
+            </div>
+            <div className="form-field">
+              <label className="form-label">Số vé tối đa trong một đơn hàng <span className="required">*</span></label>
+              <input
+                type="number"
+                className={`form-input ${errors.maxOrderQuantity ? 'error' : ''}`}
+                value={formData.maxOrderQuantity || ''}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  // Remove leading zeros but allow single 0
+                  if (value === '') {
+                    handleChange('maxOrderQuantity', '');
+                  } else if (value === '0') {
+                    handleChange('maxOrderQuantity', 0);
+                  } else {
+                    // Remove leading zeros from numbers like "00123" -> "123"
+                    const cleanedValue = value.replace(/^0+(?=\d)/, '');
+                    const numValue = parseInt(cleanedValue || '0', 10);
+                    handleChange('maxOrderQuantity', isNaN(numValue) ? '' : numValue);
+                  }
+                }}
+                onBlur={(e) => {
+                  const value = e.target.value;
+                  if (value === '' || value === '0') {
+                    handleChange('maxOrderQuantity', 0);
+                  }
+                }}
+                placeholder="10"
+                min="0"
+              />
+              {errors.maxOrderQuantity && <span className="error-message">{errors.maxOrderQuantity}</span>}
+            </div>
+          </div>
+
+          {/* Ticket Sale Dates - Horizontal */}
+          <div className="form-row date-time-row">
+            <div className="form-field">
+              <DateTimePicker
+                value={formData.saleStartTime || ''}
+                onChange={(value) => {
+                  handleChange('saleStartTime', value);
+                  // If saleEndTime exists and is invalid, clear error
+                  if (formData.saleEndTime && value) {
+                    const saleStart = new Date(value);
+                    const saleEnd = new Date(formData.saleEndTime);
+                    if (saleEnd > saleStart && eventEndTime) {
+                      const eventEnd = new Date(eventEndTime);
+                      if (saleEnd <= eventEnd) {
+                        setErrors(prev => ({ ...prev, saleEndTime: '' }));
+                      }
+                    }
+                  }
+                }}
+                label="Thời gian bắt đầu bán vé *"
+                error={errors.saleStartTime}
+                minDate={eventStartTime ? new Date(eventStartTime) : undefined}
+              />
+            </div>
+            <div className="form-field">
+              <DateTimePicker
+                value={formData.saleEndTime || ''}
+                onChange={(value) => {
+                  // Validate that saleEndTime is after saleStartTime and before/equal eventEndTime
+                  if (formData.saleStartTime && value) {
+                    const saleStart = new Date(formData.saleStartTime);
+                    const saleEnd = new Date(value);
+                    if (saleEnd <= saleStart) {
+                      setErrors(prev => ({ ...prev, saleEndTime: 'Thời gian kết thúc bán vé phải sau thời gian bắt đầu' }));
+                      return;
+                    }
+                    if (eventEndTime) {
+                      const eventEnd = new Date(eventEndTime);
+                      if (saleEnd > eventEnd) {
+                        setErrors(prev => ({ ...prev, saleEndTime: 'Thời gian kết thúc bán vé phải trước hoặc bằng thời gian kết thúc sự kiện' }));
+                        return;
+                      }
+                    }
+                  }
+                  handleChange('saleEndTime', value);
+                }}
+                label="Thời gian kết thúc bán vé *"
+                error={errors.saleEndTime}
+                minDate={formData.saleStartTime ? (() => {
+                  // Set minDate to saleStartTime + 1 minute to ensure saleEndTime is after saleStartTime
+                  const minDate = new Date(formData.saleStartTime);
+                  minDate.setMinutes(minDate.getMinutes() + 1);
+                  return minDate;
+                })() : (eventStartTime ? (() => {
+                  const minDate = new Date(eventStartTime);
+                  minDate.setMinutes(minDate.getMinutes() + 1);
+                  return minDate;
+                })() : undefined)}
+                maxDate={eventEndTime ? new Date(eventEndTime) : undefined}
+              />
+            </div>
+          </div>
+          
+          {/* Thông tin vé và Hình ảnh vé - Horizontal */}
+          <div className="form-row">
+            <div className="form-field description-field">
+              <label className="form-label">Thông tin vé</label>
+              <div className="textarea-with-counter">
+                <textarea
+                  className={`form-input ${errors.description ? 'error' : ''}`}
+                  value={formData.description || ''}
+                  onChange={(e) => handleChange('description', e.target.value)}
+                  placeholder="Description"
+                  rows={6}
+                  maxLength={1000}
+                />
+                <span className="char-counter">{formData.description?.length || 0}/1000</span>
+              </div>
+              {errors.description && <span className="error-message">{errors.description}</span>}
+            </div>
+            <div className="form-field image-field">
+              <label className="form-label">Hình ảnh vé</label>
+              <div className="ticket-image-upload">
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden-input"
+                  id="ticket-image-input"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      if (file.size > 1024 * 1024) { // 1MB
+                        alert('Kích thước file không được vượt quá 1MB');
+                        return;
+                      }
+                      handleImageChange(file);
+                    }
+                  }}
+                />
+                {formData.image ? (
+                  <div className="ticket-image-preview">
+                    <img
+                      src={formData.image instanceof File ? URL.createObjectURL(formData.image) : formData.image}
+                      alt="Ticket"
+                    />
+                    <button
+                      type="button"
+                      className="remove-image-btn"
+                      onClick={() => handleImageChange(null)}
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                ) : (
+                  <label htmlFor="ticket-image-input" className="ticket-image-placeholder">
+                    <Upload size={24} />
+                    <span>Thêm</span>
+                    <span style={{ fontSize: '0.75rem', color: '#999' }}>1MB</span>
+                  </label>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="modal-footer">
+          <button type="button" className="btn-save" onClick={handleSubmit}>
+            Lưu
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+interface ShowtimeModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  showtime: Showtime | null;
+  onSave: (showtime: Showtime) => void;
+  eventStartTime?: string; // Thời gian bắt đầu sự kiện để validate
+  eventEndTime?: string; // Thời gian kết thúc sự kiện để validate
+  availableTicketTypes: TicketType[]; // Danh sách loại vé có sẵn
+  onAddTicket?: () => void; // Callback để mở modal tạo vé
+}
+
+const ShowtimeModal: React.FC<ShowtimeModalProps> = ({ 
+  isOpen, 
+  onClose, 
+  showtime, 
+  onSave, 
+  eventStartTime, 
+  eventEndTime,
+  availableTicketTypes,
+  onAddTicket
+}) => {
+  const [formData, setFormData] = useState<Showtime>({
+    startTime: '',
+    endTime: '',
+    ticketTypes: [],
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (showtime) {
+      setFormData({ 
+        startTime: showtime.startTime || '',
+        endTime: showtime.endTime || '',
+        ticketTypes: showtime.ticketTypes || [],
+      });
+    } else {
+      setFormData({
+        startTime: '',
+        endTime: '',
+        ticketTypes: [],
+      });
+    }
+    setErrors({});
+  }, [showtime, isOpen]);
+
+  const handleChange = (field: keyof Showtime, value: any) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+    if (errors[field]) {
+      setErrors(prev => ({ ...prev, [field]: '' }));
+    }
+  };
+
+  const handleTicketTypeToggle = (ticket: TicketType) => {
+    const isSelected = formData.ticketTypes.some(t => t.id === ticket.id || t.name === ticket.name);
+    if (isSelected) {
+      handleChange('ticketTypes', formData.ticketTypes.filter(t => 
+        (t.id && ticket.id && t.id !== ticket.id) || 
+        (!t.id && !ticket.id && t.name !== ticket.name)
+      ));
+    } else {
+      handleChange('ticketTypes', [...formData.ticketTypes, ticket]);
+    }
+  };
+
+  const handleSubmit = () => {
+    const newErrors: Record<string, string> = {};
+    
+    if (!formData.startTime) {
+      newErrors.startTime = 'Vui lòng chọn thời gian bắt đầu suất diễn';
+    }
+    
+    if (!formData.endTime) {
+      newErrors.endTime = 'Vui lòng chọn thời gian kết thúc suất diễn';
+    }
+    
+    if (formData.startTime && formData.endTime) {
+      const startDate = new Date(formData.startTime);
+      const endDate = new Date(formData.endTime);
+      
+      if (endDate <= startDate) {
+        newErrors.endTime = 'Thời gian kết thúc suất diễn phải sau thời gian bắt đầu';
+      }
+      
+      // Validate showtime is within event dates
+      if (eventStartTime && eventEndTime) {
+        const eventStart = new Date(eventStartTime);
+        const eventEnd = new Date(eventEndTime);
+        
+        if (startDate < eventStart) {
+          newErrors.startTime = 'Thời gian bắt đầu suất diễn phải sau hoặc bằng thời gian bắt đầu sự kiện';
+        }
+        if (endDate > eventEnd) {
+          newErrors.endTime = 'Thời gian kết thúc suất diễn phải trước hoặc bằng thời gian kết thúc sự kiện';
+        }
+        if (startDate >= eventEnd) {
+          newErrors.startTime = 'Thời gian bắt đầu suất diễn phải trước thời gian kết thúc sự kiện';
+        }
+        if (endDate <= eventStart) {
+          newErrors.endTime = 'Thời gian kết thúc suất diễn phải sau thời gian bắt đầu sự kiện';
+        }
+      }
+    }
+    
+    if (formData.ticketTypes.length === 0) {
+      newErrors.ticketTypes = 'Vui lòng chọn ít nhất một loại vé';
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      return;
+    }
+
+    onSave(formData);
+    onClose();
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="ticket-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header">
+          <h3>Tạo suất diễn</h3>
+          <button type="button" className="close-btn" onClick={onClose}>
+            <X size={20} />
+          </button>
+        </div>
+        <div className="modal-content">
+          {/* Thời gian bắt đầu và kết thúc - Horizontal */}
+          <div className="form-row date-time-row">
+            <div className="form-field">
+              <DateTimePicker
+                value={formData.startTime || ''}
+                onChange={(value) => {
+                  handleChange('startTime', value);
+                  // Clear endTime error if startTime is valid
+                  if (value && formData.endTime) {
+                    const startDate = new Date(value);
+                    const endDate = new Date(formData.endTime);
+                    if (endDate > startDate && eventEndTime) {
+                      const eventEnd = new Date(eventEndTime);
+                      if (endDate <= eventEnd) {
+                        setErrors(prev => ({ ...prev, endTime: '' }));
+                      }
+                    }
+                  }
+                }}
+                label="Thời gian bắt đầu suất diễn *"
+                error={errors.startTime}
+                minDate={eventStartTime ? new Date(eventStartTime) : undefined}
+                maxDate={eventEndTime ? new Date(eventEndTime) : undefined}
+              />
+            </div>
+            <div className="form-field">
+              <DateTimePicker
+                value={formData.endTime || ''}
+                onChange={(value) => {
+                  handleChange('endTime', value);
+                }}
+                label="Thời gian kết thúc suất diễn *"
+                error={errors.endTime}
+                minDate={formData.startTime ? (() => {
+                  const minDate = new Date(formData.startTime);
+                  minDate.setMinutes(minDate.getMinutes() + 1);
+                  return minDate;
+                })() : (eventStartTime ? new Date(eventStartTime) : undefined)}
+                maxDate={eventEndTime ? new Date(eventEndTime) : undefined}
+              />
+            </div>
+          </div>
+
+          {/* Chọn loại vé */}
+          <div className="form-field">
+            <label className="form-label">
+              <span className="required">*</span> Loại vé
+            </label>
+            {availableTicketTypes.length === 0 ? (
+              <div className="ticket-hint-text">
+                Chưa có loại vé nào. Vui lòng tạo loại vé trước.
+              </div>
+            ) : (
+              <>
+                <div className="ticket-types-checkbox-list">
+                  {availableTicketTypes.map((ticket, index) => {
+                    const isSelected = formData.ticketTypes.some(t => 
+                      (t.id && ticket.id && t.id === ticket.id) || 
+                      (!t.id && !ticket.id && t.name === ticket.name)
+                    );
+                    return (
+                      <label key={ticket.id || index} className="checkbox-ticket-item">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => handleTicketTypeToggle(ticket)}
+                        />
+                        <div className="checkbox-ticket-info">
+                          <span className="checkbox-ticket-name">{ticket.name}</span>
+                          <span className="checkbox-ticket-price">
+                            {ticket.isFree ? 'Miễn phí' : `${Number(ticket.price).toLocaleString('vi-VN')} đ`}
+                          </span>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+                {onAddTicket && (
+                  <button
+                    type="button"
+                    className="btn-create-ticket-in-showtime"
+                    onClick={onAddTicket}
+                  >
+                    <Plus size={18} />
+                    Tạo loại vé mới
+                  </button>
+                )}
+              </>
+            )}
+            {errors.ticketTypes && <span className="error-message">{errors.ticketTypes}</span>}
+          </div>
+        </div>
+        <div className="modal-footer">
+          <button type="button" className="btn-cancel" onClick={onClose}>
+            Hủy
+          </button>
+          <button type="button" className="btn-save" onClick={handleSubmit}>
+            Lưu
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+interface Showtime {
+  id?: string;
+  startTime: string;
+  endTime: string;
+  ticketTypes: TicketType[];
+}
+
+interface EventDate {
+  id?: string;
+  startTime: string;
+  endTime: string;
+  ticketTypes: TicketType[];
+  showtimes: Showtime[];
+  isCollapsed?: boolean;
+}
+
+interface EventFormData {
+  name: string;
+  description: string;
+  eventType: string;
+  venue: string;
+  useCustomVenue: boolean;
+  customVenue: {
+    country: string;
+    province: string;
+    district: string;
+    ward: string;
+    street: string;
+  };
+  startTime: string; // Legacy, kept for backward compatibility
+  endTime: string; // Legacy
+  eventDates: EventDate[]; // New: support multiple dates
+  coverImage: File | null;
+  eventImage: File | null;
+  ticketTypes: TicketType[]; // Legacy: global tickets
+  organizer: {
+    name: string;
+    logo: File | string | null;
+    description: string;
+  };
+}
+
+const STEPS = [
+  { id: 1, label: 'Thông tin sự kiện', icon: Calendar },
+  { id: 2, label: 'Thời gian & Loại vé', icon: Ticket },
+  { id: 3, label: 'Cài đặt', icon: Settings },
+  { id: 4, label: 'Thông tin thanh toán', icon: CreditCard },
+];
+
+export default function CreateEventForm() {
+  const navigate = useNavigate();
+  const user = useAppSelector((state) => state.auth.user);
+  const [currentStep, setCurrentStep] = useState(1);
+  const [eventTypes, setEventTypes] = useState<EventType[]>([]);
+  const [venues, setVenues] = useState<Venue[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [ticketModalOpen, setTicketModalOpen] = useState(false);
+  const [editingTicket, setEditingTicket] = useState<TicketType | null>(null);
+  const [editingTicketIndex, setEditingTicketIndex] = useState<number | null>(null);
+  
+  const [imagePositionModalOpen, setImagePositionModalOpen] = useState(false);
+  const [isOnlineEvent, setIsOnlineEvent] = useState(false);
+  const [venueName, setVenueName] = useState('');
+  const [descriptionHtml, setDescriptionHtml] = useState('');
+  const [eventPrivacy, setEventPrivacy] = useState<'public' | 'private'>('public');
+  const [confirmationMessage, setConfirmationMessage] = useState('');
+  const [isEventDateCollapsed, setIsEventDateCollapsed] = useState(false);
+  const [showtimeModalOpen, setShowtimeModalOpen] = useState(false);
+  const [editingShowtime, setEditingShowtime] = useState<Showtime | null>(null);
+  const [editingShowtimeIndex, setEditingShowtimeIndex] = useState<number | null>(null);
+  const [editingEventDateIndex, setEditingEventDateIndex] = useState<number | null>(null);
+  const [shouldReopenShowtimeModal, setShouldReopenShowtimeModal] = useState(false);
+  const [successModalOpen, setSuccessModalOpen] = useState(false);
+  const [createdEventId, setCreatedEventId] = useState<string | null>(null);
+  const [paymentInfo, setPaymentInfo] = useState({
+    accountHolder: '',
+    accountNumber: '0',
+    bankName: '',
+    branch: '',
+  });
+  const [redInvoice, setRedInvoice] = useState({
+    businessType: 'individual', // 'individual' or 'company'
+    fullName: '',
+    address: '',
+    taxCode: '0',
+  });
+  
+  const [formData, setFormData] = useState<EventFormData>({
+    name: '',
+    description: '',
+    eventType: '',
+    venue: '',
+    useCustomVenue: false,
+    customVenue: {
+      country: 'Việt Nam',
+      province: '',
+      district: '',
+      ward: '',
+      street: '',
+    },
+    startTime: '',
+    endTime: '',
+    eventDates: [],
+    coverImage: null,
+    eventImage: null,
+    ticketTypes: [],
+    organizer: {
+      name: '',
+      logo: null,
+      description: '',
+    },
+  });
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const loadData = async () => {
+    try {
+      const [types, venueList] = await Promise.all([
+        getEventTypes(),
+        getAllVenues(),
+      ]);
+      setEventTypes(types.filter(t => t.isActive));
+      setVenues(venueList);
+    } catch (error) {
+      console.error('Error loading data:', error);
+    }
+  };
+
+  const handleInputChange = (field: string, value: any) => {
+    setFormData(prev => {
+      const newFormData = (() => {
+        if (field.includes('.')) {
+          const [parent, child] = field.split('.');
+          return {
+            ...prev,
+            [parent]: {
+              ...(prev[parent as keyof EventFormData] as any),
+              [child]: value,
+            },
+          };
+        }
+        return { ...prev, [field]: value };
+      })();
+
+      // Validate endTime when startTime changes
+      if (field === 'startTime' && value && newFormData.endTime) {
+        const startDate = new Date(value);
+        const endDate = new Date(newFormData.endTime);
+        if (endDate <= startDate) {
+          // Clear endTime if it's invalid
+          newFormData.endTime = '';
+          setErrors(prev => ({ ...prev, endTime: 'Thời gian kết thúc phải sau thời gian bắt đầu' }));
+        } else {
+          setErrors(prev => ({ ...prev, endTime: '' }));
+        }
+      }
+
+      // Validate endTime when it changes
+      if (field === 'endTime' && value && newFormData.startTime) {
+        const startDate = new Date(newFormData.startTime);
+        const endDate = new Date(value);
+        if (endDate <= startDate) {
+          setErrors(prev => ({ ...prev, endTime: 'Thời gian kết thúc phải sau thời gian bắt đầu' }));
+        } else {
+          setErrors(prev => ({ ...prev, endTime: '' }));
+        }
+      }
+
+      return newFormData;
+    });
+    // Clear error when user types
+    if (errors[field]) {
+      setErrors(prev => ({ ...prev, [field]: '' }));
+    }
+  };
+
+  const handleImageUpload = (type: 'coverImage' | 'eventImage', file: File | null) => {
+    setFormData(prev => ({ ...prev, [type]: file }));
+  };
+
+  const handleAddTicket = () => {
+    setEditingTicket(null);
+    setEditingTicketIndex(null);
+    setTicketModalOpen(true);
+  };
+
+  const handleEditTicket = (index: number) => {
+    setEditingTicket(formData.ticketTypes[index]);
+    setEditingTicketIndex(index);
+    setTicketModalOpen(true);
+  };
+
+  const handleSaveTicket = (ticket: TicketType) => {
+    const eventDateIndex = (window as any).__currentEventDateIndex;
+    
+    // Check if we need to reopen showtime modal after saving ticket
+    const shouldReopen = shouldReopenShowtimeModal;
+    
+    if (eventDateIndex !== undefined && eventDateIndex !== null) {
+      // Save ticket to specific event date
+      if (editingTicketIndex !== null) {
+        // Update existing ticket in event date
+        setFormData(prev => ({
+          ...prev,
+          eventDates: prev.eventDates.map((date, i) => 
+            i === eventDateIndex
+              ? {
+                  ...date,
+                  ticketTypes: date.ticketTypes.map((t, j) => 
+                    j === editingTicketIndex ? ticket : t
+                  ),
+                }
+              : date
+          ),
+        }));
+      } else {
+        // Add new ticket to event date
+        setFormData(prev => ({
+          ...prev,
+          eventDates: prev.eventDates.map((date, i) => 
+            i === eventDateIndex
+              ? {
+                  ...date,
+                  ticketTypes: [...date.ticketTypes, { ...ticket, id: Date.now().toString() }],
+                }
+              : date
+          ),
+        }));
+      }
+    } else {
+      // Save to global ticketTypes (legacy)
+      if (editingTicketIndex !== null) {
+        // Update existing ticket
+        setFormData(prev => ({
+          ...prev,
+          ticketTypes: prev.ticketTypes.map((t, i) => i === editingTicketIndex ? ticket : t),
+        }));
+      } else {
+        // Add new ticket
+        setFormData(prev => ({
+          ...prev,
+          ticketTypes: [...prev.ticketTypes, { ...ticket, id: Date.now().toString() }],
+        }));
+      }
+    }
+    
+    setTicketModalOpen(false);
+    setEditingTicket(null);
+    setEditingTicketIndex(null);
+    (window as any).__currentEventDateIndex = undefined;
+    
+    // Reopen showtime modal if needed
+    if (shouldReopenShowtimeModal) {
+      setShouldReopenShowtimeModal(false);
+      setTimeout(() => {
+        setShowtimeModalOpen(true);
+      }, 100);
+    }
+  };
+
+  const handleRemoveTicket = (index: number) => {
+    setFormData(prev => ({
+      ...prev,
+      ticketTypes: prev.ticketTypes.filter((_, i) => i !== index),
+    }));
+  };
+
+  // Event Date handlers
+  const handleAddEventDate = () => {
+    // If this is the first event date and we have startTime/endTime, use them
+    const isFirst = formData.eventDates.length === 0;
+    const newEventDate: EventDate = {
+      id: Date.now().toString(),
+      startTime: isFirst && formData.startTime ? formData.startTime : '',
+      endTime: isFirst && formData.endTime ? formData.endTime : '',
+      ticketTypes: isFirst ? [...formData.ticketTypes] : [],
+      showtimes: [],
+      isCollapsed: false,
+    };
+    setFormData(prev => ({
+      ...prev,
+      eventDates: [...prev.eventDates, newEventDate],
+    }));
+  };
+
+  const handleUpdateEventDate = (index: number, field: keyof EventDate, value: any) => {
+    setFormData(prev => ({
+      ...prev,
+      eventDates: prev.eventDates.map((date, i) => 
+        i === index ? { ...date, [field]: value } : date
+      ),
+    }));
+  };
+
+  const handleToggleEventDateCollapse = (index: number) => {
+    setFormData(prev => ({
+      ...prev,
+      eventDates: prev.eventDates.map((date, i) => 
+        i === index ? { ...date, isCollapsed: !date.isCollapsed } : date
+      ),
+    }));
+  };
+
+  const handleRemoveEventDate = (index: number) => {
+    setFormData(prev => ({
+      ...prev,
+      eventDates: prev.eventDates.filter((_, i) => i !== index),
+    }));
+  };
+
+  // Showtime handlers
+  const handleAddShowtime = (eventDateIndex: number) => {
+    // Ensure event date exists
+    if (formData.eventDates.length === 0) {
+      const newEventDate: EventDate = {
+        id: Date.now().toString(),
+        startTime: formData.startTime || '',
+        endTime: formData.endTime || '',
+        ticketTypes: [...formData.ticketTypes],
+        showtimes: [],
+        isCollapsed: false,
+      };
+      setFormData(prev => ({
+        ...prev,
+        eventDates: [newEventDate],
+      }));
+      setEditingEventDateIndex(0);
+    } else {
+      setEditingEventDateIndex(eventDateIndex);
+    }
+    setEditingShowtime(null);
+    setEditingShowtimeIndex(null);
+    setShowtimeModalOpen(true);
+  };
+
+  const handleEditShowtime = (eventDateIndex: number, showtimeIndex: number) => {
+    setEditingEventDateIndex(eventDateIndex);
+    setEditingShowtimeIndex(showtimeIndex);
+    setEditingShowtime(formData.eventDates[eventDateIndex].showtimes[showtimeIndex]);
+    setShowtimeModalOpen(true);
+  };
+
+  const handleSaveShowtime = (showtime: Showtime) => {
+    if (editingEventDateIndex === null) return;
+
+    if (editingShowtimeIndex !== null) {
+      // Update existing showtime
+      setFormData(prev => ({
+        ...prev,
+        eventDates: prev.eventDates.map((date, i) => 
+          i === editingEventDateIndex 
+            ? {
+                ...date,
+                showtimes: date.showtimes.map((st, j) => 
+                  j === editingShowtimeIndex ? { ...showtime, id: st.id || Date.now().toString() } : st
+                ),
+              }
+            : date
+        ),
+      }));
+    } else {
+      // Add new showtime
+      setFormData(prev => ({
+        ...prev,
+        eventDates: prev.eventDates.map((date, i) => 
+          i === editingEventDateIndex 
+            ? { ...date, showtimes: [...date.showtimes, { ...showtime, id: Date.now().toString() }] }
+            : date
+        ),
+      }));
+    }
+
+    setShowtimeModalOpen(false);
+    setEditingShowtime(null);
+    setEditingShowtimeIndex(null);
+    setEditingEventDateIndex(null);
+  };
+
+  const handleRemoveShowtime = (eventDateIndex: number, showtimeIndex: number) => {
+    setFormData(prev => ({
+      ...prev,
+      eventDates: prev.eventDates.map((date, i) => 
+        i === eventDateIndex 
+          ? { ...date, showtimes: date.showtimes.filter((_, j) => j !== showtimeIndex) }
+          : date
+      ),
+    }));
+  };
+
+  const validateStep = (step: number): boolean => {
+    const newErrors: Record<string, string> = {};
+
+    switch (step) {
+      case 1:
+        // Validate cover image
+        if (!formData.coverImage) {
+          newErrors.coverImage = 'Vui lòng upload ảnh nền sự kiện';
+        }
+        
+        // Validate event name
+        if (!formData.name.trim()) {
+          newErrors.name = 'Vui lòng nhập tên sự kiện';
+        } else if (formData.name.trim().length < 3) {
+          newErrors.name = 'Tên sự kiện phải có ít nhất 3 ký tự';
+        }
+        
+        // Validate event type
+        if (!formData.eventType) {
+          newErrors.eventType = 'Vui lòng chọn loại sự kiện';
+        }
+        
+        // Validate venue for offline events
+        if (!isOnlineEvent) {
+          if (!venueName.trim()) {
+            newErrors.venueName = 'Vui lòng nhập tên địa điểm';
+          }
+          if (!formData.customVenue.province) {
+            newErrors['customVenue.province'] = 'Vui lòng chọn tỉnh/thành phố';
+          }
+          if (!formData.customVenue.street.trim()) {
+            newErrors['customVenue.street'] = 'Vui lòng nhập số nhà, đường';
+          }
+        }
+        
+        // Validate organizer info
+        if (!formData.organizer.name.trim()) {
+          newErrors['organizer.name'] = 'Vui lòng nhập tên ban tổ chức';
+        }
+        if (!formData.organizer.description.trim()) {
+          newErrors['organizer.description'] = 'Vui lòng nhập thông tin ban tổ chức';
+        }
+        if (!formData.organizer.logo) {
+          newErrors['organizer.logo'] = 'Vui lòng upload logo ban tổ chức';
+        }
+        break;
+      case 2:
+        // Step 2: Time & Tickets - Validate time and tickets
+        const now = new Date();
+        const oneMinuteFromNow = new Date(now.getTime() + 60000); // 1 minute buffer
+        
+        if (!formData.startTime) {
+          newErrors.startTime = 'Vui lòng chọn thời gian bắt đầu';
+        } else {
+          const startDate = new Date(formData.startTime);
+          if (startDate <= oneMinuteFromNow) {
+            newErrors.startTime = 'Thời gian bắt đầu phải ít nhất 1 phút trong tương lai';
+          }
+        }
+        
+        if (!formData.endTime) {
+          newErrors.endTime = 'Vui lòng chọn thời gian kết thúc';
+        } else if (formData.startTime) {
+          const startDate = new Date(formData.startTime);
+          const endDate = new Date(formData.endTime);
+          if (endDate <= startDate) {
+          newErrors.endTime = 'Thời gian kết thúc phải sau thời gian bắt đầu';
+        }
+        }
+        
+        if (formData.ticketTypes.length === 0) {
+          newErrors.ticketTypes = 'Vui lòng thêm ít nhất một loại vé';
+        } else {
+          formData.ticketTypes.forEach((ticket, index) => {
+            if (!ticket.name || !ticket.name.trim()) {
+              newErrors[`ticketTypes.${index}.name`] = 'Vui lòng nhập tên vé';
+            }
+            
+            const ticketPriceNum = typeof ticket.price === 'string' ? parseFloat(ticket.price) || 0 : ticket.price;
+            if (!ticket.isFree) {
+              if (isNaN(ticketPriceNum) || ticketPriceNum < 0) {
+                newErrors[`ticketTypes.${index}.price`] = 'Giá vé phải là số hợp lệ và lớn hơn hoặc bằng 0';
+              }
+            }
+            
+            const ticketQuantityNum = typeof ticket.quantity === 'string' ? parseInt(String(ticket.quantity), 10) : ticket.quantity;
+            if (isNaN(ticketQuantityNum) || ticketQuantityNum <= 0 || !Number.isInteger(ticketQuantityNum)) {
+              newErrors[`ticketTypes.${index}.quantity`] = 'Số lượng phải là số nguyên dương';
+            }
+            
+            // Validate min/max order quantity if provided
+            if (ticket.minOrderQuantity !== undefined && ticket.minOrderQuantity !== '') {
+              const minOrderNum = typeof ticket.minOrderQuantity === 'string' ? parseInt(String(ticket.minOrderQuantity), 10) : ticket.minOrderQuantity;
+              if (isNaN(minOrderNum) || minOrderNum <= 0 || !Number.isInteger(minOrderNum)) {
+                newErrors[`ticketTypes.${index}.minOrderQuantity`] = 'Số lượng tối thiểu phải là số nguyên dương';
+              } else if (minOrderNum > ticketQuantityNum) {
+                newErrors[`ticketTypes.${index}.minOrderQuantity`] = 'Số lượng tối thiểu không được lớn hơn tổng số lượng';
+              }
+            }
+            
+            if (ticket.maxOrderQuantity !== undefined && ticket.maxOrderQuantity !== '') {
+              const maxOrderNum = typeof ticket.maxOrderQuantity === 'string' ? parseInt(String(ticket.maxOrderQuantity), 10) : ticket.maxOrderQuantity;
+              if (isNaN(maxOrderNum) || maxOrderNum <= 0 || !Number.isInteger(maxOrderNum)) {
+                newErrors[`ticketTypes.${index}.maxOrderQuantity`] = 'Số lượng tối đa phải là số nguyên dương';
+              } else if (ticket.minOrderQuantity !== undefined && ticket.minOrderQuantity !== '') {
+                const minOrderNum = typeof ticket.minOrderQuantity === 'string' ? parseInt(String(ticket.minOrderQuantity), 10) : ticket.minOrderQuantity;
+                if (maxOrderNum < minOrderNum) {
+                  newErrors[`ticketTypes.${index}.maxOrderQuantity`] = 'Số lượng tối đa phải lớn hơn hoặc bằng số lượng tối thiểu';
+                }
+              } else if (maxOrderNum > ticketQuantityNum) {
+                newErrors[`ticketTypes.${index}.maxOrderQuantity`] = 'Số lượng tối đa không được lớn hơn tổng số lượng';
+              }
+            }
+          });
+        }
+        break;
+      case 3:
+        // Step 3: Settings - No validation needed, settings are optional
+        break;
+      case 4:
+        // Step 4: Payment Information - Validate all payment fields are required
+        if (!paymentInfo.accountHolder.trim()) {
+          newErrors['payment.accountHolder'] = 'Vui lòng nhập chủ tài khoản';
+        }
+        if (!paymentInfo.accountNumber.trim() || paymentInfo.accountNumber === '0') {
+          newErrors['payment.accountNumber'] = 'Vui lòng nhập số tài khoản';
+        }
+        if (!paymentInfo.bankName.trim()) {
+          newErrors['payment.bankName'] = 'Vui lòng nhập tên ngân hàng';
+        }
+        if (!paymentInfo.branch.trim()) {
+          newErrors['payment.branch'] = 'Vui lòng nhập chi nhánh';
+        }
+        
+        // Validate Red Invoice fields
+        if (!redInvoice.fullName.trim()) {
+          newErrors['redInvoice.fullName'] = 'Vui lòng nhập họ tên';
+        }
+        if (!redInvoice.address.trim()) {
+          newErrors['redInvoice.address'] = 'Vui lòng nhập địa chỉ';
+        }
+        if (!redInvoice.taxCode.trim() || redInvoice.taxCode === '0') {
+          newErrors['redInvoice.taxCode'] = 'Vui lòng nhập mã số thuế';
+        }
+        break;
+      case 5:
+        if (!formData.organizer.name.trim()) newErrors['organizer.name'] = 'Vui lòng nhập tên ban tổ chức';
+        if (!formData.organizer.description.trim()) newErrors['organizer.description'] = 'Vui lòng nhập thông tin ban tổ chức';
+        break;
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleNext = () => {
+    if (validateStep(currentStep)) {
+      setCurrentStep(prev => Math.min(prev + 1, STEPS.length));
+    }
+  };
+
+  const handlePrevious = () => {
+    setCurrentStep(prev => Math.max(prev - 1, 1));
+  };
+
+  const handleSubmit = async () => {
+    // Validate all steps before submitting
+    for (let step = 1; step <= currentStep; step++) {
+      if (!validateStep(step)) {
+        // If validation fails, go to the first step with errors
+        setCurrentStep(step);
+        return;
+      }
+    }
+
+    setLoading(true);
+    try {
+      const submitData = new FormData();
+      
+      // Basic info
+      submitData.append('name', formData.name.trim());
+      if (formData.description) {
+      submitData.append('description', formData.description);
+      }
+      submitData.append('eventType', formData.eventType);
+      
+      // Venue - For offline events, always use customVenue
+      if (!isOnlineEvent) {
+        // Format customVenue properly for backend
+        const customVenueData = {
+          country: formData.customVenue.country || 'Việt Nam',
+          province: formData.customVenue.province,
+          district: formData.customVenue.district || '',
+          ward: formData.customVenue.ward || '',
+          street: formData.customVenue.street.trim(),
+        };
+        
+        // Append customVenue fields individually for proper parsing
+        submitData.append('customVenue[country]', customVenueData.country);
+        submitData.append('customVenue[province]', customVenueData.province);
+        if (customVenueData.district) {
+          submitData.append('customVenue[district]', customVenueData.district);
+        }
+        if (customVenueData.ward) {
+          submitData.append('customVenue[ward]', customVenueData.ward);
+        }
+        submitData.append('customVenue[street]', customVenueData.street);
+      } else {
+        // For online events, we might not need venue, but backend requires either venue or customVenue
+        // So we'll use a minimal customVenue or skip if backend allows
+        // For now, let's use a placeholder
+        submitData.append('customVenue[country]', 'Việt Nam');
+        submitData.append('customVenue[province]', 'Online');
+        submitData.append('customVenue[street]', 'Sự kiện trực tuyến');
+      }
+      
+      // Dates - use eventDates if available, otherwise use legacy startTime/endTime
+      if (formData.eventDates.length > 0) {
+        // Use first event date for backward compatibility
+        const firstDate = formData.eventDates[0];
+        submitData.append('startTime', new Date(firstDate.startTime).toISOString());
+        submitData.append('endTime', new Date(firstDate.endTime).toISOString());
+      } else {
+        submitData.append('startTime', new Date(formData.startTime).toISOString());
+        submitData.append('endTime', new Date(formData.endTime).toISOString());
+      }
+      
+      // Images - coverImage is required
+      if (formData.coverImage) {
+        submitData.append('coverImage', formData.coverImage);
+      }
+      if (formData.eventImage) {
+        submitData.append('eventImage', formData.eventImage);
+      }
+      
+      // Tickets - format properly, ensure price and quantity are numbers
+      const formattedTickets = formData.ticketTypes.map(ticket => ({
+        name: ticket.name.trim(),
+        price: typeof ticket.price === 'string' ? parseFloat(ticket.price) || 0 : ticket.price,
+        quantity: typeof ticket.quantity === 'string' ? parseInt(String(ticket.quantity), 10) : ticket.quantity,
+      }));
+      
+      formattedTickets.forEach((ticket, index) => {
+        submitData.append(`ticketTypes[${index}][name]`, ticket.name);
+        submitData.append(`ticketTypes[${index}][price]`, String(ticket.price));
+        submitData.append(`ticketTypes[${index}][quantity]`, String(ticket.quantity));
+      });
+      
+      // Organizer - format properly
+      submitData.append('organizer[name]', formData.organizer.name.trim());
+      submitData.append('organizer[description]', formData.organizer.description.trim());
+      
+      // Organizer Logo - must be uploaded
+      if (formData.organizer.logo instanceof File) {
+        submitData.append('organizerLogo', formData.organizer.logo);
+      } else if (formData.organizer.logo) {
+        // If it's already a URL string, we still need to handle it
+        submitData.append('organizer[logo]', formData.organizer.logo);
+      }
+
+      const response = await createOrganizerEvent(submitData as any);
+      // Get event ID from response - handle different response structures
+      let eventId: string | null = null;
+      if (response) {
+        if (typeof response === 'object') {
+          eventId = (response as any)?._id || (response as any)?.data?._id || (response as any)?.event?._id || null;
+        }
+      }
+      setCreatedEventId(eventId);
+      setSuccessModalOpen(true);
+    } catch (error: any) {
+      console.error('Error creating event:', error);
+      const errorMessage = error.response?.data?.message || error.message || 'Không thể tạo sự kiện';
+      alert(errorMessage);
+      setLoading(false);
+    }
+  };
+
+  const handleViewEventDetails = () => {
+    if (createdEventId) {
+      navigate(`/dashboard/events/${createdEventId}`);
+    } else {
+      navigate('/dashboard/events');
+    }
+  };
+
+  const handleCreateNewEvent = () => {
+    // Reset form
+    setFormData({
+      name: '',
+      description: '',
+      eventType: '',
+      venue: '',
+      useCustomVenue: false,
+      customVenue: {
+        country: 'Việt Nam',
+        province: '',
+        district: '',
+        ward: '',
+        street: '',
+      },
+      startTime: '',
+      endTime: '',
+      eventDates: [],
+      coverImage: null,
+      eventImage: null,
+      ticketTypes: [],
+      organizer: {
+        name: '',
+        logo: null,
+        description: '',
+      },
+    });
+    setPaymentInfo({
+      accountHolder: '',
+      accountNumber: '0',
+      bankName: '',
+      branch: '',
+    });
+    setRedInvoice({
+      businessType: 'individual',
+      fullName: '',
+      address: '',
+      taxCode: '0',
+    });
+    setVenueName('');
+    setDescriptionHtml('');
+    setConfirmationMessage('');
+    setCurrentStep(1);
+    setErrors({});
+    setSuccessModalOpen(false);
+    setCreatedEventId(null);
+    setLoading(false);
+  };
+
+  const selectedProvince = vietnamAddresses.find(p => p.province === formData.customVenue.province);
+  const selectedDistrict = selectedProvince?.districts.find(d => d.district === formData.customVenue.district);
+
+  return (
+    <div className="create-event-form">
+      {/* Main Content */}
+      <div className="main-content-wrapper">
+        {/* Step Indicator */}
+        <div className="step-indicator">
+          {/* Logo */}
+          <Link to="/" className="step-indicator-logo">
+            <div className="logo-wrapper">
+              <img src="/Logo.png" alt="Tickzy Logo" className="footer-logo" />
+              <div className="logo-text-container">
+                <span className="logo-text">Tickzy</span>
+                <p className="footer-slogan">Click là đi !</p>
+              </div>
+            </div>
+          </Link>
+          
+          {/* Steps */}
+          <div className="steps-container">
+          {STEPS.map((step, index) => {
+            const StepIcon = step.icon;
+            const isActive = currentStep === step.id;
+            const isCompleted = currentStep > step.id;
+            const isClickable = currentStep > step.id;
+
+            return (
+              <React.Fragment key={step.id}>
+                <div
+                  className={`step ${isActive ? 'active' : ''} ${isCompleted ? 'completed' : ''} ${isClickable ? 'clickable' : ''}`}
+                  onClick={() => isClickable && setCurrentStep(step.id)}
+                >
+                  {isCompleted ? (
+                    <div className="step-check">
+                      <Check size={14} />
+                    </div>
+                  ) : (
+                    <div className="step-number">{step.id}</div>
+                  )}
+                  <span className="step-label">{step.label}</span>
+                </div>
+                {index < STEPS.length - 1 && (
+                  <div className="step-separator">
+                    <ChevronRight className="separator-icon" size={16} />
+                  </div>
+                )}
+              </React.Fragment>
+            );
+          })}
+          </div>
+        </div>
+
+        {/* Form Content */}
+        <div className="event-form-content">
+          <div className="step-content">
+            {/* Step 1: Event Information */}
+            {currentStep === 1 && (
+              <>
+                {/* Upload Images Section */}
+                <div className="form-section">
+                  <div className="section-header" data-field="coverImage">
+                    <h2 className="section-title">
+                      Upload hình ảnh <span className="required">*</span>
+                    </h2>
+                    <a 
+                      href="#" 
+                      className="link-text"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setImagePositionModalOpen(true);
+                      }}
+                    >
+                      Xem vị trí hiển thị các ảnh
+                    </a>
+                  </div>
+
+                  <div className="image-upload-grid">
+                    <div className="image-upload-box event-image-box">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden-input"
+                        id="event-image-input"
+                        onChange={(e) => handleImageUpload('eventImage', e.target.files?.[0] || null)}
+                      />
+                      {formData.eventImage ? (
+                        <div className="image-preview">
+                          <img src={URL.createObjectURL(formData.eventImage)} alt="Event" />
+                          <button
+                            type="button"
+                            className="remove-image-btn"
+                            onClick={() => handleImageUpload('eventImage', null)}
+                          >
+                            <X size={16} />
+                          </button>
+                        </div>
+                      ) : (
+                        <label htmlFor="event-image-input" className="image-upload-placeholder" style={{ cursor: 'pointer' }}>
+                          <Upload size={32} />
+                          <p>Thêm ảnh sự kiện để hiển thị ở các vị trí khác</p>
+                          <p className="image-dimensions">(720x958)</p>
+                        </label>
+                      )}
+                    </div>
+
+                    <div className="image-upload-box cover-image-box">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden-input"
+                        id="cover-image-input"
+                        onChange={(e) => handleImageUpload('coverImage', e.target.files?.[0] || null)}
+                      />
+                      {formData.coverImage ? (
+                        <div className="image-preview">
+                          <img src={URL.createObjectURL(formData.coverImage)} alt="Cover" />
+                          <button
+                            type="button"
+                            className="remove-image-btn"
+                            onClick={() => handleImageUpload('coverImage', null)}
+                          >
+                            <X size={16} />
+                          </button>
+                        </div>
+                      ) : (
+                        <label htmlFor="cover-image-input" className="image-upload-placeholder" style={{ cursor: 'pointer' }}>
+                          <Upload size={32} />
+                          <p>Thêm ảnh nền sự kiện</p>
+                          <p className="image-dimensions">(1280x720)</p>
+                        </label>
+                      )}
+                    </div>
+                  </div>
+                  {errors.coverImage && <span className="error-message">{errors.coverImage}</span>}
+                </div>
+
+                {/* Event Address Section - Separate Card */}
+                <div className="form-section">
+                  <div className="section-header">
+                    <h2 className="section-title">
+                      <span className="required">*</span> Địa chỉ sự kiện
+                    </h2>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">
+                      Loại sự kiện
+                    </label>
+                    <div className="radio-group">
+                      <div className="radio-option">
+                        <input
+                          type="radio"
+                          id="event-offline"
+                          name="event-type"
+                          checked={!isOnlineEvent}
+                          onChange={() => setIsOnlineEvent(false)}
+                        />
+                        <label htmlFor="event-offline" className="radio-label">Sự kiện Offline</label>
+                      </div>
+                      <div className="radio-option">
+                        <input
+                          type="radio"
+                          id="event-online"
+                          name="event-type"
+                          checked={isOnlineEvent}
+                          onChange={() => setIsOnlineEvent(true)}
+                        />
+                        <label htmlFor="event-online" className="radio-label">Sự kiện Online</label>
+                      </div>
+                    </div>
+                  </div>
+
+                  {!isOnlineEvent && (
+                    <>
+                      {/* Venue Name - Separate Card */}
+                      <div className="form-group" style={{ marginTop: '1.5rem' }}>
+                        <label className="form-label">
+                          <span className="required">*</span> Tên địa điểm
+                        </label>
+                        <div className="input-with-counter">
+                          <input
+                            type="text"
+                            className={`form-input ${errors.venueName ? 'error' : ''}`}
+                            value={venueName}
+                            onChange={(e) => {
+                              setVenueName(e.target.value);
+                              if (errors.venueName) {
+                                setErrors(prev => ({ ...prev, venueName: '' }));
+                              }
+                            }}
+                            placeholder="Tên địa điểm"
+                            maxLength={80}
+                          />
+                          <span className="char-counter">{venueName.length} / 80</span>
+                        </div>
+                        {errors.venueName && <span className="error-message">{errors.venueName}</span>}
+                      </div>
+
+                      {/* Address Grid - Separate Card */}
+                      <div className="address-grid" style={{ marginTop: '1.5rem' }}>
+                        <div className="address-row">
+                          <div className="address-field">
+                            <label className="form-label">
+                              <span className="required">*</span> Tỉnh/Thành
+                            </label>
+                            <select
+                              className={`form-input ${errors['customVenue.province'] ? 'error' : ''}`}
+                              value={formData.customVenue.province}
+                              onChange={(e) => {
+                                handleInputChange('customVenue', {
+                                  ...formData.customVenue,
+                                  province: e.target.value,
+                                  district: '',
+                                  ward: '',
+                                });
+                                if (errors['customVenue.province']) {
+                                  setErrors(prev => ({ ...prev, 'customVenue.province': '' }));
+                                }
+                              }}
+                            >
+                              <option value="">Tỉnh/Thành</option>
+                              {vietnamAddresses.map(addr => (
+                                <option key={addr.province} value={addr.province}>{addr.province}</option>
+                              ))}
+                            </select>
+                            {errors['customVenue.province'] && <span className="error-message">{errors['customVenue.province']}</span>}
+                          </div>
+                          <div className="address-field">
+                            <label className="form-label">Quận/Huyện</label>
+                            <select
+                              className="form-input"
+                              value={formData.customVenue.district}
+                              onChange={(e) => {
+                                handleInputChange('customVenue', {
+                                  ...formData.customVenue,
+                                  district: e.target.value,
+                                  ward: '',
+                                });
+                              }}
+                              disabled={!formData.customVenue.province}
+                            >
+                              <option value="">Quận/Huyện</option>
+                              {selectedProvince?.districts.map(dist => (
+                                <option key={dist.district} value={dist.district}>{dist.district}</option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="address-row">
+                          <div className="address-field">
+                            <label className="form-label">Phường/Xã</label>
+                            <select
+                              className="form-input"
+                              value={formData.customVenue.ward}
+                              onChange={(e) => handleInputChange('customVenue', {
+                                ...formData.customVenue,
+                                ward: e.target.value,
+                              })}
+                              disabled={!formData.customVenue.district}
+                            >
+                              <option value="">Phường/Xã</option>
+                              {selectedDistrict?.wards.map(ward => (
+                                <option key={ward} value={ward}>{ward}</option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="address-field">
+                            <label className="form-label">
+                              <span className="required">*</span> Số nhà, đường
+                            </label>
+                            <div className="input-with-counter">
+                              <input
+                                type="text"
+                                className={`form-input ${errors['customVenue.street'] ? 'error' : ''}`}
+                                value={formData.customVenue.street}
+                                onChange={(e) => {
+                                  handleInputChange('customVenue', {
+                                  ...formData.customVenue,
+                                  street: e.target.value,
+                                  });
+                                  if (errors['customVenue.street']) {
+                                    setErrors(prev => ({ ...prev, 'customVenue.street': '' }));
+                                  }
+                                }}
+                                placeholder="Số nhà, đường"
+                                maxLength={80}
+                              />
+                              <span className="char-counter">{formData.customVenue.street.length} / 80</span>
+                            </div>
+                            {errors['customVenue.street'] && <span className="error-message">{errors['customVenue.street']}</span>}
+                          </div>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                {/* Event Type - Separate Card */}
+                <div className="form-section">
+                  <div className="section-header">
+                    <h2 className="section-title">
+                      <span className="required">*</span> Thể loại sự kiện
+                    </h2>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label" style={{ display: 'none' }}>
+                      Thể loại sự kiện
+                    </label>
+                    <select
+                      className="form-input"
+                      value={formData.eventType}
+                      onChange={(e) => handleInputChange('eventType', e.target.value)}
+                      data-field="eventType"
+                    >
+                      <option value="">Vui lòng chọn</option>
+                      <option value="hoi-nghi">Hội nghị</option>
+                      <option value="workshop">Workshop</option>
+                      <option value="am-nhac">Âm nhạc</option>
+                      <option value="the-thao">Thể thao</option>
+                      <option value="nghe-thuat">Nghệ thuật</option>
+                      <option value="cong-nghe">Công nghệ</option>
+                    </select>
+                    {errors.eventType && <span className="error-message">{errors.eventType}</span>}
+                  </div>
+                </div>
+
+                {/* Event Name and Information - Combined Section */}
+                <div className="form-section">
+                  <div className="section-header">
+                    <h2 className="section-title">
+                      <span className="required">*</span> Tên sự kiện
+                    </h2>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label" style={{ display: 'none' }}>
+                      Tên sự kiện
+                    </label>
+                    <div className="input-with-counter">
+                      <input
+                        type="text"
+                        className="form-input"
+                        value={formData.name}
+                        onChange={(e) => handleInputChange('name', e.target.value)}
+                        placeholder="Nhập tên sự kiện"
+                        maxLength={100}
+                        data-field="name"
+                      />
+                      <span className="char-counter">{formData.name.length} / 100</span>
+                    </div>
+                    {errors.name && <span className="error-message">{errors.name}</span>}
+                  </div>
+
+                  <div className="section-header" style={{ marginTop: '2rem', marginBottom: '1.5rem' }}>
+                    <h2 className="section-title">
+                      <span className="required">*</span> Thông tin sự kiện
+                    </h2>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label" style={{ display: 'none' }}>
+                      Thông tin sự kiện
+                    </label>
+                    <RichTextEditor
+                      value={descriptionHtml || formData.description}
+                      onChange={(html) => {
+                        setDescriptionHtml(html);
+                        // Extract plain text for description field
+                        const tempDiv = document.createElement('div');
+                        tempDiv.innerHTML = html;
+                        handleInputChange('description', tempDiv.textContent || '');
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* Organizer Section */}
+                <div className="form-section organizer-section">
+                  <div className="organizer-logo-upload">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden-input"
+                      id="organizer-logo-input"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          handleInputChange('organizer.logo', file);
+                          if (errors['organizer.logo']) {
+                            setErrors(prev => ({ ...prev, 'organizer.logo': '' }));
+                          }
+                        }
+                      }}
+                    />
+                    {formData.organizer.logo ? (
+                      <div className="organizer-logo-preview">
+                        <img 
+                          src={
+                            formData.organizer.logo instanceof File
+                              ? URL.createObjectURL(formData.organizer.logo)
+                              : formData.organizer.logo
+                          } 
+                          alt="Organizer Logo" 
+                        />
+                        <button
+                          type="button"
+                          className="remove-image-btn"
+                          onClick={() => handleInputChange('organizer.logo', null)}
+                        >
+                          <X size={16} />
+                        </button>
+                      </div>
+                    ) : (
+                      <label htmlFor="organizer-logo-input" className={`organizer-logo-placeholder ${errors['organizer.logo'] ? 'error' : ''}`}>
+                        <Building2 size={32} />
+                        <span>Thêm logo ban tổ chức</span>
+                        <span className="image-dimensions">(275x275)</span>
+                      </label>
+                    )}
+                    {errors['organizer.logo'] && <span className="error-message">{errors['organizer.logo']}</span>}
+                  </div>
+                  <div className="organizer-details">
+                    <div className="form-group">
+                      <label className="form-label">
+                        <span className="required">*</span> Tên ban tổ chức
+                      </label>
+                      <div className="input-with-counter">
+                        <input
+                          type="text"
+                          className="form-input"
+                          value={formData.organizer.name}
+                          onChange={(e) => handleInputChange('organizer.name', e.target.value)}
+                          placeholder="Tên ban tổ chức"
+                          maxLength={80}
+                          data-field="organizer.name"
+                        />
+                        <span className="char-counter">{formData.organizer.name.length}/80</span>
+                      </div>
+                      {errors['organizer.name'] && <span className="error-message">{errors['organizer.name']}</span>}
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label">
+                        <span className="required">*</span> Thông tin ban tổ chức
+                      </label>
+                      <div className="input-with-counter">
+                        <textarea
+                          className="form-input"
+                          value={formData.organizer.description}
+                          onChange={(e) => handleInputChange('organizer.description', e.target.value)}
+                          placeholder="Thông tin ban tổ chức"
+                          rows={6}
+                          maxLength={500}
+                          data-field="organizer.description"
+                        />
+                        <span className="char-counter">{formData.organizer.description.length}/500</span>
+                      </div>
+                      {errors['organizer.description'] && <span className="error-message">{errors['organizer.description']}</span>}
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* Step 2: Time & Tickets */}
+            {currentStep === 2 && (
+              <div className="form-section time-ticket-section">
+                <div className="step-header-with-filter">
+                  <h2 className="step-title">Thời Gian</h2>
+                  <div className="filter-dropdown">
+                    <button type="button" className="filter-button">
+                      <span>Tất cả</span>
+                      <ChevronDown size={16} />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Main Red Border Container */}
+                <div className={`event-date-red-border-container ${
+                  formData.startTime && 
+                  formData.endTime && 
+                  formData.ticketTypes.length > 0 &&
+                  formData.ticketTypes.every(ticket => ticket.name && ticket.name.trim() !== '')
+                    ? 'valid' 
+                    : ''
+                } ${isEventDateCollapsed ? 'collapsed' : ''}`}>
+                  {/* Event Date Section Header */}
+                  <div 
+                    className="event-date-section-header"
+                    onClick={() => setIsEventDateCollapsed(!isEventDateCollapsed)}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    {isEventDateCollapsed ? (
+                      <>
+                        <ChevronDown size={18} />
+                        {formData.startTime ? (() => {
+                          const date = new Date(formData.startTime);
+                          const day = String(date.getDate()).padStart(2, '0');
+                          const month = String(date.getMonth() + 1).padStart(2, '0');
+                          const year = date.getFullYear();
+                          const hours = String(date.getHours()).padStart(2, '0');
+                          const minutes = String(date.getMinutes()).padStart(2, '0');
+                          return (
+                            <div className="event-date-collapsed-info">
+                              <div className="event-date-collapsed-time">
+                                {day}-{month}-{year} - {hours}:{minutes}
+                              </div>
+                              <div className="event-date-collapsed-tickets">
+                                {formData.ticketTypes.length} Loại vé
+                              </div>
+                            </div>
+                          );
+                        })() : (
+                          <span>Ngày sự kiện</span>
+                        )}
+                        <MoreVertical size={18} className="event-date-more-icon" />
+                      </>
+                    ) : (
+                      <>
+                        <ChevronUp size={18} />
+                        <span>Ngày sự kiện</span>
+                        <button
+                          type="button"
+                          className="close-event-date-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            // Clear event dates
+                            setFormData(prev => ({
+                              ...prev,
+                              startTime: '',
+                              endTime: '',
+                              eventDates: [],
+                            }));
+                          }}
+                        >
+                          <X size={18} />
+                        </button>
+                      </>
+                    )}
+                  </div>
+
+                  {!isEventDateCollapsed && (
+                    <>
+                      {/* Event Date Section */}
+                      <div className="event-date-section-container">
+                        <div className="event-date-content">
+                          <div className="date-time-row">
+                            <DateTimePicker
+                              value={formData.startTime}
+                              onChange={(value) => handleInputChange('startTime', value)}
+                              label="Thời gian bắt đầu"
+                              error={errors.startTime}
+                            />
+                            <DateTimePicker
+                              value={formData.endTime}
+                              onChange={(value) => {
+                                // Validate that endTime is after startTime
+                                if (formData.startTime && value) {
+                                  const startDate = new Date(formData.startTime);
+                                  const endDate = new Date(value);
+                                  if (endDate <= startDate) {
+                                    setErrors(prev => ({ ...prev, endTime: 'Thời gian kết thúc phải sau thời gian bắt đầu' }));
+                                    return;
+                                  }
+                                }
+                                handleInputChange('endTime', value);
+                              }}
+                              label="Thời gian kết thúc"
+                              error={errors.endTime}
+                              minDate={formData.startTime ? (() => {
+                                // Set minDate to startTime + 1 minute to ensure endTime is after startTime
+                                const minDate = new Date(formData.startTime);
+                                minDate.setMinutes(minDate.getMinutes() + 1);
+                                return minDate;
+                              })() : undefined}
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Ticket Types Section inside Red Border */}
+                      <div className="ticket-types-main-section">
+                    <label className="form-label ticket-type-main-label">
+                      <span className="required">*</span> Loại vé
+                    </label>
+                    
+                    {/* Ticket Type Items */}
+                    {formData.ticketTypes.map((ticket, index) => (
+                      <div key={ticket.id || index} className="ticket-type-item-gray">
+                        <div className="ticket-type-info">
+                          <List size={18} />
+                          <Ticket size={18} />
+                          <span className="ticket-type-name">{ticket.name}</span>
+                        </div>
+                        <div className="ticket-type-actions">
+                          <button
+                            type="button"
+                            className="ticket-edit-btn"
+                            onClick={() => {
+                              setEditingTicket(ticket);
+                              setEditingTicketIndex(index);
+                              setTicketModalOpen(true);
+                            }}
+                          >
+                            <Edit size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            className="ticket-delete-btn"
+                            onClick={() => handleRemoveTicket(index)}
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+
+                        {/* Add Ticket Button */}
+                        <button
+                          type="button"
+                          className="btn-create-ticket-main"
+                          onClick={handleAddTicket}
+                          disabled={!formData.startTime || !formData.endTime}
+                        >
+                          <Plus size={18} />
+                          Tạo loại vé mới
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+
+              </div>
+            )}
+
+            {/* Step 3: Settings */}
+            {currentStep === 3 && (
+              <div className="form-section settings-section">
+                {/* Event Privacy Section */}
+                <div className="settings-subsection">
+                  <div className="section-header-with-icon">
+                    <Lock size={20} />
+                    <h3 className="subsection-title">Quyền riêng tư sự kiện</h3>
+                  </div>
+                  <div className="privacy-options">
+                    <div className={`privacy-option ${eventPrivacy === 'public' ? 'selected' : ''}`}>
+                      <input
+                        type="radio"
+                        id="privacy-public"
+                        name="event-privacy"
+                        value="public"
+                        checked={eventPrivacy === 'public'}
+                        onChange={(e) => setEventPrivacy(e.target.value as 'public' | 'private')}
+                      />
+                      <label htmlFor="privacy-public" className="privacy-option-label">
+                        <div className="privacy-option-content">
+                          <div className="privacy-option-icon">
+                            <Users size={24} />
+                          </div>
+                          <div className="privacy-option-text">
+                            <div className="privacy-option-title">Sự kiện mở cho mọi người</div>
+                            <div className="privacy-option-description">Tất cả mọi người đều có thể đặt vé</div>
+                          </div>
+                          <div className="privacy-option-radio">
+                            {eventPrivacy === 'public' ? <div className="radio-dot"></div> : null}
+                          </div>
+                        </div>
+                      </label>
+                    </div>
+                    <div className={`privacy-option ${eventPrivacy === 'private' ? 'selected' : ''}`}>
+                      <input
+                        type="radio"
+                        id="privacy-private"
+                        name="event-privacy"
+                        value="private"
+                        checked={eventPrivacy === 'private'}
+                        onChange={(e) => setEventPrivacy(e.target.value as 'public' | 'private')}
+                      />
+                      <label htmlFor="privacy-private" className="privacy-option-label">
+                        <div className="privacy-option-content">
+                          <div className="privacy-option-icon">
+                            <User size={24} />
+                          </div>
+                          <div className="privacy-option-text">
+                            <div className="privacy-option-title">Sự kiện dành riêng cho 1 nhóm</div>
+                            <div className="privacy-option-description">Chỉ người có link truy cập mới đặt được vé</div>
+                          </div>
+                          <div className="privacy-option-radio">
+                            {eventPrivacy === 'private' ? <div className="radio-dot"></div> : null}
+                          </div>
+                        </div>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Divider */}
+                <div className="settings-divider"></div>
+
+                {/* Confirmation Message Section */}
+                <div className="settings-subsection">
+                  <div className="section-header-with-icon">
+                    <Mail size={20} />
+                    <h3 className="subsection-title">Tin nhắn xác nhận cho người tham gia</h3>
+                  </div>
+                  <p className="confirmation-message-description">
+                    Tin nhắn xác nhận này sẽ được gửi đến cho người tham gia sau khi đặt vé thành công
+                  </p>
+                  <div className="confirmation-message-wrapper">
+                    <textarea
+                      className="confirmation-message-textarea"
+                      value={confirmationMessage}
+                      onChange={(e) => setConfirmationMessage(e.target.value)}
+                      placeholder="Nhập tin nhắn xác nhận..."
+                      maxLength={500}
+                      rows={8}
+                      data-field="confirmationMessage"
+                    />
+                    <span className="confirmation-message-counter">{confirmationMessage.length}/500</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Step 4: Payment Information */}
+            {currentStep === 4 && (
+              <div className="form-section payment-info-section">
+                {/* Payment Information Section */}
+                <div className="payment-subsection">
+                  <h2 className="payment-section-title">Thông tin thanh toán</h2>
+                  <p className="payment-description">
+                    Ticketbox sẽ chuyển tiền bán vé đến tài khoản của bạn. Tiền bán vé (sau khi trừ phí dịch vụ cho Ticketbox) sẽ vào tài khoản của bạn sau khi xác nhận sale report từ 7 - 10 ngày. Nếu bạn muốn nhận được tiền sớm hơn, vui lòng liên hệ chúng tôi qua số 1900.6408 hoặc info@ticketbox.vn
+                  </p>
+                  
+                  <div className="payment-form-grid">
+                    <div className="form-group">
+                      <label className="form-label">
+                        <span className="required">*</span> Chủ tài khoản:
+                      </label>
+                      <div className="input-with-counter">
+                        <input
+                          type="text"
+                          className={`form-input ${errors['payment.accountHolder'] ? 'error' : ''}`}
+                          value={paymentInfo.accountHolder}
+                          onChange={(e) => {
+                            setPaymentInfo({ ...paymentInfo, accountHolder: e.target.value });
+                            if (errors['payment.accountHolder']) {
+                              setErrors(prev => ({ ...prev, 'payment.accountHolder': '' }));
+                            }
+                          }}
+                          placeholder="Chủ tài khoản"
+                          maxLength={100}
+                          data-field="payment.accountHolder"
+                        />
+                        <span className="char-counter">{paymentInfo.accountHolder.length}/100</span>
+                      </div>
+                      {errors['payment.accountHolder'] && <span className="error-message">{errors['payment.accountHolder']}</span>}
+                    </div>
+
+                    <div className="form-group">
+                      <label className="form-label">
+                        <span className="required">*</span> Số tài khoản:
+                      </label>
+                      <div className="input-with-counter">
+                        <input
+                          type="text"
+                          className={`form-input ${errors['payment.accountNumber'] ? 'error' : ''}`}
+                          value={paymentInfo.accountNumber}
+                          onChange={(e) => {
+                            setPaymentInfo({ ...paymentInfo, accountNumber: e.target.value });
+                            if (errors['payment.accountNumber']) {
+                              setErrors(prev => ({ ...prev, 'payment.accountNumber': '' }));
+                            }
+                          }}
+                          placeholder="Số tài khoản"
+                          maxLength={100}
+                          data-field="payment.accountNumber"
+                        />
+                        <span className="char-counter">{paymentInfo.accountNumber.length}/100</span>
+                      </div>
+                      {errors['payment.accountNumber'] && <span className="error-message">{errors['payment.accountNumber']}</span>}
+                    </div>
+
+                    <div className="form-group">
+                      <label className="form-label">
+                        <span className="required">*</span> Tên ngân hàng:
+                      </label>
+                      <div className="input-with-counter">
+                        <input
+                          type="text"
+                          className={`form-input ${errors['payment.bankName'] ? 'error' : ''}`}
+                          value={paymentInfo.bankName}
+                          onChange={(e) => {
+                            setPaymentInfo({ ...paymentInfo, bankName: e.target.value });
+                            if (errors['payment.bankName']) {
+                              setErrors(prev => ({ ...prev, 'payment.bankName': '' }));
+                            }
+                          }}
+                          placeholder="Tên ngân hàng"
+                          maxLength={100}
+                          data-field="payment.bankName"
+                        />
+                        <span className="char-counter">{paymentInfo.bankName.length}/100</span>
+                      </div>
+                      {errors['payment.bankName'] && <span className="error-message">{errors['payment.bankName']}</span>}
+                    </div>
+
+                    <div className="form-group">
+                      <label className="form-label">
+                        <span className="required">*</span> Chi nhánh:
+                      </label>
+                      <div className="input-with-counter">
+                        <input
+                          type="text"
+                          className={`form-input ${errors['payment.branch'] ? 'error' : ''}`}
+                          value={paymentInfo.branch}
+                          onChange={(e) => {
+                            setPaymentInfo({ ...paymentInfo, branch: e.target.value });
+                            if (errors['payment.branch']) {
+                              setErrors(prev => ({ ...prev, 'payment.branch': '' }));
+                            }
+                          }}
+                          placeholder="Chi nhánh"
+                          maxLength={100}
+                          data-field="payment.branch"
+                        />
+                        <span className="char-counter">{paymentInfo.branch.length}/100</span>
+                      </div>
+                      {errors['payment.branch'] && <span className="error-message">{errors['payment.branch']}</span>}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Red Invoice Section */}
+                <div className="payment-subsection">
+                  <h2 className="payment-section-title">Hoá đơn đỏ</h2>
+                  
+                  <div className="payment-form-grid">
+                    <div className="form-group">
+                      <label className="form-label">
+                        <span className="required">*</span> Loại hình kinh doanh:
+                      </label>
+                      <select
+                        className="form-input"
+                        value={redInvoice.businessType}
+                        onChange={(e) => setRedInvoice({ ...redInvoice, businessType: e.target.value })}
+                        data-field="redInvoice.businessType"
+                      >
+                        <option value="individual">Cá nhân</option>
+                        <option value="company">Doanh nghiệp</option>
+                      </select>
+                    </div>
+
+                    <div className="form-group">
+                      <label className="form-label">
+                        <span className="required">*</span> Họ tên:
+                      </label>
+                      <div className="input-with-counter">
+                        <input
+                          type="text"
+                          className={`form-input ${errors['redInvoice.fullName'] ? 'error' : ''}`}
+                          value={redInvoice.fullName}
+                          onChange={(e) => {
+                            setRedInvoice({ ...redInvoice, fullName: e.target.value });
+                            if (errors['redInvoice.fullName']) {
+                              setErrors(prev => ({ ...prev, 'redInvoice.fullName': '' }));
+                            }
+                          }}
+                          placeholder="Họ tên"
+                          maxLength={100}
+                          data-field="redInvoice.fullName"
+                        />
+                        <span className="char-counter">{redInvoice.fullName.length}/100</span>
+                      </div>
+                      {errors['redInvoice.fullName'] && <span className="error-message">{errors['redInvoice.fullName']}</span>}
+                    </div>
+
+                    <div className="form-group">
+                      <label className="form-label">
+                        <span className="required">*</span> Địa chỉ:
+                      </label>
+                      <div className="input-with-counter">
+                        <input
+                          type="text"
+                          className={`form-input ${errors['redInvoice.address'] ? 'error' : ''}`}
+                          value={redInvoice.address}
+                          onChange={(e) => {
+                            setRedInvoice({ ...redInvoice, address: e.target.value });
+                            if (errors['redInvoice.address']) {
+                              setErrors(prev => ({ ...prev, 'redInvoice.address': '' }));
+                            }
+                          }}
+                          placeholder="Địa chỉ"
+                          maxLength={100}
+                          data-field="redInvoice.address"
+                        />
+                        <span className="char-counter">{redInvoice.address.length}/100</span>
+                      </div>
+                      {errors['redInvoice.address'] && <span className="error-message">{errors['redInvoice.address']}</span>}
+                    </div>
+
+                    <div className="form-group">
+                      <label className="form-label">
+                        <span className="required">*</span> Mã số thuế:
+                      </label>
+                      <input
+                        type="text"
+                        className={`form-input ${errors['redInvoice.taxCode'] ? 'error' : ''}`}
+                        value={redInvoice.taxCode}
+                        onChange={(e) => {
+                          setRedInvoice({ ...redInvoice, taxCode: e.target.value });
+                          if (errors['redInvoice.taxCode']) {
+                            setErrors(prev => ({ ...prev, 'redInvoice.taxCode': '' }));
+                          }
+                        }}
+                        placeholder="Mã số thuế"
+                        data-field="redInvoice.taxCode"
+                      />
+                      {errors['redInvoice.taxCode'] && <span className="error-message">{errors['redInvoice.taxCode']}</span>}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Step 4: Tickets - OLD - TO BE REMOVED */}
+            {false && currentStep === 4 && (
+              <div className="form-section ticket-types-section">
+                <div className="section-header">
+                  <h2 className="section-title">Loại vé</h2>
+                </div>
+
+                <button
+                  type="button"
+                  className="btn-create-ticket"
+                  onClick={handleAddTicket}
+                >
+                  <Plus size={20} />
+                  Thêm loại vé
+                </button>
+                {errors.ticketTypes && <span className="error-message">{errors.ticketTypes}</span>}
+
+                <div className="ticket-list">
+                  {formData.ticketTypes.map((ticket, index) => (
+                    <div key={ticket.id || index} className="ticket-item">
+                      <div className="ticket-info">
+                        <Ticket size={20} />
+                        <div>
+                          <div style={{ fontWeight: 600, color: '#fff' }}>{ticket.name}</div>
+                          <div style={{ fontSize: '0.9rem', color: '#aaa', marginTop: '0.25rem' }}>
+                            {ticket.isFree ? 'Miễn phí' : `${ticket.price.toLocaleString('vi-VN')} VND`} • {ticket.quantity} vé
+                          </div>
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: '0.5rem' }}>
+                        <button
+                          type="button"
+                          className="ticket-actions-btn"
+                          onClick={() => handleEditTicket(index)}
+                        >
+                          <Edit size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          className="ticket-actions-btn"
+                          onClick={() => handleRemoveTicket(index)}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+          </div>
+        </div>
+
+        {/* Form Actions */}
+        <div className="form-actions">
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => navigate(-1)}
+            disabled={loading}
+          >
+            Quay lại
+          </button>
+          {currentStep < STEPS.length ? (
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={handleNext}
+              disabled={loading}
+            >
+              Tiếp tục
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={handleSubmit}
+              disabled={loading}
+            >
+              {loading ? 'Đang tạo...' : 'Tạo sự kiện'}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Ticket Modal */}
+      <TicketModal
+        isOpen={ticketModalOpen}
+        onClose={() => {
+          setTicketModalOpen(false);
+          setEditingTicket(null);
+          setEditingTicketIndex(null);
+          (window as any).__currentEventDateIndex = undefined;
+        }}
+        ticket={editingTicket}
+        onSave={handleSaveTicket}
+        eventStartTime={
+          (window as any).__currentEventDateIndex !== undefined && formData.eventDates[(window as any).__currentEventDateIndex]
+            ? formData.eventDates[(window as any).__currentEventDateIndex].startTime
+            : formData.startTime
+        }
+        eventEndTime={
+          (window as any).__currentEventDateIndex !== undefined && formData.eventDates[(window as any).__currentEventDateIndex]
+            ? formData.eventDates[(window as any).__currentEventDateIndex].endTime
+            : formData.endTime
+        }
+      />
+
+      {/* Showtime Modal */}
+      <ShowtimeModal
+        isOpen={showtimeModalOpen}
+        onClose={() => {
+          setShowtimeModalOpen(false);
+          setEditingShowtime(null);
+          setEditingShowtimeIndex(null);
+          setEditingEventDateIndex(null);
+        }}
+        showtime={editingShowtime}
+        onSave={handleSaveShowtime}
+        eventStartTime={
+          editingEventDateIndex !== null && formData.eventDates[editingEventDateIndex]
+            ? formData.eventDates[editingEventDateIndex].startTime
+            : formData.startTime
+        }
+        eventEndTime={
+          editingEventDateIndex !== null && formData.eventDates[editingEventDateIndex]
+            ? formData.eventDates[editingEventDateIndex].endTime
+            : formData.endTime
+        }
+        availableTicketTypes={formData.ticketTypes}
+        onAddTicket={() => {
+          setShouldReopenShowtimeModal(true);
+          setShowtimeModalOpen(false);
+          handleAddTicket();
+        }}
+      />
+
+      {/* Image Position Modal */}
+      <ImagePositionModal
+        isOpen={imagePositionModalOpen}
+        onClose={() => setImagePositionModalOpen(false)}
+      />
+
+      {/* Success Modal */}
+      {successModalOpen && (
+        <div 
+          className="success-modal-overlay"
+          onClick={(e) => {
+            // Don't close on overlay click - user must choose an action
+            e.stopPropagation();
+          }}
+        >
+          <div 
+            className="success-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="success-modal-content">
+              {/* Success Icon */}
+              <div className="success-icon-circle">
+                <Check size={48} className="success-check-icon" />
+              </div>
+              
+              {/* Title */}
+              <h2 className="success-modal-title">Tạo sự kiện thành công</h2>
+              
+              {/* Message */}
+              <p className="success-modal-message">
+                Sự kiện của bạn đã được tạo thành công và đang chờ phê duyệt từ admin. Bạn có thể xem chi tiết sự kiện trong mục Quản lý sự kiện.
+              </p>
+              
+              {/* Action Buttons */}
+              <div className="success-modal-actions">
+                <button
+                  type="button"
+                  className="btn-view-details"
+                  onClick={handleViewEventDetails}
+                >
+                  Xem chi tiết sự kiện
+                </button>
+                <button
+                  type="button"
+                  className="btn-create-new"
+                  onClick={handleCreateNewEvent}
+                >
+                  Tạo sự kiện mới
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

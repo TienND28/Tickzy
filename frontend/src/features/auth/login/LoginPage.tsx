@@ -5,8 +5,8 @@ import * as yup from "yup";
 import { useNavigate } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../../hooks/reduxHooks";
 import { loginWithMock, setCredentials } from "../authSlice";
-import GoogleLoginButton from "../../../components/googleLoginButton/GoogleLoginButton";
-import SuccessPopup from "../../../components/successPopup/SuccessPopup";
+import GoogleLoginButton from "../../../components/GoogleLoginButton/GoogleLoginButton";
+import SuccessPopup from "../../../components/SuccessPopup/SuccessPopup";
 import "./LoginPage.scss";
 
 type FormData = {

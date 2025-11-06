@@ -3,7 +3,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../../../hooks/reduxHooks";
 import { logout } from "../../../../features/auth/authSlice";
 import { useLoginModal } from "../../../../contexts/LoginModalContext";
-import "./Header.scss";
+import "./header.scss";
 
 const Header: React.FC = () => {
   const navigate = useNavigate();
@@ -173,7 +173,13 @@ const Header: React.FC = () => {
           <div className="action-buttons">
             <button 
               className="create-event-btn"
-              onClick={() => navigate('/create-event')}
+              onClick={() => {
+                if (user) {
+                  navigate('/dashboard/events/create');
+                } else {
+                  openLoginModal();
+                }
+              }}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="btn-icon">
                 <line x1="12" y1="5" x2="12" y2="19"/>
@@ -317,9 +323,14 @@ const Header: React.FC = () => {
           {user ? (
             <>
               <Link
-                to="/create-event"
-                className={`mobile-nav-link ${location.pathname === "/create-event" ? "active" : ""}`}
-                onClick={() => setIsMobileMenuOpen(false)}
+                to={user ? "/dashboard/events/create" : "/create-event"}
+                className={`mobile-nav-link ${location.pathname === "/dashboard/events/create" || location.pathname === "/create-event" ? "active" : ""}`}
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
+                  if (!user) {
+                    openLoginModal();
+                  }
+                }}
               >
                 <span className="mobile-icon">➕</span>
                 <span>Tạo sự kiện</span>

@@ -35,7 +35,7 @@ const Sidebar: React.FC = () => {
 
   return (
     <aside className="sidebar">
-      {/* User Profile Section */}
+      
       <div className="sidebar-user-profile">
         <div className="user-avatar-container">
           {userAvatar ? (
