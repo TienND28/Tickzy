@@ -282,8 +282,7 @@ const HomePage: React.FC = () => {
             <span>Nền tảng quản lý sự kiện hàng đầu</span>
           </div>
           <h1 className="hero-title">
-            Chào mừng đến với
-            <span className="gradient-text"> Tickzy</span>
+            Chào mừng đến với Tickzy
           </h1>
           <p className="hero-subtitle">
             Nơi kết nối mọi người thông qua những sự kiện tuyệt vời.
