@@ -4,7 +4,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { authAPI } from '../../../configs/api.config';
-import './Reset-password.scss';
+import './reset-password.scss';
 
 // Validation schema
 const resetPasswordSchema = yup.object({
@@ -35,7 +35,7 @@ const ResetPasswordPage: React.FC = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  
+
   const token = searchParams.get('token');
   const email = searchParams.get('email');
 
@@ -76,16 +76,16 @@ const ResetPasswordPage: React.FC = () => {
 
   const onSubmit = async (data: ResetPasswordFormData) => {
     if (!token) return;
-    
+
     setIsLoading(true);
-    
+
     try {
       const response = await authAPI.resetPassword(token, data.password);
-      
+
       if (response.success) {
         setIsSuccess(true);
         console.log('Password reset successful');
-        
+
         // Redirect to login after 3 seconds
         setTimeout(() => {
           navigate('/login');
@@ -103,14 +103,14 @@ const ResetPasswordPage: React.FC = () => {
 
   const getPasswordStrength = (password: string) => {
     if (!password) return { strength: 0, label: '', color: '' };
-    
+
     let score = 0;
     if (password.length >= 8) score++;
     if (/[a-z]/.test(password)) score++;
     if (/[A-Z]/.test(password)) score++;
     if (/\d/.test(password)) score++;
     if (/[@$!%*?&]/.test(password)) score++;
-    
+
     const levels = [
       { strength: 0, label: 'Rất yếu', color: '#ef4444' },
       { strength: 1, label: 'Yếu', color: '#f97316' },
@@ -119,7 +119,7 @@ const ResetPasswordPage: React.FC = () => {
       { strength: 4, label: 'Mạnh', color: '#22c55e' },
       { strength: 5, label: 'Rất mạnh', color: '#10b981' },
     ];
-    
+
     return levels[score];
   };
 
@@ -172,9 +172,9 @@ const ResetPasswordPage: React.FC = () => {
                 ✅
               </div>
             </div>
-            
+
             <h1 className="title">Đặt lại mật khẩu thành công!</h1>
-            
+
             <p className="description">
               Mật khẩu của bạn đã được cập nhật. Bạn sẽ được chuyển đến trang đăng nhập sau 3 giây.
             </p>
@@ -211,11 +211,11 @@ const ResetPasswordPage: React.FC = () => {
               <div className="decoration-line"></div>
             </div>
           </div>
-          
+
           <p className="subtitle">
             {email ? (
               <>
-                Vui lòng tạo mật khẩu mới cho tài khoản <br/>
+                Vui lòng tạo mật khẩu mới cho tài khoản <br />
                 <strong className="email-highlight">{email}</strong>
               </>
             ) : (
@@ -244,27 +244,27 @@ const ResetPasswordPage: React.FC = () => {
                   {showPassword ? '👁️' : '👁️‍🗨️'}
                 </button>
               </div>
-              
+
               {password && (
                 <div className="password-strength">
                   <div className="strength-bar">
-                    <div 
-                      className="strength-fill" 
-                      style={{ 
+                    <div
+                      className="strength-fill"
+                      style={{
                         width: `${(passwordStrength.strength / 5) * 100}%`,
-                        backgroundColor: passwordStrength.color 
+                        backgroundColor: passwordStrength.color
                       }}
                     ></div>
                   </div>
-                  <span 
-                    className="strength-label" 
+                  <span
+                    className="strength-label"
                     style={{ color: passwordStrength.color }}
                   >
                     {passwordStrength.label}
                   </span>
                 </div>
               )}
-              
+
               {errors.password && (
                 <span className="error-message">{errors.password.message}</span>
               )}
@@ -316,8 +316,8 @@ const ResetPasswordPage: React.FC = () => {
               </ul>
             </div>
 
-            <button 
-              type="submit" 
+            <button
+              type="submit"
               className={`submit-btn ${isLoading ? 'loading' : ''}`}
               disabled={isLoading}
             >

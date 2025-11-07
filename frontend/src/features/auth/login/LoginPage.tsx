@@ -5,8 +5,8 @@ import * as yup from "yup";
 import { useNavigate } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../../hooks/reduxHooks";
 import { loginWithMock, setCredentials } from "../authSlice";
-import GoogleLoginButton from "../../../components/googleLoginButton/GoogleLoginButton";
-import SuccessPopup from "../../../components/successPopup/SuccessPopup";
+import GoogleLoginButton from "../../../components/GoogleLoginButton/GoogleLoginButton";
+import SuccessPopup from "../../../components/SuccessPopup/SuccessPopup";
 import "./LoginPage.scss";
 
 type FormData = {
@@ -27,10 +27,10 @@ const schema = yup
   })
   .required();
 
-const LoginPage: React.FC<LoginPageProps> = ({ 
-  onSuccess, 
-  onSwitchToRegister, 
-  onSwitchToForgotPassword 
+const LoginPage: React.FC<LoginPageProps> = ({
+  onSuccess,
+  onSwitchToRegister,
+  onSwitchToForgotPassword
 }) => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
@@ -52,7 +52,7 @@ const LoginPage: React.FC<LoginPageProps> = ({
       modalOverlay.addEventListener('wheel', preventDefault, { passive: false });
       modalOverlay.addEventListener('touchmove', preventDefault, { passive: false });
       modalOverlay.addEventListener('scroll', preventDefault, { passive: false });
-      
+
       return () => {
         modalOverlay.removeEventListener('wheel', preventDefault);
         modalOverlay.removeEventListener('touchmove', preventDefault);
@@ -86,15 +86,15 @@ const LoginPage: React.FC<LoginPageProps> = ({
 
   const handleSuccessClose = () => {
     setShowSuccessPopup(false);
-    
+
     if (onSuccess) {
       onSuccess(); // Close modal
     }
-    
+
     // Navigate after popup closes
     if (successUser?.role === 'admin') {
       navigate("/dashboard");
-      } else if (successUser?.role === 'organizer') {
+    } else if (successUser?.role === 'organizer') {
       navigate("/dashboard");
     } else {
       navigate("/home");
@@ -103,7 +103,7 @@ const LoginPage: React.FC<LoginPageProps> = ({
 
   // Modal content
   return (
-    <div 
+    <div
       className="login-modal-overlay"
       onWheel={(e) => e.preventDefault()}
       onTouchMove={(e) => e.preventDefault()}
@@ -111,7 +111,7 @@ const LoginPage: React.FC<LoginPageProps> = ({
       style={{ touchAction: 'none' }}
     >
       <div className="modal-content">
-        <button 
+        <button
           className="modal-close"
           onClick={onSuccess}
           type="button"
@@ -173,7 +173,7 @@ const LoginPage: React.FC<LoginPageProps> = ({
                     <input type="checkbox" />
                     <span>Ghi nhớ đăng nhập</span>
                   </label>
-                  <button 
+                  <button
                     type="button"
                     className="forgot-password"
                     onClick={onSwitchToForgotPassword}
@@ -229,7 +229,7 @@ const LoginPage: React.FC<LoginPageProps> = ({
               <div className="login-footer">
                 <p>
                   Chưa có tài khoản?{" "}
-                  <button 
+                  <button
                     type="button"
                     className="register-link"
                     onClick={onSwitchToRegister}

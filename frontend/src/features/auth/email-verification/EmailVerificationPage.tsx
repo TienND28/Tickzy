@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { authAPI } from '../../../configs/api.config';
-import './Email-verification.scss';
+import './email-verification.scss';
 
 const EmailVerificationPage: React.FC = () => {
   const [verificationStatus, setVerificationStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [searchParams] = useSearchParams();
-  
+
   const token = searchParams.get('token');
   const email = searchParams.get('email');
 
@@ -19,7 +19,7 @@ const EmailVerificationPage: React.FC = () => {
 
       try {
         const response = await authAPI.verifyEmail(token);
-        
+
         if (response.success) {
           setVerificationStatus('success');
           console.log('Email verified successfully');
@@ -87,9 +87,9 @@ const EmailVerificationPage: React.FC = () => {
               ✅
             </div>
           </div>
-          
+
           <h1 className="title">Xác thực email thành công!</h1>
-          
+
           <p className="description">
             {email && (
               <>Email <strong>{email}</strong> đã được xác thực thành công.</>

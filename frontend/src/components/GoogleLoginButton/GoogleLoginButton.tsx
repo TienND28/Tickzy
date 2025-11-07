@@ -4,7 +4,7 @@ import { useAppDispatch } from '../../hooks/reduxHooks';
 import { setCredentials } from '../../features/auth/authSlice';
 import { API_ENDPOINTS } from '../../configs/api.config';
 import { checkEmailExists, loginWithGoogle, linkGoogleAccount } from '../../services/authService';
-import AccountLinkModal from '../accountLinkModal/AccountLinkModal';
+import AccountLinkModal from '../AccountLinkModal/AccountLinkModal';
 import './GoogleLoginButton.scss';
 
 interface GoogleUser {
@@ -28,15 +28,15 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, onErro
   } | null>(null);
   const [isLinking, setIsLinking] = useState(false);
   const [linkError, setLinkError] = useState<string | null>(null);
-  
+
   const handleGoogleCredential = async (credential: string) => {
     try {
       // Decode Google JWT để lấy thông tin user
       const googleUser: GoogleUser = jwtDecode(credential);
-      
+
       // Kiểm tra email đã tồn tại chưa
       const emailCheck = await checkEmailExists(googleUser.email);
-      
+
       if (emailCheck.exists && emailCheck.hasPassword && !emailCheck.hasGoogleId) {
         // Trường hợp: Email đã đăng ký bằng password, chưa liên kết Google
         // Hiện modal để nhập password và liên kết
@@ -48,19 +48,19 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, onErro
         setLinkError(null);
         return;
       }
-      
+
       // Trường hợp: Email chưa tồn tại hoặc đã liên kết Google
       // Tiến hành login/register Google bình thường
       const response = await loginWithGoogle(credential);
-      
+
       // Lưu vào Redux store
       dispatch(setCredentials(response));
-      
+
       // Gọi callback success
       if (onSuccess) {
         onSuccess(response);
       }
-      
+
     } catch (error: any) {
       console.error('Google login error:', error);
       const errorMessage = error.response?.data?.message || error.message || 'Đăng nhập Google thất bại';
@@ -72,25 +72,25 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, onErro
 
   const handleLinkAccount = async (password: string) => {
     if (!linkModalData) return;
-    
+
     setIsLinking(true);
     setLinkError(null);
-    
+
     try {
       const response = await linkGoogleAccount(linkModalData.credential, password);
-      
+
       // Lưu vào Redux store
       dispatch(setCredentials(response));
-      
+
       // Đóng modal
       setIsLinkModalOpen(false);
       setLinkModalData(null);
-      
+
       // Gọi callback success
       if (onSuccess) {
         onSuccess(response);
       }
-      
+
     } catch (error: any) {
       console.error('Account linking error:', error);
       const errorMessage = error.response?.data?.message || error.message || 'Liên kết tài khoản thất bại';
@@ -106,7 +106,7 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, onErro
     const height = 600;
     const left = window.screenX + (window.outerWidth - width) / 2;
     const top = window.screenY + (window.outerHeight - height) / 2;
-    
+
     const popup = window.open(
       API_ENDPOINTS.AUTH.GOOGLE_START,
       'Google Login',
@@ -117,10 +117,10 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, onErro
     const handleMessage = (event: MessageEvent) => {
       // Security: Check origin
       if (event.origin !== window.location.origin) return;
-      
+
       if (event.data.type === 'GOOGLE_LOGIN_SUCCESS') {
         const { token, user } = event.data.payload;
-        
+
         // Thay vì xử lý trực tiếp, chuyển qua credential handler
         // để kiểm tra account linking
         if (event.data.credential) {
@@ -132,10 +132,10 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, onErro
             onSuccess({ token, user });
           }
         }
-        
+
         // Close popup
         popup?.close();
-        
+
         // Remove event listener
         window.removeEventListener('message', handleMessage);
       } else if (event.data.type === 'GOOGLE_LOGIN_ERROR') {
@@ -148,7 +148,7 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, onErro
     };
 
     window.addEventListener('message', handleMessage);
-    
+
     // Cleanup if popup is closed manually
     const checkPopup = setInterval(() => {
       if (popup?.closed) {
@@ -160,7 +160,7 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, onErro
 
   return (
     <>
-      <button 
+      <button
         type="button"
         className="google-login-btn"
         onClick={handleGoogleLogin}

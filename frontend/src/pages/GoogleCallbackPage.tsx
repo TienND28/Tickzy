@@ -3,7 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAppDispatch } from '../hooks/reduxHooks';
 import { setCredentials } from '../features/auth/authSlice';
 import axiosClient from '../api/axiosClient';
-import SuccessPopup from '../components/successPopup/SuccessPopup';
+import SuccessPopup from '../components/SuccessPopup/SuccessPopup';
 
 const GoogleCallbackPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -20,11 +20,11 @@ const GoogleCallbackPage: React.FC = () => {
         console.log('GoogleCallbackPage loaded');
         console.log('Current URL:', window.location.href);
         console.log('Search params:', searchParams.toString());
-        
+
         // Check for direct token (if backend already processed)
         const token = searchParams.get('token');
         const userParam = searchParams.get('user');
-        
+
         // Check for authorization code (standard OAuth flow)
         const code = searchParams.get('code');
         const error = searchParams.get('error');
@@ -34,7 +34,7 @@ const GoogleCallbackPage: React.FC = () => {
           console.error('Google OAuth error:', error);
           setStatus('error');
           setErrorMessage(`Đăng nhập thất bại: ${error}`);
-          
+
           if (window.opener) {
             window.opener.postMessage({
               type: 'GOOGLE_LOGIN_ERROR',
@@ -51,19 +51,19 @@ const GoogleCallbackPage: React.FC = () => {
         if (token && userParam) {
           try {
             const user = JSON.parse(decodeURIComponent(userParam));
-            
+
             // Lưu vào Redux store
             dispatch(setCredentials({ token, user }));
-            
+
             // Lưu vào localStorage
             localStorage.setItem('auth_token', token);
             localStorage.setItem('auth_user', JSON.stringify(user));
-            
+
             setStatus('success');
 
             // Debug user object
             console.log('User object from Google:', user);
-            
+
             // Thử gửi message về parent window trước
             if (window.opener && !window.opener.closed) {
               console.log('Sending success message to parent window...');
@@ -73,7 +73,7 @@ const GoogleCallbackPage: React.FC = () => {
                   payload: { token, user }
                 }, '*'); // Use * for cross-origin just in case
                 console.log('Message sent successfully, closing popup...');
-                
+
                 // Đóng popup sau 1 giây để đảm bảo message được gửi
                 setTimeout(() => {
                   window.close();
@@ -109,7 +109,7 @@ const GoogleCallbackPage: React.FC = () => {
           console.error('No authorization code or token found');
           setStatus('error');
           setErrorMessage('Không tìm thấy mã xác thực từ Google');
-          
+
           if (window.opener) {
             window.opener.postMessage({
               type: 'GOOGLE_LOGIN_ERROR',
@@ -127,7 +127,7 @@ const GoogleCallbackPage: React.FC = () => {
         console.log('Calling backend with code:', code);
 
         const response = await axiosClient.get(`/api/auth/google/callback?code=${code}&state=${state || ''}`);
-        
+
         console.log('Backend response:', response.data);
 
         const { token: backendToken, user: backendUser } = response.data as { token: string; user: any };
@@ -135,16 +135,16 @@ const GoogleCallbackPage: React.FC = () => {
         if (backendToken && backendUser) {
           // Lưu vào Redux store
           dispatch(setCredentials({ token: backendToken, user: backendUser }));
-          
+
           // Lưu vào localStorage
           localStorage.setItem('auth_token', backendToken);
           localStorage.setItem('auth_user', JSON.stringify(backendUser));
-          
+
           setStatus('success');
 
           // Debug user object
           console.log('User object from backend:', backendUser);
-          
+
           // LUÔN gửi message về parent window (popup → main tab)
           if (window.opener && !window.opener.closed) {
             console.log('Sending success message to parent window...');
@@ -163,10 +163,10 @@ const GoogleCallbackPage: React.FC = () => {
               // Fallback: redirect trực tiếp
               window.location.href = '/';
             }
-            } else {
-              // If callback opened in same tab, show the same SuccessPopup
-              setSuccessUser(backendUser);
-              setShowSuccessPopup(true);
+          } else {
+            // If callback opened in same tab, show the same SuccessPopup
+            setSuccessUser(backendUser);
+            setShowSuccessPopup(true);
           }
         } else {
           throw new Error('Invalid response from backend');
@@ -176,7 +176,7 @@ const GoogleCallbackPage: React.FC = () => {
         console.error('Google callback error:', error);
         setStatus('error');
         setErrorMessage(error.response?.data?.message || error.message || 'Có lỗi xảy ra trong quá trình đăng nhập');
-        
+
         if (window.opener) {
           window.opener.postMessage({
             type: 'GOOGLE_LOGIN_ERROR',
