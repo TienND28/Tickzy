@@ -37,11 +37,24 @@ export async function googleCallback(req: Request, res: Response) {
   const code = req.query.code as string;
   const state = req.query.state as string;
   const error = req.query.error as string;
+  const errorDescription = req.query.error_description as string;
   const cookieState = req.cookies?.oauth_state as string;
 
+  // Nếu provider trả về error (ví dụ: access_denied khi user từ chối)
   if (error) {
+    // Log nhẹ để debug (không tiết lộ secret)
+    console.warn("[GOOGLE OAUTH CANCEL]", { error, errorDescription });
+
+    // Clear state cookie để tránh replay
     res.clearCookie("oauth_state");
-    return res.redirect(`${ENV.CLIENT_URL}/auth/google/error?error=${error}`);
+
+    // Sử dụng URLSearchParams để đảm bảo encoding an toàn
+    const params = new URLSearchParams({
+      error,
+      error_description: errorDescription || "",
+    });
+
+    return res.redirect(`${ENV.CLIENT_URL}/auth/google/error?${params.toString()}`);
   }
 
   if (!code) return res.status(400).json({ success: false, message: "Missing authorization code" });
