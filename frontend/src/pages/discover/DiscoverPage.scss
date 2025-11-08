@@ -1,17 +1,17 @@
 // Variables - Match Homepage
-$primary-color: #4B6BFB;
+$primary-color: #4b6bfb;
 $primary-dark: #3d5ae8;
 $secondary-color: #8b5cf6;
-$text-dark: #1E1E1E;
+$text-dark: #1e1e1e;
 $text-light: #666666;
-$bg-light: #F5F5F5;
-$white: #FFFFFF;
-$border-color: #E5E7EB;
+$bg-light: #f5f5f5;
+$white: #ffffff;
+$border-color: #e5e7eb;
 $shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 $shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
 $bg-dark: $text-dark;
-$hot-color: #FF6B35;
-$hot-gradient: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
+$hot-color: #ff6b35;
+$hot-gradient: linear-gradient(135deg, #ff6b35 0%, #ff8c42 100%);
 
 // Discover Page
 .discover-page {
@@ -26,36 +26,46 @@ $hot-gradient: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
 
   // Background effects - tinh xảo
   &::before {
-    content: '';
+    content: "";
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
     bottom: 0;
-    background: 
-      radial-gradient(circle at 20% 30%, rgba(75, 107, 251, 0.12) 0%, transparent 50%),
-      radial-gradient(circle at 80% 70%, rgba(139, 92, 246, 0.12) 0%, transparent 50%),
-      radial-gradient(circle at 50% 50%, rgba(255, 107, 53, 0.06) 0%, transparent 60%);
+    background: radial-gradient(
+        circle at 20% 30%,
+        rgba(75, 107, 251, 0.12) 0%,
+        transparent 50%
+      ),
+      radial-gradient(
+        circle at 80% 70%,
+        rgba(139, 92, 246, 0.12) 0%,
+        transparent 50%
+      ),
+      radial-gradient(
+        circle at 50% 50%,
+        rgba(255, 107, 53, 0.06) 0%,
+        transparent 60%
+      );
     pointer-events: none;
     z-index: 0;
     animation: backgroundShift 20s ease-in-out infinite;
   }
 
   &::after {
-    content: '';
+    content: "";
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
     bottom: 0;
-    background-image: 
-      repeating-linear-gradient(
-        0deg,
-        transparent,
-        transparent 2px,
-        rgba(255, 255, 255, 0.015) 2px,
-        rgba(255, 255, 255, 0.015) 4px
-      );
+    background-image: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(255, 255, 255, 0.015) 2px,
+      rgba(255, 255, 255, 0.015) 4px
+    );
     pointer-events: none;
     z-index: 0;
   }
@@ -71,7 +81,7 @@ $hot-gradient: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
   // Header Banner - Simple Background Image
   .discover-header {
     background: #ffffff;
-    padding: 3rem 0 10rem;
+    padding: 3rem 0 15rem;
     text-align: center;
     position: relative;
     overflow: hidden;
@@ -92,7 +102,7 @@ $hot-gradient: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
       inset: 0;
       z-index: 0;
       background-size: cover; // Fill toàn bộ không gian
-      background-position: center 85%; 
+      background-position: center 85%;
       background-repeat: no-repeat;
       image-rendering: -webkit-optimize-contrast; // Chrome/Safari - tối ưu độ tương phản
       image-rendering: auto; // Render mượt và nét
@@ -100,30 +110,32 @@ $hot-gradient: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
       backface-visibility: hidden;
       transform: translateZ(0); // Force hardware acceleration
       will-change: transform;
-      
+
       // Tối ưu chất lượng render - làm mượt edges
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
-      
+
       // Tăng chất lượng scaling
       -webkit-backface-visibility: hidden;
       -moz-backface-visibility: hidden;
     }
 
     // Gradient Overlay để text nổi bật
-    .header-overlay {
-      position: absolute;
-      inset: 0;
-      z-index: 1;
-      background: linear-gradient(
-        to bottom,
-        rgba(255, 254, 254, 0.3) 0%,
-        rgba(0, 0, 0, 0.1) 30%,
-        rgba(0, 0, 0, 0.2) 70%,
-        rgb(255, 255, 255) 100%
-      );
-      pointer-events: none;
-    }
+.header-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    transparent 70%,          // Giữ trong suốt tới 70%
+    rgba(255, 255, 255, 0.4) 85%,  // Bắt đầu làm mờ muộn hơn
+    rgba(255, 255, 255, 0.8) 95%,  // Đậm dần nhanh hơn
+    rgba(255, 255, 255, 0.95) 100% // Trắng đậm cuối
+  );
+  pointer-events: none;
+}
+
 
     .container {
       position: relative;
@@ -150,7 +162,7 @@ $hot-gradient: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
       .title-word {
         display: inline-block;
         color: $text-dark;
-        background: linear-gradient(135deg, #1E1E1E 0%, #2a2a2a 100%);
+        background: linear-gradient(135deg, #1e1e1e 0%, #2a2a2a 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
         background-clip: text;
@@ -181,17 +193,27 @@ $hot-gradient: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
         &:hover {
           animation: none;
           transform: scale(1.15) translateY(-5px);
-          background: linear-gradient(135deg, #4B6BFB 0%, #8b5cf6 50%, #FF6B35 100%);
+          background: linear-gradient(
+            135deg,
+            #4b6bfb 0%,
+            #8b5cf6 50%,
+            #ff6b35 100%
+          );
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
           background-clip: text;
           filter: drop-shadow(0 0 20px rgba(75, 107, 251, 0.8));
-          
+
           &::before {
-            content: '';
+            content: "";
             position: absolute;
             inset: -10px;
-            background: linear-gradient(135deg, rgba(75, 107, 251, 0.3), rgba(139, 92, 246, 0.3), rgba(255, 107, 53, 0.3));
+            background: linear-gradient(
+              135deg,
+              rgba(75, 107, 251, 0.3),
+              rgba(139, 92, 246, 0.3),
+              rgba(255, 107, 53, 0.3)
+            );
             border-radius: 12px;
             z-index: -1;
             filter: blur(15px);
@@ -310,7 +332,7 @@ $hot-gradient: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
 
       &::before {
-        content: '';
+        content: "";
         position: absolute;
         inset: 0;
         background: linear-gradient(135deg, $primary-color, $secondary-color);
@@ -319,7 +341,7 @@ $hot-gradient: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
       }
 
       &::after {
-        content: '';
+        content: "";
         position: absolute;
         inset: -2px;
         background: linear-gradient(135deg, $primary-color, $secondary-color);
@@ -343,7 +365,11 @@ $hot-gradient: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
       }
 
       .tab-count {
-        background: linear-gradient(135deg, rgba(75, 107, 251, 0.12), rgba(139, 92, 246, 0.12));
+        background: linear-gradient(
+          135deg,
+          rgba(75, 107, 251, 0.12),
+          rgba(139, 92, 246, 0.12)
+        );
         padding: 0.3rem 0.75rem;
         border-radius: 20px;
         font-size: 0.8rem;
@@ -367,7 +393,11 @@ $hot-gradient: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
         }
 
         .tab-count {
-          background: linear-gradient(135deg, rgba(75, 107, 251, 0.2), rgba(139, 92, 246, 0.2));
+          background: linear-gradient(
+            135deg,
+            rgba(75, 107, 251, 0.2),
+            rgba(139, 92, 246, 0.2)
+          );
           border-color: rgba(75, 107, 251, 0.4);
           transform: scale(1.1);
         }
@@ -441,10 +471,14 @@ $hot-gradient: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
       position: relative;
 
       &::before {
-        content: '';
+        content: "";
         position: absolute;
         inset: 0;
-        background: linear-gradient(135deg, rgba(75, 107, 251, 0.08), rgba(139, 92, 246, 0.08));
+        background: linear-gradient(
+          135deg,
+          rgba(75, 107, 251, 0.08),
+          rgba(139, 92, 246, 0.08)
+        );
         opacity: 0;
         transition: opacity 0.4s ease;
         z-index: 0;
@@ -465,7 +499,11 @@ $hot-gradient: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
         }
 
         .event-view-btn {
-          background: linear-gradient(135deg, $primary-color 0%, $secondary-color 100%);
+          background: linear-gradient(
+            135deg,
+            $primary-color 0%,
+            $secondary-color 100%
+          );
           color: white;
           transform: translateY(-3px);
           box-shadow: 0 10px 30px rgba(75, 107, 251, 0.5);
@@ -509,7 +547,11 @@ $hot-gradient: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
           left: 0;
           right: 0;
           bottom: 0;
-          background: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.6) 100%);
+          background: linear-gradient(
+            to bottom,
+            transparent 0%,
+            rgba(0, 0, 0, 0.6) 100%
+          );
           z-index: 1;
         }
 
@@ -602,7 +644,11 @@ $hot-gradient: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
         .event-category {
           display: inline-block;
           padding: 0.5rem 1.25rem;
-          background: linear-gradient(135deg, $primary-color 0%, $secondary-color 100%);
+          background: linear-gradient(
+            135deg,
+            $primary-color 0%,
+            $secondary-color 100%
+          );
           color: white;
           border-radius: 24px;
           font-size: 0.85rem;
@@ -691,7 +737,7 @@ $hot-gradient: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
         .event-price {
           font-size: 1.3rem;
           font-weight: 800;
-          color: #4CAF50;
+          color: #4caf50;
           margin-bottom: 1rem;
           text-shadow: 0 2px 8px rgba(76, 175, 80, 0.3);
         }
@@ -711,10 +757,14 @@ $hot-gradient: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
           overflow: hidden;
 
           &::before {
-            content: '';
+            content: "";
             position: absolute;
             inset: 0;
-            background: linear-gradient(135deg, $primary-color, $secondary-color);
+            background: linear-gradient(
+              135deg,
+              $primary-color,
+              $secondary-color
+            );
             opacity: 0;
             transition: opacity 0.3s ease;
           }
@@ -725,12 +775,16 @@ $hot-gradient: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
           }
 
           &:hover {
-            background: linear-gradient(135deg, $primary-color 0%, $secondary-color 100%);
+            background: linear-gradient(
+              135deg,
+              $primary-color 0%,
+              $secondary-color 100%
+            );
             color: white;
             border-color: transparent;
             box-shadow: 0 8px 25px rgba(75, 107, 251, 0.4);
             transform: translateY(-2px);
-            
+
             &::before {
               opacity: 1;
             }
@@ -772,7 +826,8 @@ $hot-gradient: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
 
 // Animations - Tinh xảo và nghệ thuật
 @keyframes backgroundShift {
-  0%, 100% {
+  0%,
+  100% {
     transform: translate(0, 0) scale(1);
   }
   33% {
@@ -784,7 +839,8 @@ $hot-gradient: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
 }
 
 @keyframes gradientGlow {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 0.5;
     transform: scale(1);
   }
@@ -795,7 +851,8 @@ $hot-gradient: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
 }
 
 @keyframes wordFloat {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0) scale(1) rotate(0deg);
   }
   50% {
@@ -804,7 +861,8 @@ $hot-gradient: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
 }
 
 @keyframes pulse {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 1;
     transform: scale(1);
   }
@@ -815,7 +873,8 @@ $hot-gradient: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
 }
 
 @keyframes blink {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 1;
   }
   50% {
@@ -824,7 +883,8 @@ $hot-gradient: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
 }
 
 @keyframes livePulse {
-  0%, 100% {
+  0%,
+  100% {
     box-shadow: 0 0 0 0 rgba(255, 23, 68, 0.7);
   }
   50% {
@@ -833,11 +893,11 @@ $hot-gradient: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
 }
 
 @keyframes pulseGlow {
-  0%, 100% {
+  0%,
+  100% {
     box-shadow: 0 4px 20px rgba(255, 23, 68, 0.2);
   }
   50% {
     box-shadow: 0 4px 30px rgba(255, 23, 68, 0.4);
   }
 }
-

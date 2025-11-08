@@ -4,11 +4,6 @@ import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/Ad
 import adminService, { AdminUser } from '../../../services/adminService';
 import './UserManagement.scss';
 
-// UserManagement CHỈ dùng API thật từ backend để hiển thị users thật từ database
-// TUYỆT ĐỐI KHÔNG dùng mock data trong admin panel
-// Mock data chỉ dùng để login test (admin/organizer/user accounts)
-// Users từ: đăng ký thường, login bằng Google, login bằng password - TẤT CẢ đều từ database
-
 interface User {
   id: string;
   name: string;
@@ -91,9 +86,31 @@ const UserManagement: React.FC = () => {
   const removeAvatar = () => {
     setForm({ ...form, avatar: '' });
   };
+  
+  // Helper function để map AdminUser từ adminService sang User interface
+  const mapAdminUserToUser = (user: AdminUser): User => {
+    const joinDate = user.createdAt 
+      ? new Date(user.createdAt).toISOString().split('T')[0] 
+      : new Date().toISOString().split('T')[0];
+    const lastActive = user.lastLogin 
+      ? new Date(user.lastLogin).toISOString().split('T')[0] 
+      : joinDate;
+    
+    return {
+      id: user.id,
+      name: user.name || 'Unknown',
+      email: user.email || '',
+      avatar: user.avatar || '',
+      role: user.role === 'attendee' ? 'user' : (user.role === 'admin' ? 'admin' : user.role === 'organizer' ? 'organizer' : 'user'),
+      status: user.isActive ? 'active' : 'banned',
+      joinDate,
+      lastActive,
+    };
+  };
+  
   // Removed notifyForm state as it's no longer needed
 
-  // Load users từ API thật - TUYỆT ĐỐI KHÔNG dùng mock data
+  // Load users from API (LUÔN dùng API thực)
   useEffect(() => {
     const loadUsers = async () => {
       // Kiểm tra token trước khi gọi API
@@ -109,12 +126,18 @@ const UserManagement: React.FC = () => {
         console.log('🔑 [UserManagement] Token exists:', !!token);
         console.log('📋 [UserManagement] Filters:', { searchTerm, statusFilter, roleFilter });
         
-        // CHỈ dùng API thật từ backend - TUYỆT ĐỐI KHÔNG merge với mock data
+        // LUÔN dùng API thực từ backend
+        // Map role filter: frontend uses 'user' but backend uses 'attendee'
+        let backendRoleFilter = roleFilter;
+        if (roleFilter === 'user') {
+          backendRoleFilter = 'attendee';
+        }
+        
         const response = await adminService.getAllUsers({
           page: 1,
           limit: 100,
           search: searchTerm || undefined,
-          role: roleFilter !== 'all' ? roleFilter : undefined,
+          role: backendRoleFilter !== 'all' ? backendRoleFilter : undefined,
           status: statusFilter !== 'all' ? statusFilter : undefined,
           includeInactive: true, // Include cả inactive users để thấy tất cả (bao gồm cả Google users chưa verify)
         });
@@ -135,51 +158,24 @@ const UserManagement: React.FC = () => {
           return;
         }
         
-        // Map API response to component User interface
-        const mappedUsers: User[] = response.users.map((user: any) => {
-          // MongoDB uses _id, convert to id for frontend
-          const userId = user._id 
-            ? (typeof user._id === 'object' ? String(user._id) : user._id.toString())
-            : (user.id ? String(user.id) : 'unknown');
+        // Map AdminUser từ adminService sang User interface cho component
+        // adminService đã normalize _id -> id rồi, chỉ cần map role và status
+        const mappedUsers: User[] = response.users.map((user: AdminUser) => {
+          const mappedUser = mapAdminUserToUser(user);
           
-          // MongoDB uses createdAt (from timestamps: true)
-          const createdAt = user.createdAt || user.created_at;
-          const joinDate = createdAt 
-            ? new Date(createdAt).toISOString().split('T')[0] 
-            : new Date().toISOString().split('T')[0];
-          
-          // MongoDB uses lastLoginAt (from model schema)
-          const lastLogin = user.lastLoginAt || user.lastLogin || user.last_login;
-          const lastActive = lastLogin 
-            ? new Date(lastLogin).toISOString().split('T')[0] 
-            : joinDate; // Fallback to joinDate if no lastLogin
-          
-          const mappedUser: User = {
-            id: userId,
-            name: user.name || user.fullName || 'Unknown',
-            email: user.email || '',
-            avatar: user.avatar || '',
-            role: user.role === 'attendee' ? 'user' : (user.role || 'user'),
-            status: user.isActive !== false ? 'active' : 'banned', // Default to active if not specified
-            joinDate,
-            lastActive,
-          };
-          
-          console.log('👤 Mapped user from API:', { 
+          console.log('👤 Mapped user:', { 
             id: mappedUser.id, 
             email: mappedUser.email, 
             name: mappedUser.name,
             role: mappedUser.role,
+            status: mappedUser.status,
             isActive: user.isActive,
-            isVerified: user.isVerified,
-            googleId: user.googleId ? 'Yes' : 'No',
-            createdAt: user.createdAt,
-            lastLoginAt: user.lastLoginAt
+            isVerified: user.isVerified
           });
           return mappedUser;
         });
         
-        console.log('✅ Successfully loaded users from API, total:', mappedUsers.length);
+        console.log('✅ Successfully mapped users, total:', mappedUsers.length);
         console.log('📋 Users list:', mappedUsers.map(u => ({ email: u.email, name: u.name, role: u.role })));
         setUsers(mappedUsers);
       } catch (error: any) {
@@ -187,20 +183,15 @@ const UserManagement: React.FC = () => {
         console.error('❌ Error details:', {
           message: error.message,
           response: error.response?.data,
-          status: error.response?.status,
-          url: error.config?.url,
-          method: error.config?.method
+          status: error.response?.status
         });
         
-        // TUYỆT ĐỐI KHÔNG dùng mock data - chỉ hiển thị empty khi API fail
-        // Mock data chỉ để login test, KHÔNG hiển thị trong admin panel
-        console.error('❌ Không thể load users từ API. Vui lòng kiểm tra:');
-        console.error('   1. Backend server có đang chạy không?');
-        console.error('   2. Token authentication có hợp lệ không?');
-        console.error('   3. User có quyền admin không?');
-        
-        // Hiển thị empty list - không dùng mock data
+        // Chỉ fallback to mock data nếu thực sự cần (API hoàn toàn fail)
+        // Nhưng tốt hơn là hiển thị empty và log error để user biết
         setUsers([]);
+        
+        // Có thể thêm notification để user biết có lỗi
+        alert('Không thể tải danh sách users từ server. Vui lòng kiểm tra kết nối hoặc thử lại sau.');
       }
     };
     
@@ -241,18 +232,23 @@ const UserManagement: React.FC = () => {
         isActive: user.status === 'banned',
       });
       
-      // Reload users after update
-      const response = await adminService.getAllUsers();
-      const mappedUsers: User[] = response.users.map((user: AdminUser) => ({
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        avatar: user.avatar || '',
-        role: user.role === 'attendee' ? 'user' : user.role,
-        status: user.isActive ? 'active' : 'banned',
-        joinDate: user.createdAt ? new Date(user.createdAt).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-        lastActive: user.lastLogin ? new Date(user.lastLogin).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-      }));
+      // Reload users after update - sử dụng cùng logic mapping như trong useEffect
+      // Map role filter: frontend uses 'user' but backend uses 'attendee'
+      let backendRoleFilter = roleFilter;
+      if (roleFilter === 'user') {
+        backendRoleFilter = 'attendee';
+      }
+      
+      const response = await adminService.getAllUsers({
+        page: 1,
+        limit: 100,
+        search: searchTerm || undefined,
+        role: backendRoleFilter !== 'all' ? backendRoleFilter : undefined,
+        status: statusFilter !== 'all' ? statusFilter : undefined,
+        includeInactive: true,
+      });
+      
+      const mappedUsers: User[] = response.users.map(mapAdminUserToUser);
       setUsers(mappedUsers);
     } catch (error) {
       console.error('Error updating user:', error);
@@ -269,18 +265,23 @@ const UserManagement: React.FC = () => {
       // Delete all selected users
       await Promise.all(selectedUsers.map(id => adminService.deactivateUser(id)));
       
-      // Reload users after deletion
-      const response = await adminService.getAllUsers();
-      const mappedUsers: User[] = response.users.map((user: AdminUser) => ({
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        avatar: user.avatar || '',
-        role: user.role === 'attendee' ? 'user' : user.role,
-        status: user.isActive ? 'active' : 'banned',
-        joinDate: user.createdAt ? new Date(user.createdAt).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-        lastActive: user.lastLogin ? new Date(user.lastLogin).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-      }));
+      // Reload users after deletion - sử dụng cùng logic mapping như trong useEffect
+      // Map role filter: frontend uses 'user' but backend uses 'attendee'
+      let backendRoleFilter = roleFilter;
+      if (roleFilter === 'user') {
+        backendRoleFilter = 'attendee';
+      }
+      
+      const response = await adminService.getAllUsers({
+        page: 1,
+        limit: 100,
+        search: searchTerm || undefined,
+        role: backendRoleFilter !== 'all' ? backendRoleFilter : undefined,
+        status: statusFilter !== 'all' ? statusFilter : undefined,
+        includeInactive: true,
+      });
+      
+      const mappedUsers: User[] = response.users.map(mapAdminUserToUser);
       setUsers(mappedUsers);
       setSelectedUsers([]);
     } catch (error) {
@@ -340,23 +341,32 @@ const UserManagement: React.FC = () => {
         });
       }
       
-      // Reload users after save
-      const response = await adminService.getAllUsers();
-      const mappedUsers: User[] = response.users.map((user: AdminUser) => ({
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        avatar: user.avatar || '',
-        role: user.role === 'attendee' ? 'user' : user.role,
-        status: user.isActive ? 'active' : 'banned',
-        joinDate: user.createdAt ? new Date(user.createdAt).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-        lastActive: user.lastLogin ? new Date(user.lastLogin).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-      }));
+      // Reload users after save - sử dụng cùng logic mapping như trong useEffect
+      // Map role filter: frontend uses 'user' but backend uses 'attendee'
+      let backendRoleFilter = roleFilter;
+      if (roleFilter === 'user') {
+        backendRoleFilter = 'attendee';
+      }
+      
+      const response = await adminService.getAllUsers({
+        page: 1,
+        limit: 100,
+        search: searchTerm || undefined,
+        role: backendRoleFilter !== 'all' ? backendRoleFilter : undefined,
+        status: statusFilter !== 'all' ? statusFilter : undefined,
+        includeInactive: true,
+      });
+      
+      const mappedUsers: User[] = response.users.map(mapAdminUserToUser);
       setUsers(mappedUsers);
       setShowAddModal(false);
-    } catch (error) {
-      console.error('Error saving user:', error);
-      alert(t('user.saveError') || 'Không thể lưu user');
+    } catch (error: any) {
+      console.error('❌ [UserManagement] Error saving user:', error);
+      console.error('❌ [UserManagement] Error message:', error.message);
+      
+      // Hiển thị error message từ API hoặc fallback
+      const errorMessage = error.message || t('user.saveError') || 'Không thể lưu user';
+      alert(errorMessage);
     }
   };
 
@@ -368,18 +378,23 @@ const UserManagement: React.FC = () => {
     try {
       await adminService.deactivateUser(id);
       
-      // Reload users after deletion
-      const response = await adminService.getAllUsers();
-      const mappedUsers: User[] = response.users.map((user: AdminUser) => ({
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        avatar: user.avatar || '',
-        role: user.role === 'attendee' ? 'user' : user.role,
-        status: user.isActive ? 'active' : 'banned',
-        joinDate: user.createdAt ? new Date(user.createdAt).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-        lastActive: user.lastLogin ? new Date(user.lastLogin).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-      }));
+      // Reload users after deletion - sử dụng cùng logic mapping như trong useEffect
+      // Map role filter: frontend uses 'user' but backend uses 'attendee'
+      let backendRoleFilter = roleFilter;
+      if (roleFilter === 'user') {
+        backendRoleFilter = 'attendee';
+      }
+      
+      const response = await adminService.getAllUsers({
+        page: 1,
+        limit: 100,
+        search: searchTerm || undefined,
+        role: backendRoleFilter !== 'all' ? backendRoleFilter : undefined,
+        status: statusFilter !== 'all' ? statusFilter : undefined,
+        includeInactive: true,
+      });
+      
+      const mappedUsers: User[] = response.users.map(mapAdminUserToUser);
       setUsers(mappedUsers);
     } catch (error) {
       console.error('Error deleting user:', error);

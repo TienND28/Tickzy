@@ -106,8 +106,8 @@ const registerUser = createAsyncThunk<AuthResponse, { name: string; email: strin
       }
       
       // Thử dùng API thực trước
-      try {
-        const result = await registerWithCredentials(payload.name, payload.email, payload.password);
+    try {
+      const result = await registerWithCredentials(payload.name, payload.email, payload.password);
         
         // Nếu backend không trả về token (cần verify email), fallback sang mock
         if (!result.token) {
@@ -116,7 +116,7 @@ const registerUser = createAsyncThunk<AuthResponse, { name: string; email: strin
           return mockResult;
         }
         
-        return result;
+      return result;
       } catch (apiError: any) {
         // Nếu API fail, fallback sang mock data
         console.log('⚠️ API register failed, fallback sang mock data:', apiError.message);

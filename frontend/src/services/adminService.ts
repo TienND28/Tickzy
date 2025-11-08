@@ -103,37 +103,63 @@ export const getAllUsers = async (params?: {
       console.log('🔍 [adminService] getAllUsers - Response data.data length:', data.data.length);
     }
     
+    // Helper function để normalize user data từ MongoDB (_id -> id)
+    const normalizeUser = (user: any): AdminUser => {
+      // Convert _id to id
+      const userId = user._id 
+        ? (typeof user._id === 'object' ? String(user._id) : user._id.toString())
+        : (user.id ? String(user.id) : 'unknown');
+      
+      return {
+        id: userId,
+        name: user.name || user.fullName || 'Unknown',
+        email: user.email || '',
+        role: user.role || 'attendee',
+        isActive: user.isActive !== false, // Default to true if not specified
+        isVerified: user.isVerified || false,
+        createdAt: user.createdAt || user.created_at || new Date().toISOString(),
+        lastLogin: user.lastLoginAt || user.lastLogin || user.last_login,
+        avatar: user.avatar || '',
+        phone: user.phone || '',
+      };
+    };
+    
     // Backend trả về: { success: true, data: [...users], message: "..." }
+    let usersArray: any[] = [];
+    
     if (data.success && Array.isArray(data.data)) {
       console.log('✅ Found users array in data.data, count:', data.data.length);
-      return { 
-        users: data.data, 
-        totalCount: data.data.length 
-      };
+      usersArray = data.data;
     } 
     // Nếu data.data là object có users property
     else if (data.data && data.data.users && Array.isArray(data.data.users)) {
       console.log('✅ Found users in data.data.users, count:', data.data.users.length);
-      return data.data;
+      usersArray = data.data.users;
     }
     // Nếu response là array trực tiếp
     else if (Array.isArray(data)) {
       console.log('✅ Response is direct array, count:', data.length);
-      return { users: data, totalCount: data.length };
+      usersArray = data;
     }
     // Nếu data có users property
     else if (data.users && Array.isArray(data.users)) {
       console.log('✅ Found users in data.users, count:', data.users.length);
-      return { 
-        users: data.users, 
-        totalCount: data.totalCount || data.users.length 
-      };
+      usersArray = data.users;
     }
     // Fallback
     else {
       console.warn('⚠️ Unexpected response structure:', data);
       return { users: [], totalCount: 0 };
     }
+    
+    // Normalize tất cả users: _id -> id
+    const normalizedUsers = usersArray.map(normalizeUser);
+    console.log('✅ Normalized users, count:', normalizedUsers.length);
+    
+    return { 
+      users: normalizedUsers, 
+      totalCount: normalizedUsers.length 
+    };
   } catch (error: any) {
     console.error('❌ Error fetching users from API:', error);
     console.error('❌ Error details:', {
@@ -161,7 +187,14 @@ export const getUserById = async (userId: string): Promise<AdminUser> => {
     const response = await axiosClient.get(`/api/admin/users/${userId}`);
     const data = response.data as any;
     
-    return data.data || data;
+    const user = data.data || data;
+    
+    // Normalize _id to id
+    if (user._id && !user.id) {
+      user.id = typeof user._id === 'object' ? String(user._id) : user._id.toString();
+    }
+    
+    return user;
   } catch (error: any) {
     console.error('Error fetching user:', error);
     throw new Error(error.response?.data?.message || 'Không thể lấy thông tin user');
@@ -177,10 +210,40 @@ export const createUser = async (userData: CreateUserRequest): Promise<AdminUser
     const response = await axiosClient.post('/api/admin/users', userData);
     const data = response.data as any;
     
-    return data.data || data;
+    const user = data.data || data;
+    
+    // Normalize _id to id
+    if (user._id && !user.id) {
+      user.id = typeof user._id === 'object' ? String(user._id) : user._id.toString();
+    }
+    
+    return user;
   } catch (error: any) {
-    console.error('Error creating user:', error);
-    throw new Error(error.response?.data?.message || 'Không thể tạo user');
+    console.error('❌ [adminService] Error creating user:', error);
+    console.error('❌ [adminService] Error response:', error.response?.data);
+    console.error('❌ [adminService] Error status:', error.response?.status);
+    
+    // Backend trả về: { success: false, message: "...", error: {...} }
+    const errorData = error.response?.data;
+    let errorMessage = 'Không thể tạo user';
+    
+    if (errorData) {
+      // Ưu tiên lấy message từ error object nếu có
+      if (errorData.error && typeof errorData.error === 'string') {
+        errorMessage = errorData.error;
+      } 
+      // Hoặc lấy từ message field
+      else if (errorData.message) {
+        errorMessage = errorData.message;
+      }
+      // Hoặc lấy từ error.details nếu có
+      else if (errorData.error?.details && Array.isArray(errorData.error.details) && errorData.error.details.length > 0) {
+        errorMessage = errorData.error.details[0];
+      }
+    }
+    
+    console.error('❌ [adminService] Final error message:', errorMessage);
+    throw new Error(errorMessage);
   }
 };
 
@@ -193,10 +256,40 @@ export const updateUser = async (userId: string, userData: UpdateUserRequest): P
     const response = await axiosClient.put(`/api/admin/users/${userId}`, userData);
     const data = response.data as any;
     
-    return data.data || data;
+    const user = data.data || data;
+    
+    // Normalize _id to id
+    if (user._id && !user.id) {
+      user.id = typeof user._id === 'object' ? String(user._id) : user._id.toString();
+    }
+    
+    return user;
   } catch (error: any) {
-    console.error('Error updating user:', error);
-    throw new Error(error.response?.data?.message || 'Không thể cập nhật user');
+    console.error('❌ [adminService] Error updating user:', error);
+    console.error('❌ [adminService] Error response:', error.response?.data);
+    console.error('❌ [adminService] Error status:', error.response?.status);
+    
+    // Backend trả về: { success: false, message: "...", error: {...} }
+    const errorData = error.response?.data;
+    let errorMessage = 'Không thể cập nhật user';
+    
+    if (errorData) {
+      // Ưu tiên lấy message từ error object nếu có
+      if (errorData.error && typeof errorData.error === 'string') {
+        errorMessage = errorData.error;
+      } 
+      // Hoặc lấy từ message field
+      else if (errorData.message) {
+        errorMessage = errorData.message;
+      }
+      // Hoặc lấy từ error.details nếu có
+      else if (errorData.error?.details && Array.isArray(errorData.error.details) && errorData.error.details.length > 0) {
+        errorMessage = errorData.error.details[0];
+      }
+    }
+    
+    console.error('❌ [adminService] Final error message:', errorMessage);
+    throw new Error(errorMessage);
   }
 };
 

@@ -103,7 +103,21 @@ const GoogleCallbackPage: React.FC = () => {
         // Case 1: Direct token from backend (already processed)
         if (token && userParam) {
           try {
-            const user = JSON.parse(decodeURIComponent(userParam));
+            const parsedUser = JSON.parse(decodeURIComponent(userParam));
+            
+            // Normalize user ID - backend có thể trả về _id (MongoDB ObjectId) hoặc id (string)
+            let userId = '';
+            if (parsedUser.id) {
+              userId = typeof parsedUser.id === 'object' ? String(parsedUser.id) : parsedUser.id.toString();
+            } else if (parsedUser._id) {
+              userId = typeof parsedUser._id === 'object' ? String(parsedUser._id) : parsedUser._id.toString();
+            }
+            
+            // Normalize user object
+            const user = {
+              ...parsedUser,
+              id: userId || parsedUser.id || parsedUser._id,
+            };
             
             // Lưu vào Redux store
             dispatch(setCredentials({ token, user }));
@@ -203,17 +217,31 @@ const GoogleCallbackPage: React.FC = () => {
           const { token: backendToken, user: backendUser } = responseData as { token: string; user: any };
 
           if (backendToken && backendUser) {
+            // Normalize user ID - backend có thể trả về _id (MongoDB ObjectId) hoặc id (string)
+            let userId = '';
+            if (backendUser.id) {
+              userId = typeof backendUser.id === 'object' ? String(backendUser.id) : backendUser.id.toString();
+            } else if (backendUser._id) {
+              userId = typeof backendUser._id === 'object' ? String(backendUser._id) : backendUser._id.toString();
+            }
+            
+            // Normalize user object
+            const normalizedUser = {
+              ...backendUser,
+              id: userId || backendUser.id || backendUser._id,
+            };
+            
             // Lưu vào Redux store
-            dispatch(setCredentials({ token: backendToken, user: backendUser }));
+            dispatch(setCredentials({ token: backendToken, user: normalizedUser }));
             
             // Lưu vào localStorage
             localStorage.setItem('auth_token', backendToken);
-            localStorage.setItem('auth_user', JSON.stringify(backendUser));
+            localStorage.setItem('auth_user', JSON.stringify(normalizedUser));
             
             setStatus('success');
 
             // Debug user object
-            console.log('User object from backend:', backendUser);
+            console.log('User object from backend:', normalizedUser);
             
             // LUÔN gửi message về parent window (popup → main tab)
             if (window.opener && !window.opener.closed) {
@@ -221,7 +249,7 @@ const GoogleCallbackPage: React.FC = () => {
               try {
                 window.opener.postMessage({
                   type: 'GOOGLE_LOGIN_SUCCESS',
-                  payload: { token: backendToken, user: backendUser }
+                  payload: { token: backendToken, user: normalizedUser }
                 }, window.location.origin);
                 console.log('Message sent successfully, closing popup...');
                 // Đóng popup sau 500ms để đảm bảo message được gửi
@@ -235,7 +263,7 @@ const GoogleCallbackPage: React.FC = () => {
               }
             } else {
               // If callback opened in same tab, show the same SuccessPopup
-              setSuccessUser(backendUser);
+              setSuccessUser(normalizedUser);
               setShowSuccessPopup(true);
             }
           } else {

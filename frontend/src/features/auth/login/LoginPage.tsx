@@ -81,20 +81,37 @@ const LoginPage: React.FC<LoginPageProps> = ({
       try {
         // Thử login bằng API thật trước
         resultAction = await dispatch(loginUser(data));
-        
+
         if (loginUser.fulfilled.match(resultAction)) {
           // API login thành công - có token thật từ backend
           console.log('✅ API login successful - using real token from backend');
           const user = resultAction.payload.user;
+          const token = resultAction.payload.token;
+          
+          console.log('✅ Login successful for:', user.email);
+          console.log('✅ User role:', user.role);
+          console.log('✅ Token exists:', !!token);
+          console.log('✅ Token preview:', token ? `${token.substring(0, 30)}...` : 'NO TOKEN');
+          console.log('✅ Full user object:', JSON.stringify(user, null, 2));
+          
+          // Verify token và user được lưu trong Redux state
+          console.log('✅ Redux state updated with token and user');
+          
           setSuccessUser(user);
           setShowSuccessPopup(true);
-          console.log('✅ Login successful for:', user.email, 'Role:', user.role);
           return;
         }
         
         // API login failed - kiểm tra lỗi
         const errorMessage = (resultAction.payload as string) || '';
         console.warn('⚠️ API login failed:', errorMessage);
+        
+        // Kiểm tra nếu là lỗi session limit
+        if (errorMessage.includes('active session')) {
+          console.warn('⚠️ Session limit reached. User needs to logout from other device/session.');
+          // Error message đã được set trong Redux state, sẽ hiển thị trong UI
+          return; // Không fallback sang mock
+        }
         
         // Chỉ fallback sang mock nếu là lỗi server (500+) hoặc network error
         // KHÔNG fallback nếu là lỗi authentication (401/403) - user cần đăng ký/login đúng
@@ -123,6 +140,7 @@ const LoginPage: React.FC<LoginPageProps> = ({
         
         // Nếu không phải network error, hiển thị lỗi từ API
         console.error('❌ Login failed:', errorMessage);
+        // Error sẽ được hiển thị tự động qua auth.error trong Redux state
         
       } catch (apiError: any) {
         // Network error hoặc server down
@@ -147,11 +165,14 @@ const LoginPage: React.FC<LoginPageProps> = ({
               return;
             }
           }
+        } else {
+          // Nếu là lỗi authentication (400, 401, 403), error đã được set trong Redux state
+          console.error('❌ Authentication error:', apiError.response?.data?.message || apiError.message);
         }
       }
       
-      // Nếu đến đây mà chưa login thành công, hiển thị error
-      if (loginUser.rejected.match(resultAction) || loginWithMock.rejected.match(resultAction)) {
+      // Nếu đến đây mà chưa login thành công, error đã được set trong Redux state
+      if (resultAction && (loginUser.rejected.match(resultAction) || loginWithMock.rejected.match(resultAction))) {
         console.error('❌ Login failed:', resultAction.payload);
       }
     } catch (err) {

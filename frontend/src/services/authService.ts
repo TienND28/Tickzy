@@ -232,27 +232,44 @@ export const loginWithCredentials = async (email: string, password: string): Pro
       console.log('✅ [authService] Login successful - Token received:', token ? `${token.substring(0, 30)}...` : 'NO TOKEN');
       console.log('✅ [authService] User data:', { id: userData.id, email: userData.email, role: userData.role });
       
+      // Normalize user ID - backend có thể trả về _id (MongoDB ObjectId) hoặc id (string)
+      let userId = '';
+      if (userData.id) {
+        userId = typeof userData.id === 'object' ? String(userData.id) : userData.id.toString();
+      } else if (userData._id) {
+        userId = typeof userData._id === 'object' ? String(userData._id) : userData._id.toString();
+      }
+      
+      // Đảm bảo role được giữ nguyên từ backend (admin, organizer, attendee)
+      // Không convert 'attendee' thành 'user' ở đây vì admin cần role chính xác
+      const userRole = userData.role || 'attendee';
+      
       const authResponse: AuthResponse = {
         token: token,
         user: {
-          id: userData.id || userData._id || '',
+          id: userId,
           name: userData.name || userData.fullName || '',
           email: userData.email || email,
-          role: userData.role || 'user',
+          role: userRole as 'admin' | 'organizer' | 'user' | 'attendee',
           phone: userData.phone || undefined,
           avatar: userData.avatar || undefined,
           birthday: userData.birthday || undefined,
           gender: userData.gender || undefined,
         }
       };
-      
+    
       // Lưu token và user info vào localStorage
       if (authResponse.token) {
         localStorage.setItem('auth_token', authResponse.token);
         localStorage.setItem('auth_user', JSON.stringify(authResponse.user));
         console.log('💾 [authService] Token and user saved to localStorage');
+        console.log('💾 [authService] User role saved:', userRole);
+        console.log('💾 [authService] Full user object:', JSON.stringify(authResponse.user, null, 2));
+      } else {
+        console.error('❌ [authService] NO TOKEN received from backend!');
+        throw new Error('Không nhận được token từ server');
       }
-      
+    
       return authResponse;
     }
     
@@ -262,11 +279,34 @@ export const loginWithCredentials = async (email: string, password: string): Pro
     console.error('❌ [authService] Error response:', error.response?.data);
     console.error('❌ [authService] Error status:', error.response?.status);
     
-    // Throw error với message rõ ràng
-    const errorMessage = error.response?.data?.message || 
-                        error.response?.data?.error?.details?.[0] || 
-                        error.message || 
-                        'Đăng nhập thất bại';
+    // Throw error với message rõ ràng từ backend
+    // Backend trả về: { status: false, message: "...", error: { code: "...", details: [...] } }
+    const errorData = error.response?.data;
+    let errorMessage = 'Đăng nhập thất bại';
+    
+    if (errorData) {
+      // Ưu tiên lấy message từ error.details (validation errors)
+      if (errorData.error?.details && Array.isArray(errorData.error.details) && errorData.error.details.length > 0) {
+        errorMessage = errorData.error.details[0];
+      } 
+      // Nếu không có details, lấy message chung
+      else if (errorData.message) {
+        errorMessage = errorData.message;
+      }
+      // Nếu error là object, thử lấy message từ đó
+      else if (errorData.error && typeof errorData.error === 'object' && errorData.error.message) {
+        errorMessage = errorData.error.message;
+      }
+    } else if (error.message) {
+      errorMessage = error.message;
+    }
+    
+    // Thêm hướng dẫn cho lỗi session limit
+    if (errorMessage.includes('active session')) {
+      errorMessage += '. Vui lòng đăng xuất từ thiết bị/phiên đăng nhập khác trước.';
+    }
+    
+    console.error('❌ [authService] Final error message:', errorMessage);
     throw new Error(errorMessage);
   }
 };
