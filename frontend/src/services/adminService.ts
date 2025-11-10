@@ -299,10 +299,35 @@ export const updateUser = async (userId: string, userData: UpdateUserRequest): P
  */
 export const deactivateUser = async (userId: string): Promise<void> => {
   try {
-    await axiosClient.delete(`/api/admin/users/${userId}`);
+    console.log('🗑️ [adminService] Deactivating user:', userId);
+    const response = await axiosClient.delete(`/api/admin/users/${userId}`);
+    console.log('✅ [adminService] User deactivated successfully:', response.data);
   } catch (error: any) {
-    console.error('Error deactivating user:', error);
-    throw new Error(error.response?.data?.message || 'Không thể vô hiệu hóa user');
+    console.error('❌ [adminService] Error deactivating user:', error);
+    console.error('❌ [adminService] Error response:', error.response?.data);
+    console.error('❌ [adminService] Error status:', error.response?.status);
+    
+    // Backend trả về: { success: false, message: "...", error: {...} }
+    const errorData = error.response?.data;
+    let errorMessage = 'Không thể vô hiệu hóa user';
+    
+    if (errorData) {
+      // Ưu tiên lấy message từ error object nếu có
+      if (errorData.error && typeof errorData.error === 'string') {
+        errorMessage = errorData.error;
+      } 
+      // Hoặc lấy từ message field
+      else if (errorData.message) {
+        errorMessage = errorData.message;
+      }
+      // Hoặc lấy từ error.details nếu có
+      else if (errorData.error?.details && Array.isArray(errorData.error.details) && errorData.error.details.length > 0) {
+        errorMessage = errorData.error.details[0];
+      }
+    }
+    
+    console.error('❌ [adminService] Final error message:', errorMessage);
+    throw new Error(errorMessage);
   }
 };
 
@@ -345,25 +370,63 @@ export const getAllEvents = async (params?: {
  */
 export const approveEvent = async (eventId: string): Promise<void> => {
   try {
-    await axiosClient.post(`/api/admin/events/${eventId}/approve`);
-    console.log(`✅ Event ${eventId} approved successfully`);
+    console.log('✅ [adminService] Approving event:', eventId);
+    const response = await axiosClient.post(`/api/admin/events/${eventId}/approve`);
+    console.log(`✅ Event ${eventId} approved successfully:`, response.data);
   } catch (error: any) {
-    console.error('Error approving event:', error);
-    throw new Error(error.response?.data?.message || 'Không thể phê duyệt event');
+    console.error('❌ [adminService] Error approving event:', error);
+    console.error('❌ [adminService] Error response:', error.response?.data);
+    console.error('❌ [adminService] Error status:', error.response?.status);
+    
+    const errorData = error.response?.data;
+    let errorMessage = 'Không thể phê duyệt event';
+    
+    if (errorData?.message) {
+      errorMessage = errorData.message;
+    } else if (errorData?.error && typeof errorData.error === 'string') {
+      errorMessage = errorData.error;
+    }
+    
+    throw new Error(errorMessage);
   }
 };
 
 /**
  * Từ chối event
  * POST /api/admin/events/:id/reject
+ * Backend yêu cầu reason là bắt buộc
  */
-export const rejectEvent = async (eventId: string, reason?: string): Promise<void> => {
+export const rejectEvent = async (eventId: string, reason: string, violationTypes?: string[]): Promise<void> => {
   try {
-    await axiosClient.post(`/api/admin/events/${eventId}/reject`, { reason });
-    console.log(`❌ Event ${eventId} rejected successfully`);
+    if (!reason || reason.trim() === '') {
+      throw new Error('Lý do từ chối là bắt buộc');
+    }
+    
+    const response = await axiosClient.post(`/api/admin/events/${eventId}/reject`, { 
+      reason: reason.trim(),
+      violationTypes: violationTypes || []
+    });
+    console.log(`❌ Event ${eventId} rejected successfully:`, response.data);
   } catch (error: any) {
-    console.error('Error rejecting event:', error);
-    throw new Error(error.response?.data?.message || 'Không thể từ chối event');
+    console.error('❌ [adminService] Error rejecting event:', error);
+    console.error('❌ [adminService] Error response:', error.response?.data);
+    console.error('❌ [adminService] Error status:', error.response?.status);
+    
+    // Backend trả về: { success: false, message: "...", error: {...} }
+    const errorData = error.response?.data;
+    let errorMessage = 'Không thể từ chối event';
+    
+    if (errorData) {
+      if (errorData.message) {
+        errorMessage = errorData.message;
+      } else if (errorData.error && typeof errorData.error === 'string') {
+        errorMessage = errorData.error;
+      }
+    } else if (error.message) {
+      errorMessage = error.message;
+    }
+    
+    throw new Error(errorMessage);
   }
 };
 
@@ -469,13 +532,27 @@ export const createOrganization = async (orgData: CreateOrganizationRequest): Pr
  */
 export const updateOrganization = async (orgId: string, orgData: UpdateOrganizationRequest): Promise<AdminOrganization> => {
   try {
-    const response = await axiosClient.put(`/admin/organizations/${orgId}`, orgData);
+    console.log('🔄 [adminService] Updating organization:', orgId, orgData);
+    const response = await axiosClient.put(`/api/admin/organizations/${orgId}`, orgData);
     const data = response.data as any;
     
+    console.log('✅ [adminService] Organization updated successfully');
     return data.data || data.organization || data;
   } catch (error: any) {
-    console.error('Error updating organization:', error);
-    throw new Error(error.response?.data?.message || 'Không thể cập nhật organization');
+    console.error('❌ [adminService] Error updating organization:', error);
+    console.error('❌ [adminService] Error response:', error.response?.data);
+    console.error('❌ [adminService] Error status:', error.response?.status);
+    
+    const errorData = error.response?.data;
+    let errorMessage = 'Không thể cập nhật organization';
+    
+    if (errorData?.message) {
+      errorMessage = errorData.message;
+    } else if (errorData?.error && typeof errorData.error === 'string') {
+      errorMessage = errorData.error;
+    }
+    
+    throw new Error(errorMessage);
   }
 };
 
@@ -485,10 +562,24 @@ export const updateOrganization = async (orgId: string, orgData: UpdateOrganizat
  */
 export const deleteOrganization = async (orgId: string): Promise<void> => {
   try {
-    await axiosClient.delete(`/admin/organizations/${orgId}`);
+    console.log('🗑️ [adminService] Deleting organization:', orgId);
+    const response = await axiosClient.delete(`/api/admin/organizations/${orgId}`);
+    console.log('✅ [adminService] Organization deleted successfully:', response.data);
   } catch (error: any) {
-    console.error('Error deleting organization:', error);
-    throw new Error(error.response?.data?.message || 'Không thể xóa organization');
+    console.error('❌ [adminService] Error deleting organization:', error);
+    console.error('❌ [adminService] Error response:', error.response?.data);
+    console.error('❌ [adminService] Error status:', error.response?.status);
+    
+    const errorData = error.response?.data;
+    let errorMessage = 'Không thể xóa organization';
+    
+    if (errorData?.message) {
+      errorMessage = errorData.message;
+    } else if (errorData?.error && typeof errorData.error === 'string') {
+      errorMessage = errorData.error;
+    }
+    
+    throw new Error(errorMessage);
   }
 };
 
@@ -551,13 +642,22 @@ export const getAllEventTypes = async (params?: {
  */
 export const getEventTypeById = async (typeId: string): Promise<AdminEventType> => {
   try {
-    const response = await axiosClient.get(`/admin/event-types/${typeId}`);
+    const response = await axiosClient.get(`/api/admin/event-types/${typeId}`);
     const data = response.data as any;
     
     return data.data || data;
   } catch (error: any) {
-    console.error('Error fetching event type:', error);
-    throw new Error(error.response?.data?.message || 'Không thể lấy thông tin event type');
+    console.error('❌ [adminService] Error fetching event type:', error);
+    console.error('❌ [adminService] Error response:', error.response?.data);
+    
+    const errorData = error.response?.data;
+    let errorMessage = 'Không thể lấy thông tin event type';
+    
+    if (errorData?.message) {
+      errorMessage = errorData.message;
+    }
+    
+    throw new Error(errorMessage);
   }
 };
 
@@ -583,13 +683,27 @@ export const createEventType = async (typeData: CreateEventTypeRequest): Promise
  */
 export const updateEventType = async (typeId: string, typeData: UpdateEventTypeRequest): Promise<AdminEventType> => {
   try {
-    const response = await axiosClient.put(`/admin/event-types/${typeId}`, typeData);
+    console.log('🔄 [adminService] Updating event type:', typeId, typeData);
+    const response = await axiosClient.put(`/api/admin/event-types/${typeId}`, typeData);
     const data = response.data as any;
     
+    console.log('✅ [adminService] Event type updated successfully');
     return data.data || data;
   } catch (error: any) {
-    console.error('Error updating event type:', error);
-    throw new Error(error.response?.data?.message || 'Không thể cập nhật event type');
+    console.error('❌ [adminService] Error updating event type:', error);
+    console.error('❌ [adminService] Error response:', error.response?.data);
+    console.error('❌ [adminService] Error status:', error.response?.status);
+    
+    const errorData = error.response?.data;
+    let errorMessage = 'Không thể cập nhật event type';
+    
+    if (errorData?.message) {
+      errorMessage = errorData.message;
+    } else if (errorData?.error && typeof errorData.error === 'string') {
+      errorMessage = errorData.error;
+    }
+    
+    throw new Error(errorMessage);
   }
 };
 
@@ -599,10 +713,24 @@ export const updateEventType = async (typeId: string, typeData: UpdateEventTypeR
  */
 export const deactivateEventType = async (typeId: string): Promise<void> => {
   try {
-    await axiosClient.delete(`/admin/event-types/${typeId}`);
+    console.log('🗑️ [adminService] Deactivating event type:', typeId);
+    const response = await axiosClient.delete(`/api/admin/event-types/${typeId}`);
+    console.log('✅ [adminService] Event type deactivated successfully:', response.data);
   } catch (error: any) {
-    console.error('Error deactivating event type:', error);
-    throw new Error(error.response?.data?.message || 'Không thể vô hiệu hóa event type');
+    console.error('❌ [adminService] Error deactivating event type:', error);
+    console.error('❌ [adminService] Error response:', error.response?.data);
+    console.error('❌ [adminService] Error status:', error.response?.status);
+    
+    const errorData = error.response?.data;
+    let errorMessage = 'Không thể vô hiệu hóa event type';
+    
+    if (errorData?.message) {
+      errorMessage = errorData.message;
+    } else if (errorData?.error && typeof errorData.error === 'string') {
+      errorMessage = errorData.error;
+    }
+    
+    throw new Error(errorMessage);
   }
 };
 

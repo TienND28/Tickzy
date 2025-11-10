@@ -14,9 +14,8 @@ const API_BASE_URLS = {
 // Current base URL
 export const API_BASE_URL = API_BASE_URLS[ENV as keyof typeof API_BASE_URLS] || API_BASE_URLS.development;
 
-// API Endpoints - ✅ CẬP NHẬT THEO BACKEND CÓ SẴN
+// API Endpoints 
 export const API_ENDPOINTS = {
-  // Auth endpoints - ✅ BACKEND CÓ SẴN
   AUTH: {
     LOGIN: `${API_BASE_URL}/api/auth/login`,
     REGISTER: `${API_BASE_URL}/api/auth/register`,
@@ -323,21 +322,80 @@ export const authAPI = {
 
   // Verify email
   async verifyEmail(token: string) {
-    // TODO: Replace with actual API call
-    // const response = await fetch(API_ENDPOINTS.AUTH.VERIFY_EMAIL, {
-    //   method: 'POST',
-    //   headers: API_CONFIG.headers,
-    //   body: JSON.stringify({ token })
-    // });
-
-    // Mock implementation
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    
     if (!token || token.length < 10) {
       throw new Error('Token xác thực không hợp lệ');
     }
-    
-    return { success: true, message: 'Email đã được xác thực thành công' };
+
+    try {
+      console.log('🔐 [authAPI.verifyEmail] Calling backend API:', API_ENDPOINTS.AUTH.VERIFY_EMAIL);
+      console.log('🔐 [authAPI.verifyEmail] Token length:', token.length);
+      
+      // Backend expects GET request with token as query parameter
+      // Nếu backend redirect (auto-login), cần xử lý redirect manually
+      const response = await fetch(`${API_ENDPOINTS.AUTH.VERIFY_EMAIL}?token=${encodeURIComponent(token)}`, {
+        method: 'GET',
+        headers: API_CONFIG.headers,
+        redirect: 'manual', // Không follow redirect tự động để kiểm tra
+      });
+
+      console.log('🔐 [authAPI.verifyEmail] Response status:', response.status);
+      console.log('🔐 [authAPI.verifyEmail] Response type:', response.type);
+
+      // Nếu backend redirect (status 301, 302, 303, 307, 308), có nghĩa là backend đã tự động login
+      if (response.status >= 300 && response.status < 400) {
+        console.log('✅ [authAPI.verifyEmail] Backend redirected (auto-login detected)');
+        
+        // Lấy Location header từ response
+        const location = response.headers.get('Location');
+        if (location) {
+          console.log('✅ [authAPI.verifyEmail] Redirect location:', location);
+          // Backend đã redirect về /auth/google/callback với token
+          // Manually redirect window.location
+          window.location.href = location;
+          
+          const redirectError: any = new Error('Backend redirected (auto-login)');
+          redirectError.isRedirect = true;
+          throw redirectError;
+        }
+      }
+
+      // Nếu response type là 'opaqueredirect' (CORS redirect), backend đã redirect
+      if (response.type === 'opaqueredirect') {
+        console.log('✅ [authAPI.verifyEmail] Backend redirected (CORS)');
+        // Backend đã redirect, window.location sẽ được browser tự động redirect
+        const redirectError: any = new Error('Backend redirected (auto-login)');
+        redirectError.isRedirect = true;
+        throw redirectError;
+      }
+
+      // Nếu không redirect, parse JSON response
+      const data = await response.json();
+      console.log('🔐 [authAPI.verifyEmail] Response data:', data);
+
+      if (!response.ok) {
+        console.error('❌ [authAPI.verifyEmail] API error:', data);
+        throw new Error(data.message || 'Xác thực email thất bại');
+      }
+
+      // Backend returns { status: true/false, message: string }
+      if (data.status) {
+        console.log('✅ [authAPI.verifyEmail] Email verified successfully');
+        return { success: true, message: data.message || 'Email đã được xác thực thành công' };
+      } else {
+        console.error('❌ [authAPI.verifyEmail] Verification failed:', data);
+        throw new Error(data.message || 'Xác thực email thất bại');
+      }
+    } catch (error: any) {
+      // Nếu là redirect error, không log như error thông thường
+      if (error.isRedirect) {
+        console.log('✅ [authAPI.verifyEmail] Backend auto-login redirect detected');
+        throw error;
+      }
+      
+      console.error('❌ [authAPI.verifyEmail] Error:', error);
+      console.error('❌ [authAPI.verifyEmail] Error message:', error.message);
+      throw new Error(error.message || 'Không thể xác thực email. Vui lòng thử lại sau.');
+    }
   },
 
   // Register user without auto-login

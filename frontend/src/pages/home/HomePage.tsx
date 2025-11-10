@@ -228,36 +228,43 @@ const HomePage: React.FC = () => {
     }
   ];
 
-  // Navigation functions for multiple cards
+  // Navigation functions with boundary checking
   const nextUpcomingSlide = () => {
     const maxSlide = Math.ceil(upcomingEvents.length / 3) - 1;
-    setCurrentSlide((prev) => (prev + 1) % (maxSlide + 1));
+    setCurrentSlide((prev) => prev < maxSlide ? prev + 1 : prev);
   };
 
   const prevUpcomingSlide = () => {
-    const maxSlide = Math.ceil(upcomingEvents.length / 3) - 1;
-    setCurrentSlide((prev) => (prev - 1 + maxSlide + 1) % (maxSlide + 1));
+    setCurrentSlide((prev) => prev > 0 ? prev - 1 : prev);
   };
 
   const nextTrendingSlide = () => {
     const maxSlide = Math.ceil(hotEvents.length / 2) - 1;
-    setTrendingSlide((prev) => (prev + 1) % (maxSlide + 1));
+    setTrendingSlide((prev) => prev < maxSlide ? prev + 1 : prev);
   };
 
   const prevTrendingSlide = () => {
-    const maxSlide = Math.ceil(hotEvents.length / 2) - 1;
-    setTrendingSlide((prev) => (prev - 1 + maxSlide + 1) % (maxSlide + 1));
+    setTrendingSlide((prev) => prev > 0 ? prev - 1 : prev);
   };
 
   const nextVenueSlide = () => {
     const maxSlide = Math.ceil(experienceVenues.length / 2) - 1;
-    setForYouSlide((prev) => (prev + 1) % (maxSlide + 1));
+    setForYouSlide((prev) => prev < maxSlide ? prev + 1 : prev);
   };
 
   const prevVenueSlide = () => {
-    const maxSlide = Math.ceil(experienceVenues.length / 2) - 1;
-    setForYouSlide((prev) => (prev - 1 + maxSlide + 1) % (maxSlide + 1));
+    setForYouSlide((prev) => prev > 0 ? prev - 1 : prev);
   };
+
+  // Helper functions to check if buttons should be disabled
+  const isUpcomingPrevDisabled = currentSlide === 0;
+  const isUpcomingNextDisabled = currentSlide >= Math.ceil(upcomingEvents.length / 3) - 1;
+  
+  const isTrendingPrevDisabled = trendingSlide === 0;
+  const isTrendingNextDisabled = trendingSlide >= Math.ceil(hotEvents.length / 2) - 1;
+  
+  const isVenuePrevDisabled = forYouSlide === 0;
+  const isVenueNextDisabled = forYouSlide >= Math.ceil(experienceVenues.length / 2) - 1;
 
   return (
     <div className="homepage">
@@ -391,11 +398,11 @@ const HomePage: React.FC = () => {
               ))}
             </div>
             
-            <button className="nav-btn nav-prev" onClick={prevUpcomingSlide}>
-              ←
+            <button className="nav-btn nav-prev" onClick={prevUpcomingSlide} aria-label="Previous events">
+              ‹
             </button>
-            <button className="nav-btn nav-next" onClick={nextUpcomingSlide}>
-              →
+            <button className="nav-btn nav-next" onClick={nextUpcomingSlide} aria-label="Next events">
+              ›
             </button>
           </div>
         </div>
@@ -471,11 +478,11 @@ const HomePage: React.FC = () => {
               ))}
             </div>
             
-            <button className="nav-btn nav-prev" onClick={prevTrendingSlide}>
-              ←
+            <button className="nav-btn nav-prev" onClick={prevTrendingSlide} aria-label="Previous trending events">
+              ‹
             </button>
-            <button className="nav-btn nav-next" onClick={nextTrendingSlide}>
-              →
+            <button className="nav-btn nav-next" onClick={nextTrendingSlide} aria-label="Next trending events">
+              ›
             </button>
           </div>
         </div>
@@ -533,11 +540,11 @@ const HomePage: React.FC = () => {
               ))}
             </div>
             
-            <button className="nav-btn nav-prev" onClick={prevVenueSlide}>
-              ←
+            <button className="nav-btn nav-prev" onClick={prevVenueSlide} aria-label="Previous venues">
+              ‹
             </button>
-            <button className="nav-btn nav-next" onClick={nextVenueSlide}>
-              →
+            <button className="nav-btn nav-next" onClick={nextVenueSlide} aria-label="Next venues">
+              ›
             </button>
           </div>
         </div>

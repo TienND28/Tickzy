@@ -226,11 +226,27 @@ const UserManagement: React.FC = () => {
   const handleBanUser = async (userId: string) => {
     try {
       const user = users.find(u => u.id === userId);
-      if (!user) return;
+      if (!user) {
+        console.error('❌ [UserManagement] User not found:', userId);
+        alert('Không tìm thấy user');
+        return;
+      }
+      
+      // Toggle ban status: if banned -> unban (set isActive: true), if active -> ban (set isActive: false)
+      const newIsActive = user.status === 'banned'; // If banned, set to active (unban), else set to inactive (ban)
+      
+      console.log('🔄 [UserManagement] Ban/Unban user:', {
+        userId,
+        currentStatus: user.status,
+        newIsActive,
+        action: newIsActive ? 'unban' : 'ban'
+      });
       
       await adminService.updateUser(userId, {
-        isActive: user.status === 'banned',
+        isActive: newIsActive,
       });
+      
+      console.log('✅ [UserManagement] User status updated successfully');
       
       // Reload users after update - sử dụng cùng logic mapping như trong useEffect
       // Map role filter: frontend uses 'user' but backend uses 'attendee'
@@ -250,20 +266,42 @@ const UserManagement: React.FC = () => {
       
       const mappedUsers: User[] = response.users.map(mapAdminUserToUser);
       setUsers(mappedUsers);
-    } catch (error) {
-      console.error('Error updating user:', error);
-      alert(t('user.updateError') || 'Không thể cập nhật user');
+      
+      // Show success message
+      const actionText = newIsActive ? 'đã được mở khóa' : 'đã bị chặn';
+      console.log(`✅ User ${actionText} successfully`);
+    } catch (error: any) {
+      console.error('❌ [UserManagement] Error updating user:', error);
+      console.error('❌ [UserManagement] Error details:', {
+        message: error.message,
+        response: error.response?.data,
+        status: error.response?.status
+      });
+      
+      // Hiển thị error message từ API hoặc fallback
+      const errorMessage = error.message || t('user.updateError') || 'Không thể cập nhật user';
+      alert(errorMessage);
     }
   };
 
   const handleDeleteUsers = async () => {
-    if (!window.confirm(t('user.deleteConfirm') || 'Bạn có chắc muốn xóa các user đã chọn?')) {
+    // ⚠️ LƯU Ý: Backend hiện tại chỉ hỗ trợ soft delete (deactivate), không xóa khỏi DB
+    if (!window.confirm(
+      `⚠️ LƯU Ý: Hành động này chỉ VÔ HIỆU HÓA (chặn) ${selectedUsers.length} tài khoản đã chọn.\n\n` +
+      `Users sẽ bị chặn và không thể đăng nhập, nhưng dữ liệu vẫn còn trong database.\n\n` +
+      `Bạn có chắc muốn tiếp tục?`
+    )) {
       return;
     }
     
     try {
-      // Delete all selected users
+      console.log('⚠️ [UserManagement] Deactivating users (soft delete):', selectedUsers);
+      console.log('ℹ️ [UserManagement] NOTE: Backend chỉ hỗ trợ soft delete, không xóa khỏi DB');
+      
+      // Deactivate all selected users (soft delete - chỉ set isActive: false)
       await Promise.all(selectedUsers.map(id => adminService.deactivateUser(id)));
+      
+      console.log('✅ [UserManagement] All users deactivated successfully (still in DB)');
       
       // Reload users after deletion - sử dụng cùng logic mapping như trong useEffect
       // Map role filter: frontend uses 'user' but backend uses 'attendee'
@@ -282,11 +320,23 @@ const UserManagement: React.FC = () => {
       });
       
       const mappedUsers: User[] = response.users.map(mapAdminUserToUser);
+      const deletedCount = selectedUsers.length;
       setUsers(mappedUsers);
       setSelectedUsers([]);
-    } catch (error) {
-      console.error('Error deleting users:', error);
-      alert(t('user.deleteError') || 'Không thể xóa users');
+      
+      // Show success message
+      console.log(`✅ ${deletedCount} users deleted successfully`);
+    } catch (error: any) {
+      console.error('❌ [UserManagement] Error deleting users:', error);
+      console.error('❌ [UserManagement] Error details:', {
+        message: error.message,
+        response: error.response?.data,
+        status: error.response?.status
+      });
+      
+      // Hiển thị error message từ API hoặc fallback
+      const errorMessage = error.message || t('user.deleteError') || 'Không thể xóa users';
+      alert(errorMessage);
     }
   };
 
@@ -371,12 +421,26 @@ const UserManagement: React.FC = () => {
   };
 
   const deleteOne = async (id: string) => {
-    if (!window.confirm(t('user.deleteConfirm') || 'Bạn có chắc muốn xóa user này?')) {
+    const user = users.find(u => u.id === id);
+    const userName = user?.name || user?.email || 'user này';
+    
+    // ⚠️ LƯU Ý: Backend hiện tại chỉ hỗ trợ soft delete (deactivate), không xóa khỏi DB
+    // Để xóa vĩnh viễn, backend cần thêm hard delete endpoint
+    if (!window.confirm(
+      `⚠️ LƯU Ý: Hành động này chỉ VÔ HIỆU HÓA (chặn) tài khoản ${userName}.\n\n` +
+      `User sẽ bị chặn và không thể đăng nhập, nhưng dữ liệu vẫn còn trong database.\n\n` +
+      `Bạn có chắc muốn tiếp tục?`
+    )) {
       return;
     }
     
     try {
+      console.log('⚠️ [UserManagement] Deactivating user (soft delete):', id, userName);
+      console.log('ℹ️ [UserManagement] NOTE: Backend chỉ hỗ trợ soft delete, không xóa khỏi DB');
+      
       await adminService.deactivateUser(id);
+      
+      console.log('✅ [UserManagement] User deactivated successfully (still in DB)');
       
       // Reload users after deletion - sử dụng cùng logic mapping như trong useEffect
       // Map role filter: frontend uses 'user' but backend uses 'attendee'
@@ -396,9 +460,20 @@ const UserManagement: React.FC = () => {
       
       const mappedUsers: User[] = response.users.map(mapAdminUserToUser);
       setUsers(mappedUsers);
-    } catch (error) {
-      console.error('Error deleting user:', error);
-      alert(t('user.deleteError') || 'Không thể xóa user');
+      
+      // Show success message
+      console.log(`✅ User ${userName} deleted successfully`);
+    } catch (error: any) {
+      console.error('❌ [UserManagement] Error deleting user:', error);
+      console.error('❌ [UserManagement] Error details:', {
+        message: error.message,
+        response: error.response?.data,
+        status: error.response?.status
+      });
+      
+      // Hiển thị error message từ API hoặc fallback
+      const errorMessage = error.message || t('user.deleteError') || 'Không thể xóa user';
+      alert(errorMessage);
     }
   };
 
@@ -484,9 +559,10 @@ const UserManagement: React.FC = () => {
             className="btn btn-danger"
             onClick={handleDeleteUsers}
             disabled={selectedUsers.length === 0}
+            title="Vô hiệu hóa (chặn) các tài khoản đã chọn - dữ liệu vẫn còn trong DB"
           >
             <span className="btn-icon">🗑️</span>
-            <span>{t('user.deleteSelected')}</span>
+            <span>{t('user.deleteSelected') || 'Vô hiệu hóa đã chọn'}</span>
           </button>
         </div>
       </div>
@@ -592,7 +668,7 @@ const UserManagement: React.FC = () => {
                 </button>
                 <button 
                   className="btn btn-sm btn-danger" 
-                  title={t('user.delete')} 
+                  title={t('user.delete') || 'Vô hiệu hóa (chặn tài khoản - dữ liệu vẫn còn trong DB)'} 
                   onClick={(e) => {
                     e.stopPropagation();
                     deleteOne(user.id);
