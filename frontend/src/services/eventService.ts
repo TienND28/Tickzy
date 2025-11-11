@@ -27,40 +27,94 @@ export interface UpdateEventData extends Partial<CreateEventData> {}
 /**
  * Event Service - Kết nối với backend event APIs
  * Backend routes: 
- * - GET/POST /api/events (public events)
- * - Admin: GET/PUT /api/admin/events/:id (approve/reject)
- * - Organizer: GET/POST/PUT/DELETE /api/organizer/events
+ * - GET/POST /api/events (public events, organizer events dùng chung endpoint này)
+ * - Admin: GET/POST /api/admin/events/:id (approve/reject)
+ * - Organizer: Sử dụng /api/events với protectRoute (backend sẽ filter theo user hiện tại)
  */
 
 /**
  * Lấy danh sách events công khai - ✅ BACKEND CÓ SẴN
  * GET /api/events
+ * 
+ * Lưu ý: Endpoint này trả về published events (public)
+ * Để lấy events của organizer, dùng getOrganizerEvents() (cùng endpoint nhưng có token)
  */
 export const getPublicEvents = async (): Promise<Event[]> => {
   try {
     const response = await axiosClient.get('/events');
     const data = response.data as any;
     
-    return data.data || data.events || [];
+    // Backend có thể trả về { status: true, data: [...] } hoặc { success: true, data: [...] }
+    if (data.data && Array.isArray(data.data)) {
+      return data.data;
+    } else if (data.events && Array.isArray(data.events)) {
+      return data.events;
+    } else if (Array.isArray(data)) {
+      return data;
+    }
+    
+    return [];
   } catch (error: any) {
     console.error('Get public events error:', error);
-    throw new Error(error.response?.data?.message || 'Không thể lấy danh sách sự kiện');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể lấy danh sách sự kiện';
+    throw new Error(errorMessage);
+  }
+};
+
+/**
+ * Tìm kiếm events - ✅ BACKEND CÓ SẴN
+ * GET /api/events/search?q=...
+ */
+export const searchEvents = async (params?: {
+  q?: string;
+  category?: string;
+  location?: string;
+  date?: string;
+}): Promise<Event[]> => {
+  try {
+    const response = await axiosClient.get('/events/search', { params });
+    const data = response.data as any;
+    
+    // Backend có thể trả về { status: true, data: [...] } hoặc { success: true, data: [...] }
+    if (data.data && Array.isArray(data.data)) {
+      return data.data;
+    } else if (data.events && Array.isArray(data.events)) {
+      return data.events;
+    } else if (Array.isArray(data)) {
+      return data;
+    }
+    
+    return [];
+  } catch (error: any) {
+    console.error('Search events error:', error);
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể tìm kiếm sự kiện';
+    throw new Error(errorMessage);
   }
 };
 
 /**
  * Tạo event mới - ✅ BACKEND CÓ SẴN
- * POST /api/events
+ * POST /api/events (với protectRoute, chỉ organizer/admin mới tạo được)
+ * 
+ * Lưu ý: Đây là alias của createOrganizerEvent, giữ lại để tương thích
  */
 export const createEvent = async (eventData: CreateEventData): Promise<Event> => {
   try {
     const response = await axiosClient.post('/events', eventData);
     const data = response.data as any;
     
+    // Backend có thể trả về { status: true, data: {...} } hoặc { success: true, data: {...} }
     return data.data || data.event || data;
   } catch (error: any) {
     console.error('Create event error:', error);
-    throw new Error(error.response?.data?.message || 'Không thể tạo sự kiện');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể tạo sự kiện';
+    throw new Error(errorMessage);
   }
 };
 
@@ -68,78 +122,111 @@ export const createEvent = async (eventData: CreateEventData): Promise<Event> =>
 
 /**
  * Lấy events của organizer - ✅ BACKEND CÓ SẴN  
- * GET /api/organizer/events
+ * GET /api/events (với protectRoute, backend sẽ filter theo organizer hiện tại)
+ * 
+ * Lưu ý: Backend không có route riêng /api/organizer/events
+ * Sử dụng /api/events với token, backend sẽ tự động filter theo user role
  */
 export const getOrganizerEvents = async (): Promise<Event[]> => {
   try {
-    const response = await axiosClient.get('/organizer/events');
+    // Backend sẽ filter events theo organizer hiện tại dựa trên token
+    const response = await axiosClient.get('/events');
     const data = response.data as any;
     
-    return data.data || data.events || [];
+    // Backend có thể trả về { status: true, data: [...] } hoặc { success: true, data: [...] }
+    if (data.data && Array.isArray(data.data)) {
+      return data.data;
+    } else if (data.events && Array.isArray(data.events)) {
+      return data.events;
+    } else if (Array.isArray(data)) {
+      return data;
+    }
+    
+    return [];
   } catch (error: any) {
     console.error('Get organizer events error:', error);
-    throw new Error(error.response?.data?.message || 'Không thể lấy danh sách sự kiện của bạn');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể lấy danh sách sự kiện của bạn';
+    throw new Error(errorMessage);
   }
 };
 
 /**
  * Tạo event mới cho organizer - ✅ BACKEND CÓ SẴN
- * POST /api/organizer/events
+ * POST /api/events (với protectRoute, chỉ organizer/admin mới tạo được)
+ * 
+ * Lưu ý: Backend sẽ tự động gán organizerId từ token
  */
 export const createOrganizerEvent = async (eventData: CreateEventData): Promise<Event> => {
   try {
-    const response = await axiosClient.post('/organizer/events', eventData);
+    const response = await axiosClient.post('/events', eventData);
     const data = response.data as any;
     
+    // Backend có thể trả về { status: true, data: {...} } hoặc { success: true, data: {...} }
     return data.data || data.event || data;
   } catch (error: any) {
     console.error('Create organizer event error:', error);
-    throw new Error(error.response?.data?.message || 'Không thể tạo sự kiện');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể tạo sự kiện';
+    throw new Error(errorMessage);
   }
 };
 
 /**
  * Cập nhật event của organizer - ✅ BACKEND CÓ SẴN
- * PUT /api/organizer/events/:id
+ * PUT /api/events/:id (với protectRoute, chỉ owner mới update được)
  */
 export const updateOrganizerEvent = async (eventId: string, eventData: UpdateEventData): Promise<Event> => {
   try {
-    const response = await axiosClient.put(`/organizer/events/${eventId}`, eventData);
+    const response = await axiosClient.put(`/events/${eventId}`, eventData);
     const data = response.data as any;
     
+    // Backend có thể trả về { status: true, data: {...} } hoặc { success: true, data: {...} }
     return data.data || data.event || data;
   } catch (error: any) {
     console.error('Update organizer event error:', error);
-    throw new Error(error.response?.data?.message || 'Không thể cập nhật sự kiện');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể cập nhật sự kiện';
+    throw new Error(errorMessage);
   }
 };
 
 /**
  * Xóa event của organizer - ✅ BACKEND CÓ SẴN
- * DELETE /api/organizer/events/:id
+ * DELETE /api/events/:id (với protectRoute, chỉ owner mới xóa được)
  */
 export const deleteOrganizerEvent = async (eventId: string): Promise<void> => {
   try {
-    await axiosClient.delete(`/organizer/events/${eventId}`);
+    await axiosClient.delete(`/events/${eventId}`);
   } catch (error: any) {
     console.error('Delete organizer event error:', error);
-    throw new Error(error.response?.data?.message || 'Không thể xóa sự kiện');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể xóa sự kiện';
+    throw new Error(errorMessage);
   }
 };
 
 /**
  * Lấy chi tiết event của organizer - ✅ BACKEND CÓ SẴN
- * GET /api/organizer/events/:id
+ * GET /api/events/:id (public endpoint, nhưng có thể filter theo organizer nếu cần)
  */
 export const getOrganizerEventById = async (eventId: string): Promise<Event> => {
   try {
-    const response = await axiosClient.get(`/organizer/events/${eventId}`);
+    const response = await axiosClient.get(`/events/${eventId}`);
     const data = response.data as any;
     
+    // Backend có thể trả về { status: true, data: {...} } hoặc { success: true, data: {...} }
     return data.data || data.event || data;
   } catch (error: any) {
     console.error('Get organizer event by id error:', error);
-    throw new Error(error.response?.data?.message || 'Không thể lấy chi tiết sự kiện');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể lấy chi tiết sự kiện';
+    throw new Error(errorMessage);
   }
 };
 
@@ -147,52 +234,90 @@ export const getOrganizerEventById = async (eventId: string): Promise<Event> => 
 
 /**
  * Admin lấy tất cả events - ✅ BACKEND CÓ SẴN
- * GET /api/admin/events
+ * GET /api/admin/events?status=&q=&startDate=&endDate=&page=&limit=
+ * 
+ * Lưu ý: Backend trả về events kèm approval data (aggregate từ EventApproval collection)
  */
-export const getAdminEvents = async (): Promise<Event[]> => {
+export const getAdminEvents = async (params?: {
+  status?: string;
+  q?: string;
+  startDate?: string;
+  endDate?: string;
+  page?: number;
+  limit?: number;
+}): Promise<Event[]> => {
   try {
-    const response = await axiosClient.get('/admin/events');
+    const response = await axiosClient.get('/admin/events', { params });
     const data = response.data as any;
     
-    return data.data || data.events || [];
+    // Backend trả về { success: true, data: [...] } với events kèm approval info
+    if (data.data && Array.isArray(data.data)) {
+      return data.data;
+    } else if (data.events && Array.isArray(data.events)) {
+      return data.events;
+    } else if (Array.isArray(data)) {
+      return data;
+    }
+    
+    return [];
   } catch (error: any) {
     console.error('Get admin events error:', error);
-    throw new Error(error.response?.data?.message || 'Không thể lấy danh sách sự kiện');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể lấy danh sách sự kiện';
+    throw new Error(errorMessage);
   }
 };
 
 /**
  * Admin phê duyệt event - ✅ BACKEND CÓ SẴN
- * PUT /api/admin/events/:id (với status: 'approved')
+ * POST /api/admin/events/:id/approve
+ * 
+ * Lưu ý: Backend sử dụng POST /approve thay vì PUT với status
  */
 export const approveEvent = async (eventId: string): Promise<Event> => {
   try {
-    const response = await axiosClient.put(`/admin/events/${eventId}`, { status: 'approved' });
+    const response = await axiosClient.post(`/admin/events/${eventId}/approve`);
     const data = response.data as any;
     
-    return data.data || data.event || data;
+    // Backend trả về { success: true, data: { event, approval } }
+    return data.data?.event || data.data || data.event || data;
   } catch (error: any) {
     console.error('Approve event error:', error);
-    throw new Error(error.response?.data?.message || 'Không thể phê duyệt sự kiện');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể phê duyệt sự kiện';
+    throw new Error(errorMessage);
   }
 };
 
 /**
  * Admin từ chối event - ✅ BACKEND CÓ SẴN
- * PUT /api/admin/events/:id (với status: 'rejected')
+ * POST /api/admin/events/:id/reject
+ * 
+ * Lưu ý: Backend yêu cầu reason là bắt buộc
  */
-export const rejectEvent = async (eventId: string, reason?: string): Promise<Event> => {
+export const rejectEvent = async (eventId: string, reason?: string, violationTypes?: string[]): Promise<Event> => {
   try {
-    const response = await axiosClient.put(`/admin/events/${eventId}`, { 
-      status: 'rejected',
-      rejectionReason: reason 
+    if (!reason || reason.trim() === '') {
+      throw new Error('Lý do từ chối là bắt buộc');
+    }
+    
+    const response = await axiosClient.post(`/admin/events/${eventId}/reject`, { 
+      reason: reason.trim(),
+      violationTypes: violationTypes || []
     });
     const data = response.data as any;
     
-    return data.data || data.event || data;
+    // Backend trả về { success: true, data: { approval } }
+    return data.data?.event || data.data || data.event || data;
   } catch (error: any) {
     console.error('Reject event error:', error);
-    throw new Error(error.response?.data?.message || 'Không thể từ chối sự kiện');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        error.message || 
+                        'Không thể từ chối sự kiện';
+    throw new Error(errorMessage);
   }
 };
 
@@ -200,6 +325,7 @@ const eventService = {
   // Public
   getPublicEvents,
   createEvent,
+  searchEvents,
   
   // Organizer
   getOrganizerEvents,

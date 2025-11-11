@@ -41,22 +41,76 @@ code {
     monospace;
 }
 
-// Custom Scrollbar
-::-webkit-scrollbar {
-  width: 4px;
-  height: 0px;
-}
-
-::-webkit-scrollbar-track {
-  background: #f1f1f1;
-}
-
-::-webkit-scrollbar-thumb {
-  background: linear-gradient(135deg, #6366f1, #ec4899);
-  border-radius: 6px;
+// Custom Scrollbar - Ẩn mặc định, chỉ hiện khi scroll (màu trắng)
+html {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
   
-  &:hover {
-    background: linear-gradient(135deg, #4f46e5, #db2777);
+  // Ẩn scrollbar mặc định
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 0px;
+  }
+  
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  
+  &::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 10px;
+    transition: background 0.3s ease, opacity 0.3s ease;
+    opacity: 0;
+  }
+  
+  // Hiện scrollbar màu trắng khi đang scroll
+  &.scrolling {
+    scrollbar-color: #ffffff transparent;
+    
+    &::-webkit-scrollbar-thumb {
+      background: #ffffff;
+      opacity: 1;
+      
+      &:hover {
+        background: #f0f0f0;
+      }
+    }
+  }
+}
+
+body {
+  // Ẩn scrollbar mặc định
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 0px;
+  }
+  
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  
+  &::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 10px;
+    transition: background 0.3s ease, opacity 0.3s ease;
+    opacity: 0;
+  }
+  
+  // Hiện scrollbar màu trắng khi đang scroll
+  &.scrolling {
+    scrollbar-color: #ffffff transparent;
+    
+    &::-webkit-scrollbar-thumb {
+      background: #ffffff;
+      opacity: 1;
+      
+      &:hover {
+        background: #f0f0f0;
+      }
+    }
   }
 }
 

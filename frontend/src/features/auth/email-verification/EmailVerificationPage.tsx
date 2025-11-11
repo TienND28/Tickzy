@@ -10,21 +10,42 @@ const EmailVerificationPage: React.FC = () => {
   const email = searchParams.get('email');
 
   useEffect(() => {
-    // Nếu có token, redirect về GooglePendingPage để xử lý verify và auto-login
-    // GooglePendingPage sẽ tự động verify email và tự động login
-    if (token) {
-      console.log('🔄 [EmailVerification] Redirecting to GooglePendingPage with token...');
-      // Redirect về GooglePendingPage với token và email
-      const params = new URLSearchParams();
-      params.set('token', token);
-      if (email) {
-        params.set('email', email);
+    const handleEmailVerification = async () => {
+      if (token) {
+        console.log('🔄 [EmailVerification] Verifying email with token...');
+        
+        try {
+          // Call verify email API
+          const response = await fetch(`/api/auth/verify-email?token=${token}`, {
+            method: 'GET',
+            credentials: 'include'
+          });
+          
+          const data = await response.json();
+          
+          if (data.status && data.message === "Email verified successfully") {
+            console.log('✅ [EmailVerification] Email verified successfully');
+            // Redirect to callback page với verified=true để trigger login flow
+            navigate(`/auth/google/callback?verified=true&email=${email || 'verified'}`, { replace: true });
+          } else if (data.message === "Email is already verified") {
+            console.log('✅ [EmailVerification] Email already verified');
+            // Redirect to callback page với verified=true
+            navigate(`/auth/google/callback?verified=true&email=${email || 'verified'}`, { replace: true });
+          } else {
+            console.error('❌ [EmailVerification] Verification failed:', data.message);
+            navigate(`/auth/google/callback?error=verification_failed&message=${encodeURIComponent(data.message || 'Verification failed')}`, { replace: true });
+          }
+        } catch (error) {
+          console.error('❌ [EmailVerification] API error:', error);
+          navigate(`/auth/google/callback?error=verification_failed&message=${encodeURIComponent('Network error')}`, { replace: true });
+        }
+      } else {
+        console.error('❌ [EmailVerification] No token found in URL');
+        navigate(`/auth/google/callback?error=no_token&message=${encodeURIComponent('No verification token found')}`, { replace: true });
       }
-      navigate(`/auth/google/pending?${params.toString()}`, { replace: true });
-    } else {
-      // Không có token, hiển thị error
-      console.error('❌ [EmailVerification] No token found in URL');
-    }
+    };
+
+    handleEmailVerification();
   }, [token, email, navigate]);
 
   // Hiển thị loading khi đang redirect

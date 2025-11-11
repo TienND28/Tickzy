@@ -19,10 +19,10 @@ export const API_ENDPOINTS = {
   AUTH: {
     LOGIN: `${API_BASE_URL}/api/auth/login`,
     REGISTER: `${API_BASE_URL}/api/auth/register`,
-    GOOGLE_START: `${API_BASE_URL}/api/auth/google/start`,     // ✅ FIXED: /google/start
+    GOOGLE_START: `${API_BASE_URL}/api/auth/google/start`,
     GOOGLE_CALLBACK: `${API_BASE_URL}/api/auth/google/callback`,
     LOGOUT: `${API_BASE_URL}/api/auth/logout`,
-    SESSIONS: `${API_BASE_URL}/api/auth/sessions`,             // Backend có sẵn
+    SESSIONS: `${API_BASE_URL}/api/auth/sessions`,
     REFRESH_TOKEN: `${API_BASE_URL}/api/auth/refresh`,
     FORGOT_PASSWORD: `${API_BASE_URL}/api/auth/forgot-password`,
     VERIFY_RESET_TOKEN: `${API_BASE_URL}/api/auth/verify-reset-token`,
@@ -46,7 +46,8 @@ export const API_ENDPOINTS = {
   // Organizer endpoints - ✅ BACKEND CÓ SẴN
   ORGANIZER: {
     ORGANIZATIONS: `${API_BASE_URL}/api/organizer/organizations`, // Backend có sẵn
-    EVENTS: `${API_BASE_URL}/api/organizer/events`,            // Backend có sẵn
+    // Lưu ý: Organizer events sử dụng chung endpoint /api/events với protectRoute
+    // Backend sẽ tự động filter theo organizer hiện tại dựa trên token
   },
   
   // Event endpoints - ✅ BACKEND CÓ SẴN

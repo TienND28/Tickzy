@@ -2,7 +2,6 @@ import React from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import ResetPasswordPage from "../features/auth/reset-password/ResetPasswordPage";
 import EmailVerificationPage from "../features/auth/email-verification/EmailVerificationPage";
-import GooglePendingPage from "../features/auth/google-pending/GooglePendingPage";
 import HomePage from "../pages/home/HomePage";
 import Layout from "../components/layout/home/layout/Layout";
 import ScrollToTop from "../components/ScrollToTop";
@@ -48,8 +47,8 @@ const AppRoutes: React.FC = () => {
         <Route path="/dashboard/*" element={<DashboardRouter />} />
         <Route path="/admin/*" element={<AdminRouter />} />
         <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
+        <Route path="/auth/google/pending" element={<GoogleCallbackPage />} />
         <Route path="/auth/google/error" element={<GoogleCallbackPage />} />
-        <Route path="/auth/google/pending" element={<GooglePendingPage />} />
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>
     </>

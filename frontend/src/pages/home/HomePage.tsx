@@ -13,7 +13,8 @@ const HomePage: React.FC = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [trendingSlide, setTrendingSlide] = useState(0);
   const [forYouSlide, setForYouSlide] = useState(0);
-  const startSeconds = 15;
+  const [videoError, setVideoError] = useState<string | null>(null);
+  const [videoLoaded, setVideoLoaded] = useState(false);
 
   // Redirect admin to dashboard automatically
   useEffect(() => {
@@ -270,17 +271,51 @@ const HomePage: React.FC = () => {
     <div className="homepage">
       {/* Hero Section */}
       <section className="hero-section">
-        {/* Hero media: YouTube recap only */}
+        {/* Hero media: Local video */}
         <div className="hero-media">
-          <iframe
-            title="concert-recap"
-            src={`https://www.youtube.com/embed/vPOiXsLII6A?autoplay=1&mute=1&controls=0&loop=1&playlist=vPOiXsLII6A&modestbranding=1&showinfo=0&rel=0&playsinline=1&start=${startSeconds}`}
-            frameBorder={0}
-            allow="autoplay; encrypted-media; picture-in-picture"
-            allowFullScreen={false}
+          <video
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="auto"
             className="hero-video-frame"
-            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', backgroundColor: '#000' }}
-          />
+            style={{ 
+              position: 'absolute', 
+              inset: 0, 
+              width: '100%', 
+              height: '100%', 
+              objectFit: 'cover', 
+              pointerEvents: 'none', 
+              backgroundColor: '#000',
+              opacity: videoLoaded ? 1 : 0,
+              transition: 'opacity 0.5s ease-in-out'
+            }}
+            onLoadedData={() => {
+              console.log('✅ Video loaded successfully');
+              setVideoLoaded(true);
+              setVideoError(null);
+            }}
+            onError={(e) => {
+              console.error('❌ Video error:', e);
+              const error = (e.target as HTMLVideoElement)?.error;
+              if (error) {
+                console.error('Video error code:', error.code);
+                console.error('Video error message:', error.message);
+                setVideoError(`Video error: ${error.message || 'Failed to load video'}`);
+              } else {
+                setVideoError('Failed to load video. Please check if the file exists at /videos/hero-video.mp4');
+              }
+            }}
+            onCanPlay={() => {
+              console.log('✅ Video can play');
+              setVideoLoaded(true);
+            }}
+          >
+            <source src="/videos/hero-video.mp4" type="video/mp4" />
+            {/* Fallback nếu trình duyệt không hỗ trợ video */}
+            Your browser does not support the video tag.
+          </video>
         </div>
         
         <div className="hero-content">
