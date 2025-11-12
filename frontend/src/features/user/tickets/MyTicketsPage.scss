@@ -1,42 +1,52 @@
 .my-tickets-page {
   width: 100%;
-  padding: 2.5rem 3rem;
+  max-width: 100%;
+  padding: clamp(1.5rem, 2.5vw, 2.5rem) clamp(1.5rem, 3vw, 3rem);
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgba(249, 250, 251, 0.98) 100%);
   border-radius: 0;
   box-shadow: none;
   margin-bottom: 0;
   min-height: auto;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  
+  * {
+    box-sizing: border-box;
+  }
 
   .page-title {
-    font-size: 1.8rem;
+    font-size: clamp(1.4rem, 2vw, 1.8rem);
     font-weight: 700;
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
-    margin-bottom: 1.5rem;
+    margin-bottom: clamp(1rem, 1.5vw, 1.5rem);
     text-align: left;
     letter-spacing: -0.3px;
+    word-wrap: break-word;
   }
 
   // Status Filters
   .status-filters {
     display: flex;
-    gap: 0.6rem;
-    margin-bottom: 1.2rem;
+    gap: clamp(0.5rem, 0.6vw, 0.6rem);
+    margin-bottom: clamp(1rem, 1.2vw, 1.2rem);
     flex-wrap: wrap;
+    width: 100%;
 
     .status-filter-btn {
-      padding: 0.65rem 1.25rem;
-      border-radius: 10px;
+      padding: clamp(0.5rem, 0.65vw, 0.65rem) clamp(1rem, 1.25vw, 1.25rem);
+      border-radius: clamp(8px, 1vw, 10px);
       border: none;
-      font-size: 0.95rem;
+      font-size: clamp(0.85rem, 0.95vw, 0.95rem);
       font-weight: 600;
       cursor: pointer;
       transition: all 0.25s ease;
       background: rgba(102, 126, 234, 0.08);
       color: #667eea;
       border: 1.5px solid rgba(102, 126, 234, 0.2);
+      white-space: nowrap;
 
       &:hover {
         background: rgba(102, 126, 234, 0.12);
@@ -107,12 +117,14 @@
 
     .ticket-card {
       background: #ffffff;
-      border-radius: 16px;
+      border-radius: clamp(12px, 1.5vw, 16px);
       box-shadow: 0 4px 20px rgba(102, 126, 234, 0.1);
       overflow: hidden;
       transition: all 0.3s ease;
       border: 2px solid rgba(102, 126, 234, 0.1);
       width: 100%;
+      max-width: 100%;
+      min-width: 0;
 
       &:hover {
         transform: translateY(-4px);
@@ -124,9 +136,11 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 1.25rem 1.5rem;
+        padding: clamp(1rem, 1.25vw, 1.25rem) clamp(1.25rem, 1.5vw, 1.5rem);
         background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
         border-bottom: 1px solid rgba(102, 126, 234, 0.1);
+        flex-wrap: wrap;
+        gap: 0.5rem;
 
         .ticket-status {
           display: flex;
@@ -170,7 +184,10 @@
       }
 
       .ticket-card-body {
-        padding: 1.5rem;
+        padding: clamp(1rem, 1.5vw, 1.5rem);
+        width: 100%;
+        max-width: 100%;
+        overflow-x: hidden;
 
         // Movie Ticket Visual Design - All info on ticket
         .ticket-visual {
@@ -249,11 +266,13 @@
               }
 
               .event-name-small {
-                font-size: 1.15rem;
+                font-size: clamp(1rem, 1.15vw, 1.15rem);
                 font-weight: 700;
                 color: #fff;
                 margin: 0;
                 line-height: 1.4;
+                word-wrap: break-word;
+                overflow-wrap: break-word;
               }
 
               .ticket-details-grid {
@@ -395,20 +414,23 @@
 
       .ticket-card-footer {
         display: flex;
-        gap: 0.75rem;
-        padding: 1rem 1.5rem;
+        gap: clamp(0.5rem, 0.75vw, 0.75rem);
+        padding: clamp(0.75rem, 1vw, 1rem) clamp(1.25rem, 1.5vw, 1.5rem);
         background: rgba(249, 250, 251, 0.5);
         border-top: 1px solid rgba(102, 126, 234, 0.1);
+        flex-wrap: wrap;
 
         .ticket-action-btn {
           flex: 1;
-          padding: 0.7rem 1rem;
-          border-radius: 10px;
-          font-size: 0.9rem;
+          min-width: 120px;
+          padding: clamp(0.6rem, 0.7vw, 0.7rem) clamp(0.875rem, 1vw, 1rem);
+          border-radius: clamp(8px, 1vw, 10px);
+          font-size: clamp(0.85rem, 0.9vw, 0.9rem);
           font-weight: 600;
           cursor: pointer;
           transition: all 0.3s ease;
           border: 2px solid transparent;
+          white-space: nowrap;
 
           &.cancel {
             background: rgba(239, 68, 68, 0.1);
@@ -630,7 +652,7 @@
 // Mobile responsive
 @media (max-width: 768px) {
   .my-tickets-page {
-    padding: 1.5rem;
+    padding: clamp(1rem, 2vw, 1.5rem);
 
     .page-title {
       font-size: 1.5rem;
