@@ -40,15 +40,11 @@ export async function googleCallback(req: Request, res: Response) {
   const errorDescription = req.query.error_description as string;
   const cookieState = req.cookies?.oauth_state as string;
 
-  // Nếu provider trả về error (ví dụ: access_denied khi user từ chối)
   if (error) {
-    // Log nhẹ để debug (không tiết lộ secret)
     console.warn("[GOOGLE OAUTH CANCEL]", { error, errorDescription });
 
-    // Clear state cookie để tránh replay
     res.clearCookie("oauth_state");
 
-    // Sử dụng URLSearchParams để đảm bảo encoding an toàn
     const params = new URLSearchParams({
       error,
       error_description: errorDescription || "",

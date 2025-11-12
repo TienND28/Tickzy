@@ -63,9 +63,9 @@ export const EventController = {
         return res.status(201).json({ status: true, message: "Event created and pending admin approval", data: approvalInfo });
       }
 
-      // If admin, create event directly
-  const newEvent = await EventService.create(data as any);
-  return res.status(201).json({ status: true, message: "Event created successfully", data: newEvent });
+      (data as any).isPublished = true;
+      const newEvent = await EventService.create(data as any);
+      return res.status(201).json({ status: true, message: "Event created successfully", data: newEvent });
     } catch (err: any) {
       return res.status(400).json({
         status: false,
