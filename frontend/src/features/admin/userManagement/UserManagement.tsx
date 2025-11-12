@@ -205,6 +205,18 @@ const UserManagement: React.FC = () => {
     const matchesRole = roleFilter === 'all' || user.role === roleFilter;
     
     return matchesSearch && matchesStatus && matchesRole;
+  })
+  // Sắp xếp users theo thời gian login mới nhất lên đầu (newest logins first)
+  .sort((a, b) => {
+    // Nếu không có lastActive (tương ứng với lastLogin), đưa xuống cuối
+    if (!a.lastActive && !b.lastActive) return 0;
+    if (!a.lastActive) return 1;
+    if (!b.lastActive) return -1;
+    
+    // So sánh thời gian login (mới nhất lên đầu)
+    const dateA = new Date(a.lastActive);
+    const dateB = new Date(b.lastActive);
+    return dateB.getTime() - dateA.getTime();
   });
 
   const handleSelectUser = (userId: string) => {
@@ -642,7 +654,21 @@ const UserManagement: React.FC = () => {
               </div>
 
               <div className="table-cell">
-                {new Date(user.lastActive).toLocaleDateString('vi-VN')}
+                {user.lastActive ? (
+                  <div className="last-active-info">
+                    <div className="date-time">
+                      {new Date(user.lastActive).toLocaleDateString('vi-VN')}
+                    </div>
+                    <div className="time-only">
+                      {new Date(user.lastActive).toLocaleTimeString('vi-VN', { 
+                        hour: '2-digit', 
+                        minute: '2-digit' 
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <span className="no-login">Chưa đăng nhập</span>
+                )}
               </div>
 
               <div className="table-cell actions">
@@ -946,7 +972,17 @@ const UserManagement: React.FC = () => {
                         {t('user.lastActive')}:
                       </span>
                       <span className="info-value">
-                        {new Date(detailUser.lastActive).toLocaleDateString('vi-VN')}
+                        {detailUser.lastActive ? (
+                          <>
+                            {new Date(detailUser.lastActive).toLocaleDateString('vi-VN')} {' '}
+                            {new Date(detailUser.lastActive).toLocaleTimeString('vi-VN', { 
+                              hour: '2-digit', 
+                              minute: '2-digit' 
+                            })}
+                          </>
+                        ) : (
+                          'Chưa đăng nhập'
+                        )}
                       </span>
                     </div>
                   </div>
