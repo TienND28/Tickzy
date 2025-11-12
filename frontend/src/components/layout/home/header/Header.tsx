@@ -23,10 +23,6 @@ const Header: React.FC = () => {
       setIsScrolled(window.scrollY > 20);
     };
 
-    // Calculate scroll progress
-      const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
-      const scrolled = window.scrollY;
-      const progress = scrollHeight > 0 ? (scrolled / scrollHeight) * 100 : 0;
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
