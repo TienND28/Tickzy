@@ -47,7 +47,10 @@ export const getUserProfile = async (): Promise<User> => {
     return data.data || data.user || data;
   } catch (error: any) {
     console.error('Get user profile error:', error);
-    throw new Error(error.response?.data?.message || 'Không thể lấy thông tin profile');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể lấy thông tin profile';
+    throw new Error(errorMessage);
   }
 };
 
@@ -69,7 +72,10 @@ export const updateUserProfile = async (profileData: UpdateUserProfileData): Pro
     return updatedUser;
   } catch (error: any) {
     console.error('Update user profile error:', error);
-    throw new Error(error.response?.data?.message || 'Không thể cập nhật profile');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể cập nhật profile';
+    throw new Error(errorMessage);
   }
 };
 

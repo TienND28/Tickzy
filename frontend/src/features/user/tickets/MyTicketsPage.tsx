@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Star } from "lucide-react";
 import "./MyTicketsPage.scss";
 
 interface Ticket {
@@ -13,6 +14,8 @@ interface Ticket {
   status: "processing" | "success" | "cancelled";
   orderDate: string;
   ticketType: string;
+  endDate?: string; // Ngày kết thúc sự kiện
+  hasReviewed?: boolean; // Đã đánh giá chưa
 }
 
 const MyTicketsPage: React.FC = () => {
@@ -30,21 +33,25 @@ const MyTicketsPage: React.FC = () => {
       location: "Nhà hát lớn Hà Nội",
       quantity: 2,
       totalPrice: 800000,
-      status: "processing",
+      status: "success",
       orderDate: "10/02/2025",
       ticketType: "VIP",
+      endDate: "2025-03-15", // Đã kết thúc
+      hasReviewed: false, // Chưa đánh giá
     },
     {
       id: "TK002",
       eventName: "Workshop Marketing Digital",
-      eventDate: "22/03/2025",
+      eventDate: "22/02/2025",
       eventTime: "14:00",
       location: "Trung tâm Hội nghị Quốc gia",
       quantity: 1,
       totalPrice: 500000,
-      status: "processing",
+      status: "success",
       orderDate: "12/02/2025",
       ticketType: "Standard",
+      endDate: "2025-02-22", // Đã kết thúc
+      hasReviewed: true, // Đã đánh giá
     },
     {
       id: "TK003",
@@ -57,8 +64,24 @@ const MyTicketsPage: React.FC = () => {
       status: "processing",
       orderDate: "15/02/2025",
       ticketType: "Premium",
+      endDate: "2025-04-05", // Chưa kết thúc
+      hasReviewed: false,
     },
   ];
+
+  // Check if event has ended
+  const isEventEnded = (endDate?: string): boolean => {
+    if (!endDate) return false;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const eventEnd = new Date(endDate);
+    eventEnd.setHours(0, 0, 0, 0);
+    return eventEnd < today;
+  };
+
+  const handleReviewClick = (ticket: Ticket) => {
+    navigate("/dashboard/review");
+  };
 
   const statusFilters = [
     { id: "all", label: "Tất cả" },
@@ -228,7 +251,18 @@ const MyTicketsPage: React.FC = () => {
               </div>
 
               <div className="ticket-card-footer">
-                <button className="ticket-action-btn cancel">Hủy đơn</button>
+                {ticket.status === "success" && isEventEnded(ticket.endDate) && !ticket.hasReviewed && (
+                  <button 
+                    className="ticket-action-btn review-btn"
+                    onClick={() => handleReviewClick(ticket)}
+                  >
+                    <Star size={18} />
+                    Đánh giá ngay
+                  </button>
+                )}
+                {ticket.status !== "cancelled" && (
+                  <button className="ticket-action-btn cancel">Hủy đơn</button>
+                )}
                 <button className="ticket-action-btn view">Xem chi tiết</button>
               </div>
             </div>

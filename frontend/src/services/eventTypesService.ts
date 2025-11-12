@@ -36,7 +36,10 @@ export const getEventTypes = async (): Promise<EventType[]> => {
     }
   } catch (error: any) {
     console.error('Error fetching event types:', error);
-    throw new Error(error.response?.data?.message || 'Không thể lấy danh sách loại sự kiện');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể lấy danh sách loại sự kiện';
+    throw new Error(errorMessage);
   }
 };
 
@@ -57,7 +60,38 @@ export const getEventTypeById = async (id: string): Promise<EventType> => {
     }
   } catch (error: any) {
     console.error('Error fetching event type:', error);
-    throw new Error(error.response?.data?.message || 'Không thể lấy thông tin loại sự kiện');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể lấy thông tin loại sự kiện';
+    throw new Error(errorMessage);
+  }
+};
+
+/**
+ * Tìm kiếm event types - ✅ BACKEND CÓ SẴN
+ * GET /api/event-types/search?q=...
+ */
+export const searchEventTypes = async (params?: {
+  q?: string;
+}): Promise<EventType[]> => {
+  try {
+    const response = await axiosClient.get('/event-types/search', { params });
+    const data = response.data as any;
+    
+    // Handle both direct array and wrapped response
+    if (Array.isArray(data)) {
+      return data;
+    } else if (data.data && Array.isArray(data.data)) {
+      return data.data;
+    } else {
+      return data as EventType[];
+    }
+  } catch (error: any) {
+    console.error('Search event types error:', error);
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể tìm kiếm loại sự kiện';
+    throw new Error(errorMessage);
   }
 };
 
@@ -78,6 +112,7 @@ const eventTypesService = {
   getAllEventTypes: getEventTypes,
   getEventTypes,
   getEventTypeById,
+  searchEventTypes,
   testEventTypesConnection,
 };
 

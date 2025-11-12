@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { jwtDecode } from 'jwt-decode';
 import { useAppDispatch } from '../../hooks/reduxHooks';
 import { setCredentials } from '../../features/auth/authSlice';
+import { useAuthModal } from '../../contexts/LoginModalContext';
 import { API_ENDPOINTS } from '../../configs/api.config';
 import { checkEmailExists, loginWithGoogle, linkGoogleAccount } from '../../services/authService';
 import AccountLinkModal from '../accountLinkModal/AccountLinkModal';
@@ -21,6 +22,7 @@ interface GoogleLoginButtonProps {
 
 const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, onError }) => {
   const dispatch = useAppDispatch();
+  const { openLoginModal } = useAuthModal();
   const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
   const [linkModalData, setLinkModalData] = useState<{
     email: string;
@@ -33,13 +35,18 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, onErro
     try {
       // Decode Google JWT để lấy thông tin user
       const googleUser: GoogleUser = jwtDecode(credential);
-
-      // Kiểm tra email đã tồn tại chưa
+      
+      console.log('🔍 [GoogleLoginButton] Checking email before Google login:', googleUser.email);
+      
+      // CASE 2: Kiểm tra email đã tồn tại chưa
+      // Nếu email đã đăng ký bằng password → hiện modal link account
+      // Nếu email chưa tồn tại hoặc đã có Google → backend sẽ tự động xử lý (tìm user bằng email, login vào nếu tồn tại)
       const emailCheck = await checkEmailExists(googleUser.email);
 
       if (emailCheck.exists && emailCheck.hasPassword && !emailCheck.hasGoogleId) {
-        // Trường hợp: Email đã đăng ký bằng password, chưa liên kết Google
-        // Hiện modal để nhập password và liên kết
+        // CASE 2: Email đã đăng ký bằng password, chưa liên kết Google
+        // Hiện modal để nhập password và liên kết account
+        console.log('🔗 [GoogleLoginButton] Email exists with password, showing link modal');
         setLinkModalData({
           email: googleUser.email,
           credential
@@ -48,9 +55,14 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, onErro
         setLinkError(null);
         return;
       }
-
-      // Trường hợp: Email chưa tồn tại hoặc đã liên kết Google
-      // Tiến hành login/register Google bình thường
+      
+      // CASE 2: Email chưa tồn tại hoặc đã liên kết Google
+      // Backend Google callback sẽ tự động:
+      // - Tìm user bằng email: User.findOne({ email: verified.email })
+      // - Nếu user tồn tại → login vào user đó (cùng account)
+      // - Nếu user không tồn tại → tạo user mới
+      // Vậy case 2 đã được xử lý ở backend, không cần làm gì thêm ở frontend
+      console.log('✅ [GoogleLoginButton] Proceeding with Google login/register (backend will handle account linking)');
       const response = await loginWithGoogle(credential);
 
       // Lưu vào Redux store
@@ -62,7 +74,7 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, onErro
       }
 
     } catch (error: any) {
-      console.error('Google login error:', error);
+      console.error('❌ [GoogleLoginButton] Google login error:', error);
       const errorMessage = error.response?.data?.message || error.message || 'Đăng nhập Google thất bại';
       if (onError) {
         onError(errorMessage);
@@ -115,10 +127,17 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, onErro
 
     // Listen for message from popup
     const handleMessage = (event: MessageEvent) => {
-      // Security: Check origin
-      if (event.origin !== window.location.origin) return;
-
-      if (event.data.type === 'GOOGLE_LOGIN_SUCCESS') {
+      // Log để debug
+      console.log('📨 Received message from popup:', event.data, 'Origin:', event.origin);
+      
+      // Kiểm tra message type trước, sau đó mới check origin (để đảm bảo nhận được message)
+      if (event.data && event.data.type === 'GOOGLE_LOGIN_SUCCESS') {
+        // Security: Check origin cho success message
+        if (event.origin !== window.location.origin && !event.origin.includes('localhost')) {
+          console.log('⚠️ Message from different origin ignored:', event.origin);
+          return;
+        }
+      
         const { token, user } = event.data.payload;
 
         // Thay vì xử lý trực tiếp, chuyển qua credential handler
@@ -138,24 +157,155 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, onErro
 
         // Remove event listener
         window.removeEventListener('message', handleMessage);
-      } else if (event.data.type === 'GOOGLE_LOGIN_ERROR') {
+      } else if (event.data && event.data.type === 'GOOGLE_LOGIN_ERROR') {
+        console.log('❌ Google login error received:', event.data);
+        
         popup?.close();
-        if (onError) {
-          onError(event.data.error);
+        
+        // Nếu có flag shouldOpenLogin hoặc user cancel, mở modal login
+        if (event.data.shouldOpenLogin || 
+            event.data.error === 'User cancelled' || 
+            event.data.error === 'access_denied' ||
+            event.data.error?.includes('cancelled') ||
+            event.data.error?.includes('access_denied')) {
+          console.log('✅ User cancelled Google login, opening login modal...');
+          // Mở modal login ngay lập tức
+          openLoginModal();
+          // Không gọi onError để không hiển thị error popup
+        } else {
+          if (onError) {
+            onError(event.data.error);
+          }
         }
         window.removeEventListener('message', handleMessage);
       }
     };
 
     window.addEventListener('message', handleMessage);
-
-    // Cleanup if popup is closed manually
-    const checkPopup = setInterval(() => {
-      if (popup?.closed) {
-        clearInterval(checkPopup);
-        window.removeEventListener('message', handleMessage);
+    
+    // Track if we've received any message
+    let messageReceived = false;
+    let popupCheckInterval: NodeJS.Timeout | null = null;
+    let popupUrlCheckInterval: NodeJS.Timeout | null = null;
+    
+    // Override original handleMessage to track messages
+    const originalHandleMessage = handleMessage;
+    const trackedHandleMessage = (event: MessageEvent) => {
+      messageReceived = true;
+      originalHandleMessage(event);
+    };
+    
+    // Replace listener with tracked version
+    window.removeEventListener('message', handleMessage);
+    window.addEventListener('message', trackedHandleMessage);
+    
+    // Track thời gian popup mở
+    const popupOpenTime = Date.now();
+    let hasSeenGoogleDomain = false;
+    let hasSeenBackendDomain = false;
+    let lastKnownDomain: string | null = null;
+    
+    // Monitor popup để detect các trạng thái
+    popupUrlCheckInterval = setInterval(() => {
+      if (!popup || popup.closed) {
+        clearInterval(popupUrlCheckInterval!);
+        return;
       }
-    }, 1000);
+      
+      try {
+        // Kiểm tra popup URL
+        const popupUrl = popup.location.href;
+        const popupHost = new URL(popupUrl).host;
+        
+        // Track domain changes
+        if (popupHost.includes('accounts.google.com')) {
+          hasSeenGoogleDomain = true;
+          lastKnownDomain = 'google';
+        } else if (popupHost.includes('localhost:8000')) {
+          hasSeenBackendDomain = true;
+          lastKnownDomain = 'backend';
+          
+          // Nếu đang ở backend domain và URL có error parameter
+          if (popupUrl.includes('error=access_denied') || 
+              popupUrl.includes('api/auth/google/callback?error=') ||
+              (popupUrl.includes('api/auth/google/callback') && !popupUrl.includes('code=') && !popupUrl.includes('token='))) {
+            console.log('✅ Detected backend error URL in popup, closing and opening login modal...');
+            clearInterval(popupUrlCheckInterval!);
+            clearInterval(popupCheckInterval!);
+            clearTimeout(timeoutFallback);
+            window.removeEventListener('message', trackedHandleMessage);
+            popup.close();
+            openLoginModal();
+            return;
+          }
+        } else if (popupHost.includes('localhost:3000') || popupHost.includes(window.location.host)) {
+          lastKnownDomain = 'frontend';
+          
+          // Nếu đang ở frontend callback với error
+          if (popupUrl.includes('/auth/google/callback') && popupUrl.includes('error=')) {
+            console.log('✅ Detected frontend callback with error, closing and opening login modal...');
+            clearInterval(popupUrlCheckInterval!);
+            clearInterval(popupCheckInterval!);
+            clearTimeout(timeoutFallback);
+            window.removeEventListener('message', trackedHandleMessage);
+            popup.close();
+            openLoginModal();
+            return;
+          }
+        }
+      } catch (e: any) {
+        // Cross-origin error - không thể access popup location
+        // Điều này xảy ra khi popup đang ở backend domain hoặc Google OAuth domain
+        
+        // Nếu đã từng thấy backend domain và bây giờ có cross-origin error
+        // Có thể popup đang ở backend error page (hiển thị JSON)
+        if (hasSeenBackendDomain && lastKnownDomain === 'backend') {
+          const timeSincePopupOpen = Date.now() - popupOpenTime;
+          
+          // Nếu popup đã mở > 3 giây và chưa nhận được message
+          // Có thể là backend error page (JSON response)
+          if (timeSincePopupOpen > 3000 && !messageReceived) {
+            console.log('✅ Cross-origin error on backend domain after 3s, no message - likely error page - closing popup and opening login modal...');
+            clearInterval(popupUrlCheckInterval!);
+            clearInterval(popupCheckInterval!);
+            clearTimeout(timeoutFallback);
+            window.removeEventListener('message', trackedHandleMessage);
+            popup.close();
+            openLoginModal();
+            return;
+          }
+        }
+      }
+    }, 500); // Check mỗi 500ms
+    
+    // Timeout fallback: Nếu sau 5 giây chưa nhận được message và popup vẫn mở
+    // Có thể popup đang hiển thị error page
+    const timeoutFallback = setTimeout(() => {
+      if (!messageReceived && popup && !popup.closed) {
+        console.log('Timeout: No message received after 5s, popup still open - likely error page - closing popup and opening login modal...');
+        clearInterval(popupUrlCheckInterval!);
+        clearInterval(popupCheckInterval!);
+        window.removeEventListener('message', trackedHandleMessage);
+        popup.close();
+        openLoginModal();
+      }
+    }, 5000); // 5 giây timeout
+    
+    // Cleanup if popup is closed manually
+    popupCheckInterval = setInterval(() => {
+      if (popup?.closed) {
+        clearInterval(popupCheckInterval!);
+        clearInterval(popupUrlCheckInterval!);
+        clearTimeout(timeoutFallback);
+        window.removeEventListener('message', trackedHandleMessage);
+        
+        // Nếu popup đóng mà chưa nhận được message (có thể user đã cancel)
+        if (!messageReceived) {
+          console.log('Popup closed without message, user likely cancelled - opening login modal...');
+          openLoginModal();
+        }
+      }
+    }, 500); // Check mỗi 500ms để phản ứng nhanh hơn
   };
 
   return (

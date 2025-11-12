@@ -1,5 +1,5 @@
 import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
-import { loginWithMockData } from "../../services/authService";
+import { loginWithMockData, loginWithCredentials, registerWithCredentials, registerWithMockData, logout as logoutService, initiateGoogleLogin } from "../../services/authService";
 
 // -----------------------------
 // Interfaces
@@ -56,18 +56,14 @@ const initialState: AuthState = {
 };
 
 // -----------------------------
-// Mock Login - Để test khi backend chưa có API
+// Mock Login - Để test khi backend chưa có API (Giữ lại để fallback)
 // -----------------------------
-export const loginWithMock = createAsyncThunk<AuthResponse, { email: string; password: string }>(
+const loginWithMock = createAsyncThunk<AuthResponse, { email: string; password: string }>(
   "auth/loginWithMock",
   async (payload: { email: string; password: string }, { rejectWithValue }) => {
     try {
-      // ===========================================
-      // MOCK VERSION - Sử dụng mock data
-      // ===========================================
       const result = await loginWithMockData(payload.email, payload.password);
       return result;
-      // ===========================================
     } catch (err: any) {
       const errorMessage = err.message || "Mock login failed";
       return rejectWithValue(errorMessage);
@@ -76,71 +72,79 @@ export const loginWithMock = createAsyncThunk<AuthResponse, { email: string; pas
 );
 
 // -----------------------------
-// Đăng nhập với Backend API - TẠM THỜI COMMENT OUT
+// Đăng nhập với Backend API - ✅ SỬ DỤNG API THỰC
 // -----------------------------
-/*
-export const loginUser = createAsyncThunk<AuthResponse, { email: string; password: string }>(
+const loginUser = createAsyncThunk<AuthResponse, { email: string; password: string }>(
   "auth/loginUser",
   async (payload: { email: string; password: string }, { rejectWithValue }) => {
     try {
-      // ===========================================
-      // BACKEND VERSION - Sử dụng API thực
-      // ===========================================
-      const res = await axiosClient.post("/auth/login", payload);
-      return res.data as AuthResponse;
-      // ===========================================
+      const result = await loginWithCredentials(payload.email, payload.password);
+      return result;
     } catch (err: any) {
-      // Handle specific error messages from backend
-      const errorMessage = err.response?.data?.message || err.response?.data?.error || "Đã xảy ra lỗi khi đăng nhập";
+      const errorMessage = err.message || "Đã xảy ra lỗi khi đăng nhập";
       return rejectWithValue(errorMessage);
     }
   }
 );
 
 // -----------------------------
-// Đăng ký tài khoản với Backend API - TẠM THỜI COMMENT OUT
+// Đăng ký tài khoản với Backend API - ✅ SỬ DỤNG API THỰC
+// Có fallback sang mock data nếu API fail
 // -----------------------------
-export const registerUser = createAsyncThunk<AuthResponse, { name: string; email: string; password: string }>(
+const registerUser = createAsyncThunk<AuthResponse, { name: string; email: string; password: string; useMock?: boolean }>(
   "auth/registerUser",
   async (
-    payload: { name: string; email: string; password: string },
+    payload: { name: string; email: string; password: string; useMock?: boolean },
     { rejectWithValue }
   ) => {
     try {
-      // ===========================================
-      // BACKEND VERSION - Sử dụng API thực
-      // ===========================================
-      const res = await axiosClient.post("/auth/register", payload);
-      return res.data as AuthResponse;
-      // ===========================================
+      // Nếu useMock = true, dùng mock data trực tiếp (cho admin/user accounts)
+      if (payload.useMock) {
+        console.log('📝 Using mock data for register');
+        const result = await registerWithMockData(payload.name, payload.email, payload.password);
+        return result;
+      }
+      
+      // Thử dùng API thực trước
+    try {
+      const result = await registerWithCredentials(payload.name, payload.email, payload.password);
+        
+        // Nếu backend không trả về token (cần verify email), fallback sang mock
+        if (!result.token) {
+          console.log('⚠️ Backend register không trả về token, fallback sang mock data');
+          const mockResult = await registerWithMockData(payload.name, payload.email, payload.password);
+          return mockResult;
+        }
+        
+      return result;
+      } catch (apiError: any) {
+        // Nếu API fail, fallback sang mock data
+        console.log('⚠️ API register failed, fallback sang mock data:', apiError.message);
+        const mockResult = await registerWithMockData(payload.name, payload.email, payload.password);
+        return mockResult;
+      }
     } catch (err: any) {
-      // Handle specific error messages from backend
-      const errorMessage = err.response?.data?.message || err.response?.data?.error || "Đã xảy ra lỗi khi đăng ký";
+      const errorMessage = err.message || "Đã xảy ra lỗi khi đăng ký";
       return rejectWithValue(errorMessage);
     }
   }
 );
 
 // -----------------------------
-// Đăng nhập bằng Google với Backend API - TẠM THỜI COMMENT OUT
+// Đăng nhập bằng Google với Backend API - ✅ SỬ DỤNG API THỰC
 // -----------------------------
-export const loginWithGoogle = createAsyncThunk<AuthResponse, void>(
+const loginWithGoogle = createAsyncThunk<AuthResponse, void>(
   "auth/loginWithGoogle",
   async (_, { rejectWithValue }) => {
     try {
-      // ===========================================
-      // BACKEND VERSION - Sử dụng Google OAuth popup
-      // ===========================================
       const result = await initiateGoogleLogin();
       return result;
-      // ===========================================
     } catch (err: any) {
       const errorMessage = err.message || "Đăng nhập Google thất bại";
       return rejectWithValue(errorMessage);
     }
   }
 );
-*/
 
 // ===========================
 // Cập nhật thông tin người dùng
@@ -171,6 +175,9 @@ export const authSlice = createSlice({
   initialState,
   reducers: {
     logout(state) {
+      // Gọi logout service để xóa token trên backend
+      logoutService().catch(err => console.error('Logout service error:', err));
+      
       state.token = null;
       state.user = null;
       state.status = "idle";
@@ -188,7 +195,7 @@ export const authSlice = createSlice({
     },
   },
   extraReducers(builder) {
-    // --- MOCK LOGIN ---
+    // --- MOCK LOGIN (Fallback) ---
     builder
       .addCase(loginWithMock.pending, (state) => {
         state.status = "loading";
@@ -208,6 +215,69 @@ export const authSlice = createSlice({
         state.error = (action.payload as string) || "Mock login error";
         state.isAuthenticated = false;
       });
+
+    // --- BACKEND LOGIN ---
+    builder
+      .addCase(loginUser.pending, (state) => {
+        state.status = "loading";
+        state.error = null;
+      })
+      .addCase(loginUser.fulfilled, (state, action) => {
+        state.status = "succeeded";
+        state.token = action.payload.token;
+        state.user = action.payload.user ?? null;
+        state.isAuthenticated = true;
+        localStorage.setItem("auth_token", action.payload.token);
+        if (action.payload.user)
+          localStorage.setItem("auth_user", JSON.stringify(action.payload.user));
+      })
+      .addCase(loginUser.rejected, (state, action) => {
+        state.status = "failed";
+        state.error = (action.payload as string) || "Đăng nhập thất bại";
+        state.isAuthenticated = false;
+      });
+
+    // --- REGISTER ---
+    builder
+      .addCase(registerUser.pending, (state) => {
+        state.status = "loading";
+        state.error = null;
+      })
+      .addCase(registerUser.fulfilled, (state, action) => {
+        state.status = "succeeded";
+        state.token = action.payload.token;
+        state.user = action.payload.user ?? null;
+        state.isAuthenticated = true;
+        localStorage.setItem("auth_token", action.payload.token);
+        if (action.payload.user)
+          localStorage.setItem("auth_user", JSON.stringify(action.payload.user));
+      })
+      .addCase(registerUser.rejected, (state, action) => {
+        state.status = "failed";
+        state.error = (action.payload as string) || "Đăng ký thất bại";
+        state.isAuthenticated = false;
+      });
+
+    // --- GOOGLE LOGIN ---
+    builder
+      .addCase(loginWithGoogle.pending, (state) => {
+        state.status = "loading";
+        state.error = null;
+      })
+      .addCase(loginWithGoogle.fulfilled, (state, action) => {
+        state.status = "succeeded";
+        state.token = action.payload.token;
+        state.user = action.payload.user ?? null;
+        state.isAuthenticated = true;
+        localStorage.setItem("auth_token", action.payload.token);
+        if (action.payload.user)
+          localStorage.setItem("auth_user", JSON.stringify(action.payload.user));
+      })
+      .addCase(loginWithGoogle.rejected, (state, action) => {
+        state.status = "failed";
+        state.error = (action.payload as string) || "Đăng nhập Google thất bại";
+        state.isAuthenticated = false;
+      });
   },
 });
 
@@ -215,4 +285,6 @@ export const authSlice = createSlice({
 // Xuất các action và reducer
 // -----------------------------
 export const { logout, setCredentials } = authSlice.actions;
+// Export thunks để sử dụng trong components
+export { loginUser, registerUser, loginWithGoogle, loginWithMock };
 export default authSlice.reducer;

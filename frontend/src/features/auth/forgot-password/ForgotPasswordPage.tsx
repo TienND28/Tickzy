@@ -326,10 +326,9 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
                   id="emailOrUsername"
                   type="text"
                   className={`form-input ${errors.emailOrUsername ? 'error' : ''}`}
-                  placeholder="Nhập email hoặc tên đăng nhập (admin, organize, user...)"
+                  placeholder="Nhập email hoặc tên đăng nhập"
                   {...register('emailOrUsername')}
                 />
-                <span className="input-icon">�</span>
               </div>
               {errors.emailOrUsername && (
                 <span className="error-message">{errors.emailOrUsername.message}</span>
@@ -342,54 +341,52 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
             </div>
 
             {/* New Password Field */}
-            <div className="form-group">
+                <div className="form-group">
               <label htmlFor="newPassword" className="form-label">
                 Mật khẩu mới <span className="required">*</span>
               </label>
               <div className="input-wrapper">
-                <input
-                  id="newPassword"
-                  type="password"
-                  className={`form-input ${errors.newPassword ? 'error' : ''}`}
-                  placeholder="Nhập mật khẩu mới"
-                  {...register('newPassword')}
-                />
-                <span className="input-icon">🔒</span>
-              </div>
-              {errors.newPassword && (
-                <span className="error-message">{errors.newPassword.message}</span>
-              )}
-              {!errors.newPassword && validationErrors.newPassword && passwordValue && (
-                <div className="realtime-error">
+                    <input
+                      id="newPassword"
+                      type="password"
+                      className={`form-input ${errors.newPassword ? 'error' : ''}`}
+                      placeholder="Nhập mật khẩu mới"
+                      {...register('newPassword')}
+                    />
+                  </div>
+                  {errors.newPassword && (
+                    <span className="error-message">{errors.newPassword.message}</span>
+                  )}
+                  {!errors.newPassword && validationErrors.newPassword && passwordValue && (
+                    <div className="realtime-error">
                   ⚠️ {validationErrors.newPassword}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
 
-            {/* Confirm Password Field */}
-            <div className="form-group">
+                {/* Confirm Password Field */}
+                <div className="form-group">
               <label htmlFor="confirmPassword" className="form-label">
                 Xác nhận mật khẩu <span className="required">*</span>
               </label>
               <div className="input-wrapper">
-                <input
-                  id="confirmPassword"
-                  type="password"
-                  className={`form-input ${errors.confirmPassword ? 'error' : ''}`}
-                  placeholder="Nhập lại mật khẩu mới"
-                  {...register('confirmPassword')}
-                />
-                <span className="input-icon">🔐</span>
-              </div>
-              {errors.confirmPassword && (
-                <span className="error-message">{errors.confirmPassword.message}</span>
-              )}
-              {!errors.confirmPassword && validationErrors.confirmPassword && confirmPasswordValue && (
-                <div className="realtime-error">
+                    <input
+                      id="confirmPassword"
+                      type="password"
+                      className={`form-input ${errors.confirmPassword ? 'error' : ''}`}
+                      placeholder="Nhập lại mật khẩu mới"
+                      {...register('confirmPassword')}
+                    />
+                  </div>
+                  {errors.confirmPassword && (
+                    <span className="error-message">{errors.confirmPassword.message}</span>
+                  )}
+                  {!errors.confirmPassword && validationErrors.confirmPassword && confirmPasswordValue && (
+                    <div className="realtime-error">
                   ⚠️ {validationErrors.confirmPassword}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
 
             {/* Send OTP Button */}
             <button
@@ -417,11 +414,11 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
 
             {/* OTP Field - Only show after OTP is sent */}
             {isOTPSent && (
-              <div className="form-group otp-group">
+                <div className="form-group otp-group">
                 <label htmlFor="otp" className="form-label">
                   Mã OTP <span className="required">*</span>
                 </label>
-                <div className="input-wrapper">
+                  <div className="input-wrapper">
                   <input
                     id="otp"
                     type="text"
@@ -430,7 +427,6 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
                     maxLength={6}
                     {...register('otp')}
                   />
-                  <span className="input-icon">�</span>
                 </div>
                 {errors.otp && (
                   <span className="error-message">{errors.otp.message}</span>
@@ -460,7 +456,7 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
               </div>
             )}
 
-            {/* Submit Button - Only show after OTP is sent */}
+              {/* Submit Button - Only show after OTP is sent */}
             {isOTPSent && (
               <button
                 type="submit"
@@ -476,24 +472,24 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
                   'Đặt lại mật khẩu'
                 )}
               </button>
-            )}
+          )}
           </form>
 
           <div className="form-footer">
-            {onSwitchToLogin ? (
-              <button
-                type="button"
+              {onSwitchToLogin ? (
+                <button 
+                  type="button"
                 className="back-link"
-                onClick={onSwitchToLogin}
-              >
+                  onClick={onSwitchToLogin}
+                >
                 ← Quay lại đăng nhập
-              </button>
-            ) : (
+                </button>
+              ) : (
               <Link to="/login" className="back-link">
                 ← Quay lại đăng nhập
-              </Link>
-            )}
-
+                </Link>
+              )}
+            
             <div className="help-text">
               <p>Bạn chưa có tài khoản? {
                 onSwitchToRegister ? (

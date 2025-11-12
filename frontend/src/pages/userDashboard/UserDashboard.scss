@@ -1,11 +1,18 @@
 .dashboard-page {
   width: 100%;
-  padding: 2.5rem 3rem;
+  max-width: 100%;
+  padding: clamp(1.5rem, 2.5vw, 2.5rem) clamp(1.5rem, 3vw, 3rem);
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgba(249, 250, 251, 0.98) 100%);
   border-radius: 0;
   box-shadow: none;
   margin-bottom: 0;
   min-height: auto;
+  box-sizing: border-box;
+  overflow-x: hidden; // Prevent horizontal scroll
+  
+  * {
+    box-sizing: border-box;
+  }
 
   .dashboard-header {
     margin-bottom: 2rem;
@@ -66,25 +73,43 @@
     }
   }
 
+  // Stats Section
+  .stats-section {
+    margin-bottom: 3rem;
+
+    .section-title {
+      font-size: clamp(1.1rem, 1.5vw, 1.3rem);
+      font-weight: 700;
+      color: #1f2937;
+      margin-bottom: clamp(1rem, 1.5vw, 1.5rem);
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      word-wrap: break-word;
+    }
+  }
+
   // Stats Grid
   .stats-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 1.5rem;
-    margin-bottom: 2.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+    gap: clamp(1rem, 1.5vw, 1.5rem);
+    min-width: 0;
 
     .stat-card {
       background: #ffffff;
-      border-radius: 16px;
-      padding: 1.5rem;
+      border-radius: clamp(12px, 1.5vw, 16px);
+      padding: clamp(1rem, 1.5vw, 1.5rem);
       display: flex;
       align-items: flex-start;
-      gap: 1rem;
+      gap: clamp(0.75rem, 1vw, 1rem);
       box-shadow: 0 4px 20px rgba(102, 126, 234, 0.1);
       border: 2px solid rgba(102, 126, 234, 0.1);
       transition: all 0.3s ease;
       position: relative;
       overflow: hidden;
+      min-width: 0;
 
       &::before {
         content: '';
@@ -132,10 +157,12 @@
           gap: 0.25rem;
 
           .stat-value {
-            font-size: 1.75rem;
+            font-size: clamp(1.4rem, 2vw, 1.75rem);
             font-weight: 700;
             color: #1f2937;
             line-height: 1;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
           }
 
           .stat-currency {
@@ -143,6 +170,13 @@
             color: #6b7280;
             font-weight: 600;
           }
+        }
+
+        .stat-subtitle {
+          font-size: 0.75rem;
+          color: #9ca3af;
+          margin-top: 0.25rem;
+          margin-bottom: 0;
         }
       }
     }
@@ -253,12 +287,468 @@
     }
   }
 
+  // Tickets Section
+  .tickets-section {
+    margin-top: 2rem;
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+
+      .section-title {
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: #1f2937;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin: 0;
+      }
+
+      .view-all-btn {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1rem;
+        background: transparent;
+        border: 2px solid rgba(102, 126, 234, 0.2);
+        border-radius: 8px;
+        color: #667eea;
+        font-size: 0.9rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+
+        &:hover {
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          color: #fff;
+          border-color: transparent;
+          transform: translateX(4px);
+        }
+      }
+    }
+
+    .tickets-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .ticket-card {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 1.5rem;
+      box-shadow: 0 4px 20px rgba(102, 126, 234, 0.1);
+      border: 2px solid rgba(102, 126, 234, 0.1);
+      transition: all 0.3s ease;
+      cursor: pointer;
+
+      &:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 30px rgba(102, 126, 234, 0.2);
+        border-color: rgba(102, 126, 234, 0.3);
+      }
+
+      .ticket-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 1rem;
+        gap: 1rem;
+
+        .ticket-event-name {
+          font-size: 1.1rem;
+          font-weight: 700;
+          color: #1f2937;
+          margin: 0;
+          flex: 1;
+          line-height: 1.3;
+        }
+
+        .ticket-status {
+          padding: 0.25rem 0.75rem;
+          border-radius: 12px;
+          font-size: 0.75rem;
+          font-weight: 600;
+          white-space: nowrap;
+
+          &.confirmed {
+            background: rgba(16, 185, 129, 0.1);
+            color: #10b981;
+          }
+        }
+      }
+
+      .ticket-details {
+        .ticket-detail-item {
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+          margin-bottom: 0.75rem;
+          color: #6b7280;
+          font-size: 0.9rem;
+
+          svg {
+            color: #9ca3af;
+            flex-shrink: 0;
+          }
+
+          .ticket-venue {
+            color: #6b7280;
+          }
+        }
+
+        .ticket-info-footer {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-top: 1rem;
+          padding-top: 1rem;
+          border-top: 1px solid rgba(102, 126, 234, 0.1);
+
+          .ticket-type {
+            padding: 0.25rem 0.75rem;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+            border-radius: 8px;
+            color: #667eea;
+            font-size: 0.85rem;
+            font-weight: 600;
+          }
+
+          .ticket-quantity {
+            color: #6b7280;
+            font-size: 0.9rem;
+            font-weight: 500;
+          }
+        }
+      }
+    }
+
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 4rem 2rem;
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(102, 126, 234, 0.1);
+      border: 2px dashed rgba(102, 126, 234, 0.2);
+
+      svg {
+        color: #9ca3af;
+        margin-bottom: 1rem;
+      }
+
+      p {
+        color: #6b7280;
+        font-size: 1rem;
+        margin-bottom: 1.5rem;
+      }
+
+      .explore-btn {
+        padding: 0.75rem 1.5rem;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        border-radius: 12px;
+        color: #fff;
+        font-size: 0.95rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+
+        &:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+      }
+    }
+  }
+
+  // Charts Section
+  .charts-section {
+    display: grid;
+    grid-template-columns: 6fr 4fr; // 6:4 ratio - Biến Động larger than Cơ Cấu
+    gap: clamp(1.5rem, 2vw, 2rem);
+    margin-top: clamp(2rem, 3vw, 3rem);
+    width: 100%;
+    min-width: 0; // Prevent grid overflow
+    box-sizing: border-box;
+    
+    @media (max-width: 968px) {
+      grid-template-columns: 1fr;
+    }
+
+    .chart-container {
+      background: #ffffff;
+      border-radius: clamp(12px, 1.5vw, 16px);
+      padding: clamp(1rem, 1.5vw, 1.5rem);
+      box-shadow: 0 4px 20px rgba(102, 126, 234, 0.1);
+      border: 2px solid rgba(102, 126, 234, 0.1);
+      min-width: 0; // Prevent overflow
+      overflow: hidden; // Prevent content overflow
+      width: 100%;
+      max-width: 100%;
+
+      &.chart-large {
+        grid-column: 1;
+        padding: 1.5rem; // Same padding as chart-small
+      }
+
+      &.chart-small {
+        grid-column: 2;
+      }
+
+      .chart-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 1rem;
+        gap: 1rem;
+        flex-wrap: wrap;
+
+        .chart-title {
+          font-size: clamp(1.1rem, 1.5vw, 1.3rem);
+          font-weight: 700;
+          margin: 0 0 0.25rem 0;
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+          background-clip: text;
+          word-wrap: break-word;
+        }
+
+        .chart-subtitle {
+          font-size: 0.9rem;
+          color: #6b7280;
+          margin: 0;
+          font-weight: 500;
+        }
+
+        .time-filter {
+          padding: 0.5rem 1rem;
+          border: 2px solid rgba(102, 126, 234, 0.2);
+          border-radius: 8px;
+          background: #ffffff;
+          color: #667eea;
+          font-size: 0.9rem;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.3s ease;
+          appearance: none;
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23667eea' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+          background-repeat: no-repeat;
+          background-position: right 0.75rem center;
+          padding-right: 2.5rem;
+          white-space: nowrap;
+          flex-shrink: 0;
+
+          &:hover {
+            border-color: rgba(102, 126, 234, 0.4);
+            background-color: rgba(102, 126, 234, 0.05);
+          }
+
+          &:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+          }
+        }
+      }
+    }
+  }
+
+  // Events Table Section
+  .events-table-section {
+    margin-top: 3rem;
+    filter: opacity(0.85); // Tăng độ đậm
+
+    .section-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-bottom: 1.5rem;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .events-table-container {
+      background: rgba(255, 255, 255, 0.9); // Tăng độ đậm của background
+      border-radius: clamp(12px, 1.5vw, 16px);
+      padding: clamp(1rem, 1.5vw, 1.5rem);
+      box-shadow: 0 3px 12px rgba(102, 126, 234, 0.1); // Shadow đậm hơn
+      border: 1px solid rgba(102, 126, 234, 0.15); // Border đậm hơn
+      overflow-x: auto;
+      overflow-y: visible;
+      backdrop-filter: blur(3px); // Giảm blur để đậm hơn
+      -webkit-backdrop-filter: blur(3px); // Safari support
+      width: 100%;
+      max-width: 100%;
+    }
+
+    .events-table {
+      width: 100%;
+      max-width: 100%;
+      border-collapse: collapse;
+      table-layout: auto;
+
+      thead {
+        background: rgba(102, 126, 234, 0.08); // Đậm hơn
+        
+          th {
+          padding: clamp(0.75rem, 1vw, 1rem);
+          text-align: left;
+          font-size: clamp(0.8rem, 1vw, 0.9rem);
+          font-weight: 700;
+          color: #1f2937;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+          border-bottom: 2px solid rgba(102, 126, 234, 0.15); // Border đậm hơn
+          white-space: nowrap;
+        }
+      }
+
+      tbody {
+        tr {
+          border-bottom: 1px solid rgba(102, 126, 234, 0.08); // Border đậm hơn
+          transition: background-color 0.2s ease;
+
+          &:hover {
+            background-color: rgba(102, 126, 234, 0.05); // Hover đậm hơn
+          }
+
+          &:last-child {
+            border-bottom: none;
+          }
+
+          td {
+            padding: clamp(0.75rem, 1vw, 1rem);
+            font-size: clamp(0.85rem, 1vw, 0.95rem);
+            color: #374151; // Màu đậm hơn
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            max-width: 300px;
+          }
+        }
+      }
+
+      .event-name-cell {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+
+        .event-name {
+          font-weight: 600;
+          color: #111827; // Màu đậm hơn
+          font-size: 1rem;
+        }
+
+        .event-id {
+          font-size: 0.75rem;
+          color: #6b7280; // Màu đậm hơn
+          font-family: monospace;
+        }
+      }
+
+      .status-badge {
+        display: inline-block;
+        padding: 0.4rem 0.8rem;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+
+        &.hot {
+          background: #1f2937;
+          color: #ffffff;
+        }
+
+        &.stable {
+          background: rgba(102, 126, 234, 0.1);
+          color: #667eea;
+        }
+      }
+
+      .tickets-sold {
+        font-weight: 600;
+        color: #1f2937;
+      }
+
+      .revenue {
+        font-weight: 700;
+        color: #667eea;
+        font-size: 1rem;
+      }
+    }
+  }
+
+  // Responsive when sidebar is collapsed
+  .dashboard-main-container:has(.sidebar.collapsed) & {
+    padding: 2rem 2rem;
+    
+    .charts-section {
+      gap: 1.5rem;
+      
+      .chart-container {
+        padding: 1.5rem;
+        
+        &.chart-large {
+          padding: 1.5rem;
+        }
+      }
+    }
+  }
+
   // Mobile responsive
   @media (max-width: 768px) {
-    padding: 1.5rem;
+    padding: clamp(1rem, 2vw, 1.5rem);
 
     .stats-grid {
       grid-template-columns: 1fr;
+    }
+
+    .charts-section {
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+
+      .chart-container {
+        padding: 1rem;
+
+        &.chart-large,
+        &.chart-small {
+          grid-column: 1;
+        }
+
+        .chart-header {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 1rem;
+
+          .time-filter {
+            width: 100%;
+          }
+        }
+      }
+    }
+
+    .tickets-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .section-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1rem;
+
+      .view-all-btn {
+        width: 100%;
+        justify-content: center;
+      }
     }
 
     .quick-actions {

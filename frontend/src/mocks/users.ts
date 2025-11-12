@@ -20,7 +20,7 @@ export const mockUsers: MockUser[] = [
   },
   { 
     id: '2', 
-    email: 'organize', 
+    email: 'organizer', 
     password: 'organizer123', 
     name: 'Sky Music Events',
     role: 'organizer',

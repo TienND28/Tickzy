@@ -2,8 +2,13 @@ import React, { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
+import { useNavigate } from "react-router-dom";
+import { useAppDispatch } from "../../../hooks/reduxHooks";
+import { registerUser, setCredentials } from "../authSlice";
 import { authAPI } from "../../../configs/api.config";
-import { checkEmailExists } from "../../../services/authService";
+import { checkEmailExists, registerWithCredentials, registerWithMockData } from "../../../services/authService";
+import { mockUsers } from "../../../mocks/users";
+import SuccessPopup from "../../../components/successPopup/SuccessPopup";
 import "./Register.scss";
 
 const isValidEmail = (email: string): boolean => {
@@ -68,12 +73,17 @@ const RegisterPage: React.FC<RegisterPageProps> = ({
   onSuccess,
   onSwitchToLogin
 }) => {
+  const dispatch = useAppDispatch();
+  const navigate = useNavigate();
+  
   // OTP States
   const [isOTPSent, setIsOTPSent] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [countdown, setCountdown] = useState(0);
   const [demoOTP, setDemoOTP] = useState('');
   const [emailConflict, setEmailConflict] = useState<string | null>(null);
+  const [showSuccessPopup, setShowSuccessPopup] = useState(false);
+  const [successUser, setSuccessUser] = useState<any>(null);
 
   // Custom Alert State
   const [customAlert, setCustomAlert] = useState<{
@@ -124,15 +134,29 @@ const RegisterPage: React.FC<RegisterPageProps> = ({
     const checkEmail = async () => {
       if (emailValue && emailValue.includes('@')) {
         try {
-          const response = await authAPI.checkEmailExists(emailValue);
-          if (response.exists) {
-            setEmailConflict('Email này đã được đăng ký. Vui lòng sử dụng email khác hoặc đăng nhập.');
+          // Dùng API thật để check email (không dùng mock authAPI)
+          const emailCheck = await checkEmailExists(emailValue);
+          
+          if (emailCheck.exists) {
+            if (emailCheck.hasGoogleId && !emailCheck.hasPassword) {
+              // Case 1: Email đã đăng ký bằng Google → CHẶN register
+              setEmailConflict('Email này đã được đăng ký bằng tài khoản Google. Vui lòng đăng nhập bằng Google hoặc sử dụng email khác.');
+            } else if (emailCheck.hasPassword) {
+              // Email đã đăng ký bằng password → CHẶN register
+              setEmailConflict('Email này đã được đăng ký. Vui lòng đăng nhập hoặc sử dụng email khác.');
+            } else {
+              // Email đã tồn tại (không rõ loại) → CHẶN register
+              setEmailConflict('Email này đã được sử dụng. Vui lòng chọn email khác hoặc đăng nhập.');
+            }
           } else {
             setEmailConflict(null);
           }
         } catch (error) {
-          // Ignore error for now
+          // Nếu check fail, không set conflict (để backend validate)
+          setEmailConflict(null);
         }
+      } else {
+        setEmailConflict(null);
       }
     };
 
@@ -200,26 +224,27 @@ const RegisterPage: React.FC<RegisterPageProps> = ({
     }
 
     // Kiểm tra email đã tồn tại chưa TRƯỚC KHI gửi OTP
+    // CASE 1: Login Google trước → logout → register với email đó → PHẢI CHẶN
     setIsLoading(true);
     try {
       const emailCheck = await checkEmailExists(formData.email);
 
       if (emailCheck.exists) {
         if (emailCheck.hasGoogleId && !emailCheck.hasPassword) {
-          // Trường hợp: Email đã đăng ký bằng Google
+          // CASE 1: Email đã đăng ký bằng Google → CHẶN register
           showAlert(
             'Email này đã được đăng ký bằng tài khoản Google. Vui lòng đăng nhập bằng Google hoặc sử dụng email khác.',
             'error'
           );
         } else if (emailCheck.hasPassword) {
-          // Trường hợp: Email đã đăng ký bằng password
+          // Email đã đăng ký bằng password → CHẶN register
           showAlert(
             'Email này đã được đăng ký. Vui lòng đăng nhập hoặc sử dụng email khác.',
             'error'
           );
         } else {
-          // Trường hợp khác
-          showAlert('Email này đã được sử dụng. Vui lòng chọn email khác.', 'error');
+          // Email đã tồn tại (không rõ loại) → CHẶN register để an toàn
+          showAlert('Email này đã được sử dụng. Vui lòng chọn email khác hoặc đăng nhập.', 'error');
         }
         setIsLoading(false);
         return;
@@ -227,7 +252,8 @@ const RegisterPage: React.FC<RegisterPageProps> = ({
 
     } catch (error) {
       console.error('Error checking email:', error);
-      // Nếu API lỗi, vẫn cho phép tiếp tục (fallback)
+      // Nếu check fail, vẫn cho phép tiếp tục (backend sẽ validate khi register)
+      console.warn('⚠️ Email check failed, backend will validate during registration');
     }
 
     if (!formData.name || errors.name || validationErrors.name) {
@@ -286,27 +312,28 @@ const RegisterPage: React.FC<RegisterPageProps> = ({
     }
 
     if (!isOTPSent) {
-      // Kiểm tra email conflict trước khi gửi OTP
+      // CASE 1: Kiểm tra email conflict trước khi gửi OTP
+      // Login Google trước → logout → register với email đó → PHẢI CHẶN
       setIsLoading(true);
       try {
         const emailCheck = await checkEmailExists(data.email);
 
         if (emailCheck.exists) {
           if (emailCheck.hasGoogleId && !emailCheck.hasPassword) {
-            // Trường hợp: Email đã đăng ký bằng Google
+            // CASE 1: Email đã đăng ký bằng Google → CHẶN register
             showAlert(
               'Email này đã được đăng ký bằng tài khoản Google. Vui lòng đăng nhập bằng Google hoặc sử dụng email khác.',
               'error'
             );
           } else if (emailCheck.hasPassword) {
-            // Trường hợp: Email đã đăng ký bằng password
+            // Email đã đăng ký bằng password → CHẶN register
             showAlert(
               'Email này đã được đăng ký. Vui lòng đăng nhập hoặc sử dụng email khác.',
               'error'
             );
           } else {
-            // Trường hợp khác
-            showAlert('Email này đã được sử dụng. Vui lòng chọn email khác.', 'error');
+            // Email đã tồn tại (không rõ loại) → CHẶN register để an toàn
+            showAlert('Email này đã được sử dụng. Vui lòng chọn email khác hoặc đăng nhập.', 'error');
           }
           setIsLoading(false);
           return;
@@ -319,7 +346,7 @@ const RegisterPage: React.FC<RegisterPageProps> = ({
 
       } catch (error) {
         console.error('Error checking email:', error);
-        // Nếu API lỗi, vẫn cho phép tiếp tục (fallback)
+        // Nếu check fail, vẫn cho phép tiếp tục (backend sẽ validate khi register)
         showAlert('Vui lòng gửi và xác thực mã OTP trước', 'warning');
         setIsLoading(false);
         return;
@@ -334,30 +361,147 @@ const RegisterPage: React.FC<RegisterPageProps> = ({
     setIsLoading(true);
 
     try {
+      // CASE 1: Kiểm tra email đã tồn tại TRƯỚC KHI gọi API register
+      // Login Google trước → logout → register với email đó → PHẢI CHẶN
+      console.log('🔍 [RegisterPage] Final email check before registration:', data.email);
+      
+      try {
+        const finalEmailCheck = await checkEmailExists(data.email);
+        
+        if (finalEmailCheck.exists) {
+          if (finalEmailCheck.hasGoogleId && !finalEmailCheck.hasPassword) {
+            // CASE 1: Email đã đăng ký bằng Google → CHẶN register
+            showAlert(
+              'Email này đã được đăng ký bằng tài khoản Google. Vui lòng đăng nhập bằng Google hoặc sử dụng email khác.', 
+              'error'
+            );
+            setIsLoading(false);
+            return;
+          } else if (finalEmailCheck.hasPassword) {
+            // Email đã đăng ký bằng password → CHẶN register
+            showAlert(
+              'Email này đã được đăng ký. Vui lòng đăng nhập hoặc sử dụng email khác.', 
+              'error'
+            );
+            setIsLoading(false);
+            return;
+          } else {
+            // Email đã tồn tại (không rõ loại) → CHẶN register để an toàn
+            showAlert(
+              'Email này đã được sử dụng. Vui lòng chọn email khác hoặc đăng nhập.', 
+              'error'
+            );
+            setIsLoading(false);
+            return;
+          }
+        }
+      } catch (emailCheckError) {
+        console.warn('⚠️ [RegisterPage] Email check failed, proceeding with registration (backend will validate)');
+        // Nếu check fail, vẫn tiếp tục (backend sẽ validate)
+      }
+      
+      // Kiểm tra xem có phải admin/user account trong mock data không
+      const isMockAccount = mockUsers.some(u => u.email.toLowerCase() === data.email.toLowerCase());
+      
+      // Option 1: Nếu backend có OTP flow, sử dụng OTP
       // Bước 1: Xác thực OTP trước
       const otpResponse = await authAPI.verifyRegistrationOTP(data.email, data.otp);
 
       if (otpResponse.success) {
-        // Bước 2: Đăng ký user (KHÔNG tự động đăng nhập)
-        const registerResponse = await authAPI.registerUserOnly({
-          name: data.name,
-          email: data.email,
-          password: data.password
-        });
-
-        if (registerResponse.success) {
-          // Bước 3: Thông báo thành công và chuyển về trang login
-          showAlert("Đăng ký thành công! Vui lòng đăng nhập với tài khoản vừa tạo.", 'success');
-          if (onSwitchToLogin) {
-            setTimeout(() => onSwitchToLogin(), 2000);
+        // Bước 2: Đăng ký user với backend API thực (có fallback sang mock)
+        try {
+          // Nếu là mock account hoặc muốn dùng mock, set useMock = true
+          const resultAction: any = await dispatch(registerUser({
+            name: data.name,
+            email: data.email,
+            password: data.password,
+            useMock: isMockAccount // Dùng mock nếu là account trong mock data
+          }));
+          
+          if (registerUser.fulfilled.match(resultAction)) {
+            const user = resultAction.payload.user;
+            
+            // Kiểm tra nếu user có token (từ mock) hoặc không có token (từ API - cần verify email)
+            if (!user || !resultAction.payload.token) {
+              // Backend không trả về token, cần verify email trước
+              showAlert("Đăng ký thành công! Vui lòng kiểm tra email để xác thực tài khoản.", 'success');
+              
+              // Không auto login, chỉ đóng modal
+              setTimeout(() => {
+                if (onSuccess) {
+                  onSuccess();
+                }
+              }, 2000);
+              return;
+            }
+            
+            // Có token từ mock data, auto login
+            setSuccessUser(user);
+            setShowSuccessPopup(true);
+            showAlert("Đăng ký thành công!", 'success');
+            
+            // Auto close và navigate sau 2 giây
+            setTimeout(() => {
+              setShowSuccessPopup(false);
+              if (onSuccess) {
+                onSuccess();
+              }
+              // Navigate based on role
+              if (user?.role === 'admin' || user?.role === 'organizer') {
+                navigate("/dashboard");
+              } else {
+                navigate("/home");
+              }
+            }, 2000);
+          } else if (registerUser.rejected.match(resultAction)) {
+            const errorMessage = (resultAction.payload as string) || "Đăng ký thất bại";
+            
+            // CASE 1: Kiểm tra nếu lỗi là "Email already exists" từ backend
+            if (errorMessage.includes('Email already exists') || 
+                errorMessage.includes('Email đã được') ||
+                errorMessage.includes('already registered')) {
+              showAlert(
+                'Email này đã được đăng ký. Vui lòng đăng nhập hoặc sử dụng email khác.', 
+                'error'
+              );
+            } else {
+              showAlert(errorMessage, 'error');
+            }
           }
-        } else {
-          showAlert("Đăng ký thất bại", 'error');
+        } catch (registerError: any) {
+          console.error('Register error:', registerError);
+          
+          // CASE 1: Kiểm tra nếu lỗi là "Email already exists" từ backend
+          const errorMessage = registerError.message || 'Có lỗi xảy ra khi đăng ký';
+          if (errorMessage.includes('Email already exists') || 
+              errorMessage.includes('Email đã được') ||
+              errorMessage.includes('already registered') ||
+              registerError.response?.status === 409) {
+            showAlert(
+              'Email này đã được đăng ký. Vui lòng đăng nhập hoặc sử dụng email khác.', 
+              'error'
+            );
+          } else {
+            showAlert(errorMessage, 'error');
+          }
         }
       }
     } catch (error: any) {
       console.error('Error:', error);
-      showAlert(error.message || 'Có lỗi xảy ra khi đăng ký', 'error');
+      
+      // CASE 1: Kiểm tra nếu lỗi là "Email already exists" từ backend
+      const errorMessage = error.message || 'Có lỗi xảy ra khi đăng ký';
+      if (errorMessage.includes('Email already exists') || 
+          errorMessage.includes('Email đã được') ||
+          errorMessage.includes('already registered') ||
+          error.response?.status === 409) {
+        showAlert(
+          'Email này đã được đăng ký. Vui lòng đăng nhập hoặc sử dụng email khác.', 
+          'error'
+        );
+      } else {
+        showAlert(errorMessage, 'error');
+      }
     } finally {
       setIsLoading(false);
     }
@@ -575,6 +719,26 @@ const RegisterPage: React.FC<RegisterPageProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Success Popup */}
+      <SuccessPopup
+        isOpen={showSuccessPopup}
+        onClose={() => {
+          setShowSuccessPopup(false);
+          if (onSuccess) {
+            onSuccess();
+          }
+          if (successUser?.role === 'admin' || successUser?.role === 'organizer') {
+            navigate("/dashboard");
+          } else {
+            navigate("/home");
+          }
+        }}
+        title="Đăng ký thành công!"
+        message="Chào mừng bạn đến với EventHub"
+        autoCloseMs={2000}
+        user={successUser}
+      />
     </div>
   );
 };

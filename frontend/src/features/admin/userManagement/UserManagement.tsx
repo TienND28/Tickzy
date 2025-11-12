@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
+import adminService, { AdminUser } from '../../../services/adminService';
 import './UserManagement.scss';
 
 interface User {
@@ -85,44 +86,117 @@ const UserManagement: React.FC = () => {
   const removeAvatar = () => {
     setForm({ ...form, avatar: '' });
   };
+  
+  // Helper function để map AdminUser từ adminService sang User interface
+  const mapAdminUserToUser = (user: AdminUser): User => {
+    const joinDate = user.createdAt 
+      ? new Date(user.createdAt).toISOString().split('T')[0] 
+      : new Date().toISOString().split('T')[0];
+    const lastActive = user.lastLogin 
+      ? new Date(user.lastLogin).toISOString().split('T')[0] 
+      : joinDate;
+    
+    return {
+      id: user.id,
+      name: user.name || 'Unknown',
+      email: user.email || '',
+      avatar: user.avatar || '',
+      role: user.role === 'attendee' ? 'user' : (user.role === 'admin' ? 'admin' : user.role === 'organizer' ? 'organizer' : 'user'),
+      status: user.isActive ? 'active' : 'banned',
+      joinDate,
+      lastActive,
+    };
+  };
+  
   // Removed notifyForm state as it's no longer needed
 
-  // Mock data - in real app, this would come from API
+  // Load users from API (LUÔN dùng API thực)
   useEffect(() => {
-    const mockUsers: User[] = [
-      {
-        id: '1',
-        name: 'Nguyễn Văn A',
-        email: 'nguyenvana@example.com',
-        avatar: '',
-        role: 'user',
-        status: 'active',
-        joinDate: '2024-01-15',
-        lastActive: '2024-10-20'
-      },
-      {
-        id: '2',
-        name: 'Trần Thị B',
-        email: 'tranthib@example.com',
-        avatar: '',
-        role: 'organizer',
-        status: 'active',
-        joinDate: '2024-02-20',
-        lastActive: '2024-10-19'
-      },
-      {
-        id: '3',
-        name: 'Lê Văn C',
-        email: 'levanc@example.com',
-        avatar: '',
-        role: 'user',
-        status: 'banned',
-        joinDate: '2024-03-10',
-        lastActive: '2024-10-15'
+    const loadUsers = async () => {
+      // Kiểm tra token trước khi gọi API
+      const token = localStorage.getItem('auth_token');
+      if (!token) {
+        console.error('❌ No auth token found. User needs to login first.');
+        setUsers([]);
+        return;
       }
-    ];
-    setUsers(mockUsers);
-  }, []);
+      
+      try {
+        console.log('🔄 [UserManagement] Loading users from REAL API...');
+        console.log('🔑 [UserManagement] Token exists:', !!token);
+        console.log('📋 [UserManagement] Filters:', { searchTerm, statusFilter, roleFilter });
+        
+        // LUÔN dùng API thực từ backend
+        // Map role filter: frontend uses 'user' but backend uses 'attendee'
+        let backendRoleFilter = roleFilter;
+        if (roleFilter === 'user') {
+          backendRoleFilter = 'attendee';
+        }
+        
+        const response = await adminService.getAllUsers({
+          page: 1,
+          limit: 100,
+          search: searchTerm || undefined,
+          role: backendRoleFilter !== 'all' ? backendRoleFilter : undefined,
+          status: statusFilter !== 'all' ? statusFilter : undefined,
+          includeInactive: true, // Include cả inactive users để thấy tất cả (bao gồm cả Google users chưa verify)
+        });
+        
+        console.log('📦 [UserManagement] getAllUsers API Response:', response);
+        console.log('👥 [UserManagement] Users count from API:', response.users?.length || 0);
+        
+        if (!response || !response.users) {
+          console.warn('⚠️ [UserManagement] Invalid response - no users property:', response);
+          setUsers([]);
+          return;
+        }
+        
+        if (!Array.isArray(response.users)) {
+          console.warn('⚠️ [UserManagement] Users is not an array:', typeof response.users, response.users);
+          console.warn('⚠️ [UserManagement] Full response:', JSON.stringify(response, null, 2));
+          setUsers([]);
+          return;
+        }
+        
+        // Map AdminUser từ adminService sang User interface cho component
+        // adminService đã normalize _id -> id rồi, chỉ cần map role và status
+        const mappedUsers: User[] = response.users.map((user: AdminUser) => {
+          const mappedUser = mapAdminUserToUser(user);
+          
+          console.log('👤 Mapped user:', { 
+            id: mappedUser.id, 
+            email: mappedUser.email, 
+            name: mappedUser.name,
+            role: mappedUser.role,
+            status: mappedUser.status,
+            isActive: user.isActive,
+            isVerified: user.isVerified
+          });
+          return mappedUser;
+        });
+        
+        console.log('✅ Successfully mapped users, total:', mappedUsers.length);
+        console.log('📋 Users list:', mappedUsers.map(u => ({ email: u.email, name: u.name, role: u.role })));
+        setUsers(mappedUsers);
+      } catch (error: any) {
+        console.error('❌ Error loading users from API:', error);
+        console.error('❌ Error details:', {
+          message: error.message,
+          response: error.response?.data,
+          status: error.response?.status
+        });
+        
+        // Chỉ fallback to mock data nếu thực sự cần (API hoàn toàn fail)
+        // Nhưng tốt hơn là hiển thị empty và log error để user biết
+        setUsers([]);
+        
+        // Có thể thêm notification để user biết có lỗi
+        alert('Không thể tải danh sách users từ server. Vui lòng kiểm tra kết nối hoặc thử lại sau.');
+      }
+    };
+    
+    loadUsers();
+  }, [searchTerm, statusFilter, roleFilter]);
 
   const filteredUsers = users.filter(user => {
     const matchesSearch = user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -131,6 +205,18 @@ const UserManagement: React.FC = () => {
     const matchesRole = roleFilter === 'all' || user.role === roleFilter;
     
     return matchesSearch && matchesStatus && matchesRole;
+  })
+  // Sắp xếp users theo thời gian login mới nhất lên đầu (newest logins first)
+  .sort((a, b) => {
+    // Nếu không có lastActive (tương ứng với lastLogin), đưa xuống cuối
+    if (!a.lastActive && !b.lastActive) return 0;
+    if (!a.lastActive) return 1;
+    if (!b.lastActive) return -1;
+    
+    // So sánh thời gian login (mới nhất lên đầu)
+    const dateA = new Date(a.lastActive);
+    const dateB = new Date(b.lastActive);
+    return dateB.getTime() - dateA.getTime();
   });
 
   const handleSelectUser = (userId: string) => {
@@ -149,17 +235,121 @@ const UserManagement: React.FC = () => {
     }
   };
 
-  const handleBanUser = (userId: string) => {
-    setUsers(prev => prev.map(user => 
-      user.id === userId 
-        ? { ...user, status: user.status === 'banned' ? 'active' : 'banned' }
-        : user
-    ));
+  const handleBanUser = async (userId: string) => {
+    try {
+      const user = users.find(u => u.id === userId);
+      if (!user) {
+        console.error('❌ [UserManagement] User not found:', userId);
+        alert('Không tìm thấy user');
+        return;
+      }
+      
+      // Toggle ban status: if banned -> unban (set isActive: true), if active -> ban (set isActive: false)
+      const newIsActive = user.status === 'banned'; // If banned, set to active (unban), else set to inactive (ban)
+      
+      console.log('🔄 [UserManagement] Ban/Unban user:', {
+        userId,
+        currentStatus: user.status,
+        newIsActive,
+        action: newIsActive ? 'unban' : 'ban'
+      });
+      
+      await adminService.updateUser(userId, {
+        isActive: newIsActive,
+      });
+      
+      console.log('✅ [UserManagement] User status updated successfully');
+      
+      // Reload users after update - sử dụng cùng logic mapping như trong useEffect
+      // Map role filter: frontend uses 'user' but backend uses 'attendee'
+      let backendRoleFilter = roleFilter;
+      if (roleFilter === 'user') {
+        backendRoleFilter = 'attendee';
+      }
+      
+      const response = await adminService.getAllUsers({
+        page: 1,
+        limit: 100,
+        search: searchTerm || undefined,
+        role: backendRoleFilter !== 'all' ? backendRoleFilter : undefined,
+        status: statusFilter !== 'all' ? statusFilter : undefined,
+        includeInactive: true,
+      });
+      
+      const mappedUsers: User[] = response.users.map(mapAdminUserToUser);
+      setUsers(mappedUsers);
+      
+      // Show success message
+      const actionText = newIsActive ? 'đã được mở khóa' : 'đã bị chặn';
+      console.log(`✅ User ${actionText} successfully`);
+    } catch (error: any) {
+      console.error('❌ [UserManagement] Error updating user:', error);
+      console.error('❌ [UserManagement] Error details:', {
+        message: error.message,
+        response: error.response?.data,
+        status: error.response?.status
+      });
+      
+      // Hiển thị error message từ API hoặc fallback
+      const errorMessage = error.message || t('user.updateError') || 'Không thể cập nhật user';
+      alert(errorMessage);
+    }
   };
 
-  const handleDeleteUsers = () => {
-    setUsers(prev => prev.filter(user => !selectedUsers.includes(user.id)));
-    setSelectedUsers([]);
+  const handleDeleteUsers = async () => {
+    // ⚠️ LƯU Ý: Backend hiện tại chỉ hỗ trợ soft delete (deactivate), không xóa khỏi DB
+    if (!window.confirm(
+      `⚠️ LƯU Ý: Hành động này chỉ VÔ HIỆU HÓA (chặn) ${selectedUsers.length} tài khoản đã chọn.\n\n` +
+      `Users sẽ bị chặn và không thể đăng nhập, nhưng dữ liệu vẫn còn trong database.\n\n` +
+      `Bạn có chắc muốn tiếp tục?`
+    )) {
+      return;
+    }
+    
+    try {
+      console.log('⚠️ [UserManagement] Deactivating users (soft delete):', selectedUsers);
+      console.log('ℹ️ [UserManagement] NOTE: Backend chỉ hỗ trợ soft delete, không xóa khỏi DB');
+      
+      // Deactivate all selected users (soft delete - chỉ set isActive: false)
+      await Promise.all(selectedUsers.map(id => adminService.deactivateUser(id)));
+      
+      console.log('✅ [UserManagement] All users deactivated successfully (still in DB)');
+      
+      // Reload users after deletion - sử dụng cùng logic mapping như trong useEffect
+      // Map role filter: frontend uses 'user' but backend uses 'attendee'
+      let backendRoleFilter = roleFilter;
+      if (roleFilter === 'user') {
+        backendRoleFilter = 'attendee';
+      }
+      
+      const response = await adminService.getAllUsers({
+        page: 1,
+        limit: 100,
+        search: searchTerm || undefined,
+        role: backendRoleFilter !== 'all' ? backendRoleFilter : undefined,
+        status: statusFilter !== 'all' ? statusFilter : undefined,
+        includeInactive: true,
+      });
+      
+      const mappedUsers: User[] = response.users.map(mapAdminUserToUser);
+      const deletedCount = selectedUsers.length;
+      setUsers(mappedUsers);
+      setSelectedUsers([]);
+      
+      // Show success message
+      console.log(`✅ ${deletedCount} users deleted successfully`);
+    } catch (error: any) {
+      console.error('❌ [UserManagement] Error deleting users:', error);
+      console.error('❌ [UserManagement] Error details:', {
+        message: error.message,
+        response: error.response?.data,
+        status: error.response?.status
+      });
+      
+      // Hiển thị error message từ API hoặc fallback
+      const errorMessage = error.message || t('user.deleteError') || 'Không thể xóa users';
+      alert(errorMessage);
+    }
   };
 
   const getRoleBadge = (role: string) => {
@@ -187,28 +377,116 @@ const UserManagement: React.FC = () => {
     setShowAddModal(true);
   };
 
-  const saveUser = () => {
-    if (!form.name.trim() || !form.email.trim()) { alert(t('user.enterNameAndEmail')); return; }
-    if (editingUser) {
-      setUsers(prev => prev.map(u => u.id === editingUser.id ? { ...u, ...form } as User : u));
-    } else {
-      const newU: User = {
-        id: Date.now().toString(),
-        name: form.name,
-        email: form.email,
-        avatar: form.avatar,
-        role: form.role,
-        status: form.status,
-        joinDate: new Date().toISOString().split('T')[0],
-        lastActive: new Date().toISOString().split('T')[0]
-      };
-      setUsers(prev => [newU, ...prev]);
+  const saveUser = async () => {
+    if (!form.name.trim() || !form.email.trim()) { 
+      alert(t('user.enterNameAndEmail')); 
+      return; 
     }
-    setShowAddModal(false);
+    
+    try {
+      if (editingUser) {
+        // Update existing user
+        await adminService.updateUser(editingUser.id, {
+          name: form.name,
+          email: form.email,
+          role: form.role === 'user' ? 'attendee' : form.role,
+          isActive: form.status === 'active',
+        });
+      } else {
+        // Create new user - Note: Backend requires password, but we'll use a default
+        // In real app, you should ask for password or generate one
+        await adminService.createUser({
+          name: form.name,
+          email: form.email,
+          password: 'TempPassword123!', // TODO: Should ask user for password or generate one
+          role: form.role === 'user' ? 'attendee' : form.role,
+        });
+      }
+      
+      // Reload users after save - sử dụng cùng logic mapping như trong useEffect
+      // Map role filter: frontend uses 'user' but backend uses 'attendee'
+      let backendRoleFilter = roleFilter;
+      if (roleFilter === 'user') {
+        backendRoleFilter = 'attendee';
+      }
+      
+      const response = await adminService.getAllUsers({
+        page: 1,
+        limit: 100,
+        search: searchTerm || undefined,
+        role: backendRoleFilter !== 'all' ? backendRoleFilter : undefined,
+        status: statusFilter !== 'all' ? statusFilter : undefined,
+        includeInactive: true,
+      });
+      
+      const mappedUsers: User[] = response.users.map(mapAdminUserToUser);
+      setUsers(mappedUsers);
+      setShowAddModal(false);
+    } catch (error: any) {
+      console.error('❌ [UserManagement] Error saving user:', error);
+      console.error('❌ [UserManagement] Error message:', error.message);
+      
+      // Hiển thị error message từ API hoặc fallback
+      const errorMessage = error.message || t('user.saveError') || 'Không thể lưu user';
+      alert(errorMessage);
+    }
   };
 
-  const deleteOne = (id: string) => {
-    setUsers(prev => prev.filter(u => u.id !== id));
+  const deleteOne = async (id: string) => {
+    const user = users.find(u => u.id === id);
+    const userName = user?.name || user?.email || 'user này';
+    
+    // ⚠️ LƯU Ý: Backend hiện tại chỉ hỗ trợ soft delete (deactivate), không xóa khỏi DB
+    // Để xóa vĩnh viễn, backend cần thêm hard delete endpoint
+    if (!window.confirm(
+      `⚠️ LƯU Ý: Hành động này chỉ VÔ HIỆU HÓA (chặn) tài khoản ${userName}.\n\n` +
+      `User sẽ bị chặn và không thể đăng nhập, nhưng dữ liệu vẫn còn trong database.\n\n` +
+      `Bạn có chắc muốn tiếp tục?`
+    )) {
+      return;
+    }
+    
+    try {
+      console.log('⚠️ [UserManagement] Deactivating user (soft delete):', id, userName);
+      console.log('ℹ️ [UserManagement] NOTE: Backend chỉ hỗ trợ soft delete, không xóa khỏi DB');
+      
+      await adminService.deactivateUser(id);
+      
+      console.log('✅ [UserManagement] User deactivated successfully (still in DB)');
+      
+      // Reload users after deletion - sử dụng cùng logic mapping như trong useEffect
+      // Map role filter: frontend uses 'user' but backend uses 'attendee'
+      let backendRoleFilter = roleFilter;
+      if (roleFilter === 'user') {
+        backendRoleFilter = 'attendee';
+      }
+      
+      const response = await adminService.getAllUsers({
+        page: 1,
+        limit: 100,
+        search: searchTerm || undefined,
+        role: backendRoleFilter !== 'all' ? backendRoleFilter : undefined,
+        status: statusFilter !== 'all' ? statusFilter : undefined,
+        includeInactive: true,
+      });
+      
+      const mappedUsers: User[] = response.users.map(mapAdminUserToUser);
+      setUsers(mappedUsers);
+      
+      // Show success message
+      console.log(`✅ User ${userName} deleted successfully`);
+    } catch (error: any) {
+      console.error('❌ [UserManagement] Error deleting user:', error);
+      console.error('❌ [UserManagement] Error details:', {
+        message: error.message,
+        response: error.response?.data,
+        status: error.response?.status
+      });
+      
+      // Hiển thị error message từ API hoặc fallback
+      const errorMessage = error.message || t('user.deleteError') || 'Không thể xóa user';
+      alert(errorMessage);
+    }
   };
 
   const openDetail = (u: User) => {
@@ -293,9 +571,10 @@ const UserManagement: React.FC = () => {
             className="btn btn-danger"
             onClick={handleDeleteUsers}
             disabled={selectedUsers.length === 0}
+            title="Vô hiệu hóa (chặn) các tài khoản đã chọn - dữ liệu vẫn còn trong DB"
           >
             <span className="btn-icon">🗑️</span>
-            <span>{t('user.deleteSelected')}</span>
+            <span>{t('user.deleteSelected') || 'Vô hiệu hóa đã chọn'}</span>
           </button>
         </div>
       </div>
@@ -375,7 +654,21 @@ const UserManagement: React.FC = () => {
               </div>
 
               <div className="table-cell">
-                {new Date(user.lastActive).toLocaleDateString('vi-VN')}
+                {user.lastActive ? (
+                  <div className="last-active-info">
+                    <div className="date-time">
+                      {new Date(user.lastActive).toLocaleDateString('vi-VN')}
+                    </div>
+                    <div className="time-only">
+                      {new Date(user.lastActive).toLocaleTimeString('vi-VN', { 
+                        hour: '2-digit', 
+                        minute: '2-digit' 
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <span className="no-login">Chưa đăng nhập</span>
+                )}
               </div>
 
               <div className="table-cell actions">
@@ -401,7 +694,7 @@ const UserManagement: React.FC = () => {
                 </button>
                 <button 
                   className="btn btn-sm btn-danger" 
-                  title={t('user.delete')} 
+                  title={t('user.delete') || 'Vô hiệu hóa (chặn tài khoản - dữ liệu vẫn còn trong DB)'} 
                   onClick={(e) => {
                     e.stopPropagation();
                     deleteOne(user.id);
@@ -679,7 +972,17 @@ const UserManagement: React.FC = () => {
                         {t('user.lastActive')}:
                       </span>
                       <span className="info-value">
-                        {new Date(detailUser.lastActive).toLocaleDateString('vi-VN')}
+                        {detailUser.lastActive ? (
+                          <>
+                            {new Date(detailUser.lastActive).toLocaleDateString('vi-VN')} {' '}
+                            {new Date(detailUser.lastActive).toLocaleTimeString('vi-VN', { 
+                              hour: '2-digit', 
+                              minute: '2-digit' 
+                            })}
+                          </>
+                        ) : (
+                          'Chưa đăng nhập'
+                        )}
                       </span>
                     </div>
                   </div>

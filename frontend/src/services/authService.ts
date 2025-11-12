@@ -26,7 +26,7 @@ export interface EmailCheckResponse {
 }
 
 /**
- * Mock Login - Để test khi backend chưa có API
+ * Mock Login - Để test khi backend chưa có API hoặc cho admin/user accounts
  */
 export const loginWithMockData = async (email: string, password: string): Promise<AuthResponse> => {
   // Simulate API delay
@@ -56,14 +56,147 @@ export const loginWithMockData = async (email: string, password: string): Promis
 };
 
 /**
+ * Mock Register - Fallback khi API fail hoặc cho admin/user accounts
+ */
+export const registerWithMockData = async (name: string, email: string, password: string): Promise<AuthResponse> => {
+  // Simulate API delay
+  await new Promise(resolve => setTimeout(resolve, 500));
+  
+  // Check if email already exists
+  const existingUser = mockUsers.find(u => u.email.toLowerCase() === email.toLowerCase());
+  if (existingUser) {
+    throw new Error('Email đã được sử dụng');
+  }
+  
+  // Create new user
+  const newUser = {
+    id: `${mockUsers.length + 1}`,
+    email: email,
+    password: password,
+    name: name,
+    role: 'user' as const,
+    avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random`
+  };
+  
+  // Add to mock users array
+  mockUsers.push(newUser);
+  
+  // Tạo mock token
+  const mockToken = `mock_token_${newUser.id}_${Date.now()}`;
+  
+  return {
+    token: mockToken,
+    user: {
+      id: newUser.id,
+      name: newUser.name,
+      email: newUser.email,
+      role: newUser.role,
+      avatar: newUser.avatar
+    }
+  };
+};
+
+/**
  * Kiểm tra email đã tồn tại và loại tài khoản
+ * 
+ * Strategy: Thử register với email đó (nhưng không thực sự tạo user)
+ * - Nếu backend trả về 409 "Email already exists" → email đã tồn tại
+ * - Nếu backend trả về 201 → email chưa tồn tại (nhưng ta không lưu user này)
+ * 
+ * Tuy nhiên, cách này sẽ tạo user mới nếu email chưa tồn tại.
+ * 
+ * Cách tốt hơn: Thử login với email và password dummy để check:
+ * - Backend sẽ trả về lỗi cụ thể cho từng trường hợp
  */
 export const checkEmailExists = async (email: string): Promise<EmailCheckResponse> => {
   try {
-    const response = await axiosClient.post('/auth/check-email', { email });
-    return response.data as EmailCheckResponse;
+    console.log('🔍 [checkEmailExists] Checking email:', email);
+    
+    // Strategy 1: Thử login với dummy password để check email có tồn tại không
+    // Backend sẽ trả về lỗi cụ thể cho từng trường hợp
+    try {
+      await axiosClient.post('/api/auth/login', { 
+        email, 
+        password: 'dummy_password_check_' + Date.now() // Unique để tránh cache
+      });
+      
+      // Nếu login thành công (không bao giờ xảy ra với dummy password)
+      console.log('⚠️ [checkEmailExists] Login succeeded with dummy password (unexpected)');
+      return {
+        exists: true,
+        hasPassword: true,
+        hasGoogleId: false
+      };
+    } catch (loginError: any) {
+      const errorMessage = loginError.response?.data?.message || 
+                          loginError.response?.data?.error?.details?.[0] || 
+                          '';
+      const statusCode = loginError.response?.status;
+      
+      console.log('🔍 [checkEmailExists] Login error:', {
+        status: statusCode,
+        message: errorMessage
+      });
+      
+      // "Account does not exist" → Email chưa tồn tại
+      // Backend trả về: "Account does not exist"
+      if (errorMessage.includes('Account does not exist') || 
+          errorMessage.includes('does not exist')) {
+        console.log('✅ [checkEmailExists] Email does NOT exist');
+        return {
+          exists: false,
+          hasPassword: false,
+          hasGoogleId: false
+        };
+      }
+      
+      // "This account was created with social login. Please sign in with Google." → Email tồn tại nhưng chỉ có Google
+      // Backend trả về: "This account was created with social login. Please sign in with Google."
+      if (errorMessage.includes('This account was created with social login') || 
+          errorMessage.includes('social login') ||
+          (errorMessage.includes('Please sign in with Google') && !errorMessage.includes('Incorrect'))) {
+        console.log('✅ [checkEmailExists] Email exists with Google only (no password)');
+        return {
+          exists: true,
+          hasPassword: false,
+          hasGoogleId: true
+        };
+      }
+      
+      // "Incorrect email or password" → Email tồn tại và có password (nhưng password sai)
+      // Backend trả về: "Incorrect email or password"
+      if (errorMessage.includes('Incorrect email or password') || 
+          errorMessage.includes('Incorrect')) {
+        console.log('✅ [checkEmailExists] Email exists with password');
+        return {
+          exists: true,
+          hasPassword: true,
+          hasGoogleId: false // Chưa biết chắc, nhưng có password
+        };
+      }
+      
+      // Các error khác từ backend (email not verified, deactivated, etc.)
+      // Nếu có error message nhưng không phải "Account does not exist" → email tồn tại
+      if (statusCode === 400 && errorMessage) {
+        console.log('✅ [checkEmailExists] Email exists (other error from backend)');
+        return {
+          exists: true,
+          hasPassword: false, // Không chắc, nhưng email tồn tại
+          hasGoogleId: false
+        };
+      }
+      
+      // Mặc định: email tồn tại (để an toàn, chặn register)
+      console.log('⚠️ [checkEmailExists] Unknown error, assuming email exists (safe default)');
+      return {
+        exists: true,
+        hasPassword: false,
+        hasGoogleId: false
+      };
+    }
   } catch (error: any) {
-    // Nếu API chưa có endpoint này, trả về default
+    console.error('❌ [checkEmailExists] Error checking email:', error);
+    // Nếu có lỗi network/server, trả về exists=false để cho phép thử register (backend sẽ validate)
     return {
       exists: false,
       hasPassword: false,
@@ -75,44 +208,163 @@ export const checkEmailExists = async (email: string): Promise<EmailCheckRespons
 /**
  * Đăng nhập bằng email/password - ✅ BACKEND CÓ SẴN
  * POST /api/auth/login
+ * 
+ * Backend response format: { status: true, message: "...", data: { user: {...}, token: "..." } }
+ * 
+ * LƯU Ý: Cần user tồn tại trong database và có password đúng
  */
 export const loginWithCredentials = async (email: string, password: string): Promise<AuthResponse> => {
   try {
-    const response = await axiosClient.post('/auth/login', { email, password });
-    const data = response.data as AuthResponse;
+    console.log('🔐 [authService] Attempting login with API:', email);
+    console.log('🔐 [authService] API endpoint: /api/auth/login');
     
-    // Lưu token và user info vào localStorage
-    if (data.token) {
-      localStorage.setItem('auth_token', data.token);
-      localStorage.setItem('auth_user', JSON.stringify(data.user));
+    const response = await axiosClient.post('/api/auth/login', { email, password });
+    const backendData = response.data as any;
+    
+    console.log('🔐 [authService] Login response status:', response.status);
+    console.log('🔐 [authService] Login response data:', backendData);
+    
+    // Backend trả về format: { status: true, message: "...", data: { user: {...}, token: "..." } }
+    if (backendData.status && backendData.data) {
+      const userData = backendData.data.user || {};
+      const token = backendData.data.token || '';
+      
+      console.log('✅ [authService] Login successful - Token received:', token ? `${token.substring(0, 30)}...` : 'NO TOKEN');
+      console.log('✅ [authService] User data:', { id: userData.id, email: userData.email, role: userData.role });
+      
+      // Normalize user ID - backend có thể trả về _id (MongoDB ObjectId) hoặc id (string)
+      let userId = '';
+      if (userData.id) {
+        userId = typeof userData.id === 'object' ? String(userData.id) : userData.id.toString();
+      } else if (userData._id) {
+        userId = typeof userData._id === 'object' ? String(userData._id) : userData._id.toString();
+      }
+      
+      // Đảm bảo role được giữ nguyên từ backend (admin, organizer, attendee)
+      // Không convert 'attendee' thành 'user' ở đây vì admin cần role chính xác
+      const userRole = userData.role || 'attendee';
+      
+      const authResponse: AuthResponse = {
+        token: token,
+        user: {
+          id: userId,
+          name: userData.name || userData.fullName || '',
+          email: userData.email || email,
+          role: userRole as 'admin' | 'organizer' | 'user' | 'attendee',
+          phone: userData.phone || undefined,
+          avatar: userData.avatar || undefined,
+          birthday: userData.birthday || undefined,
+          gender: userData.gender || undefined,
+        }
+      };
+    
+      // Lưu token và user info vào localStorage
+      if (authResponse.token) {
+        localStorage.setItem('auth_token', authResponse.token);
+        localStorage.setItem('auth_user', JSON.stringify(authResponse.user));
+        console.log('💾 [authService] Token and user saved to localStorage');
+        console.log('💾 [authService] User role saved:', userRole);
+        console.log('💾 [authService] Full user object:', JSON.stringify(authResponse.user, null, 2));
+      } else {
+        console.error('❌ [authService] NO TOKEN received from backend!');
+        throw new Error('Không nhận được token từ server');
+      }
+    
+      return authResponse;
     }
     
-    return data;
+    throw new Error('Invalid response from server');
   } catch (error: any) {
-    console.error('Login error:', error);
-    throw new Error(error.response?.data?.message || 'Đăng nhập thất bại');
+    console.error('❌ [authService] Login error:', error);
+    console.error('❌ [authService] Error response:', error.response?.data);
+    console.error('❌ [authService] Error status:', error.response?.status);
+    
+    // Throw error với message rõ ràng từ backend
+    // Backend trả về: { status: false, message: "...", error: { code: "...", details: [...] } }
+    const errorData = error.response?.data;
+    let errorMessage = 'Đăng nhập thất bại';
+    
+    if (errorData) {
+      // Ưu tiên lấy message từ error.details (validation errors)
+      if (errorData.error?.details && Array.isArray(errorData.error.details) && errorData.error.details.length > 0) {
+        errorMessage = errorData.error.details[0];
+      } 
+      // Nếu không có details, lấy message chung
+      else if (errorData.message) {
+        errorMessage = errorData.message;
+      }
+      // Nếu error là object, thử lấy message từ đó
+      else if (errorData.error && typeof errorData.error === 'object' && errorData.error.message) {
+        errorMessage = errorData.error.message;
+      }
+    } else if (error.message) {
+      errorMessage = error.message;
+    }
+    
+    // Thêm hướng dẫn cho lỗi session limit
+    if (errorMessage.includes('active session')) {
+      errorMessage += '. Vui lòng đăng xuất từ thiết bị/phiên đăng nhập khác trước.';
+    }
+    
+    console.error('❌ [authService] Final error message:', errorMessage);
+    throw new Error(errorMessage);
   }
 };
 
 /**
  * Đăng ký tài khoản mới - ✅ BACKEND CÓ SẴN
  * POST /api/auth/register
+ * 
+ * Lưu ý: Backend không trả về token khi register (cần verify email trước)
+ * Response format: { status: true, message: "...", data: { user: { email }, emailSent } }
  */
 export const registerWithCredentials = async (name: string, email: string, password: string): Promise<AuthResponse> => {
   try {
-    const response = await axiosClient.post('/auth/register', { name, email, password });
-    const data = response.data as AuthResponse;
+    console.log('📝 [authService] Attempting register with API:', email);
     
-    // Lưu token và user info vào localStorage nếu backend trả về (auto login)
-    if (data.token) {
-      localStorage.setItem('auth_token', data.token);
-      localStorage.setItem('auth_user', JSON.stringify(data.user));
+    const response = await axiosClient.post('/api/auth/register', { name, email, password });
+    const backendData = response.data as any;
+    
+    console.log('📝 [authService] Register response status:', response.status);
+    console.log('📝 [authService] Register response data:', backendData);
+    
+    // Backend trả về format: { status: true, message: "...", data: { user: { email }, emailSent } }
+    // Không có token vì cần verify email trước
+    if (backendData.status && backendData.data?.user?.email) {
+      console.log('✅ [authService] Register successful - email:', backendData.data.user.email);
+      
+      // Trả về response với user info từ form (vì backend chỉ trả về email)
+      // Không có token, user cần verify email trước khi login
+      return {
+        token: '', // Backend không trả về token khi register
+        user: {
+          id: '', // Backend không trả về id
+          name: name,
+          email: backendData.data.user.email,
+          role: 'user' as const, // Default role
+        }
+      };
     }
     
-    return data;
+    throw new Error('Invalid response from server');
   } catch (error: any) {
-    console.error('Register error:', error);
-    throw new Error(error.response?.data?.message || 'Đăng ký thất bại');
+    console.error('❌ [authService] Register error:', error);
+    console.error('❌ [authService] Error response:', error.response?.data);
+    console.error('❌ [authService] Error status:', error.response?.status);
+    
+    // CASE 1: Nếu lỗi là "Email already exists" (409) → throw error rõ ràng
+    if (error.response?.status === 409 || 
+        error.response?.data?.message?.includes('Email already exists') ||
+        error.response?.data?.error?.code === 'EMAIL_EXISTS') {
+      throw new Error('Email already exists');
+    }
+    
+    // Các lỗi khác
+    throw new Error(
+      error.response?.data?.message || 
+      error.response?.data?.error?.details?.[0] || 
+      'Đăng ký thất bại'
+    );
   }
 };
 
@@ -235,7 +487,9 @@ export const initiateGoogleLogin = (): Promise<AuthResponse> => {
 // Export default authService
 const authService = {
   loginWithCredentials,
+  loginWithMockData,
   registerWithCredentials,
+  registerWithMockData,
   logout,
   getSessions,
   loginWithGoogle,

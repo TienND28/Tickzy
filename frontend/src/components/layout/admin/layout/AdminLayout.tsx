@@ -23,20 +23,33 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   const [language, setLanguage] = useState('vi');
 
   // Check if user is admin
+  // Backend trả về role: 'admin', 'organizer', 'attendee'
+  // Frontend cần check chính xác role từ backend
   const role = (user as any)?.role;
-  const isAdmin = role === 'admin';
+  const isAdmin = role === 'admin'; // Chỉ check 'admin', không convert 'attendee' thành 'user' ở đây
 
   useEffect(() => {
+    console.log('🔐 [AdminLayout] Checking admin access:', {
+      hasUser: !!user,
+      userRole: role,
+      isAdmin,
+      userObject: user
+    });
+    
     if (!user) {
+      console.warn('⚠️ [AdminLayout] No user found, redirecting to login');
       navigate('/login');
       return;
     }
     
     if (!isAdmin) {
+      console.warn('⚠️ [AdminLayout] User is not admin, redirecting to dashboard. Role:', role);
       navigate('/dashboard');
       return;
     }
-  }, [user, isAdmin, navigate]);
+    
+    console.log('✅ [AdminLayout] Admin access granted');
+  }, [user, isAdmin, navigate, role]);
 
   useEffect(() => {
     // Load theme preference from localStorage

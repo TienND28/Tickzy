@@ -41,7 +41,10 @@ export const getAllVenues = async (): Promise<Venue[]> => {
     return data.data || data.venues || [];
   } catch (error: any) {
     console.error('Get all venues error:', error);
-    throw new Error(error.response?.data?.message || 'Không thể lấy danh sách địa điểm');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể lấy danh sách địa điểm';
+    throw new Error(errorMessage);
   }
 };
 
@@ -57,7 +60,10 @@ export const getVenueById = async (venueId: string): Promise<Venue> => {
     return data.data || data.venue || data;
   } catch (error: any) {
     console.error('Get venue by id error:', error);
-    throw new Error(error.response?.data?.message || 'Không thể lấy chi tiết địa điểm');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể lấy chi tiết địa điểm';
+    throw new Error(errorMessage);
   }
 };
 
@@ -73,7 +79,10 @@ export const createVenue = async (venueData: CreateVenueData): Promise<Venue> =>
     return data.data || data.venue || data;
   } catch (error: any) {
     console.error('Create venue error:', error);
-    throw new Error(error.response?.data?.message || 'Không thể tạo địa điểm');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể tạo địa điểm';
+    throw new Error(errorMessage);
   }
 };
 
@@ -89,7 +98,10 @@ export const updateVenue = async (venueId: string, venueData: UpdateVenueData): 
     return data.data || data.venue || data;
   } catch (error: any) {
     console.error('Update venue error:', error);
-    throw new Error(error.response?.data?.message || 'Không thể cập nhật địa điểm');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể cập nhật địa điểm';
+    throw new Error(errorMessage);
   }
 };
 
@@ -102,7 +114,10 @@ export const deleteVenue = async (venueId: string): Promise<void> => {
     await axiosClient.delete(`/venues/${venueId}`);
   } catch (error: any) {
     console.error('Delete venue error:', error);
-    throw new Error(error.response?.data?.message || 'Không thể xóa địa điểm');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể xóa địa điểm';
+    throw new Error(errorMessage);
   }
 };
 
@@ -128,7 +143,10 @@ export const searchVenues = async (params: {
     return data.data || data.venues || [];
   } catch (error: any) {
     console.error('Search venues error:', error);
-    throw new Error(error.response?.data?.message || 'Không thể tìm kiếm địa điểm');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể tìm kiếm địa điểm';
+    throw new Error(errorMessage);
   }
 };
 

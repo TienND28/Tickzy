@@ -6,6 +6,7 @@ import DashboardPage from '../pages/userDashboard/UserDashboardPage';
 import UserSettingsPage from '../features/user/settings/UserSettingsPage';
 import MyTicketsPage from '../features/user/tickets/MyTicketsPage';
 import SubscriptionPage from '../features/user/subscription/SubscriptionPage';
+import ReviewPage from '../features/user/review/ReviewPage';
 
 const DashboardRouter: React.FC = () => {
   const user = useAppSelector(state => state.auth.user);
@@ -29,6 +30,8 @@ const DashboardRouter: React.FC = () => {
             <Route path="tickets" element={<MyTicketsPage />} />
             <Route path="events" element={<div>Sự kiện của tôi</div>} />
             <Route path="subscription" element={<SubscriptionPage />} />
+            <Route path="review" element={<ReviewPage />} />
+            <Route path="contact-admin" element={<div style={{ padding: '2rem' }}>Liên Lạc Với Admin</div>} />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </Dashboardlayout>

@@ -47,14 +47,27 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
     position: absolute;
     inset: 0;
     z-index: 0;
+    overflow: hidden; // Quan trọng: ẩn phần video tràn ra ngoài
 
     .hero-video-frame {
       width: 100%;
       height: 100%;
-      object-fit: cover;
-      opacity: 1.5;
-      transform: scale(1.55); // Điều chỉnh số này để phóng to/thu nhỏ
+      object-fit: cover; // Đảm bảo video phủ kín container
+      object-position: center center; // Căn giữa video
+      opacity: 1; // Giảm opacity để text dễ đọc hơn
+      
+      // Điều chỉnh kích thước video (scale)
+      // 1.0 = 100% (kích thước gốc)
+      // 1.1 = 110% (phóng to 10%)
+      // Lưu ý: Không nên scale quá lớn (> 1.5) vì sẽ làm video bị vỡ
+      transform: scale(1.3) translateY(-10%);
+      
+      // Quan trọng: transform-origin để video scale từ center
       transform-origin: center center;
+      
+      // Đảm bảo video không bị vỡ khi scale
+      will-change: transform;
+      backface-visibility: hidden;
     }
 
     &::after {
@@ -69,7 +82,7 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
   .hero-content {
     position: relative;
     z-index: 2;
-    max-width: 800px;
+    max-width: 1000px;
     margin: 0 auto;
     padding-top: 30px;
   }
@@ -140,7 +153,7 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
       box-shadow: 0 8px 32px rgba(75, 107, 251, 0.3);
 
       &:hover {
-        transform: translateY(-2px);
+        transform: scale(1.02);
         box-shadow: 0 12px 40px rgba(75, 107, 251, 0.4);
       }
     }
@@ -153,7 +166,7 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
 
       &:hover {
         background: rgba(255, 255, 255, 0.2);
-        transform: translateY(-2px);
+        transform: scale(1.02);
       }
     }
   }
@@ -220,38 +233,104 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
   }
 }
 
-// Navigation Buttons
+// Navigation Buttons - Harmonized with Website Design
 .nav-btn {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  width: 50px;
-  height: 50px;
-  background: rgba(0, 0, 0, 0.8);
-  backdrop-filter: blur(10px);
+  width: 48px;
+  height: 48px;
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 50%;
-  color: $white;
-  font-size: 1.5rem;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 1.2rem;
   cursor: pointer;
   transition: all 0.3s ease;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 10;
+  z-index: 100;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
 
-  &:hover {
-    background: rgba(0, 0, 0, 1);
-    transform: translateY(-50%) scale(1.1);
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+  // Simple clean hover effect
+  &:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: rgba(255, 255, 255, 0.4);
+    color: rgba(255, 255, 255, 1);
+    box-shadow: 0 6px 25px rgba(0, 0, 0, 0.2);
+    // Giữ nguyên transform để không bị lỗi
   }
 
+  &:active:not(:disabled) {
+    transform: translateY(-50%) scale(0.95);
+    transition: all 0.1s ease;
+  }
+
+  // Disabled state styling - HOÀN TOÀN KHÔNG THỂ CLICK
+  &:disabled {
+    cursor: not-allowed !important;
+    pointer-events: none !important; // QUAN TRỌNG: Chặn mọi tương tác
+    opacity: 0.5 !important; // Mờ hơn để rõ ràng là disabled
+    
+    // Màu sắc khác biệt để dễ nhận biết
+    background: rgba(255, 255, 255, 0.05) !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    color: rgba(255, 255, 255, 0.4) !important;
+    transform: translateY(-50%) !important;
+    
+    // Override mọi hover/active effects
+    &:hover,
+    &:active,
+    &:focus {
+      background: rgba(255, 255, 255, 0.05) !important;
+      border-color: rgba(255, 255, 255, 0.1) !important;
+      color: rgba(255, 255, 255, 0.4) !important;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15) !important;
+      transform: translateY(-50%) !important;
+      cursor: not-allowed !important;
+      pointer-events: none !important;
+    }
+  }
+
+  // Previous button
   &.nav-prev {
-    left: -25px;
+    left: -24px;
   }
 
+  // Next button  
   &.nav-next {
-    right: -25px;
+    right: -24px;
+  }
+
+  // Responsive design
+  @media (max-width: 768px) {
+    width: 44px;
+    height: 44px;
+    font-size: 1.1rem;
+    
+    &.nav-prev {
+      left: -22px;
+    }
+    
+    &.nav-next {
+      right: -22px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    width: 40px;
+    height: 40px;
+    font-size: 1rem;
+    
+    &.nav-prev {
+      left: -20px;
+    }
+    
+    &.nav-next {
+      right: -20px;
+    }
   }
 }
 
@@ -276,13 +355,15 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
 
   .upcoming-carousel {
     position: relative;
-    overflow: hidden;
-    margin: 0 2rem;
+    overflow: visible; // Cho phép nút navigation hiển thị
+    margin: 0 3rem; // Tăng margin để có chỗ cho nút
+    padding: 50px 0 30px 0; // Top padding lớn hơn để có chỗ cho card nâng lên
 
     .upcoming-track {
       display: flex;
       transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
       gap: 2rem;
+      overflow: hidden; // Chỉ ẩn overflow cho track
     }
 
     .upcoming-card {
@@ -293,13 +374,20 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
       border-radius: 20px;
       overflow: hidden;
       cursor: pointer;
-      transition: all 0.4s ease;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      will-change: transform, box-shadow;
       position: relative;
+      transform: translateZ(0);
+      margin: 15px 0; // Thêm margin để có chỗ cho hover effect
 
       &:hover {
-        transform: translateY(-10px);
-        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-        border-color: rgba(75, 107, 251, 0.5);
+        transform: translateY(-12px) translateZ(0);
+        box-shadow: 
+          0 35px 70px rgba(0, 0, 0, 0.2),
+          0 20px 40px rgba(75, 107, 251, 0.25),
+          0 0 0 2px rgba(75, 107, 251, 0.4);
+        border-color: rgba(75, 107, 251, 0.7);
+        backdrop-filter: blur(40px);
       }
 
       .upcoming-image {
@@ -425,7 +513,7 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
           gap: 0.5rem;
 
           &:hover {
-            transform: translateY(-2px);
+            transform: scale(1.05);
             box-shadow: 0 8px 25px rgba(75, 107, 251, 0.4);
           }
 
@@ -463,13 +551,15 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
 
   .hot-carousel {
     position: relative;
-    overflow: hidden;
-    margin: 0 2rem;
+    overflow: visible; // Cho phép nút navigation hiển thị
+    margin: 0 3rem; // Tăng margin để có chỗ cho nút
+    padding: 50px 0 30px 0; // Top padding lớn hơn để có chỗ cho card nâng lên
 
     .hot-track {
       display: flex;
       transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
       gap: 2rem;
+      overflow: hidden; // Chỉ ẩn overflow cho track
     }
 
     .hot-card {
@@ -480,13 +570,20 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
       border-radius: 20px;
       overflow: hidden;
       cursor: pointer;
-      transition: all 0.4s ease;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      will-change: transform, box-shadow;
       position: relative;
+      transform: translateZ(0);
+      margin: 15px 0; // Thêm margin để có chỗ cho hover effect
 
       &:hover {
-        transform: translateY(-10px);
-        box-shadow: 0 20px 60px rgba(255, 107, 157, 0.2);
-        border-color: rgba(255, 107, 157, 0.5);
+        transform: translateY(-12px) translateZ(0);
+        box-shadow: 
+          0 35px 70px rgba(0, 0, 0, 0.2),
+          0 20px 40px rgba(255, 107, 157, 0.25),
+          0 0 0 2px rgba(255, 107, 157, 0.4);
+        border-color: rgba(255, 107, 157, 0.7);
+        backdrop-filter: blur(40px);
       }
 
       .rank-badge {
@@ -660,7 +757,7 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
           gap: 0.5rem;
 
           &:hover {
-            transform: translateY(-2px);
+            transform: scale(1.05);
             box-shadow: 0 8px 25px rgba(255, 107, 107, 0.4);
           }
 
@@ -694,13 +791,15 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
 
   .venues-carousel {
     position: relative;
-    overflow: hidden;
-    margin: 0 2rem;
+    overflow: visible; // Cho phép nút navigation hiển thị
+    margin: 0 3rem; // Tăng margin để có chỗ cho nút
+    padding: 50px 0 30px 0; // Top padding lớn hơn để có chỗ cho card nâng lên
 
     .venues-track {
       display: flex;
       transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
       gap: 2rem;
+      overflow: hidden; // Chỉ ẩn overflow cho track
     }
 
     .venue-card {
@@ -711,12 +810,20 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
       border-radius: 20px;
       overflow: hidden;
       cursor: pointer;
-      transition: all 0.4s ease;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      will-change: transform, box-shadow;
+      position: relative;
+      transform: translateZ(0);
+      margin: 15px 0; // Thêm margin để có chỗ cho hover effect
 
       &:hover {
-        transform: translateY(-10px);
-        box-shadow: 0 20px 60px rgba(139, 92, 246, 0.2);
-        border-color: rgba(139, 92, 246, 0.5);
+        transform: translateY(-12px) translateZ(0);
+        box-shadow: 
+          0 35px 70px rgba(0, 0, 0, 0.2),
+          0 20px 40px rgba(139, 92, 246, 0.25),
+          0 0 0 2px rgba(139, 92, 246, 0.4);
+        border-color: rgba(139, 92, 246, 0.7);
+        backdrop-filter: blur(40px);
       }
 
       .venue-image {
@@ -802,7 +909,7 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
           gap: 0.5rem;
 
           &:hover {
-            transform: translateY(-2px);
+            transform: scale(1.05);
             box-shadow: 0 8px 25px rgba(139, 92, 246, 0.4);
           }
 
@@ -890,7 +997,7 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
 
     &:hover {
       background: rgba(255, 255, 255, 0.3);
-      transform: translateY(-2px); 
+      transform: scale(1.02); 
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
     }
   }
@@ -982,7 +1089,7 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
   }
 
   .nav-btn {
-    display: none;
+    display: flex; // Vẫn hiển thị nhưng có thể disabled
   }
 
   .section-header {
@@ -1024,7 +1131,7 @@ $font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 
   .upcoming-carousel,
   .hot-carousel,
   .venues-carousel {
-    margin: 0 1rem;
+    margin: 0 2rem; // Giữ margin cho nút navigation trên mobile
   }
 }
 

@@ -49,6 +49,8 @@ const AppRoutes: React.FC = () => {
         <Route path="/dashboard/*" element={<DashboardRouter />} />
         <Route path="/admin/*" element={<AdminRouter />} />
         <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
+        <Route path="/auth/google/pending" element={<GoogleCallbackPage />} />
+        <Route path="/auth/google/error" element={<GoogleCallbackPage />} />
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>
     </>

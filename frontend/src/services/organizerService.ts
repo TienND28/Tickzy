@@ -64,7 +64,10 @@ export const getMyOrganizations = async (): Promise<Organization[]> => {
     }
   } catch (error: any) {
     console.error('Error fetching my organizations:', error);
-    throw new Error(error.response?.data?.message || 'Không thể lấy danh sách organizations');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể lấy danh sách organizations';
+    throw new Error(errorMessage);
   }
 };
 
@@ -80,7 +83,10 @@ export const getOrganizationById = async (orgId: string): Promise<Organization> 
     return data.data || data;
   } catch (error: any) {
     console.error('Error fetching organization:', error);
-    throw new Error(error.response?.data?.message || 'Không thể lấy thông tin organization');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể lấy thông tin organization';
+    throw new Error(errorMessage);
   }
 };
 
@@ -111,7 +117,10 @@ export const createOrganization = async (orgData: CreateOrganizationRequest): Pr
     return data.data || data;
   } catch (error: any) {
     console.error('Error creating organization:', error);
-    throw new Error(error.response?.data?.message || 'Không thể tạo organization');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể tạo organization';
+    throw new Error(errorMessage);
   }
 };
 
@@ -127,7 +136,10 @@ export const updateOrganization = async (orgId: string, orgData: UpdateOrganizat
     return data.data || data;
   } catch (error: any) {
     console.error('Error updating organization:', error);
-    throw new Error(error.response?.data?.message || 'Không thể cập nhật organization');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể cập nhật organization';
+    throw new Error(errorMessage);
   }
 };
 
@@ -141,7 +153,10 @@ export const deleteOrganization = async (orgId: string): Promise<void> => {
     console.log(`🗑️ Organization ${orgId} deleted successfully`);
   } catch (error: any) {
     console.error('Error deleting organization:', error);
-    throw new Error(error.response?.data?.message || 'Không thể xóa organization');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể xóa organization';
+    throw new Error(errorMessage);
   }
 };
 
@@ -160,33 +175,6 @@ export const testOrganizerConnection = async (): Promise<boolean> => {
   }
 };
 
-// ===========================================
-// 🎯 HELPER FUNCTIONS
-// ===========================================
-
-/**
- * Upload logo organization riêng
- * (Nếu backend có endpoint riêng cho upload)
- */
-export const uploadOrganizationLogo = async (orgId: string, logoFile: File): Promise<string> => {
-  try {
-    const formData = new FormData();
-    formData.append('logo', logoFile);
-    
-    const response = await axiosClient.post(`/organizer/organizations/${orgId}/upload-logo`, formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
-    
-    const data = response.data as any;
-    return data.data?.logoUrl || data.logoUrl;
-  } catch (error: any) {
-    console.error('Error uploading logo:', error);
-    throw new Error(error.response?.data?.message || 'Không thể upload logo');
-  }
-};
-
 // Export default organizerService
 const organizerService = {
   getMyOrganizations,
@@ -194,7 +182,6 @@ const organizerService = {
   createOrganization,
   updateOrganization,
   deleteOrganization,
-  uploadOrganizationLogo,
 };
 
 export default organizerService;
