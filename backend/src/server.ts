@@ -17,6 +17,7 @@ import organizationRoutes from "./routes/organizer/organization.route";
 import venueRoutes from "./routes/venue.routes";
 import eventTypeRouter from "./routes/eventType.route";
 import eventRouter from "./routes/event.route";
+import emailRouter from "./routes/email.route";
 
 const app = express();
 
@@ -34,6 +35,7 @@ const authLimiter = rateLimit({
 });
 
 app.use("/api/auth", authLimiter, authRouter);
+app.use("/api/email", emailRouter);
 
 app.use("/api/admin/users", adminUserRoutes);
 app.use("/api/admin/organizations", adminOrganizationRoutes);

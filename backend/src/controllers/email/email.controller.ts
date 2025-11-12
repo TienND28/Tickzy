@@ -1,7 +1,59 @@
-import jwt from "jsonwebtoken";
 import type { Request, Response } from "express";
 import { User } from "../../models/user.model";
+import { EmailService } from "../../services/email.service";
+import jwt from "jsonwebtoken";
 import { ENV } from "../../configs/env";
+
+/**
+ * ────────────────────────────────
+ *   Send Verification Email Controller
+ * ────────────────────────────────
+ */
+export const sendVerificationEmail = async (req: Request, res: Response) => {
+  try {
+    const { email } = req.body;
+
+    if (!email) {
+      return res.status(400).json({
+        status: false,
+        message: "Email is required",
+      });
+    }
+
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(404).json({
+        status: false,
+        message: "User not found",
+      });
+    }
+
+    if (user.isVerified) {
+      return res.status(400).json({
+        status: false,
+        message: "Email is already verified",
+      });
+    }
+
+    await EmailService.sendVerificationEmail(user);
+
+    return res.status(200).json({
+      status: true,
+      message: "Verification email sent successfully",
+    });
+  } catch (error: any) {
+    console.error("Error sending verification email:", error);
+    return res.status(500).json({
+      status: false,
+      message: "Failed to send verification email",
+      error: {
+        code: "EMAIL_SEND_ERROR",
+        details: [error.message || "Unexpected error occurred"],
+      },
+    });
+  }
+};
+
 
 /**
  * ────────────────────────────────
@@ -10,7 +62,7 @@ import { ENV } from "../../configs/env";
  */
 export const verifyEmailLink = async (req: Request, res: Response) => {
   try {
-    const token = req.query.token as string;
+    const token = req.params.token as string;
 
     if (!token) {
       return res.status(400).json({
