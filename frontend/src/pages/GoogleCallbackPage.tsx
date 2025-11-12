@@ -142,16 +142,15 @@ const GoogleCallbackPage: React.FC = () => {
             
             // Lưu vào Redux store
             dispatch(setCredentials({ token, user }));
-            
+
             // Lưu vào localStorage
             localStorage.setItem('auth_token', token);
             localStorage.setItem('auth_user', JSON.stringify(user));
-            
+
             setStatus('success');
 
             // Debug user object
             console.log('User object from Google:', user);
-            
             // Check if this is popup mode
             const isPopup = window.opener && !window.opener.closed;
             
@@ -162,8 +161,13 @@ const GoogleCallbackPage: React.FC = () => {
                 window.opener.postMessage({
                   type: 'GOOGLE_LOGIN_SUCCESS',
                   payload: { token, user }
-                }, '*');
-                setTimeout(() => window.close(), 500);
+                }, '*'); // Use * for cross-origin just in case
+                console.log('Message sent successfully, closing popup...');
+
+                // Đóng popup sau 1 giây để đảm bảo message được gửi
+                setTimeout(() => {
+                  window.close();
+                }, 1000);
               } catch (error) {
                 console.error('Error sending message to parent:', error);
                 setTimeout(() => navigate(user.role === 'admin' ? '/dashboard' : '/'), 2000);
@@ -188,7 +192,7 @@ const GoogleCallbackPage: React.FC = () => {
         if (!code) {
           console.error('No authorization code or token found');
           setStatus('error');
-          setErrorMessage('Không tìm thấy thông tin đăng nhập từ Google');
+          setErrorMessage('Không tìm thấy mã xác thực từ Google');
           
           if (window.opener && !window.opener.closed) {
             window.opener.postMessage({

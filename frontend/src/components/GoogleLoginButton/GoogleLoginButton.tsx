@@ -30,7 +30,7 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, onErro
   } | null>(null);
   const [isLinking, setIsLinking] = useState(false);
   const [linkError, setLinkError] = useState<string | null>(null);
-  
+
   const handleGoogleCredential = async (credential: string) => {
     try {
       // Decode Google JWT để lấy thông tin user
@@ -42,7 +42,7 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, onErro
       // Nếu email đã đăng ký bằng password → hiện modal link account
       // Nếu email chưa tồn tại hoặc đã có Google → backend sẽ tự động xử lý (tìm user bằng email, login vào nếu tồn tại)
       const emailCheck = await checkEmailExists(googleUser.email);
-      
+
       if (emailCheck.exists && emailCheck.hasPassword && !emailCheck.hasGoogleId) {
         // CASE 2: Email đã đăng ký bằng password, chưa liên kết Google
         // Hiện modal để nhập password và liên kết account
@@ -64,15 +64,15 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, onErro
       // Vậy case 2 đã được xử lý ở backend, không cần làm gì thêm ở frontend
       console.log('✅ [GoogleLoginButton] Proceeding with Google login/register (backend will handle account linking)');
       const response = await loginWithGoogle(credential);
-      
+
       // Lưu vào Redux store
       dispatch(setCredentials(response));
-      
+
       // Gọi callback success
       if (onSuccess) {
         onSuccess(response);
       }
-      
+
     } catch (error: any) {
       console.error('❌ [GoogleLoginButton] Google login error:', error);
       const errorMessage = error.response?.data?.message || error.message || 'Đăng nhập Google thất bại';
@@ -84,25 +84,25 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, onErro
 
   const handleLinkAccount = async (password: string) => {
     if (!linkModalData) return;
-    
+
     setIsLinking(true);
     setLinkError(null);
-    
+
     try {
       const response = await linkGoogleAccount(linkModalData.credential, password);
-      
+
       // Lưu vào Redux store
       dispatch(setCredentials(response));
-      
+
       // Đóng modal
       setIsLinkModalOpen(false);
       setLinkModalData(null);
-      
+
       // Gọi callback success
       if (onSuccess) {
         onSuccess(response);
       }
-      
+
     } catch (error: any) {
       console.error('Account linking error:', error);
       const errorMessage = error.response?.data?.message || error.message || 'Liên kết tài khoản thất bại';
@@ -118,7 +118,7 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, onErro
     const height = 600;
     const left = window.screenX + (window.outerWidth - width) / 2;
     const top = window.screenY + (window.outerHeight - height) / 2;
-    
+
     const popup = window.open(
       API_ENDPOINTS.AUTH.GOOGLE_START,
       'Google Login',
@@ -137,9 +137,9 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, onErro
           console.log('⚠️ Message from different origin ignored:', event.origin);
           return;
         }
-        
+      
         const { token, user } = event.data.payload;
-        
+
         // Thay vì xử lý trực tiếp, chuyển qua credential handler
         // để kiểm tra account linking
         if (event.data.credential) {
@@ -151,10 +151,10 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, onErro
             onSuccess({ token, user });
           }
         }
-        
+
         // Close popup
         popup?.close();
-        
+
         // Remove event listener
         window.removeEventListener('message', handleMessage);
       } else if (event.data && event.data.type === 'GOOGLE_LOGIN_ERROR') {
@@ -310,7 +310,7 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, onErro
 
   return (
     <>
-      <button 
+      <button
         type="button"
         className="google-login-btn"
         onClick={handleGoogleLogin}

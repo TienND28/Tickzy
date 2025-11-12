@@ -24,9 +24,9 @@ const Header: React.FC = () => {
     };
 
     // Calculate scroll progress
-      const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
-      const scrolled = window.scrollY;
-      const progress = scrollHeight > 0 ? (scrolled / scrollHeight) * 100 : 0;
+    const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const scrolled = window.scrollY;
+    const progress = scrollHeight > 0 ? (scrolled / scrollHeight) * 100 : 0;
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
@@ -106,8 +106,8 @@ const Header: React.FC = () => {
           <div className="search-container">
             <button className="search-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="11" cy="11" r="8"/>
-                <path d="m21 21-4.35-4.35"/>
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.35-4.35" />
               </svg>
             </button>
             <input
@@ -122,38 +122,38 @@ const Header: React.FC = () => {
               }}
               className="search-input"
             />
-            <button 
+            <button
               className={`mic-button ${isListening ? 'listening' : ''}`}
               onClick={() => {
                 // Kiểm tra browser support
                 if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
                   const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
                   const recognition = new SpeechRecognition();
-                  
+
                   recognition.continuous = false;
                   recognition.interimResults = false;
                   recognition.lang = 'vi-VN'; // Tiếng Việt
-                  
+
                   recognition.onstart = () => {
                     setIsListening(true);
                     console.log('Bắt đầu nghe...');
                   };
-                  
+
                   recognition.onresult = (event: any) => {
                     const transcript = event.results[0][0].transcript;
                     setSearchQuery(transcript);
                     setIsListening(false);
                   };
-                  
+
                   recognition.onerror = (event: any) => {
                     console.error('Lỗi nhận diện giọng nói:', event.error);
                     setIsListening(false);
                   };
-                  
+
                   recognition.onend = () => {
                     setIsListening(false);
                   };
-                  
+
                   recognition.start();
                 } else {
                   alert('Trình duyệt của bạn không hỗ trợ nhận diện giọng nói');
@@ -161,40 +161,40 @@ const Header: React.FC = () => {
               }}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
-                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-                <line x1="12" y1="19" x2="12" y2="23"/>
-                <line x1="8" y1="23" x2="16" y2="23"/>
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                <line x1="12" y1="19" x2="12" y2="23" />
+                <line x1="8" y1="23" x2="16" y2="23" />
               </svg>
             </button>
           </div>
 
           {/* Action Buttons - Always show first two buttons */}
           <div className="action-buttons">
-            <button 
+            <button
               className="create-event-btn"
               onClick={() => navigate('/create-event')}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="btn-icon">
-                <line x1="12" y1="5" x2="12" y2="19"/>
-                <line x1="5" y1="12" x2="19" y2="12"/>
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
               </svg>
               Tạo sự kiện
             </button>
-            <button 
+            <button
               className="upgrade-btn"
               onClick={() => navigate('/upgrade')}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="btn-icon">
-                <polygon points="13,2 3,14 12,14 11,22 21,10 12,10"/>
+                <polygon points="13,2 3,14 12,14 11,22 21,10 12,10" />
               </svg>
               Nâng cấp
             </button>
-            
+
             {/* Login Button or User Avatar */}
             {user ? (
               <div className="user-menu-wrapper">
-                <button 
+                <button
                   className="login-btn user-btn"
                   onClick={() => setIsAvatarMenuOpen(!isAvatarMenuOpen)}
                   title={`${user.fullName || user.name || 'Người dùng'} (${user.email})`} // Tooltip hiện đầy đủ tên + email
@@ -223,8 +223,8 @@ const Header: React.FC = () => {
                 {isAvatarMenuOpen && (
                   <div className="user-dropdown">
                     <div className="dropdown-menu">
-                      <div 
-                        className="dropdown-item" 
+                      <div
+                        className="dropdown-item"
                         onClick={() => {
                           navigate("/dashboard");
                           setIsAvatarMenuOpen(false);
@@ -232,8 +232,8 @@ const Header: React.FC = () => {
                       >
                         <span>Tài khoản của tôi</span>
                       </div>
-                      <div 
-                        className="dropdown-item" 
+                      <div
+                        className="dropdown-item"
                         onClick={() => {
                           navigate("/settings");
                           setIsAvatarMenuOpen(false);
@@ -242,8 +242,8 @@ const Header: React.FC = () => {
                         <span>Cài đặt</span>
                       </div>
                       <div className="dropdown-divider"></div>
-                      <div 
-                        className="dropdown-item logout-item" 
+                      <div
+                        className="dropdown-item logout-item"
                         onClick={handleLogout}
                       >
                         <span>Đăng xuất</span>
@@ -253,7 +253,7 @@ const Header: React.FC = () => {
                 )}
               </div>
             ) : (
-              <button 
+              <button
                 className="login-btn"
                 onClick={openLoginModal}
               >

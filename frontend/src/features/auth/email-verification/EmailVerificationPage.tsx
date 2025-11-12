@@ -5,7 +5,6 @@ import './Email-verification.scss';
 const EmailVerificationPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  
   const token = searchParams.get('token');
   const email = searchParams.get('email');
 

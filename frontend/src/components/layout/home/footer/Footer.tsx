@@ -32,7 +32,7 @@ const Footer: React.FC = () => {
                   className="social-icon"
                 />
               </button>
-              
+
               <button
                 className="social-link"
                 aria-label="Instagram"
@@ -56,7 +56,7 @@ const Footer: React.FC = () => {
                   className="social-icon"
                 />
               </button>
-              
+
               <button
                 className="social-link"
                 aria-label="TikTok"

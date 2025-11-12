@@ -14,6 +14,7 @@ import Profile from "../components/layout/home/profile/Profile";
 import PricingPage from "../pages/upgrade/UpgradePage";
 import DiscoverPage from "../pages/discover/DiscoverPage";
 import NewsPage from "../pages/news/NewsPage";
+import NewsDetailPage from "../pages/news/NewsDetailPage";
 import ContactPage from "../pages/contact/ContactPage";
 import CreateEventPage from "../pages/createEvent/CreateEventPage";
 import UpgradePage from "../pages/upgrade/UpgradePage";
@@ -41,6 +42,7 @@ const AppRoutes: React.FC = () => {
           <Route path="upgrade" element={<UpgradePage />} />
           <Route path="discover" element={<DiscoverPage />} />
           <Route path="news" element={<NewsPage />} />
+          <Route path="news/:id" element={<NewsDetailPage />} />
           <Route path="contact" element={<ContactPage />} />
           <Route path="create-event" element={<CreateEventPage />} />
         </Route>

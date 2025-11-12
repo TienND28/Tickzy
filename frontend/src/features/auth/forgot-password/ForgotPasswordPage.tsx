@@ -12,11 +12,11 @@ const isValidEmail = (email: string): boolean => {
   if (!basicEmailRegex.test(email)) {
     return false;
   }
-  
+
   // Tách phần domain (sau dấu @)
   const domain = email.split('@')[1];
   if (!domain) return false;
-  
+
   // Các quy tắc kiểm tra domain
   const domainRules = {
     // Phải có ít nhất một dấu chấm
@@ -28,10 +28,10 @@ const isValidEmail = (email: string): boolean => {
     // Chỉ được chứa ký tự hợp lệ
     validChars: /^[a-zA-Z0-9.-]+$/.test(domain),
     // Không được bắt đầu hoặc kết thúc bằng dấu chấm hoặc gạch ngang
-    validStartEnd: !domain.startsWith('.') && !domain.endsWith('.') && 
-                   !domain.startsWith('-') && !domain.endsWith('-')
+    validStartEnd: !domain.startsWith('.') && !domain.endsWith('.') &&
+      !domain.startsWith('-') && !domain.endsWith('-')
   };
-  
+
   return Object.values(domainRules).every(rule => rule);
 };
 
@@ -45,12 +45,12 @@ interface ResetPasswordFormData {
 // Validation function for email or username
 const isValidEmailOrUsername = (value: string): boolean => {
   if (!value) return false;
-  
+
   // Nếu chứa @ thì phải là email hợp lệ
   if (value.includes('@')) {
     return isValidEmail(value);
   }
-  
+
   // Nếu không có @ thì coi như username (admin, organize, user, etc.)
   // Username phải có ít nhất 3 ký tự
   return value.length >= 3;
@@ -82,8 +82,8 @@ interface ForgotPasswordPageProps {
   onSwitchToRegister?: () => void;
 }
 
-const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ 
-  onSuccess, 
+const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
+  onSuccess,
   onSwitchToLogin,
   onSwitchToRegister
 }) => {
@@ -91,7 +91,7 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
   const [isOTPSent, setIsOTPSent] = useState(false);
   const [countdown, setCountdown] = useState(0);
   const [demoOTP, setDemoOTP] = useState('');
-  
+
   // Custom Alert State
   const [customAlert, setCustomAlert] = useState<{
     show: boolean;
@@ -102,7 +102,7 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
     message: '',
     type: 'info'
   });
-  
+
   // Real-time validation states
   const [validationErrors, setValidationErrors] = useState<{
     emailOrUsername?: string;
@@ -181,13 +181,13 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
   // Gửi mã OTP với validation từng bước rõ ràng
   const handleSendOTP = async () => {
     const emailOrUsername = getValues('emailOrUsername');
-    
+
     // Bước 1: Kiểm tra có nhập gì chưa
     if (!emailOrUsername || emailOrUsername.trim().length === 0) {
       showAlert('Vui lòng nhập email hoặc tên đăng nhập', 'error');
       return;
     }
-    
+
     // Bước 2: Kiểm tra format hợp lệ trước khi check tài khoản
     if (!isValidEmailOrUsername(emailOrUsername.trim())) {
       if (emailOrUsername.includes('@')) {
@@ -197,7 +197,7 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
       }
       return;
     }
-    
+
     // Bước 3: Chỉ kiểm tra tài khoản tồn tại khi format đã hợp lệ
     try {
       const response = await authAPI.checkEmailExists(emailOrUsername.trim());
@@ -211,10 +211,10 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
     }
 
     setIsLoading(true);
-    
+
     try {
       const response = await authAPI.sendPasswordResetOTP(emailOrUsername);
-      
+
       if (response.success) {
         setIsOTPSent(true);
         setDemoOTP(response.demoOTP || '');
@@ -254,7 +254,7 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
     }
 
     setIsLoading(true);
-    
+
     try {
       const response = await authAPI.verifyOTPAndResetPassword(
         data.emailOrUsername, // Sử dụng emailOrUsername thay vì email
@@ -262,7 +262,7 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
         data.newPassword,
         data.confirmPassword
       );
-      
+
       if (response.success) {
         showAlert('Đổi mật khẩu thành công! Bạn có thể đăng nhập với mật khẩu mới.', 'success');
         if (onSwitchToLogin) {
@@ -291,7 +291,7 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
               <div className="decoration-line"></div>
             </div>
           </div>
-          
+
           <p className="subtitle">
             Nhập thông tin để đặt lại mật khẩu mới cho tài khoản của bạn
           </p>
@@ -300,8 +300,8 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
           {customAlert.show && (
             <div className={`custom-alert alert-${customAlert.type}`}>
               <span className="alert-message">{customAlert.message}</span>
-              <button 
-                className="alert-close" 
+              <button
+                className="alert-close"
                 onClick={() => setCustomAlert({ show: false, message: '', type: 'info' })}
               >
                 ×
@@ -389,13 +389,13 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
                 </div>
 
             {/* Send OTP Button */}
-            <button 
+            <button
               type="button"
               onClick={handleSendOTP}
               className={`otp-btn ${isOTPSent ? 'sent' : ''} ${isLoading ? 'loading' : ''}`}
               disabled={
-                isLoading || 
-                !emailOrUsernameValue || 
+                isLoading ||
+                !emailOrUsernameValue ||
                 emailOrUsernameValue.trim().length === 0 ||
                 !isValidEmailOrUsername(emailOrUsernameValue?.trim() || '')
               }
@@ -431,7 +431,7 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
                 {errors.otp && (
                   <span className="error-message">{errors.otp.message}</span>
                 )}
-                
+
                 <div className="countdown-info">
                   {countdown > 0 ? (
                     <span className="countdown-text">
@@ -444,8 +444,8 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
 
                 <div className="resend-section">
                   <p>Không nhận được mã?</p>
-                  <button 
-                    type="button" 
+                  <button
+                    type="button"
                     className={`resend-btn ${countdown > 0 ? 'disabled' : ''}`}
                     onClick={handleResendOTP}
                     disabled={countdown > 0 || isLoading}
@@ -458,8 +458,8 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
 
               {/* Submit Button - Only show after OTP is sent */}
             {isOTPSent && (
-              <button 
-                type="submit" 
+              <button
+                type="submit"
                 className={`submit-btn ${isLoading ? 'loading' : ''}`}
                 disabled={isLoading}
               >
@@ -493,7 +493,7 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
             <div className="help-text">
               <p>Bạn chưa có tài khoản? {
                 onSwitchToRegister ? (
-                  <button 
+                  <button
                     type="button"
                     className="register-link"
                     onClick={onSwitchToRegister}
@@ -523,7 +523,7 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
 
   // Return modal overlay
   return (
-    <div 
+    <div
       className="login-modal-overlay"
       onWheel={(e) => e.preventDefault()}
       onTouchMove={(e) => e.preventDefault()}
@@ -531,7 +531,7 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
       style={{ touchAction: 'none' }}
     >
       <div className="modal-content">
-        <button 
+        <button
           className="modal-close"
           onClick={onSuccess}
           type="button"

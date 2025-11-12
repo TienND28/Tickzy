@@ -13,7 +13,7 @@ const Profile: React.FC = () => {
     password: "",
     avatar: user?.avatar || "",
     birthday: user?.birthday || "",
-    gender: user?.gender || "", 
+    gender: user?.gender || "",
   });
 
   const [preview, setPreview] = useState<string | null>(user?.avatar || null);
@@ -36,7 +36,7 @@ const Profile: React.FC = () => {
   }, [user]);
 
   const handleChange = (
-  e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -58,11 +58,11 @@ const Profile: React.FC = () => {
     e.preventDefault();
 
     // Nếu không chọn đổi mật khẩu thì bỏ field password
-      const dataToSubmit: Partial<typeof formData> = { ...formData };
+    const dataToSubmit: Partial<typeof formData> = { ...formData };
 
-      if (!showPassword || !formData.password) {
-        delete dataToSubmit.password; // ✅ hợp lệ vì là Partial<>
-      }
+    if (!showPassword || !formData.password) {
+      delete dataToSubmit.password; // ✅ hợp lệ vì là Partial<>
+    }
 
     dispatch(updateUserProfile(dataToSubmit));
     setMessage("✅ Cập nhật thông tin thành công!");
