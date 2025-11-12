@@ -1,7 +1,7 @@
 import React from "react";
 import Sidebar from "../sidebar/Sidebar";
 import Header from "../../../components/layout/home/header/Header";
-import "./dashboardlayout.scss";
+import "./Dashboardlayout.scss";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
