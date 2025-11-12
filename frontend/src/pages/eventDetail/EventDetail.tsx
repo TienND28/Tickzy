@@ -1,5 +1,5 @@
 import { FaCalendar, FaMapMarkerAlt } from "react-icons/fa";
-import "./event-detail.scss";
+import "./EventDetail.scss";
 
 const CalendarIcon = FaCalendar as React.ElementType;
 const LocationIcon = FaMapMarkerAlt as React.ElementType;
