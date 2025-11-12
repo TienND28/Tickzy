@@ -16,7 +16,6 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
         <Sidebar />
         <main className="dashboard-content">{children}</main>
       </div>
-      <Footer />
     </div>
   );
 };
