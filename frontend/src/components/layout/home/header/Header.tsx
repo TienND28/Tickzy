@@ -3,7 +3,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../../../hooks/reduxHooks";
 import { logout } from "../../../../features/auth/authSlice";
 import { useLoginModal } from "../../../../contexts/LoginModalContext";
-import "./header.scss";
+import "./Header.scss";
 
 const Header: React.FC = () => {
   const navigate = useNavigate();

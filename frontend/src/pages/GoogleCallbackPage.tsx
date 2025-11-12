@@ -3,7 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAppDispatch } from '../hooks/reduxHooks';
 import { setCredentials } from '../features/auth/authSlice';
 import axiosClient from '../api/axiosClient';
-import SuccessPopup from '../components/SuccessPopup/SuccessPopup';
+import SuccessPopup from '../components/successPopup/SuccessPopup';
 
 const GoogleCallbackPage: React.FC = () => {
   const [searchParams] = useSearchParams();

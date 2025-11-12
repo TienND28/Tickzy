@@ -4,7 +4,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { authAPI } from '../../../configs/api.config';
-import './reset-password.scss';
+import './Reset-password.scss';
 
 // Validation schema
 const resetPasswordSchema = yup.object({
