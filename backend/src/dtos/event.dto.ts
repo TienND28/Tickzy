@@ -1,4 +1,3 @@
-import { IsDefined } from "class-validator";
 import {
   IsString,
   IsOptional,
@@ -8,6 +7,8 @@ import {
   IsArray,
   ArrayNotEmpty,
   IsNumber,
+  IsBoolean,
+  ValidateIf,
 } from "class-validator";
 import { Type } from "class-transformer";
 
@@ -38,7 +39,9 @@ class OrganizerDto {
   @IsOptional() @IsString() description?: string;
 }
 export class CreateEventDto {
-  @IsString() name!: string;
+  @ValidateIf((o) => !o.saveAsDraft)
+  @IsString()
+  name!: string;
   @IsOptional() @IsString() description?: string;
 
   @IsOptional() @IsMongoId() venue?: string;
@@ -47,22 +50,30 @@ export class CreateEventDto {
   @Type(() => CustomVenueDto)
   customVenue?: CustomVenueDto;
 
-  @IsMongoId() eventType!: string;
+  @ValidateIf((o) => !o.saveAsDraft)
+  @IsMongoId()
+  eventType!: string;
   @IsOptional() @IsString() eventImage?: string;
-  @IsString() coverImage!: string;
+  @ValidateIf((o) => !o.saveAsDraft)
+  @IsString()
+  coverImage!: string;
 
+  @ValidateIf((o) => !o.saveAsDraft)
   @ValidateNested()
   @Type(() => OrganizerDto)
   organizer!: OrganizerDto;
 
+  @ValidateIf((o) => !o.saveAsDraft)
   @IsDate()
   @Type(() => Date)
   startTime!: Date;
 
+  @ValidateIf((o) => !o.saveAsDraft)
   @IsDate()
   @Type(() => Date)
   endTime!: Date;
 
+  @ValidateIf((o) => !o.saveAsDraft)
   @IsArray()
   @ArrayNotEmpty()
   @ValidateNested({ each: true })
@@ -70,6 +81,8 @@ export class CreateEventDto {
   ticketTypes!: TicketTypeDto[];
 
   @IsOptional() @IsMongoId() organizerId?: string;
+  @IsOptional() @IsBoolean() saveAsDraft?: boolean;
+  @IsOptional() @IsString() draftTitle?: string;
 }
 
 // UpdateEvent DTO
@@ -98,4 +111,5 @@ export class UpdateEventDto {
   ticketTypes?: TicketTypeDto[];
 
   @IsOptional() @IsMongoId() organizerId?: string;
+  @IsOptional() @IsString() draftTitle?: string;
 }
