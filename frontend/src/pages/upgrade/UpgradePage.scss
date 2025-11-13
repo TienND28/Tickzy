@@ -60,68 +60,91 @@
       }
 
       // Billing Toggle
-      .billing-toggle {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 1rem;
-        margin-bottom: 1rem;
+// Billing Toggle
+.billing-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  position: relative; // Thêm position relative
 
-        span {
-          font-size: 0.95rem;
-          color: #9ca3af;
-          font-weight: 500;
-          transition: color 0.3s ease;
+  span {
+    font-size: 0.95rem;
+    color: #9ca3af;
+    font-weight: 500;
+    transition: color 0.3s ease;
 
-          &.active {
-            color: #667eea;
-            font-weight: 600;
-          }
-        }
+    &.active {
+      color: #667eea;
+      font-weight: 600;
+    }
+  }
 
-        .toggle-switch {
-          position: relative;
-          width: 56px;
-          height: 32px;
-          background: #e5e7eb;
-          border-radius: 16px;
-          border: none;
-          cursor: pointer;
-          transition: background 0.3s ease;
-          padding: 4px;
+  .toggle-switch {
+    position: relative;
+    width: 56px;
+    height: 32px;
+    background: #e5e7eb;
+    border-radius: 16px;
+    border: none;
+    cursor: pointer;
+    transition: background 0.3s ease;
+    padding: 4px;
+    flex-shrink: 0; // Thêm để không bị co lại
 
-          &:hover {
-            background: #d1d5db;
-          }
+    &:hover {
+      background: #d1d5db;
+    }
 
-          .toggle-slider {
-            width: 24px;
-            height: 24px;
-            background: #fff;
-            border-radius: 50%;
-            transition: transform 0.3s ease;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    .toggle-slider {
+      width: 24px;
+      height: 24px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform 0.3s ease;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 
-            &.yearly {
-              transform: translateX(24px);
-            }
-          }
-
-          &:has(.yearly) {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-          }
-        }
-
-        .discount-badge {
-          background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-          color: #fff;
-          padding: 0.25rem 0.75rem;
-          border-radius: 12px;
-          font-size: 0.75rem;
-          font-weight: 600;
-          margin-left: 0.5rem;
-        }
+      &.yearly {
+        transform: translateX(24px);
       }
+    }
+
+    &:has(.yearly) {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+  }
+
+  .discount-badge {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: #fff;
+    padding: 0.4rem 0.75rem;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    position: absolute; // Đổi thành absolute
+    right: 400px; // Đặt vị trí cố định bên phải
+    white-space: nowrap; // Không cho text xuống dòng
+    animation: slideIn 0.3s ease; // Thêm animation mượt
+
+    @media (max-width: 768px) {
+      position: static; // Trên mobile để về vị trí bình thường
+      margin-left: 0.5rem;
+    }
+  }
+}
+
+// Thêm animation cho badge
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
     }
 
     // Plans Grid

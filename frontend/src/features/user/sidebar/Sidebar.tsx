@@ -8,6 +8,7 @@ import {
   Ticket,
   Settings,
   LogOut,
+  PlusCircle,
 } from "lucide-react";
 import "./Sidebar.scss";
 
@@ -81,6 +82,15 @@ const Sidebar: React.FC = () => {
             </Link>
           );
         })}
+        
+        {/* Tạo sự kiện button */}
+        <Link
+          to="/dashboard/events/create"
+          className="menu-item create-event-menu-item"
+        >
+          <PlusCircle size={24} />
+          <span>Tạo sự kiện</span>
+        </Link>
       </nav>
 
       {/* Logout Button */}

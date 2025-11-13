@@ -1,11 +1,11 @@
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAppSelector } from '../hooks/reduxHooks';
-import Dashboardlayout from '../features/organizer/dashboard/Dashboardlayout';
+import Dashboardlayout from '../features/user/dashboard/Dashboardlayout';
 import DashboardPage from '../pages/userDashboard/UserDashboardPage';
-import UserSettingsPage from '../features/organizer/settings/UserSettingsPage';
-import MyTicketsPage from '../features/organizer/tickets/MyTicketsPage';
-import SubscriptionPage from '../features/organizer/subscription/SubscriptionPage';
+import UserSettingsPage from '../features/user/settings/UserSettingsPage';
+import MyTicketsPage from '../features/user/tickets/MyTicketsPage';
+import SubscriptionPage from '../features/user/subscription/SubscriptionPage';
 import CreateEventForm from '../features/event/CreateEventForm';
 import MyEventsPage from '../features/organizer/events/MyEventsPage';
 import ReportsPage from '../features/organizer/reports/ReportsPage';
@@ -29,12 +29,6 @@ const DashboardRouter: React.FC = () => {
 
   return (
     <Routes>
-      <Route path="events/create" element={<CreateEventForm />} />
-      <Route path="events" element={<MyEventsPage />} />
-      <Route path="events/:eventId/manage" element={<EventManagementPage />} />
-      <Route path="events/:eventId/revenue" element={<RevenueDashboard />} />
-      <Route path="reports" element={<ReportsPage />} />
-      <Route path="terms" element={<TermsPage />} />
       <Route
         path="*"
         element={
@@ -44,6 +38,12 @@ const DashboardRouter: React.FC = () => {
               <Route path="settings" element={<UserSettingsPage />} />
               <Route path="tickets" element={<MyTicketsPage />} />
               <Route path="subscription" element={<SubscriptionPage />} />
+              <Route path="events/create" element={<CreateEventForm />} />
+              <Route path="events" element={<MyEventsPage />} />
+              <Route path="events/:eventId/manage" element={<EventManagementPage />} />
+              <Route path="events/:eventId/revenue" element={<RevenueDashboard />} />
+              <Route path="reports" element={<ReportsPage />} />
+              <Route path="terms" element={<TermsPage />} />
               <Route path="*" element={<Navigate to="/dashboard" replace />} />
             </Routes>
           </Dashboardlayout>

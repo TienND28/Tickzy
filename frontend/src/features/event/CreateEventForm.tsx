@@ -20,6 +20,8 @@ import {
   LogOut,
   ChevronDown,
   ChevronUp,
+  ChevronsLeft,
+  ChevronsRight,
   Star,
   Move,
   Type,
@@ -186,22 +188,33 @@ const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange, label,
   }, [showPicker]);
 
   const getDaysInMonth = (date: Date) => {
+    // Build a full 6x7 grid like common date pickers, including
+    // trailing/leading days from adjacent months. Those will be styled
+    // via the .other-month class.
     const year = date.getFullYear();
     const month = date.getMonth();
     const firstDay = new Date(year, month, 1);
+    const startingDayOfWeek = firstDay.getDay(); // 0 = Sunday
+    const days: Date[] = [] as Date[];
+
+    // Add previous month days to align the first row
+    for (let i = startingDayOfWeek; i > 0; i--) {
+      days.push(new Date(year, month, 1 - i));
+    }
+
+    // Add current month days
     const lastDay = new Date(year, month + 1, 0);
     const daysInMonth = lastDay.getDate();
-    const startingDayOfWeek = firstDay.getDay();
-
-    const days = [];
-    // Empty cells for days before month starts
-    for (let i = 0; i < startingDayOfWeek; i++) {
-      days.push(null);
-    }
-    // Days of the month
     for (let i = 1; i <= daysInMonth; i++) {
       days.push(new Date(year, month, i));
     }
+
+    // Add next month days to fill up to 42 cells (6 weeks)
+    let nextDay = 1;
+    while (days.length < 42) {
+      days.push(new Date(year, month + 1, nextDay++));
+    }
+
     return days;
   };
 
@@ -296,21 +309,7 @@ const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange, label,
     setShowPicker(false);
   };
 
-  const handlePrevMonth = () => {
-    setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1));
-  };
 
-  const handleNextMonth = () => {
-    setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1));
-  };
-
-  const handlePrevYear = () => {
-    setCurrentMonth(new Date(currentMonth.getFullYear() - 1, currentMonth.getMonth(), 1));
-  };
-
-  const handleNextYear = () => {
-    setCurrentMonth(new Date(currentMonth.getFullYear() + 1, currentMonth.getMonth(), 1));
-  };
 
   const days = getDaysInMonth(currentMonth);
   const today = new Date();
@@ -442,23 +441,45 @@ const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange, label,
             <div className="picker-content-wrapper">
               <div className="calendar-container">
                 <div className="calendar-header">
-                  <button type="button" className="nav-btn" onClick={handlePrevYear} title="Năm trước">
-                    <ChevronLeft size={16} />
-                    <ChevronLeft size={16} style={{ marginLeft: '-8px' }} />
-                  </button>
-                  <button type="button" className="nav-btn" onClick={handlePrevMonth} title="Tháng trước">
-                    <ChevronLeft size={16} />
-                  </button>
-                  <div className="month-year">
-                    {currentMonth.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
+                  <div className="left-controls">
+                    <button
+                      type="button"
+                      className="nav-btn"
+                      onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear() - 1, currentMonth.getMonth(), 1))}
+                      aria-label="Prev year"
+                    >
+                      <ChevronsLeft size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      className="nav-btn"
+                      onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1))}
+                      aria-label="Prev month"
+                    >
+                      <ChevronLeft size={16} />
+                    </button>
                   </div>
-                  <button type="button" className="nav-btn" onClick={handleNextMonth} title="Tháng sau">
-                    <ChevronRight size={16} />
-                  </button>
-                  <button type="button" className="nav-btn" onClick={handleNextYear} title="Năm sau">
-                    <ChevronRight size={16} />
-                    <ChevronRight size={16} style={{ marginLeft: '-8px' }} />
-                  </button>
+                  <div className="month-year">
+                    {currentMonth.toLocaleString(undefined, { month: 'short' })} {currentMonth.getFullYear()}
+                  </div>
+                  <div className="right-controls">
+                    <button
+                      type="button"
+                      className="nav-btn"
+                      onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1))}
+                      aria-label="Next month"
+                    >
+                      <ChevronRight size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      className="nav-btn"
+                      onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear() + 1, currentMonth.getMonth(), 1))}
+                      aria-label="Next year"
+                    >
+                      <ChevronsRight size={16} />
+                    </button>
+                  </div>
                 </div>
                 <div className="calendar-grid">
                   <div className="calendar-weekdays">
@@ -468,13 +489,13 @@ const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange, label,
                   </div>
                   <div className="calendar-days">
                     {days.map((date, index) => {
-                      // Check if date is from previous/next month
+                      // Mark cells that are not in the current month
                       const isOtherMonth = date && (date.getMonth() !== currentMonth.getMonth());
                       return (
                         <div
                           key={index}
-                          className={`calendar-day ${!date ? 'empty' : ''} ${isOtherMonth ? 'other-month' : ''} ${isToday(date) ? 'today' : ''} ${isSelected(date) ? 'selected' : ''} ${isDisabled(date) ? 'disabled' : ''}`}
-                          onClick={() => date && !isDisabled(date) && handleDateSelect(date)}
+                          className={`calendar-day ${isOtherMonth ? 'other-month' : ''} ${isToday(date) ? 'today' : ''} ${isSelected(date) ? 'selected' : ''} ${isDisabled(date) ? 'disabled' : ''}`}
+                          onClick={() => !isDisabled(date) && handleDateSelect(date)}
                         >
                           {date ? date.getDate() : ''}
                         </div>
@@ -1502,7 +1523,11 @@ export default function CreateEventForm() {
   const [imagePositionModalOpen, setImagePositionModalOpen] = useState(false);
   const [isOnlineEvent, setIsOnlineEvent] = useState(false);
   const [venueName, setVenueName] = useState('');
+  const [selectedVenueType, setSelectedVenueType] = useState<string>(''); // 'popular' venue or 'other'
   const [descriptionHtml, setDescriptionHtml] = useState('');
+  const [provinceSearch, setProvinceSearch] = useState('');
+  const [showProvinceSuggestions, setShowProvinceSuggestions] = useState(false);
+  const provinceInputRef = useRef<HTMLDivElement>(null);
   const [eventPrivacy, setEventPrivacy] = useState<'public' | 'private'>('public');
   const [confirmationMessage, setConfirmationMessage] = useState('');
   const [isEventDateCollapsed, setIsEventDateCollapsed] = useState(false);
@@ -1512,6 +1537,7 @@ export default function CreateEventForm() {
   const [editingEventDateIndex, setEditingEventDateIndex] = useState<number | null>(null);
   const [shouldReopenShowtimeModal, setShouldReopenShowtimeModal] = useState(false);
   const [successModalOpen, setSuccessModalOpen] = useState(false);
+  const [editSuccessModalOpen, setEditSuccessModalOpen] = useState(false);
   const [createdEventId, setCreatedEventId] = useState<string | null>(null);
   const [paymentInfo, setPaymentInfo] = useState({
     accountHolder: '',
@@ -1554,7 +1580,326 @@ export default function CreateEventForm() {
 
   useEffect(() => {
     loadData();
+    // Load draft if editing
+    const draftId = new URLSearchParams(window.location.search).get('draftId');
+    if (draftId) {
+      loadDraft(draftId);
+    }
+    // Load pending event if editing
+    const editId = new URLSearchParams(window.location.search).get('editId');
+    if (editId) {
+      loadPendingEvent(editId);
+    }
   }, []);
+
+  // Convert base64 to File (for restoring images)
+  const base64ToFile = (base64: string, filename: string): File | null => {
+    try {
+      const arr = base64.split(',');
+      const mime = arr[0].match(/:(.*?);/)?.[1] || 'image/png';
+      const bstr = atob(arr[1]);
+      let n = bstr.length;
+      const u8arr = new Uint8Array(n);
+      while (n--) {
+        u8arr[n] = bstr.charCodeAt(n);
+      }
+      return new File([u8arr], filename, { type: mime });
+    } catch (error) {
+      console.error('Error converting base64 to file:', error);
+      return null;
+    }
+  };
+
+  // Load pending event from localStorage for editing
+  const loadPendingEvent = (eventId: string) => {
+    try {
+      const stored = localStorage.getItem('myEvents');
+      if (stored) {
+        const events = JSON.parse(stored);
+        const event = events.find((e: any) => e.id === eventId && e.status === 'pending');
+        if (event) {
+          // Check if event has draftData (full form data)
+          if (event.draftData) {
+            const loadedFormData = { ...event.draftData.formData };
+            
+            // Keep base64 images as strings for display (can be used directly in img src)
+            // They will be converted to File when submitting if needed
+
+            // Restore form data from event
+            setFormData(loadedFormData);
+            setCurrentStep(event.draftData.currentStep || 1);
+            setIsOnlineEvent(event.draftData.isOnlineEvent || false);
+            setVenueName(event.draftData.venueName || '');
+            setSelectedVenueType(event.draftData.selectedVenueType || '');
+            setDescriptionHtml(event.draftData.descriptionHtml || '');
+            setEventPrivacy(event.draftData.eventPrivacy || 'public');
+            setConfirmationMessage(event.draftData.confirmationMessage || '');
+            setPaymentInfo(event.draftData.paymentInfo || {
+              accountHolder: '',
+              accountNumber: '0',
+              bankName: '',
+              branch: '',
+            });
+            setRedInvoice(event.draftData.redInvoice || {
+              businessType: 'individual',
+              fullName: '',
+              address: '',
+              taxCode: '0',
+            });
+            setProvinceSearch(event.draftData.provinceSearch || '');
+          } else {
+            // If no draftData, try to reconstruct from event display data
+            // This is a fallback for events created before draftData was added
+            setFormData(prev => ({
+              ...prev,
+              name: event.title || '',
+              description: event.description || '',
+              eventType: eventTypes.find(t => t.name === event.category)?.id || '',
+            }));
+            setVenueName(event.location || '');
+            if (event.location === 'Sự kiện trực tuyến') {
+              setIsOnlineEvent(true);
+            }
+            // Parse date and time if available
+            if (event.date && event.time) {
+              try {
+                const dateTimeStr = `${event.date} ${event.time}`;
+                // Try to parse Vietnamese date format
+                const [day, month, year] = event.date.split('/');
+                const [hour, minute] = event.time.split(':');
+                if (day && month && year && hour && minute) {
+                  const dateTime = new Date(parseInt(year), parseInt(month) - 1, parseInt(day), parseInt(hour), parseInt(minute));
+                  if (!isNaN(dateTime.getTime())) {
+                    setFormData(prev => ({
+                      ...prev,
+                      startTime: dateTime.toISOString(),
+                    }));
+                  }
+                }
+              } catch (error) {
+                console.error('Error parsing date:', error);
+              }
+            }
+          }
+          
+          // Store event ID for update
+          (window as any).editingEventId = eventId;
+        }
+      }
+    } catch (error) {
+      console.error('Error loading pending event:', error);
+    }
+  };
+
+  // Load draft from localStorage
+  const loadDraft = (draftId: string) => {
+    try {
+      const stored = localStorage.getItem('myEvents');
+      if (stored) {
+        const events = JSON.parse(stored);
+        const draft = events.find((e: any) => e.id === draftId && e.status === 'draft');
+        if (draft && draft.draftData) {
+          const loadedFormData = { ...draft.draftData.formData };
+          
+          // Convert base64 images back to File objects if needed
+          if (loadedFormData.coverImage && typeof loadedFormData.coverImage === 'string' && loadedFormData.coverImage.startsWith('data:')) {
+            const file = base64ToFile(loadedFormData.coverImage, 'cover-image.jpg');
+            if (file) {
+              loadedFormData.coverImage = file;
+            }
+          }
+          
+          if (loadedFormData.eventImage && typeof loadedFormData.eventImage === 'string' && loadedFormData.eventImage.startsWith('data:')) {
+            const file = base64ToFile(loadedFormData.eventImage, 'event-image.jpg');
+            if (file) {
+              loadedFormData.eventImage = file;
+            }
+          }
+
+          // Restore form data from draft
+          setFormData(loadedFormData);
+          setCurrentStep(draft.draftData.currentStep || 1);
+          setIsOnlineEvent(draft.draftData.isOnlineEvent || false);
+          setVenueName(draft.draftData.venueName || '');
+          setSelectedVenueType(draft.draftData.selectedVenueType || '');
+          setDescriptionHtml(draft.draftData.descriptionHtml || '');
+          setEventPrivacy(draft.draftData.eventPrivacy || 'public');
+          setConfirmationMessage(draft.draftData.confirmationMessage || '');
+          setPaymentInfo(draft.draftData.paymentInfo || {
+            accountHolder: '',
+            accountNumber: '0',
+            bankName: '',
+            branch: '',
+          });
+          setRedInvoice(draft.draftData.redInvoice || {
+            businessType: 'individual',
+            fullName: '',
+            address: '',
+            taxCode: '0',
+          });
+          setProvinceSearch(draft.draftData.provinceSearch || '');
+        }
+      }
+    } catch (error) {
+      console.error('Error loading draft:', error);
+    }
+  };
+
+  // Convert File to base64 for storage
+  const fileToBase64 = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = error => reject(error);
+    });
+  };
+
+  // Save draft to localStorage
+  const saveDraft = async () => {
+    try {
+      // Check if form has any meaningful data
+      const hasData = formData.name.trim() || 
+                     formData.description.trim() || 
+                     formData.eventType || 
+                     venueName.trim() ||
+                     formData.ticketTypes.length > 0;
+      
+      if (!hasData) {
+        return; // Don't save empty drafts
+      }
+
+      // Convert File objects to base64 for storage
+      let coverImageBase64 = null;
+      let eventImageBase64 = null;
+      
+      if (formData.coverImage instanceof File) {
+        try {
+          coverImageBase64 = await fileToBase64(formData.coverImage);
+        } catch (error) {
+          console.error('Error converting cover image:', error);
+        }
+      } else if (typeof formData.coverImage === 'string') {
+        coverImageBase64 = formData.coverImage;
+      }
+
+      if (formData.eventImage instanceof File) {
+        try {
+          eventImageBase64 = await fileToBase64(formData.eventImage);
+        } catch (error) {
+          console.error('Error converting event image:', error);
+        }
+      } else if (typeof formData.eventImage === 'string') {
+        eventImageBase64 = formData.eventImage;
+      }
+
+      // Create serializable form data
+      const serializableFormData = {
+        ...formData,
+        coverImage: coverImageBase64,
+        eventImage: eventImageBase64,
+        ticketTypes: formData.ticketTypes.map(ticket => ({
+          ...ticket,
+          image: ticket.image instanceof File ? null : ticket.image, // Don't store File objects
+        })),
+        organizer: {
+          ...formData.organizer,
+          logo: formData.organizer.logo instanceof File ? null : formData.organizer.logo,
+        },
+      };
+
+      const draftData = {
+        formData: serializableFormData,
+        currentStep,
+        isOnlineEvent,
+        venueName,
+        selectedVenueType,
+        descriptionHtml,
+        eventPrivacy,
+        confirmationMessage,
+        paymentInfo,
+        redInvoice,
+        provinceSearch,
+      };
+
+      const stored = localStorage.getItem('myEvents');
+      let events = stored ? JSON.parse(stored) : [];
+      
+      // Find existing draft or create new one
+      let existingDraft = events.find((e: any) => e.status === 'draft');
+      const draftId = existingDraft?.id || `draft-${Date.now()}`;
+      
+      // Create preview image URL
+      let previewImage = '/Logo.png';
+      if (coverImageBase64) {
+        previewImage = coverImageBase64;
+      }
+      
+      const draftEvent = {
+        id: draftId,
+        title: formData.name.trim() || 'Sự kiện chưa có tên',
+        date: formData.startTime 
+          ? new Date(formData.startTime).toLocaleDateString('vi-VN')
+          : 'Chưa có ngày',
+        time: formData.startTime
+          ? new Date(formData.startTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+          : 'Chưa có giờ',
+        location: isOnlineEvent 
+          ? 'Sự kiện trực tuyến'
+          : venueName || 'Chưa có địa điểm',
+        image: previewImage,
+        status: 'draft' as const,
+        category: eventTypes.find(t => t.id === formData.eventType)?.name || 'Chưa chọn loại',
+        description: formData.description || 'Chưa có mô tả',
+        price: formData.ticketTypes.length > 0 
+          ? typeof formData.ticketTypes[0].price === 'string' 
+            ? parseFloat(formData.ticketTypes[0].price) || 0
+            : formData.ticketTypes[0].price || 0
+          : 0,
+        attendees: 0,
+        draftData, // Store full form data
+        updatedAt: new Date().toISOString(),
+      };
+
+      // Remove old drafts (keep only one draft per user)
+      events = events.filter((e: any) => e.status !== 'draft');
+      
+      // Add draft
+      events.unshift(draftEvent);
+
+      localStorage.setItem('myEvents', JSON.stringify(events));
+    } catch (error) {
+      console.error('Error saving draft:', error);
+    }
+  };
+
+  // Auto-save draft when form data changes
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      saveDraft();
+    }, 2000); // Debounce: save after 2 seconds of inactivity
+
+    return () => clearTimeout(timer);
+  }, [formData, currentStep, isOnlineEvent, venueName, selectedVenueType]);
+
+  // Save draft when navigating away
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      saveDraft();
+    };
+
+    const handleRouteChange = () => {
+      saveDraft();
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    
+    // Listen for navigation
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      saveDraft(); // Save when component unmounts
+    };
+  }, [formData, currentStep]);
 
   const loadData = async () => {
     try {
@@ -1854,14 +2199,22 @@ export default function CreateEventForm() {
         
         // Validate venue for offline events
         if (!isOnlineEvent) {
-          if (!venueName.trim()) {
-            newErrors.venueName = 'Vui lòng nhập tên địa điểm';
-          }
-          if (!formData.customVenue.province) {
-            newErrors['customVenue.province'] = 'Vui lòng chọn tỉnh/thành phố';
-          }
-          if (!formData.customVenue.street.trim()) {
-            newErrors['customVenue.street'] = 'Vui lòng nhập số nhà, đường';
+          if (!selectedVenueType) {
+            newErrors.selectedVenueType = 'Vui lòng chọn địa điểm sự kiện';
+          } else if (selectedVenueType === 'Khác') {
+            // Chỉ validate các trường địa chỉ khi chọn "Khác"
+            if (!venueName.trim()) {
+              newErrors.venueName = 'Vui lòng nhập tên địa điểm';
+            }
+            if (!formData.customVenue.province) {
+              newErrors['customVenue.province'] = 'Vui lòng chọn tỉnh/thành phố';
+            }
+            if (!formData.customVenue.street.trim()) {
+              newErrors['customVenue.street'] = 'Vui lòng nhập số nhà, đường';
+            }
+          } else if (!venueName.trim()) {
+            // Khi chọn địa điểm phổ biến, chỉ cần kiểm tra venueName đã được điền
+            newErrors.venueName = 'Vui lòng chọn địa điểm sự kiện';
           }
         }
         
@@ -1985,9 +2338,71 @@ export default function CreateEventForm() {
     return Object.keys(newErrors).length === 0;
   };
 
+  // Hàm scroll đến phần tử có lỗi đầu tiên
+  const scrollToFirstError = () => {
+    // Đợi một chút để DOM cập nhật với error messages
+    setTimeout(() => {
+      // Lấy key lỗi đầu tiên từ errors object
+      const firstErrorKey = Object.keys(errors)[0];
+      
+      if (!firstErrorKey) return;
+      
+      // Tìm phần tử có data-field tương ứng với key lỗi
+      let scrollTarget: HTMLElement | null = null;
+      
+      // Thử tìm theo data-field trước
+      scrollTarget = document.querySelector(`[data-field="${firstErrorKey}"]`) as HTMLElement;
+      
+      // Nếu không tìm thấy, thử tìm form-section hoặc form-group chứa field đó
+      if (!scrollTarget) {
+        // Tìm input/select/textarea có name hoặc id tương ứng
+        const fieldElement = document.querySelector(`input[name="${firstErrorKey}"], select[name="${firstErrorKey}"], textarea[name="${firstErrorKey}"], #${firstErrorKey}`) as HTMLElement;
+        
+        if (fieldElement) {
+          scrollTarget = fieldElement.closest('.form-section') || 
+                        fieldElement.closest('.form-group') || 
+                        fieldElement;
+        }
+      }
+      
+      // Nếu vẫn không tìm thấy, tìm error-message đầu tiên
+      if (!scrollTarget) {
+        const errorMessage = document.querySelector('.error-message') as HTMLElement;
+        if (errorMessage) {
+          scrollTarget = errorMessage.closest('.form-section') || 
+                        errorMessage.closest('.form-group') || 
+                        errorMessage;
+        }
+      }
+      
+      // Nếu tìm thấy, scroll đến đó
+      if (scrollTarget) {
+        const headerOffset = 100;
+        const elementPosition = scrollTarget.getBoundingClientRect().top;
+        const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+
+        window.scrollTo({
+          top: offsetPosition,
+          behavior: 'smooth'
+        });
+
+        // Focus vào input nếu có thể
+        const inputElement = scrollTarget.querySelector('input, select, textarea') as HTMLElement;
+        if (inputElement && inputElement.focus) {
+          setTimeout(() => {
+            inputElement.focus();
+          }, 300);
+        }
+      }
+    }, 100);
+  };
+
   const handleNext = () => {
     if (validateStep(currentStep)) {
       setCurrentStep(prev => Math.min(prev + 1, STEPS.length));
+    } else {
+      // Nếu có lỗi, scroll đến phần tử có lỗi đầu tiên
+      scrollToFirstError();
     }
   };
 
@@ -2016,27 +2431,50 @@ export default function CreateEventForm() {
       }
       submitData.append('eventType', formData.eventType);
       
-      // Venue - For offline events, always use customVenue
+      // Venue - For offline events
       if (!isOnlineEvent) {
-        // Format customVenue properly for backend
-        const customVenueData = {
-          country: formData.customVenue.country || 'Việt Nam',
-          province: formData.customVenue.province,
-          district: formData.customVenue.district || '',
-          ward: formData.customVenue.ward || '',
-          street: formData.customVenue.street.trim(),
-        };
-        
-        // Append customVenue fields individually for proper parsing
-        submitData.append('customVenue[country]', customVenueData.country);
-        submitData.append('customVenue[province]', customVenueData.province);
-        if (customVenueData.district) {
-          submitData.append('customVenue[district]', customVenueData.district);
+        if (selectedVenueType === 'Khác') {
+          // Khi chọn "Khác", gửi địa chỉ đầy đủ
+          const customVenueData = {
+            country: formData.customVenue.country || 'Việt Nam',
+            province: formData.customVenue.province,
+            district: formData.customVenue.district || '',
+            ward: formData.customVenue.ward || '',
+            street: formData.customVenue.street.trim(),
+          };
+          
+          // Append customVenue fields individually for proper parsing
+          submitData.append('customVenue[country]', customVenueData.country);
+          submitData.append('customVenue[province]', customVenueData.province);
+          if (customVenueData.district) {
+            submitData.append('customVenue[district]', customVenueData.district);
+          }
+          if (customVenueData.ward) {
+            submitData.append('customVenue[ward]', customVenueData.ward);
+          }
+          submitData.append('customVenue[street]', customVenueData.street);
+        } else {
+          // Khi chọn địa điểm phổ biến, chỉ gửi tên địa điểm và địa chỉ mặc định
+          // Tìm tỉnh/thành từ tên địa điểm (nếu có trong ngoặc đơn)
+          let defaultProvince = 'Hà Nội'; // Mặc định
+          if (venueName.includes('(TP.HCM)') || venueName.includes('(Hồ Chí Minh)')) {
+            defaultProvince = 'Thành phố Hồ Chí Minh';
+          } else if (venueName.includes('(Hà Nội)')) {
+            defaultProvince = 'Hà Nội';
+          }
+          
+          const customVenueData = {
+            country: 'Việt Nam',
+            province: defaultProvince,
+            district: '',
+            ward: '',
+            street: venueName.trim(),
+          };
+          
+          submitData.append('customVenue[country]', customVenueData.country);
+          submitData.append('customVenue[province]', customVenueData.province);
+          submitData.append('customVenue[street]', customVenueData.street);
         }
-        if (customVenueData.ward) {
-          submitData.append('customVenue[ward]', customVenueData.ward);
-        }
-        submitData.append('customVenue[street]', customVenueData.street);
       } else {
         // For online events, we might not need venue, but backend requires either venue or customVenue
         // So we'll use a minimal customVenue or skip if backend allows
@@ -2058,11 +2496,34 @@ export default function CreateEventForm() {
       }
       
       // Images - coverImage is required
+      // Handle both File objects and base64 strings
       if (formData.coverImage) {
-        submitData.append('coverImage', formData.coverImage);
+        if (formData.coverImage instanceof File) {
+          submitData.append('coverImage', formData.coverImage);
+        } else {
+          const coverImageStr = formData.coverImage as string;
+          if (typeof coverImageStr === 'string' && coverImageStr.startsWith('data:')) {
+            // If it's base64, convert to File before submitting
+            const file = base64ToFile(coverImageStr, 'cover-image.jpg');
+            if (file) {
+              submitData.append('coverImage', file);
+            }
+          }
+        }
       }
       if (formData.eventImage) {
-        submitData.append('eventImage', formData.eventImage);
+        if (formData.eventImage instanceof File) {
+          submitData.append('eventImage', formData.eventImage);
+        } else {
+          const eventImageStr = formData.eventImage as string;
+          if (typeof eventImageStr === 'string' && eventImageStr.startsWith('data:')) {
+            // If it's base64, convert to File before submitting
+            const file = base64ToFile(eventImageStr, 'event-image.jpg');
+            if (file) {
+              submitData.append('eventImage', file);
+            }
+          }
+        }
       }
       
       // Tickets - format properly, ensure price and quantity are numbers
@@ -2090,16 +2551,34 @@ export default function CreateEventForm() {
         submitData.append('organizer[logo]', formData.organizer.logo);
       }
 
-      const response = await createOrganizerEvent(submitData as any);
-      // Get event ID from response - handle different response structures
-      let eventId: string | null = null;
-      if (response) {
-        if (typeof response === 'object') {
-          eventId = (response as any)?._id || (response as any)?.data?._id || (response as any)?.event?._id || null;
-        }
+      // Check if editing existing event
+      const editingEventId = (window as any).editingEventId;
+      
+      if (editingEventId) {
+        // If editing, call handleViewEventDetails to update localStorage
+        setLoading(false);
+        await handleViewEventDetails();
+        return; // handleViewEventDetails will handle navigation and modal
       }
-      setCreatedEventId(eventId);
+      
+      // Bỏ qua backend - chỉ hiển thị modal thành công
+      // Tạo một ID giả để demo
+      const mockEventId = `event_${Date.now()}`;
+      setCreatedEventId(mockEventId);
+      setLoading(false);
       setSuccessModalOpen(true);
+      
+      // Uncomment code below if you want to call backend API
+      // const response = await createOrganizerEvent(submitData as any);
+      // // Get event ID from response - handle different response structures
+      // let eventId: string | null = null;
+      // if (response) {
+      //   if (typeof response === 'object') {
+      //     eventId = (response as any)?._id || (response as any)?.data?._id || (response as any)?.event?._id || null;
+      //   }
+      // }
+      // setCreatedEventId(eventId);
+      // setSuccessModalOpen(true);
     } catch (error: any) {
       console.error('Error creating event:', error);
       const errorMessage = error.response?.data?.message || error.message || 'Không thể tạo sự kiện';
@@ -2108,11 +2587,162 @@ export default function CreateEventForm() {
     }
   };
 
-  const handleViewEventDetails = () => {
-    if (createdEventId) {
-      navigate(`/dashboard/events/${createdEventId}`);
+  const handleViewEventDetails = async () => {
+    // Strip HTML tags from description for display
+    const stripHtml = (html: string) => {
+      const tmp = document.createElement('DIV');
+      tmp.innerHTML = html;
+      return tmp.textContent || tmp.innerText || '';
+    };
+
+    // Convert File to base64 for localStorage storage
+    const fileToBase64 = (file: File): Promise<string> => {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = error => reject(error);
+      });
+    };
+
+    // Get image URL - convert File to base64 for localStorage
+    let imageUrl = '';
+    if (formData.coverImage instanceof File) {
+      try {
+        imageUrl = await fileToBase64(formData.coverImage);
+      } catch (error) {
+        console.error('Error converting image to base64:', error);
+        imageUrl = URL.createObjectURL(formData.coverImage);
+      }
+    } else if (formData.coverImage) {
+      imageUrl = formData.coverImage;
+    }
+
+    // Prepare draft data for storage
+    let coverImageBase64 = null;
+    let eventImageBase64 = null;
+    
+    if (formData.coverImage instanceof File) {
+      try {
+        coverImageBase64 = await fileToBase64(formData.coverImage);
+      } catch (error) {
+        console.error('Error converting cover image:', error);
+      }
+    } else if (typeof formData.coverImage === 'string') {
+      coverImageBase64 = formData.coverImage;
+    }
+
+    if (formData.eventImage instanceof File) {
+      try {
+        eventImageBase64 = await fileToBase64(formData.eventImage);
+      } catch (error) {
+        console.error('Error converting event image:', error);
+      }
+    } else if (typeof formData.eventImage === 'string') {
+      eventImageBase64 = formData.eventImage;
+    }
+
+    const serializableFormData = {
+      ...formData,
+      coverImage: coverImageBase64,
+      eventImage: eventImageBase64,
+      ticketTypes: formData.ticketTypes.map(ticket => ({
+        ...ticket,
+        image: ticket.image instanceof File ? null : ticket.image,
+      })),
+      organizer: {
+        ...formData.organizer,
+        logo: formData.organizer.logo instanceof File ? null : formData.organizer.logo,
+      },
+    };
+
+    const draftData = {
+      formData: serializableFormData,
+      currentStep,
+      isOnlineEvent,
+      venueName,
+      selectedVenueType,
+      descriptionHtml,
+      eventPrivacy,
+      confirmationMessage,
+      paymentInfo,
+      redInvoice,
+      provinceSearch,
+    };
+
+    // Format event data for MyEventsPage
+    const editingEventId = (window as any).editingEventId;
+    const eventData = {
+      id: editingEventId || createdEventId || `event_${Date.now()}`,
+      title: formData.name,
+      description: descriptionHtml ? stripHtml(descriptionHtml) : (formData.description || ''),
+      date: formData.eventDates.length > 0 
+        ? new Date(formData.eventDates[0].startTime).toLocaleDateString('vi-VN')
+        : formData.startTime 
+          ? new Date(formData.startTime).toLocaleDateString('vi-VN')
+          : '',
+      time: formData.eventDates.length > 0
+        ? new Date(formData.eventDates[0].startTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+        : formData.startTime
+          ? new Date(formData.startTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+          : '',
+      location: isOnlineEvent 
+        ? 'Sự kiện trực tuyến'
+        : formData.customVenue.street 
+          ? `${formData.customVenue.street}${formData.customVenue.ward ? ', ' + formData.customVenue.ward : ''}${formData.customVenue.district ? ', ' + formData.customVenue.district : ''}${formData.customVenue.province ? ', ' + formData.customVenue.province : ''}`.replace(/^,\s*|,\s*$/g, '').replace(/,\s*,/g, ',')
+          : '',
+      image: imageUrl,
+      status: 'pending' as const,
+      category: eventTypes.find(t => t.id === formData.eventType)?.name || '',
+      price: formData.ticketTypes.length > 0 
+        ? typeof formData.ticketTypes[0].price === 'string' 
+          ? parseFloat(formData.ticketTypes[0].price) || 0
+          : formData.ticketTypes[0].price || 0
+        : 0,
+      attendees: 0,
+      draftData, // Store full form data for editing
+    };
+
+    // Update or add event in localStorage
+    const stored = localStorage.getItem('myEvents');
+    let events = stored ? JSON.parse(stored) : [];
+    
+    if (editingEventId) {
+      // Update existing event
+      const index = events.findIndex((e: any) => e.id === editingEventId);
+      if (index >= 0) {
+        events[index] = eventData;
+        
+        // Delete draft when event is successfully updated
+        events = events.filter((e: any) => e.status !== 'draft');
+        localStorage.setItem('myEvents', JSON.stringify(events));
+        
+        // Clear editing flag
+        delete (window as any).editingEventId;
+        
+        // Show edit success modal
+        setEditSuccessModalOpen(true);
+        
+        // Auto close modal after 3 seconds and navigate
+        setTimeout(() => {
+          setEditSuccessModalOpen(false);
+          navigate('/dashboard/events?status=pending');
+        }, 3000);
+        
+        return; // Don't navigate immediately, let modal handle it
+      }
     } else {
-      navigate('/dashboard/events');
+      // Add new event
+      events.unshift(eventData);
+      
+      // Delete draft when event is successfully created
+      events = events.filter((e: any) => e.status !== 'draft');
+      localStorage.setItem('myEvents', JSON.stringify(events));
+
+      // Navigate to MyEventsPage with status=pending and event data
+      navigate('/dashboard/events?status=pending', {
+        state: { newEvent: eventData }
+      });
     }
   };
 
@@ -2143,6 +2773,11 @@ export default function CreateEventForm() {
         description: '',
       },
     });
+    setSelectedVenueType('');
+    setVenueName('');
+    setIsOnlineEvent(false);
+    setProvinceSearch('');
+    setShowProvinceSuggestions(false);
     setPaymentInfo({
       accountHolder: '',
       accountNumber: '0',
@@ -2155,7 +2790,6 @@ export default function CreateEventForm() {
       address: '',
       taxCode: '0',
     });
-    setVenueName('');
     setDescriptionHtml('');
     setConfirmationMessage('');
     setCurrentStep(1);
@@ -2168,23 +2802,64 @@ export default function CreateEventForm() {
   const selectedProvince = vietnamAddresses.find(p => p.province === formData.customVenue.province);
   const selectedDistrict = selectedProvince?.districts.find(d => d.district === formData.customVenue.district);
 
+  // Filter provinces based on search input
+  // If search is empty, show all provinces; otherwise filter by search term
+  const filteredProvinces = provinceSearch.trim() === ''
+    ? vietnamAddresses
+    : vietnamAddresses.filter(addr =>
+        addr.province.toLowerCase().includes(provinceSearch.toLowerCase())
+      );
+
+  // Sync provinceSearch with formData.customVenue.province
+  useEffect(() => {
+    if (formData.customVenue.province) {
+      setProvinceSearch(formData.customVenue.province);
+    } else {
+      setProvinceSearch('');
+    }
+  }, [formData.customVenue.province]);
+
+  // Handle click outside to close suggestions
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (provinceInputRef.current && !provinceInputRef.current.contains(event.target as Node)) {
+        setShowProvinceSuggestions(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
+  // Danh sách các địa điểm sự kiện phổ biến ở Việt Nam
+  const popularVenues = [
+    'Trung tâm Hội nghị Quốc gia (Hà Nội)',
+    'Trung tâm Hội nghị và Triển lãm Sài Gòn (SECC)',
+    'Nhà thi đấu Quân khu 7 (TP.HCM)',
+    'Nhà hát Lớn Hà Nội',
+    'Nhà hát Thành phố Hồ Chí Minh',
+    'Trung tâm Văn hóa Nghệ thuật Việt Nam (Hà Nội)',
+    'Trung tâm Hội chợ và Triển lãm Việt Nam (Hà Nội)',
+    'Trung tâm Hội chợ Triển lãm Tân Bình (TP.HCM)',
+    'Bảo tàng Dân tộc học Việt Nam (Hà Nội)',
+    'Cung Văn hóa Hữu nghị Việt Xô (Hà Nội)',
+    'Nhà văn hóa Thanh niên (TP.HCM)',
+    'Trung tâm Hội nghị White Palace (TP.HCM)',
+    'Gem Center (TP.HCM)',
+    'Landmark 81 (TP.HCM)',
+    'Vincom Center (Hà Nội, TP.HCM)',
+    'Lotte Center (Hà Nội)',
+    'Khác'
+  ];
+
   return (
     <div className="create-event-form">
       {/* Main Content */}
       <div className="main-content-wrapper">
         {/* Step Indicator */}
         <div className="step-indicator">
-          {/* Logo */}
-          <Link to="/" className="step-indicator-logo">
-            <div className="logo-wrapper">
-              <img src="/Logo.png" alt="Tickzy Logo" className="footer-logo" />
-              <div className="logo-text-container">
-                <span className="logo-text">Tickzy</span>
-                <p className="footer-slogan">Click là đi !</p>
-              </div>
-            </div>
-          </Link>
-          
           {/* Steps */}
           <div className="steps-container">
           {STEPS.map((step, index) => {
@@ -2210,7 +2885,7 @@ export default function CreateEventForm() {
                 </div>
                 {index < STEPS.length - 1 && (
                   <div className="step-separator">
-                    <ChevronRight className="separator-icon" size={16} />
+                    <span className="separator-icon">&gt;</span>
                   </div>
                 )}
               </React.Fragment>
@@ -2254,7 +2929,14 @@ export default function CreateEventForm() {
                       />
                       {formData.eventImage ? (
                         <div className="image-preview">
-                          <img src={URL.createObjectURL(formData.eventImage)} alt="Event" />
+                          <img 
+                            src={
+                              formData.eventImage instanceof File
+                                ? URL.createObjectURL(formData.eventImage)
+                                : formData.eventImage
+                            } 
+                            alt="Event" 
+                          />
                           <button
                             type="button"
                             className="remove-image-btn"
@@ -2282,7 +2964,14 @@ export default function CreateEventForm() {
                       />
                       {formData.coverImage ? (
                         <div className="image-preview">
-                          <img src={URL.createObjectURL(formData.coverImage)} alt="Cover" />
+                          <img 
+                            src={
+                              formData.coverImage instanceof File
+                                ? URL.createObjectURL(formData.coverImage)
+                                : formData.coverImage
+                            } 
+                            alt="Cover" 
+                          />
                           <button
                             type="button"
                             className="remove-image-btn"
@@ -2321,7 +3010,10 @@ export default function CreateEventForm() {
                           id="event-offline"
                           name="event-type"
                           checked={!isOnlineEvent}
-                          onChange={() => setIsOnlineEvent(false)}
+                          onChange={() => {
+                            setIsOnlineEvent(false);
+                            // Reset selectedVenueType khi chuyển sang offline
+                          }}
                         />
                         <label htmlFor="event-offline" className="radio-label">Sự kiện Offline</label>
                       </div>
@@ -2331,7 +3023,14 @@ export default function CreateEventForm() {
                           id="event-online"
                           name="event-type"
                           checked={isOnlineEvent}
-                          onChange={() => setIsOnlineEvent(true)}
+                          onChange={() => {
+                            setIsOnlineEvent(true);
+                            // Reset venue selection khi chuyển sang online
+                            setSelectedVenueType('');
+                            setVenueName('');
+                            setProvinceSearch('');
+                            setShowProvinceSuggestions(false);
+                          }}
                         />
                         <label htmlFor="event-online" className="radio-label">Sự kiện Online</label>
                       </div>
@@ -2340,57 +3039,163 @@ export default function CreateEventForm() {
 
                   {!isOnlineEvent && (
                     <>
-                      {/* Venue Name - Separate Card */}
+                      {/* Dropdown chọn địa điểm phổ biến */}
                       <div className="form-group" style={{ marginTop: '1.5rem' }}>
                         <label className="form-label">
-                          <span className="required">*</span> Tên địa điểm
+                          <span className="required">*</span> Địa điểm sự kiện
                         </label>
-                        <div className="input-with-counter">
-                          <input
-                            type="text"
-                            className={`form-input ${errors.venueName ? 'error' : ''}`}
-                            value={venueName}
-                            onChange={(e) => {
-                              setVenueName(e.target.value);
-                              if (errors.venueName) {
-                                setErrors(prev => ({ ...prev, venueName: '' }));
-                              }
-                            }}
-                            placeholder="Tên địa điểm"
-                            maxLength={80}
-                          />
-                          <span className="char-counter">{venueName.length} / 80</span>
-                        </div>
-                        {errors.venueName && <span className="error-message">{errors.venueName}</span>}
+                        <select
+                          className={`form-input ${errors.selectedVenueType ? 'error' : ''}`}
+                          value={selectedVenueType}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            setSelectedVenueType(value);
+                            if (value === 'Khác') {
+                              // Khi chọn "Khác", reset venueName và provinceSearch
+                              setVenueName('');
+                              setProvinceSearch('');
+                              setShowProvinceSuggestions(false);
+                            } else if (value) {
+                              // Khi chọn địa điểm phổ biến, tự động điền tên địa điểm
+                              setVenueName(value);
+                              setProvinceSearch('');
+                              setShowProvinceSuggestions(false);
+                            }
+                            if (errors.selectedVenueType) {
+                              setErrors(prev => ({ ...prev, selectedVenueType: '' }));
+                            }
+                            if (errors.venueName) {
+                              setErrors(prev => ({ ...prev, venueName: '' }));
+                            }
+                          }}
+                        >
+                          <option value="">Chọn địa điểm sự kiện</option>
+                          {popularVenues.map((venue) => (
+                            <option key={venue} value={venue}>
+                              {venue}
+                            </option>
+                          ))}
+                        </select>
+                        {errors.selectedVenueType && <span className="error-message">{errors.selectedVenueType}</span>}
                       </div>
 
-                      {/* Address Grid - Separate Card */}
-                      <div className="address-grid" style={{ marginTop: '1.5rem' }}>
+                      {/* Chỉ hiển thị các trường nhập khi chọn "Khác" */}
+                      {selectedVenueType === 'Khác' && (
+                        <>
+                          {/* Venue Name - Separate Card */}
+                          <div className="form-group" style={{ marginTop: '1.5rem' }}>
+                            <label className="form-label">
+                              <span className="required">*</span> Tên địa điểm
+                            </label>
+                            <div className="input-with-counter">
+                              <input
+                                type="text"
+                                className={`form-input ${errors.venueName ? 'error' : ''}`}
+                                value={venueName}
+                                onChange={(e) => {
+                                  setVenueName(e.target.value);
+                                  if (errors.venueName) {
+                                    setErrors(prev => ({ ...prev, venueName: '' }));
+                                  }
+                                }}
+                                placeholder="Tên địa điểm"
+                                maxLength={80}
+                              />
+                              <span className="char-counter">{venueName.length} / 80</span>
+                            </div>
+                            {errors.venueName && <span className="error-message">{errors.venueName}</span>}
+                          </div>
+
+                          {/* Address Grid - Separate Card */}
+                          <div className="address-grid" style={{ marginTop: '1.5rem' }}>
                         <div className="address-row">
                           <div className="address-field">
                             <label className="form-label">
                               <span className="required">*</span> Tỉnh/Thành
                             </label>
-                            <select
-                              className={`form-input ${errors['customVenue.province'] ? 'error' : ''}`}
-                              value={formData.customVenue.province}
-                              onChange={(e) => {
-                                handleInputChange('customVenue', {
-                                  ...formData.customVenue,
-                                  province: e.target.value,
-                                  district: '',
-                                  ward: '',
-                                });
-                                if (errors['customVenue.province']) {
-                                  setErrors(prev => ({ ...prev, 'customVenue.province': '' }));
-                                }
-                              }}
+                            <div 
+                              ref={provinceInputRef}
+                              className="province-autocomplete-wrapper"
+                              style={{ position: 'relative' }}
                             >
-                              <option value="">Tỉnh/Thành</option>
-                              {vietnamAddresses.map(addr => (
-                                <option key={addr.province} value={addr.province}>{addr.province}</option>
-                              ))}
-                            </select>
+                              <input
+                                type="text"
+                                className={`form-input ${errors['customVenue.province'] ? 'error' : ''}`}
+                                value={provinceSearch}
+                                onChange={(e) => {
+                                  const value = e.target.value;
+                                  setProvinceSearch(value);
+                                  setShowProvinceSuggestions(true);
+                                  
+                                  // Clear province if input is empty
+                                  if (!value) {
+                                    handleInputChange('customVenue', {
+                                      ...formData.customVenue,
+                                      province: '',
+                                      district: '',
+                                      ward: '',
+                                    });
+                                  }
+                                  
+                                  if (errors['customVenue.province']) {
+                                    setErrors(prev => ({ ...prev, 'customVenue.province': '' }));
+                                  }
+                                }}
+                                onFocus={() => {
+                                  setShowProvinceSuggestions(true);
+                                }}
+                                placeholder="Tỉnh/Thành - Gõ để tìm kiếm"
+                              />
+                              {showProvinceSuggestions && filteredProvinces.length > 0 && (
+                                <div className="province-suggestions" style={{
+                                  position: 'absolute',
+                                  top: '100%',
+                                  left: 0,
+                                  right: 0,
+                                  backgroundColor: '#fff',
+                                  border: '1px solid #ddd',
+                                  borderRadius: '4px',
+                                  maxHeight: '200px',
+                                  overflowY: 'auto',
+                                  zIndex: 1000,
+                                  boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                                  marginTop: '4px'
+                                }}>
+                                  {filteredProvinces.map(addr => (
+                                    <div
+                                      key={addr.province}
+                                      className="province-suggestion-item"
+                                      style={{
+                                        padding: '8px 12px',
+                                        cursor: 'pointer',
+                                        borderBottom: '1px solid #f0f0f0'
+                                      }}
+                                      onMouseEnter={(e) => {
+                                        e.currentTarget.style.backgroundColor = '#f5f5f5';
+                                      }}
+                                      onMouseLeave={(e) => {
+                                        e.currentTarget.style.backgroundColor = '#fff';
+                                      }}
+                                      onClick={() => {
+                                        handleInputChange('customVenue', {
+                                          ...formData.customVenue,
+                                          province: addr.province,
+                                          district: '',
+                                          ward: '',
+                                        });
+                                        setProvinceSearch(addr.province);
+                                        setShowProvinceSuggestions(false);
+                                        if (errors['customVenue.province']) {
+                                          setErrors(prev => ({ ...prev, 'customVenue.province': '' }));
+                                        }
+                                      }}
+                                    >
+                                      {addr.province}
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
                             {errors['customVenue.province'] && <span className="error-message">{errors['customVenue.province']}</span>}
                           </div>
                           <div className="address-field">
@@ -2459,7 +3264,9 @@ export default function CreateEventForm() {
                             {errors['customVenue.street'] && <span className="error-message">{errors['customVenue.street']}</span>}
                           </div>
                         </div>
-                      </div>
+                          </div>
+                        </>
+                      )}
                     </>
                   )}
                 </div>
@@ -2471,12 +3278,12 @@ export default function CreateEventForm() {
                       <span className="required">*</span> Thể loại sự kiện
                     </h2>
                   </div>
-                  <div className="form-group">
+                  <div className="form-group" data-field="eventType">
                     <label className="form-label" style={{ display: 'none' }}>
                       Thể loại sự kiện
                     </label>
                     <select
-                      className="form-input"
+                      className={`form-input ${errors.eventType ? 'error' : ''}`}
                       value={formData.eventType}
                       onChange={(e) => handleInputChange('eventType', e.target.value)}
                       data-field="eventType"
@@ -2500,14 +3307,14 @@ export default function CreateEventForm() {
                       <span className="required">*</span> Tên sự kiện
                     </h2>
                   </div>
-                  <div className="form-group">
+                  <div className="form-group" data-field="name">
                     <label className="form-label" style={{ display: 'none' }}>
                       Tên sự kiện
                     </label>
                     <div className="input-with-counter">
                       <input
                         type="text"
-                        className="form-input"
+                        className={`form-input ${errors.name ? 'error' : ''}`}
                         value={formData.name}
                         onChange={(e) => handleInputChange('name', e.target.value)}
                         placeholder="Nhập tên sự kiện"
@@ -2543,7 +3350,7 @@ export default function CreateEventForm() {
 
                 {/* Organizer Section */}
                 <div className="form-section organizer-section">
-                  <div className="organizer-logo-upload">
+                  <div className="organizer-logo-upload" data-field="organizer.logo">
                     <input
                       type="file"
                       accept="image/*"
@@ -3145,14 +3952,16 @@ export default function CreateEventForm() {
 
         {/* Form Actions */}
         <div className="form-actions">
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => navigate(-1)}
-            disabled={loading}
-          >
-            Quay lại
-          </button>
+          {currentStep > 1 && (
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={handlePrevious}
+              disabled={loading}
+            >
+              Quay lại
+            </button>
+          )}
           {currentStep < STEPS.length ? (
             <button
               type="button"
@@ -3233,7 +4042,7 @@ export default function CreateEventForm() {
         onClose={() => setImagePositionModalOpen(false)}
       />
 
-      {/* Success Modal */}
+      {/* Success Modal - Create Event */}
       {successModalOpen && (
         <div 
           className="success-modal-overlay"
@@ -3275,6 +4084,50 @@ export default function CreateEventForm() {
                   onClick={handleCreateNewEvent}
                 >
                   Tạo sự kiện mới
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Success Modal */}
+      {editSuccessModalOpen && (
+        <div 
+          className="success-modal-overlay"
+          onClick={(e) => {
+            e.stopPropagation();
+          }}
+        >
+          <div 
+            className="success-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="success-modal-content">
+              {/* Success Icon */}
+              <div className="success-icon-circle">
+                <Check size={48} className="success-check-icon" />
+              </div>
+              
+              {/* Title */}
+              <h2 className="success-modal-title">Sửa thành công</h2>
+              
+              {/* Message */}
+              <p className="success-modal-message">
+                Thông tin sự kiện của bạn đã được cập nhật thành công và đang chờ phê duyệt lại từ admin.
+              </p>
+              
+              {/* Action Buttons */}
+              <div className="success-modal-actions">
+                <button
+                  type="button"
+                  className="btn-view-details"
+                  onClick={() => {
+                    setEditSuccessModalOpen(false);
+                    navigate('/dashboard/events?status=pending');
+                  }}
+                >
+                  Quay lại danh sách
                 </button>
               </div>
             </div>

@@ -93,11 +93,6 @@ const PricingPage: React.FC = () => {
   return (
     <div className="pricing-page">
       <div className="pricing-container">
-        {/* Back Button */}
-        <button className="back-to-dashboard-btn" onClick={() => navigate("/dashboard")}>
-          <ArrowLeft size={20} />
-          <span>Quay lại Dashboard</span>
-        </button>
 
         {/* Header */}
         <div className="pricing-header">

@@ -95,7 +95,7 @@ const LoginPage: React.FC<LoginPageProps> = ({
     if (successUser?.role === 'admin') {
       navigate("/dashboard");
       } else if (successUser?.role === 'organizer') {
-      navigate("/organizer");
+      navigate("/dashboard");
     } else {
       navigate("/home");
     }

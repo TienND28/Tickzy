@@ -1,0 +1,405 @@
+.dashboard-layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: #f5f5f5;
+
+  .dashboard-main-container {
+    display: flex;
+    flex: 1;
+    align-items: stretch; // Ensure sidebar stretches to footer
+    min-height: 0; // Allow flex children to shrink
+    padding-top: 70px; // Để tránh header che nội dung (header height = 70px)
+
+    .sidebar {
+      flex-shrink: 0; // Prevent sidebar from shrinking
+    }
+
+    .dashboard-content {
+      flex: 1;
+      padding: 0;
+      overflow-y: auto;
+      width: calc(100% - 240px); // Ensure content doesn't overlap sidebar
+      background: #f5f5f5;
+
+      // Style cho CreateEventForm trong dashboard
+      .create-event-form {
+        background: #ffffff !important;
+        min-height: auto !important;
+        padding: 2rem;
+        color: #333 !important;
+        
+        // Ẩn sidebar
+        .organizer-sidebar {
+          display: none !important;
+        }
+        
+        // Header
+        .create-event-header {
+          background: transparent !important;
+          border-bottom: 1px solid #e5e7eb !important;
+          padding: 1rem 0 !important;
+          
+          .header-title {
+            color: #1f2937 !important;
+          }
+        }
+        
+        // Main content wrapper
+        .main-content-wrapper {
+          padding: 0;
+          margin-left: 0 !important;
+        }
+        
+        // Step indicator
+        .step-indicator {
+          background: #f9fafb !important;
+          border-bottom: 1px solid #e5e7eb !important;
+          padding: 1rem 0 !important;
+          
+          // Ẩn logo
+          .step-indicator-logo {
+            display: none !important;
+          }
+          
+          .steps-container {
+            justify-content: flex-start !important;
+          }
+          
+          .step {
+            color: #1f2937 !important; // Màu đen cho tất cả các step
+            
+            .step-number {
+              background: #e5e7eb !important;
+              color: #6b7280 !important;
+            }
+            
+            &.active {
+              color: #1f2937 !important; // Vẫn màu đen khi active
+              
+              .step-number {
+                background: #6366f1 !important;
+                color: #ffffff !important;
+              }
+            }
+            
+            &.completed {
+              color: #1f2937 !important; // Vẫn màu đen khi completed
+              
+              .step-check {
+                background: #10b981 !important;
+                color: #ffffff !important;
+              }
+            }
+          }
+          
+          .step-separator {
+            .separator-icon {
+              color: #6b7280 !important;
+              transform: none !important; // Không rotate, hiển thị dấu >
+              font-size: 1rem !important;
+              font-weight: 600 !important;
+            }
+          }
+        }
+        
+        // Form content
+        .event-form-content {
+          background: transparent !important;
+        }
+        
+        // Form groups và inputs
+        .form-group {
+          .form-label {
+            color: #374151 !important;
+            font-weight: 500 !important;
+          }
+          
+          input,
+          textarea,
+          select {
+            background: #ffffff !important;
+            border: 1px solid #d1d5db !important;
+            color: #1f2937 !important;
+            border-radius: 6px !important;
+            
+            &::placeholder {
+              color: #9ca3af !important;
+            }
+            
+            &:focus {
+              border-color: #6366f1 !important;
+              box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1) !important;
+              background: #ffffff !important;
+            }
+          }
+        }
+        
+        // Organizer section
+        .organizer-section {
+          background: #f9fafb !important;
+          padding: 1.5rem !important;
+          border-radius: 8px !important;
+          border: 1px solid #e5e7eb !important;
+        }
+        
+        // Step content areas
+        .step-content {
+          background: transparent !important;
+        }
+        
+        // Buttons
+        button {
+          &.btn-primary,
+          &.btn-save {
+            background: #6366f1 !important;
+            color: #ffffff !important;
+            
+            &:hover {
+              background: #4f46e5 !important;
+            }
+          }
+          
+          &.btn-secondary,
+          &.btn-cancel {
+            background: #f3f4f6 !important;
+            color: #374151 !important;
+            border: 1px solid #d1d5db !important;
+            
+            &:hover {
+              background: #e5e7eb !important;
+            }
+          }
+        }
+        
+        // Cards và sections
+        .form-section,
+        .card {
+          background: #f9fafb !important;
+          border: 1px solid #e5e7eb !important;
+          color: #1f2937 !important;
+          border-radius: 8px !important;
+          padding: 1.5rem !important;
+          
+          .section-header {
+            border-bottom: 1px solid #e5e7eb !important;
+            
+            .section-title,
+            .section-title-with-icon .section-title {
+              color: #1f2937 !important;
+            }
+          }
+        }
+        
+        // Text colors
+        h1, h2, h3, h4, h5, h6 {
+          color: #1f2937 !important;
+        }
+        
+        p, span, label {
+          color: #374151 !important;
+        }
+        
+        // Rich text editor
+        .rich-text-editor {
+          background: #ffffff !important;
+          border: 1px solid #d1d5db !important;
+          
+          .editor-toolbar {
+            background: #f9fafb !important;
+            border-bottom: 1px solid #e5e7eb !important;
+            
+            .toolbar-btn {
+              color: #6b7280 !important;
+              
+              &:hover {
+                background: #e5e7eb !important;
+                color: #374151 !important;
+              }
+            }
+          }
+          
+          .editor-content {
+            background: #ffffff !important;
+            color: #1f2937 !important;
+          }
+        }
+        
+        // Image upload areas
+        .image-upload-area,
+        .image-upload-box {
+          background: #ffffff !important;
+          border: 2px dashed #d1d5db !important;
+          
+          &:hover {
+            border-color: #6366f1 !important;
+            background: #f3f4f6 !important;
+          }
+          
+          .image-upload-placeholder {
+            color: #6b7280 !important;
+            
+            p {
+              color: #6b7280 !important;
+            }
+            
+            .image-dimensions {
+              color: #9ca3af !important;
+            }
+          }
+        }
+        
+        .image-upload-grid {
+          .image-upload-box {
+            background: #ffffff !important;
+            border: 2px dashed #d1d5db !important;
+            
+            &:hover {
+              border-color: #6366f1 !important;
+              background: #f3f4f6 !important;
+            }
+          }
+        }
+        
+        // Organizer logo upload (khung logo ban tổ chức)
+        .organizer-logo-upload {
+          .organizer-logo-placeholder {
+            background: #ffffff !important;
+            border: 2px dashed #d1d5db !important;
+            
+            &:hover {
+              border-color: #6366f1 !important;
+              background: #f9fafb !important;
+            }
+            
+            span {
+              color: #6b7280 !important;
+              
+              &.image-dimensions {
+                color: #9ca3af !important;
+              }
+            }
+          }
+          
+          .organizer-logo-preview {
+            background: #ffffff !important;
+            border: 2px dashed #d1d5db !important;
+          }
+        }
+        
+        // Ticket types và showtimes
+        .ticket-type-item,
+        .showtime-item {
+          background: #f9fafb !important;
+          border: 1px solid #e5e7eb !important;
+          color: #1f2937 !important;
+        }
+        
+        // Error messages
+        .error-message {
+          color: #dc2626 !important;
+        }
+        
+        // Success messages
+        .success-message {
+          color: #10b981 !important;
+        }
+        
+        // Privacy options - đổi màu phần 2 (privacy option chưa chọn) giống phần 1
+        .privacy-options {
+          .privacy-option {
+            .privacy-option-content {
+              background: #f9fafb !important; // Màu nền giống phần 1
+              border: 2px solid #e5e7eb !important; // Border mặc định
+              border-radius: 8px !important;
+              
+              .privacy-option-icon {
+                color: #6b7280 !important;
+              }
+              
+              .privacy-option-text {
+                .privacy-option-title {
+                  color: #1f2937 !important;
+                }
+                
+                .privacy-option-description {
+                  color: #6b7280 !important;
+                }
+              }
+              
+              .privacy-option-radio {
+                border-color: #d1d5db !important;
+              }
+            }
+            
+            // Phần 1 (selected) - giữ nguyên style với border xanh
+            &.selected .privacy-option-content {
+              border: 2px solid #10b981 !important; // Border xanh cho phần đã chọn
+              
+              .privacy-option-icon {
+                color: #10b981 !important;
+              }
+            }
+          }
+        }
+        
+        // Confirmation message - đổi màu phần 3 (textarea) và phần 4 (counter)
+        .confirmation-message-wrapper {
+          .confirmation-message-textarea {
+            background: #f9fafb !important; // Màu nền giống phần 1
+            border: 2px solid #e5e7eb !important; // Border mặc định
+            color: #1f2937 !important;
+            
+            &:focus {
+              border-color: #10b981 !important; // Border xanh khi focus
+            }
+            
+            &::placeholder {
+              color: #9ca3af !important;
+            }
+          }
+          
+          .confirmation-message-counter {
+            color: #6b7280 !important; // Màu chữ dễ nhìn trên nền xám nhạt
+          }
+        }
+        
+        // Form actions (thanh footer với nút Quay lại và Tiếp tục)
+        .form-actions {
+          background: #ffffff !important;
+          border-top: 1px solid #e5e7eb !important;
+          padding: 1.5rem 0 !important;
+          
+          .btn-secondary {
+            background: #ffffff !important;
+            border: 1px solid #d1d5db !important;
+            color: #374151 !important;
+            
+            &:hover {
+              background: #f9fafb !important;
+              border-color: #9ca3af !important;
+            }
+          }
+          
+          .btn-primary {
+            background: #6366f1 !important;
+            color: #ffffff !important;
+            
+            &:hover:not(:disabled) {
+              background: #4f46e5 !important;
+            }
+          }
+        }
+      }
+
+      // Style cho MyEventsPage trong dashboard
+      .my-events-page,
+      .events-page {
+        background: #ffffff;
+        min-height: auto;
+        padding: 2rem;
+      }
+    }
+  }
+}
+

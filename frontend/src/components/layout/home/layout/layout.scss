@@ -5,8 +5,6 @@
 }
 
 .content {
-  min-height: calc(100vh - 80px);
-  background: #ffffff;
-  padding-top: 80px; // Space for fixed header
+  padding-top: 70px; // Để tránh header che nội dung (header height = 70px)
 }
 
