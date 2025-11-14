@@ -8,6 +8,7 @@ import { loginUser, loginWithMock, setCredentials } from "../authSlice";
 import { mockUsers } from "../../../mocks/users";
 import GoogleLoginButton from "../../../components/googleLoginButton/GoogleLoginButton";
 import SuccessPopup from "../../../components/successPopup/SuccessPopup";
+import { useAuthModal } from "../../../contexts/LoginModalContext";
 import "./LoginPage.scss";
 
 type FormData = {
@@ -36,9 +37,11 @@ const LoginPage: React.FC<LoginPageProps> = ({
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const auth = useAppSelector((s) => s.auth);
+  const { prefillEmail } = useAuthModal();
   const [showPassword, setShowPassword] = useState(false);
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
   const [successUser, setSuccessUser] = useState<any>(null);
+  const [showEmailVerifiedMessage, setShowEmailVerifiedMessage] = useState(false);
 
   // Prevent scroll events on modal overlay
   useEffect(() => {
@@ -66,9 +69,25 @@ const LoginPage: React.FC<LoginPageProps> = ({
     register,
     handleSubmit,
     formState: { errors },
+    setValue,
   } = useForm<FormData>({
     resolver: yupResolver(schema),
+    defaultValues: {
+      email: prefillEmail || '',
+    },
   });
+
+  // Set email value when prefillEmail changes (from email verification)
+  useEffect(() => {
+    if (prefillEmail) {
+      setValue('email', prefillEmail);
+      setShowEmailVerifiedMessage(true);
+      // Hide message after 5 seconds
+      setTimeout(() => {
+        setShowEmailVerifiedMessage(false);
+      }, 5000);
+    }
+  }, [prefillEmail, setValue]);
 
   const onSubmit = async (data: FormData) => {
     try {
@@ -187,14 +206,14 @@ const LoginPage: React.FC<LoginPageProps> = ({
       onSuccess(); // Close modal
     }
 
-    // Navigate after popup closes
-    if (successUser?.role === 'admin') {
-      navigate("/dashboard");
-    } else if (successUser?.role === 'organizer') {
-      navigate("/dashboard");
-    } else {
-      navigate("/home");
-    }
+    // Lấy returnUrl và redirect về trang parent
+    const returnUrl = sessionStorage.getItem('auth_return_url') || '/';
+    sessionStorage.removeItem('auth_return_url');
+    
+    console.log('✅ [LoginPage] Login successful, redirecting to parent page:', returnUrl);
+    
+    // Navigate về trang parent
+    navigate(returnUrl, { replace: true });
   };
 
   // Modal content
@@ -220,6 +239,21 @@ const LoginPage: React.FC<LoginPageProps> = ({
               <div className="login-header">
                 <p className="subtitle">Đăng nhập</p>
               </div>
+
+              {/* Success message after email verification */}
+              {showEmailVerifiedMessage && prefillEmail && (
+                <div className="email-verified-message" style={{
+                  padding: '12px',
+                  backgroundColor: '#d4edda',
+                  border: '1px solid #c3e6cb',
+                  borderRadius: '4px',
+                  marginBottom: '16px',
+                  color: '#155724',
+                  fontSize: '14px'
+                }}>
+                  ✅ Email <strong>{prefillEmail}</strong> đã được xác thực thành công! Vui lòng nhập mật khẩu để đăng nhập.
+                </div>
+              )}
 
               <form onSubmit={handleSubmit(onSubmit)} className="login-form">
                 <div className="form-group">

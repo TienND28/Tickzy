@@ -41,7 +41,7 @@ export interface UpdateUserProfileData {
  */
 export const getUserProfile = async (): Promise<User> => {
   try {
-    const response = await axiosClient.get('/user/profile');
+    const response = await axiosClient.get('/api/user/profile');
     const data = response.data as any;
     
     return data.data || data.user || data;
@@ -60,7 +60,7 @@ export const getUserProfile = async (): Promise<User> => {
  */
 export const updateUserProfile = async (profileData: UpdateUserProfileData): Promise<User> => {
   try {
-    const response = await axiosClient.put('/user/profile', profileData);
+    const response = await axiosClient.put('/api/user/profile', profileData);
     const data = response.data as any;
     
     // Cập nhật user info trong localStorage nếu có
@@ -88,7 +88,7 @@ export const uploadProfileImage = async (imageFile: File): Promise<string> => {
     const formData = new FormData();
     formData.append('avatar', imageFile);
     
-    const response = await axiosClient.post('/user/profile/avatar', formData, {
+    const response = await axiosClient.post('/api/user/profile/avatar', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },

@@ -109,19 +109,24 @@ const registerUser = createAsyncThunk<AuthResponse, { name: string; email: strin
     try {
       const result = await registerWithCredentials(payload.name, payload.email, payload.password);
         
-        // Nếu backend không trả về token (cần verify email), fallback sang mock
-        if (!result.token) {
-          console.log('⚠️ Backend register không trả về token, fallback sang mock data');
-          const mockResult = await registerWithMockData(payload.name, payload.email, payload.password);
-          return mockResult;
+        // Nếu backend không trả về token (cần verify email), KHÔNG fallback sang mock
+        // Trả về result với token rỗng - user cần verify email trước
+        if (!result.token || result.token.trim() === '') {
+          console.log('✅ Backend register thành công nhưng chưa có token - user cần verify email trước');
+          // Trả về result với token rỗng - không fallback sang mock
+          return result;
         }
         
       return result;
       } catch (apiError: any) {
-        // Nếu API fail, fallback sang mock data
+        // Nếu API fail, chỉ fallback sang mock nếu useMock = true
+        if (payload.useMock) {
         console.log('⚠️ API register failed, fallback sang mock data:', apiError.message);
         const mockResult = await registerWithMockData(payload.name, payload.email, payload.password);
         return mockResult;
+        }
+        // Nếu không dùng mock, throw error
+        throw apiError;
       }
     } catch (err: any) {
       const errorMessage = err.message || "Đã xảy ra lỗi khi đăng ký";
@@ -245,12 +250,24 @@ export const authSlice = createSlice({
       })
       .addCase(registerUser.fulfilled, (state, action) => {
         state.status = "succeeded";
+        
+        // CHỈ set credentials nếu có token (backend trả về token)
+        // Nếu không có token (cần verify email), KHÔNG set credentials
+        if (action.payload.token && action.payload.token.trim() !== '') {
         state.token = action.payload.token;
         state.user = action.payload.user ?? null;
         state.isAuthenticated = true;
         localStorage.setItem("auth_token", action.payload.token);
         if (action.payload.user)
           localStorage.setItem("auth_user", JSON.stringify(action.payload.user));
+        } else {
+          // Không có token - user cần verify email trước
+          // KHÔNG set credentials, KHÔNG đăng nhập tự động
+          state.token = null;
+          state.user = null;
+          state.isAuthenticated = false;
+          // Không lưu vào localStorage
+        }
       })
       .addCase(registerUser.rejected, (state, action) => {
         state.status = "failed";

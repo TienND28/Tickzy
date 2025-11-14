@@ -27,7 +27,7 @@ export const API_ENDPOINTS = {
     FORGOT_PASSWORD: `${API_BASE_URL}/api/auth/forgot-password`,
     VERIFY_RESET_TOKEN: `${API_BASE_URL}/api/auth/verify-reset-token`,
     RESET_PASSWORD: `${API_BASE_URL}/api/auth/reset-password`,
-    VERIFY_EMAIL: `${API_BASE_URL}/api/auth/verify-email`,
+    VERIFY_EMAIL: `${API_BASE_URL}/api/email/verify`,
   },
   
   // User endpoints - ✅ BACKEND CÓ SẴN
@@ -75,6 +75,12 @@ export const API_ENDPOINTS = {
     CREATE: `${API_BASE_URL}/api/venues`,
     UPDATE: (id: string) => `${API_BASE_URL}/api/venues/${id}`,
     DELETE: (id: string) => `${API_BASE_URL}/api/venues/${id}`,
+  },
+  
+  // Email endpoints - ✅ BACKEND CÓ SẴN
+  EMAIL: {
+    SEND_VERIFICATION: `${API_BASE_URL}/api/email/send-verification`,  // Backend có sẵn
+    VERIFY: (token: string) => `${API_BASE_URL}/api/email/verify/${token}`,  // Backend có sẵn
   },
 };
 
@@ -331,9 +337,9 @@ export const authAPI = {
       console.log('🔐 [authAPI.verifyEmail] Calling backend API:', API_ENDPOINTS.AUTH.VERIFY_EMAIL);
       console.log('🔐 [authAPI.verifyEmail] Token length:', token.length);
       
-      // Backend expects GET request with token as query parameter
+      // Backend expects GET request with token as URL parameter: /api/email/verify/:token
       // Nếu backend redirect (auto-login), cần xử lý redirect manually
-      const response = await fetch(`${API_ENDPOINTS.AUTH.VERIFY_EMAIL}?token=${encodeURIComponent(token)}`, {
+      const response = await fetch(`${API_ENDPOINTS.AUTH.VERIFY_EMAIL}/${encodeURIComponent(token)}`, {
         method: 'GET',
         headers: API_CONFIG.headers,
         redirect: 'manual', // Không follow redirect tự động để kiểm tra

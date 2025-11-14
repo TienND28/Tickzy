@@ -1,13 +1,13 @@
 import type { Request, Response } from "express";
-import { EventTypeService } from "../../services/eventType.service.ts";
+import { EventTypeService } from "../../services/eventType.service";
 import { validateInput } from "../../utils/validation/validateInput";
-import { CreateEventTypeDto, UpdateEventTypeDto } from "../../dtos/eventType.dto.ts";
+import { CreateEventTypeDto, UpdateEventTypeDto } from "../../dtos/eventType.dto";
 
 export const AdminEventTypeController = {
   async getAll(req: Request, res: Response) {
     try {
-      const includeInactive = req.query.includeInactive === "true";
-      const types = await EventTypeService.getAll(!includeInactive);
+  const includeInactive = req.query.includeInactive === "true";
+  const types = await EventTypeService.getAll(includeInactive);
       return res.json({ success: true, data: types, message: "Fetched event types" });
     } catch (error: any) {
       return res.status(500).json({ success: false, message: "Server error", error: error.message });

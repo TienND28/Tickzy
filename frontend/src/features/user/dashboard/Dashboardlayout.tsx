@@ -1,7 +1,6 @@
 import React from "react";
 import Sidebar from "../sidebar/Sidebar";
 import Header from "../../../components/layout/home/header/Header";
-import Footer from "../../../components/layout/home/footer/Footer";
 import "./Dashboardlayout.scss";
 
 interface DashboardLayoutProps {

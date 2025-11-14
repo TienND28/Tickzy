@@ -14,12 +14,13 @@ const AppContent: React.FC = () => {
   const dispatch = useAppDispatch();
   
   // ✅ QUAN TRỌNG: Global listener cho BroadcastChannel message (từ tab mới khi verify email)
-  // Điều này đảm bảo trang chính có thể nhận message và tự động login ngay cả khi popup đã đóng
+  // Điều này đảm bảo trang chính có thể nhận message và tự động login ngay cả khi tab mới đã đóng
   useEffect(() => {
     const broadcastChannel = new BroadcastChannel('google_login_channel');
     
     const handleBroadcastMessage = (event: MessageEvent) => {
       console.log('📨 [App] Received BroadcastChannel message:', event.data);
+      console.log('📨 [App] Message origin:', event.origin);
       
       if (event.data && event.data.type === 'GOOGLE_LOGIN_SUCCESS') {
         const { token, user } = event.data.payload;
@@ -27,6 +28,13 @@ const AppContent: React.FC = () => {
         console.log('✅ [App] Received login success via BroadcastChannel');
         console.log('✅ [App] Token:', token ? 'Present' : 'Missing');
         console.log('✅ [App] User:', user);
+        
+        // Kiểm tra xem đã login chưa (tránh duplicate)
+        const currentToken = localStorage.getItem('auth_token');
+        if (currentToken === token) {
+          console.log('⚠️ [App] Already logged in with this token, skipping...');
+          return;
+        }
         
         // Tự động login
         dispatch(setCredentials({ token, user }));
@@ -37,6 +45,8 @@ const AppContent: React.FC = () => {
         localStorage.removeItem('google_login_popup_active');
         localStorage.removeItem('google_login_popup_timestamp');
         sessionStorage.removeItem('pending_google_email');
+        sessionStorage.removeItem('auth_return_url');
+        localStorage.removeItem('email_verify_tab');
         localStorage.removeItem('google_login_pending_token');
         localStorage.removeItem('google_login_pending_user');
         localStorage.removeItem('google_login_pending_time');
@@ -44,8 +54,8 @@ const AppContent: React.FC = () => {
         // Đóng modal nếu đang mở
         closeModal();
         
-        // Refresh trang để hiển thị trạng thái đã login
-        window.location.reload();
+        // Không cần reload, chỉ cần update state (Redux đã tự động update UI)
+        console.log('✅ [App] Login state updated, no reload needed');
       }
     };
     
@@ -55,6 +65,40 @@ const AppContent: React.FC = () => {
     return () => {
       broadcastChannel.removeEventListener('message', handleBroadcastMessage);
       broadcastChannel.close();
+    };
+  }, [dispatch, closeModal]);
+  
+  // ✅ Fallback: Listen for storage events (khi tab mới update localStorage)
+  useEffect(() => {
+    const handleStorageChange = (e: StorageEvent) => {
+      // Chỉ xử lý khi có thay đổi auth_token từ tab khác
+      if (e.key === 'auth_token' && e.newValue && e.oldValue !== e.newValue) {
+        console.log('📨 [App] Received storage event for auth_token change');
+        
+        // Kiểm tra xem có user data không
+        const userStr = localStorage.getItem('auth_user');
+        if (userStr && e.newValue) {
+          try {
+            const user = JSON.parse(userStr);
+            const currentToken = localStorage.getItem('auth_token');
+            
+            // Chỉ update nếu token khác với token hiện tại
+            if (currentToken && currentToken !== e.oldValue) {
+              console.log('✅ [App] Updating auth state from storage event');
+              dispatch(setCredentials({ token: currentToken, user }));
+              closeModal();
+            }
+          } catch (error) {
+            console.error('Error parsing user from storage:', error);
+          }
+        }
+      }
+    };
+    
+    window.addEventListener('storage', handleStorageChange);
+    
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
     };
   }, [dispatch, closeModal]);
   

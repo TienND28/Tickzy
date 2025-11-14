@@ -113,6 +113,11 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, onErro
   };
 
   const handleGoogleLogin = () => {
+    // Lưu returnUrl (trang hiện tại) trước khi mở popup
+    const currentPath = window.location.pathname + window.location.search;
+    sessionStorage.setItem('auth_return_url', currentPath);
+    console.log('💾 [GoogleLoginButton] Saved return URL:', currentPath);
+    
     // Open Google OAuth in popup window
     const width = 500;
     const height = 600;
@@ -147,6 +152,12 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, onErro
         } else {
           // Fallback: xử lý như cũ nếu không có credential
           dispatch(setCredentials({ token, user }));
+          
+          // Lấy returnUrl và xóa khỏi sessionStorage
+          const returnUrl = sessionStorage.getItem('auth_return_url') || '/';
+          sessionStorage.removeItem('auth_return_url');
+          console.log('✅ [GoogleLoginButton] Google login successful, return URL:', returnUrl);
+          
           if (onSuccess) {
             onSuccess({ token, user });
           }
@@ -157,6 +168,18 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, onErro
 
         // Remove event listener
         window.removeEventListener('message', handleMessage);
+      } else if (event.data && event.data.type === 'GOOGLE_LOGIN_PENDING') {
+        console.log('📧 Google login pending - email verification required:', event.data.email);
+        
+        popup?.close();
+        window.removeEventListener('message', handleMessage);
+        
+        // Hiển thị thông báo cần verify email
+        if (onError) {
+          onError(`Vui lòng kiểm tra email ${event.data.email} và xác thực tài khoản trước khi đăng nhập.`);
+        } else {
+          alert(`Vui lòng kiểm tra email ${event.data.email} và xác thực tài khoản trước khi đăng nhập.`);
+        }
       } else if (event.data && event.data.type === 'GOOGLE_LOGIN_ERROR') {
         console.log('❌ Google login error received:', event.data);
         

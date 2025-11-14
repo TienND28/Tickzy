@@ -41,7 +41,7 @@ export interface UpdateEventData extends Partial<CreateEventData> {}
  */
 export const getPublicEvents = async (): Promise<Event[]> => {
   try {
-    const response = await axiosClient.get('/events');
+    const response = await axiosClient.get('/api/events');
     const data = response.data as any;
     
     // Backend có thể trả về { status: true, data: [...] } hoặc { success: true, data: [...] }
@@ -74,7 +74,7 @@ export const searchEvents = async (params?: {
   date?: string;
 }): Promise<Event[]> => {
   try {
-    const response = await axiosClient.get('/events/search', { params });
+    const response = await axiosClient.get('/api/events/search', { params });
     const data = response.data as any;
     
     // Backend có thể trả về { status: true, data: [...] } hoặc { success: true, data: [...] }
@@ -104,7 +104,7 @@ export const searchEvents = async (params?: {
  */
 export const createEvent = async (eventData: CreateEventData): Promise<Event> => {
   try {
-    const response = await axiosClient.post('/events', eventData);
+    const response = await axiosClient.post('/api/events', eventData);
     const data = response.data as any;
     
     // Backend có thể trả về { status: true, data: {...} } hoặc { success: true, data: {...} }
@@ -130,7 +130,7 @@ export const createEvent = async (eventData: CreateEventData): Promise<Event> =>
 export const getOrganizerEvents = async (): Promise<Event[]> => {
   try {
     // Backend sẽ filter events theo organizer hiện tại dựa trên token
-    const response = await axiosClient.get('/events');
+    const response = await axiosClient.get('/api/events');
     const data = response.data as any;
     
     // Backend có thể trả về { status: true, data: [...] } hoặc { success: true, data: [...] }
@@ -160,7 +160,7 @@ export const getOrganizerEvents = async (): Promise<Event[]> => {
  */
 export const createOrganizerEvent = async (eventData: CreateEventData): Promise<Event> => {
   try {
-    const response = await axiosClient.post('/events', eventData);
+    const response = await axiosClient.post('/api/events', eventData);
     const data = response.data as any;
     
     // Backend có thể trả về { status: true, data: {...} } hoặc { success: true, data: {...} }
@@ -180,7 +180,7 @@ export const createOrganizerEvent = async (eventData: CreateEventData): Promise<
  */
 export const updateOrganizerEvent = async (eventId: string, eventData: UpdateEventData): Promise<Event> => {
   try {
-    const response = await axiosClient.put(`/events/${eventId}`, eventData);
+    const response = await axiosClient.put(`/api/events/${eventId}`, eventData);
     const data = response.data as any;
     
     // Backend có thể trả về { status: true, data: {...} } hoặc { success: true, data: {...} }
@@ -200,7 +200,7 @@ export const updateOrganizerEvent = async (eventId: string, eventData: UpdateEve
  */
 export const deleteOrganizerEvent = async (eventId: string): Promise<void> => {
   try {
-    await axiosClient.delete(`/events/${eventId}`);
+    await axiosClient.delete(`/api/events/${eventId}`);
   } catch (error: any) {
     console.error('Delete organizer event error:', error);
     const errorMessage = error.response?.data?.message || 
@@ -216,7 +216,7 @@ export const deleteOrganizerEvent = async (eventId: string): Promise<void> => {
  */
 export const getOrganizerEventById = async (eventId: string): Promise<Event> => {
   try {
-    const response = await axiosClient.get(`/events/${eventId}`);
+    const response = await axiosClient.get(`/api/events/${eventId}`);
     const data = response.data as any;
     
     // Backend có thể trả về { status: true, data: {...} } hoặc { success: true, data: {...} }
@@ -247,7 +247,7 @@ export const getAdminEvents = async (params?: {
   limit?: number;
 }): Promise<Event[]> => {
   try {
-    const response = await axiosClient.get('/admin/events', { params });
+    const response = await axiosClient.get('/api/admin/events', { params });
     const data = response.data as any;
     
     // Backend trả về { success: true, data: [...] } với events kèm approval info
@@ -277,7 +277,7 @@ export const getAdminEvents = async (params?: {
  */
 export const approveEvent = async (eventId: string): Promise<Event> => {
   try {
-    const response = await axiosClient.post(`/admin/events/${eventId}/approve`);
+    const response = await axiosClient.post(`/api/admin/events/${eventId}/approve`);
     const data = response.data as any;
     
     // Backend trả về { success: true, data: { event, approval } }
@@ -303,7 +303,7 @@ export const rejectEvent = async (eventId: string, reason?: string, violationTyp
       throw new Error('Lý do từ chối là bắt buộc');
     }
     
-    const response = await axiosClient.post(`/admin/events/${eventId}/reject`, { 
+    const response = await axiosClient.post(`/api/admin/events/${eventId}/reject`, { 
       reason: reason.trim(),
       violationTypes: violationTypes || []
     });

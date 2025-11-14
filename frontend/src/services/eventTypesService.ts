@@ -23,7 +23,7 @@ export interface EventTypesResponse {
  */
 export const getEventTypes = async (): Promise<EventType[]> => {
   try {
-    const response = await axiosClient.get('/event-types');
+    const response = await axiosClient.get('/api/event-types');
     const data = response.data as any;
     
     // Handle both direct array and wrapped response
@@ -49,7 +49,7 @@ export const getEventTypes = async (): Promise<EventType[]> => {
  */
 export const getEventTypeById = async (id: string): Promise<EventType> => {
   try {
-    const response = await axiosClient.get(`/event-types/${id}`);
+    const response = await axiosClient.get(`/api/event-types/${id}`);
     const data = response.data as any;
     
     // Handle both direct object and wrapped response
@@ -75,7 +75,7 @@ export const searchEventTypes = async (params?: {
   q?: string;
 }): Promise<EventType[]> => {
   try {
-    const response = await axiosClient.get('/event-types/search', { params });
+    const response = await axiosClient.get('/api/event-types/search', { params });
     const data = response.data as any;
     
     // Handle both direct array and wrapped response

@@ -175,21 +175,47 @@ export const checkEmailExists = async (email: string): Promise<EmailCheckRespons
         };
       }
       
-      // Các error khác từ backend (email not verified, deactivated, etc.)
-      // Nếu có error message nhưng không phải "Account does not exist" → email tồn tại
-      if (statusCode === 400 && errorMessage) {
-        console.log('✅ [checkEmailExists] Email exists (other error from backend)');
+      // "Your email has not been verified" → Email tồn tại nhưng chưa verify
+      if (errorMessage.includes('email has not been verified') || 
+          errorMessage.includes('not been verified')) {
+        console.log('✅ [checkEmailExists] Email exists but not verified');
         return {
           exists: true,
-          hasPassword: false, // Không chắc, nhưng email tồn tại
+          hasPassword: true, // Có thể có password hoặc không, nhưng email tồn tại
           hasGoogleId: false
         };
       }
       
-      // Mặc định: email tồn tại (để an toàn, chặn register)
-      console.log('⚠️ [checkEmailExists] Unknown error, assuming email exists (safe default)');
+      // "Your account has been deactivated" → Email tồn tại nhưng bị deactivate
+      if (errorMessage.includes('account has been deactivated') || 
+          errorMessage.includes('deactivated')) {
+        console.log('✅ [checkEmailExists] Email exists but deactivated');
+        return {
+          exists: true,
+          hasPassword: true, // Có thể có password hoặc không, nhưng email tồn tại
+          hasGoogleId: false
+        };
+      }
+      
+      // "This account already has X active session(s)" → Email tồn tại và có password
+      if (errorMessage.includes('active session')) {
+        console.log('✅ [checkEmailExists] Email exists with password (session limit)');
+        return {
+          exists: true,
+          hasPassword: true,
+          hasGoogleId: false
+        };
+      }
+      
+      // Nếu không match bất kỳ case nào ở trên, có thể là:
+      // 1. Email không tồn tại (nhưng backend trả về error khác)
+      // 2. Lỗi validation (email format không hợp lệ)
+      // 3. Lỗi network/server
+      // → Trả về exists: false để cho phép thử register (backend sẽ validate chính xác)
+      console.log('⚠️ [checkEmailExists] Unknown error message, allowing registration (backend will validate)');
+      console.log('⚠️ [checkEmailExists] Error details:', { statusCode, errorMessage });
       return {
-        exists: true,
+        exists: false,
         hasPassword: false,
         hasGoogleId: false
       };
@@ -374,7 +400,7 @@ export const registerWithCredentials = async (name: string, email: string, passw
  */
 export const logout = async (): Promise<void> => {
   try {
-    await axiosClient.post('/auth/logout');
+    await axiosClient.post('/api/auth/logout');
   } catch (error: any) {
     console.error('Logout error:', error);
     // Vẫn xóa local storage dù API call thất bại
@@ -391,7 +417,7 @@ export const logout = async (): Promise<void> => {
  */
 export const getSessions = async (): Promise<any[]> => {
   try {
-    const response = await axiosClient.get('/auth/sessions');
+    const response = await axiosClient.get('/api/auth/sessions');
     const data = response.data as any;
     
     return data.data || data.sessions || [];
@@ -403,17 +429,22 @@ export const getSessions = async (): Promise<any[]> => {
 
 /**
  * Đăng nhập/liên kết với Google
+ * ⚠️ LƯU Ý: Endpoint này (/auth/google) không tồn tại trong backend hiện tại
+ * Backend sử dụng flow popup với GET /api/auth/google/start
+ * Hàm này có thể không hoạt động với backend hiện tại
  */
 export const loginWithGoogle = async (credential: string): Promise<AuthResponse> => {
-  const response = await axiosClient.post('/auth/google', { credential });
+  const response = await axiosClient.post('/api/auth/google', { credential });
   return response.data as AuthResponse;
 };
 
 /**
  * Liên kết tài khoản Google với tài khoản hiện tại
+ * ⚠️ LƯU Ý: Endpoint này (/auth/link-google) không tồn tại trong backend hiện tại
+ * Hàm này có thể không hoạt động với backend hiện tại
  */
 export const linkGoogleAccount = async (credential: string, password: string): Promise<AuthResponse> => {
-  const response = await axiosClient.post('/auth/link-google', { credential, password });
+  const response = await axiosClient.post('/api/auth/link-google', { credential, password });
   return response.data as AuthResponse;
 };
 
@@ -462,6 +493,11 @@ export const initiateGoogleLogin = (): Promise<AuthResponse> => {
         popup?.close();
         window.removeEventListener('message', handleMessage);
         resolve({ token, user });
+      } else if (event.data.type === 'GOOGLE_LOGIN_PENDING') {
+        console.log('📧 Google login pending - email verification required:', event.data.email);
+        popup?.close();
+        window.removeEventListener('message', handleMessage);
+        reject(new Error(`Vui lòng kiểm tra email ${event.data.email} và xác thực tài khoản trước khi đăng nhập.`));
       } else if (event.data.type === 'GOOGLE_LOGIN_ERROR') {
         console.error('❌ Google login error:', event.data.error);
         popup?.close();
