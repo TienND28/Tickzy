@@ -5,8 +5,10 @@ import Dashboardlayout from '../features/user/dashboard/Dashboardlayout';
 import DashboardPage from '../pages/userDashboard/UserDashboardPage';
 import UserSettingsPage from '../features/user/settings/UserSettingsPage';
 import MyTicketsPage from '../features/user/tickets/MyTicketsPage';
+import TicketDetailsPage from '../pages/ticketDetail/TicketDetail';
 import SubscriptionPage from '../features/user/subscription/SubscriptionPage';
 import ReviewPage from '../features/user/review/ReviewPage';
+import ContactAdminPage from '../features/user/contact-Admin/ContactAdmin';
 
 const DashboardRouter: React.FC = () => {
   const user = useAppSelector(state => state.auth.user);
@@ -28,10 +30,11 @@ const DashboardRouter: React.FC = () => {
             <Route index element={<DashboardPage />} />
             <Route path="settings" element={<UserSettingsPage />} />
             <Route path="tickets" element={<MyTicketsPage />} />
+            <Route path="tickets/:id" element={<TicketDetailsPage />} />
             <Route path="events" element={<div>Sự kiện của tôi</div>} />
             <Route path="subscription" element={<SubscriptionPage />} />
             <Route path="review" element={<ReviewPage />} />
-            <Route path="contact-admin" element={<div style={{ padding: '2rem' }}>Liên Lạc Với Admin</div>} />
+            <Route path="contact-admin" element={<ContactAdminPage />} />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </Dashboardlayout>
