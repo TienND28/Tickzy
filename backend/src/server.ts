@@ -12,11 +12,13 @@ import authRouter from "./routes/auth.route";
 import adminUserRoutes from "./routes/admin/admin.user.route";
 import adminOrganizationRoutes from "./routes/admin/admin.organization.route";
 import adminEventRoutes from "./routes/admin/admin.event.route";
+import adminEventTypeRoutes from "./routes/admin/admin.eventType.route";
 import userProfileRoutes from "./routes/user/user.profile.route";
 import organizationRoutes from "./routes/organizer/organization.route";
 import venueRoutes from "./routes/venue.routes";
 import eventTypeRouter from "./routes/eventType.route";
 import eventRouter from "./routes/event.route";
+import emailRouter from "./routes/email.route";
 
 const app = express();
 
@@ -34,10 +36,12 @@ const authLimiter = rateLimit({
 });
 
 app.use("/api/auth", authLimiter, authRouter);
+app.use("/api/email", emailRouter);
 
 app.use("/api/admin/users", adminUserRoutes);
 app.use("/api/admin/organizations", adminOrganizationRoutes);
 app.use("/api/admin/events", adminEventRoutes);
+app.use("/api/admin/event-types", adminEventTypeRoutes);
 app.use("/api/organizer/organizations", organizationRoutes);
 app.use("/api/user", userProfileRoutes);
 app.use("/api/venues", venueRoutes);

@@ -57,6 +57,15 @@ export const EventService = {
   },
 
   async searchByName(keyword: string) {
-    return Event.find({ name: { $regex: keyword, $options: "i" } }).populate("venue eventType organizer");
+    const q = (keyword || "").trim();
+    if (!q) return [];
+
+    // Escape regex special chars to avoid unintended matches / regex injection
+    const escaped = q.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&");
+
+    // Only search among published events
+    return Event.find({ isPublished: true, name: { $regex: escaped, $options: "i" } }).populate(
+      "venue eventType organizer"
+    );
   },
 };

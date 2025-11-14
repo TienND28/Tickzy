@@ -52,7 +52,7 @@ export interface UpdateOrganizationRequest {
  */
 export const getMyOrganizations = async (): Promise<Organization[]> => {
   try {
-    const response = await axiosClient.get('/organizer/organizations/mine');
+    const response = await axiosClient.get('/api/organizer/organizations/mine');
     const data = response.data as any;
     
     if (data.data && Array.isArray(data.data)) {
@@ -77,7 +77,7 @@ export const getMyOrganizations = async (): Promise<Organization[]> => {
  */
 export const getOrganizationById = async (orgId: string): Promise<Organization> => {
   try {
-    const response = await axiosClient.get(`/organizer/organizations/${orgId}`);
+    const response = await axiosClient.get(`/api/organizer/organizations/${orgId}`);
     const data = response.data as any;
     
     return data.data || data;
@@ -107,7 +107,7 @@ export const createOrganization = async (orgData: CreateOrganizationRequest): Pr
     if (orgData.address) formData.append('address', orgData.address);
     if (orgData.logo) formData.append('logo', orgData.logo);
     
-    const response = await axiosClient.post('/organizer/organizations', formData, {
+    const response = await axiosClient.post('/api/organizer/organizations', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
@@ -130,7 +130,7 @@ export const createOrganization = async (orgData: CreateOrganizationRequest): Pr
  */
 export const updateOrganization = async (orgId: string, orgData: UpdateOrganizationRequest): Promise<Organization> => {
   try {
-    const response = await axiosClient.put(`/organizer/organizations/${orgId}`, orgData);
+    const response = await axiosClient.put(`/api/organizer/organizations/${orgId}`, orgData);
     const data = response.data as any;
     
     return data.data || data;
@@ -149,7 +149,7 @@ export const updateOrganization = async (orgId: string, orgData: UpdateOrganizat
  */
 export const deleteOrganization = async (orgId: string): Promise<void> => {
   try {
-    await axiosClient.delete(`/organizer/organizations/${orgId}`);
+    await axiosClient.delete(`/api/organizer/organizations/${orgId}`);
     console.log(`🗑️ Organization ${orgId} deleted successfully`);
   } catch (error: any) {
     console.error('Error deleting organization:', error);

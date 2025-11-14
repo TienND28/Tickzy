@@ -1,9 +1,8 @@
+import { EmailService } from "../../services/email.service";
 import type { Request, Response } from "express";
 import { AuthService } from "../../services/auth.service";
 import { LoginDto, RegisterDto } from "../../dtos/auth.dto";
 import { validateInput } from "../../utils/validation/validateInput";
-import { generateToken } from "../../utils/jwt/jwtUtil";
-import { sendVerificationEmail } from "../../email/handlers/smtp.handler";
 import { ENV } from "../../configs/env";
 
 /** ────────────────────────────────
@@ -58,13 +57,9 @@ export const register = async (req: Request, res: Response) => {
     const { data } = await validateInput(RegisterDto, req);
     const newUser = await AuthService.registerUser(data);
 
-    const token = generateToken(String(newUser._id), undefined, {
-      purpose: "verify_email",
-    });
-    const verifyLink = `${ENV.API_URL}/api/auth/verify-email?token=${token}`;
     let emailSent = false;
     try {
-      await sendVerificationEmail(newUser.email, verifyLink);
+      await EmailService.sendVerificationEmail(newUser);
       emailSent = ENV.EMAIL_ENABLED;
     } catch (e) {
       console.error("Failed to send verification email:", e);
