@@ -255,7 +255,7 @@ const Header: React.FC = () => {
             ) : (
               <button
                 className="login-btn"
-                onClick={openLoginModal}
+                onClick={() => openLoginModal()}
               >
                 Đăng nhập
               </button>

@@ -6,6 +6,7 @@ import "./Homepage.scss";
 
 const HomePage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const user = useAppSelector((s) => s.auth.user);
   const { openLoginModal } = useLoginModal();
   const role = (user as any)?.role;
@@ -15,6 +16,64 @@ const HomePage: React.FC = () => {
   const [forYouSlide, setForYouSlide] = useState(0);
   const [videoError, setVideoError] = useState<string | null>(null);
   const [videoLoaded, setVideoLoaded] = useState(false);
+  const [showVerificationNotification, setShowVerificationNotification] = useState(false);
+
+  // Handle auto-login after email verification
+  useEffect(() => {
+    const emailVerified = searchParams.get('email_verified');
+    const autoLogin = searchParams.get('auto_login');
+    
+    console.log('🔍 [HomePage] URL params check:', {
+      emailVerified,
+      autoLogin,
+      hasUser: !!user,
+      fullURL: window.location.href
+    });
+    
+    // Clean up URL params regardless of user state
+    if (emailVerified === 'true' || autoLogin === 'true') {
+      const newParams = new URLSearchParams(searchParams);
+      newParams.delete('email_verified');
+      newParams.delete('auto_login');
+      setSearchParams(newParams, { replace: true });
+    }
+    
+    if (emailVerified === 'true' && autoLogin === 'true' && !user) {
+      console.log('✅ [HomePage] Email verified, but auto-login failed or no saved password - opening login modal');
+      
+      // Lấy email từ sessionStorage (đã được lưu trong EmailVerificationPage)
+      const verifiedEmail = sessionStorage.getItem('verified_email');
+      console.log('📧 [HomePage] Verified email from sessionStorage:', verifiedEmail);
+      
+      // Show verification notification
+      setShowVerificationNotification(true);
+      
+      // Auto-open login modal với email đã verify sau khi hiển thị notification
+      setTimeout(() => {
+        console.log('🚪 [HomePage] Opening login modal with email:', verifiedEmail);
+        openLoginModal(verifiedEmail || undefined);
+      }, 1500); // Giảm delay vì user đã biết cần login
+      
+      // Hide notification after 8 seconds
+      setTimeout(() => {
+        setShowVerificationNotification(false);
+      }, 8000);
+    } else if (emailVerified === 'true' && user) {
+      console.log('✅ [HomePage] Email verified and user is already logged in (auto-login successful)');
+      
+      // Show success notification for auto-logged in users
+      setShowVerificationNotification(true);
+      setTimeout(() => {
+        setShowVerificationNotification(false);
+      }, 5000);
+    } else if (emailVerified === 'true' || autoLogin === 'true') {
+      console.log('⚠️ [HomePage] URL params detected but conditions not met:', {
+        emailVerified,
+        autoLogin,
+        user: !!user
+      });
+    }
+  }, [searchParams, setSearchParams, openLoginModal, user]);
 
   // Redirect admin to dashboard automatically
   useEffect(() => {
@@ -287,6 +346,40 @@ const HomePage: React.FC = () => {
 
   return (
     <div className="homepage">
+      {/* Email Verification Success Notification */}
+      {showVerificationNotification && (
+        <div 
+          style={{
+            position: 'fixed',
+            top: '20px',
+            right: '20px',
+            backgroundColor: '#d4edda',
+            border: '1px solid #c3e6cb',
+            borderRadius: '8px',
+            padding: '16px 20px',
+            color: '#155724',
+            fontSize: '16px',
+            fontWeight: '500',
+            boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+            zIndex: 9999,
+            maxWidth: '400px',
+            animation: 'slideInFromRight 0.3s ease-out'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <span style={{ fontSize: '24px' }}>✅</span>
+            <div>
+              <div style={{ fontWeight: 'bold', marginBottom: '4px' }}>
+                Email đã được xác thực thành công!
+              </div>
+              <div style={{ fontSize: '14px', color: '#0f5132' }}>
+                {!user ? 'Đang mở cửa sổ đăng nhập cho bạn...' : 'Bạn đã được tự động đăng nhập! Chào mừng bạn trở lại!'}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      
       {/* Hero Section */}
       <section className="hero-section">
         {/* Hero media: Local video */}
@@ -373,11 +466,11 @@ const HomePage: React.FC = () => {
               </>
             ) : (
               <>
-                <button className="btn btn-primary" onClick={openLoginModal}>
+                <button className="btn btn-primary" onClick={() => openLoginModal()}>
                   <span>Đăng ký ngay</span>
                   <span className="btn-icon">→</span>
                 </button>
-                <button className="btn btn-secondary" onClick={openLoginModal}>
+                <button className="btn btn-secondary" onClick={() => openLoginModal()}>
                   <span>Đăng nhập</span>
                 </button>
               </>
@@ -691,7 +784,7 @@ const HomePage: React.FC = () => {
             <div className="cta-actions">
               <button
                 className="btn btn-primary btn-lg"
-                onClick={openLoginModal}
+                onClick={() => openLoginModal()}
               >
                 <span>Đăng ký miễn phí</span>
                 <span className="btn-icon">✨</span>
@@ -703,5 +796,24 @@ const HomePage: React.FC = () => {
     </div>
   );
 };
+
+// Add CSS animation for notification
+const style = document.createElement('style');
+style.textContent = `
+  @keyframes slideInFromRight {
+    0% {
+      transform: translateX(100%);
+      opacity: 0;
+    }
+    100% {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+`;
+if (!document.head.querySelector('style[data-notification-animation]')) {
+  style.setAttribute('data-notification-animation', 'true');
+  document.head.appendChild(style);
+}
 
 export default HomePage;
