@@ -348,6 +348,30 @@
           height: 22px;
         }
       }
+
+      // Nút Tạo sự kiện - chỉ có background khi active
+      &.create-event-menu-item {
+        margin-top: 0.5rem;
+        font-weight: 700;
+        color: #fff;
+        background: transparent;
+        border: none;
+        
+        &:hover {
+          background: rgba(255, 255, 255, 0.1);
+          transform: translateX(2px);
+        }
+
+        &.active {
+          background: rgba(255, 255, 255, 0.2);
+          border: 1.5px solid rgba(255, 255, 255, 0.3);
+          box-shadow: 0 2px 8px rgba(255, 255, 255, 0.2);
+        }
+
+        svg {
+          opacity: 1;
+        }
+      }
     }
   }
 

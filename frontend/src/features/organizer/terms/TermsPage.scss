@@ -1,0 +1,333 @@
+.terms-page {
+  background: #1a1a1a;
+  min-height: 100vh;
+  color: #fff;
+  display: flex;
+  flex-direction: row;
+  overflow: hidden;
+
+  // Sidebar - Same as MyEventsPage
+  .organizer-sidebar {
+    width: 280px;
+    background: #1a3d26;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    padding: 2rem 1.5rem;
+    min-height: 100vh;
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 100;
+    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.3);
+
+    .sidebar-header {
+      margin-bottom: 3rem;
+
+      .sidebar-logo-container {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+
+        .logo-box {
+          width: 50px;
+          height: 50px;
+          background: #10b981;
+          border-radius: 8px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          padding: 0.5rem;
+          box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+          flex-shrink: 0;
+
+          .logo-text {
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: #fff;
+            line-height: 1;
+            text-transform: uppercase;
+          }
+        }
+
+        .sidebar-title {
+          font-size: 1.5rem;
+          font-weight: 700;
+          color: #10b981;
+          margin: 0;
+        }
+      }
+    }
+
+    .sidebar-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      flex: 1;
+
+      .menu-item {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.875rem 1rem;
+        color: #fff;
+        text-decoration: none;
+        border-radius: 8px;
+        transition: all 0.2s;
+        font-size: 0.95rem;
+        font-weight: 500;
+
+        .icon-wrapper {
+          position: relative;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+
+          .star-icon {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            color: #fbbf24;
+            fill: #fbbf24;
+            background: #1a3d26;
+            border-radius: 50%;
+            padding: 1px;
+          }
+        }
+
+        svg {
+          flex-shrink: 0;
+          color: #fff;
+        }
+
+        &:hover {
+          background: rgba(255, 255, 255, 0.1);
+          transform: translateX(4px);
+        }
+
+        &.active {
+          background: rgba(16, 185, 129, 0.2);
+          border-left: 3px solid #10b981;
+          padding-left: calc(1rem - 3px);
+        }
+      }
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 2rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+
+      .language-selector {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+
+        .language-label {
+          font-size: 0.9rem;
+          color: rgba(255, 255, 255, 0.8);
+          font-weight: 500;
+        }
+
+        .language-button {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 0.5rem;
+          padding: 0.75rem 1rem;
+          background: #2a3d2f;
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          border-radius: 8px;
+          color: #fff;
+          cursor: pointer;
+          font-size: 0.9rem;
+          font-weight: 500;
+          transition: all 0.2s;
+          width: 100%;
+
+          .flag-icon {
+            font-size: 1.2rem;
+            margin-left: auto;
+          }
+
+          svg {
+            color: rgba(255, 255, 255, 0.6);
+          }
+
+          &:hover {
+            background: #334d3a;
+            border-color: rgba(255, 255, 255, 0.2);
+          }
+        }
+      }
+    }
+  }
+
+  // Main Content Wrapper
+  .main-content-wrapper {
+    flex: 1;
+    margin-left: 280px;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  // Header
+  .terms-header {
+    background: #2a2a2a;
+    padding: 1.5rem 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #333;
+
+    .header-left {
+      .header-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #fff;
+        margin: 0;
+      }
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+
+      .btn-create-event {
+        background: #10b981;
+        color: #fff;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: background 0.2s;
+
+        &:hover {
+          background: #059669;
+        }
+      }
+
+      .account-dropdown {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1rem;
+        cursor: pointer;
+        border-radius: 8px;
+        transition: background 0.2s;
+
+        .account-icon {
+          font-size: 1.2rem;
+        }
+
+        &:hover {
+          background: #333;
+        }
+      }
+    }
+  }
+
+  // Content Area
+  .terms-content {
+    flex: 1;
+    padding: 2rem;
+    background: linear-gradient(135deg, #1a1a1a 0%, #0f0f0f 100%);
+    overflow-y: auto;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+
+  // Terms Card
+  .terms-card {
+    background: #fff;
+    border-radius: 8px;
+    padding: 2rem;
+    max-width: 900px;
+    width: 100%;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  }
+
+  // Term Item
+  .term-item {
+    border-bottom: 1px solid #e5e5e5;
+
+    &:last-child {
+      border-bottom: none;
+    }
+
+    .term-item-header {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 1.5rem 0;
+      cursor: pointer;
+      transition: all 0.2s;
+
+      &:hover {
+        padding-left: 0.5rem;
+      }
+
+      .term-item-number {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #333;
+        flex-shrink: 0;
+      }
+
+      .term-item-title {
+        flex: 1;
+        font-size: 1rem;
+        font-weight: 500;
+        color: #333;
+        line-height: 1.5;
+      }
+
+      .term-item-chevron {
+        color: #666;
+        flex-shrink: 0;
+        transition: transform 0.3s;
+
+        &.expanded {
+          transform: rotate(90deg);
+        }
+      }
+    }
+
+    .term-item-content {
+      padding: 0 0 1.5rem 2rem;
+      animation: slideDown 0.3s ease;
+
+      @keyframes slideDown {
+        from {
+          opacity: 0;
+          max-height: 0;
+        }
+        to {
+          opacity: 1;
+          max-height: 1000px;
+        }
+      }
+
+      pre {
+        margin: 0;
+        font-family: inherit;
+        font-size: 0.9rem;
+        line-height: 1.8;
+        color: #555;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+      }
+    }
+  }
+}
+
+
