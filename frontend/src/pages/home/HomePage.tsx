@@ -1,24 +1,84 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useAppSelector } from '../../hooks/reduxHooks';
-import { useLoginModal } from '../../contexts/LoginModalContext';
-import './Homepage.scss';
+import React, { useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { useAppSelector } from "../../hooks/reduxHooks";
+import { useLoginModal } from "../../contexts/LoginModalContext";
+import "./Homepage.scss";
 
 const HomePage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const user = useAppSelector((s) => s.auth.user);
   const { openLoginModal } = useLoginModal();
   const role = (user as any)?.role;
-  const isAdmin = role === 'admin';
+  const isAdmin = role === "admin";
   const [currentSlide, setCurrentSlide] = useState(0);
   const [trendingSlide, setTrendingSlide] = useState(0);
   const [forYouSlide, setForYouSlide] = useState(0);
-  const startSeconds = 15;
+  const [videoError, setVideoError] = useState<string | null>(null);
+  const [videoLoaded, setVideoLoaded] = useState(false);
+  const [showVerificationNotification, setShowVerificationNotification] = useState(false);
+
+  // Handle auto-login after email verification
+  useEffect(() => {
+    const emailVerified = searchParams.get('email_verified');
+    const autoLogin = searchParams.get('auto_login');
+    
+    console.log('🔍 [HomePage] URL params check:', {
+      emailVerified,
+      autoLogin,
+      hasUser: !!user,
+      fullURL: window.location.href
+    });
+    
+    // Clean up URL params regardless of user state
+    if (emailVerified === 'true' || autoLogin === 'true') {
+      const newParams = new URLSearchParams(searchParams);
+      newParams.delete('email_verified');
+      newParams.delete('auto_login');
+      setSearchParams(newParams, { replace: true });
+    }
+    
+    if (emailVerified === 'true' && autoLogin === 'true' && !user) {
+      console.log('✅ [HomePage] Email verified, but auto-login failed or no saved password - opening login modal');
+      
+      // Lấy email từ sessionStorage (đã được lưu trong EmailVerificationPage)
+      const verifiedEmail = sessionStorage.getItem('verified_email');
+      console.log('📧 [HomePage] Verified email from sessionStorage:', verifiedEmail);
+      
+      // Show verification notification
+      setShowVerificationNotification(true);
+      
+      // Auto-open login modal với email đã verify sau khi hiển thị notification
+      setTimeout(() => {
+        console.log('🚪 [HomePage] Opening login modal with email:', verifiedEmail);
+        openLoginModal(verifiedEmail || undefined);
+      }, 1500); // Giảm delay vì user đã biết cần login
+      
+      // Hide notification after 8 seconds
+      setTimeout(() => {
+        setShowVerificationNotification(false);
+      }, 8000);
+    } else if (emailVerified === 'true' && user) {
+      console.log('✅ [HomePage] Email verified and user is already logged in (auto-login successful)');
+      
+      // Show success notification for auto-logged in users
+      setShowVerificationNotification(true);
+      setTimeout(() => {
+        setShowVerificationNotification(false);
+      }, 5000);
+    } else if (emailVerified === 'true' || autoLogin === 'true') {
+      console.log('⚠️ [HomePage] URL params detected but conditions not met:', {
+        emailVerified,
+        autoLogin,
+        user: !!user
+      });
+    }
+  }, [searchParams, setSearchParams, openLoginModal, user]);
 
   // Redirect admin to dashboard automatically
   useEffect(() => {
     if (isAdmin) {
-      navigate('/dashboard', { replace: true });
+      navigate("/dashboard", { replace: true });
     }
   }, [isAdmin, navigate]);
 
@@ -31,88 +91,94 @@ const HomePage: React.FC = () => {
   const upcomingEvents = [
     {
       id: 1,
-      title: 'BLACKPINK WORLD TOUR 2025',
-      subtitle: 'BORN PINK FINALE IN VIETNAM',
-      date: '15.12.2025',
-      time: '20:00',
-      location: 'Mỹ Đình Stadium, Hà Nội',
-      price: 'Từ 1.500.000₫',
-      image: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=600&h=400&fit=crop',
-      category: 'K-Pop',
+      title: "BLACKPINK WORLD TOUR 2025",
+      subtitle: "BORN PINK FINALE IN VIETNAM",
+      date: "15.12.2025",
+      time: "20:00",
+      location: "Mỹ Đình Stadium, Hà Nội",
+      price: "Từ 1.500.000₫",
+      image:
+        "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=600&h=400&fit=crop",
+      category: "K-Pop",
       ticketsLeft: 1250,
       totalTickets: 5000,
-      isHot: true
+      isHot: true,
     },
     {
       id: 2,
-      title: 'VIETNAM STARTUP SUMMIT 2025',
-      subtitle: 'INNOVATION & TECHNOLOGY',
-      date: '08.01.2026',
-      time: '09:00',
-      location: 'SECC, TP.HCM',
-      price: 'Từ 500.000₫',
-      image: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&h=400&fit=crop',
-      category: 'Business',
+      title: "VIETNAM STARTUP SUMMIT 2025",
+      subtitle: "INNOVATION & TECHNOLOGY",
+      date: "08.01.2026",
+      time: "09:00",
+      location: "SECC, TP.HCM",
+      price: "Từ 500.000₫",
+      image:
+        "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&h=400&fit=crop",
+      category: "Business",
       ticketsLeft: 800,
       totalTickets: 2000,
-      isHot: false
+      isHot: false,
     },
     {
       id: 3,
-      title: 'MONSOON MUSIC FESTIVAL',
-      subtitle: 'ELECTRONIC DANCE MUSIC',
-      date: '22.12.2025',
-      time: '18:00',
-      location: 'Landmark 81, TP.HCM',
-      price: 'Từ 800.000₫',
-      image: 'https://images.unsplash.com/photo-1571330735066-03aaa9429d89?w=600&h=400&fit=crop',
-      category: 'EDM',
+      title: "MONSOON MUSIC FESTIVAL",
+      subtitle: "ELECTRONIC DANCE MUSIC",
+      date: "22.12.2025",
+      time: "18:00",
+      location: "Landmark 81, TP.HCM",
+      price: "Từ 800.000₫",
+      image:
+        "https://images.unsplash.com/photo-1571330735066-03aaa9429d89?w=600&h=400&fit=crop",
+      category: "EDM",
       ticketsLeft: 2100,
       totalTickets: 3000,
-      isHot: true
+      isHot: true,
     },
     {
       id: 4,
-      title: 'VIETNAM INTERNATIONAL FILM FESTIVAL',
-      subtitle: 'CELEBRATING CINEMA',
-      date: '05.02.2026',
-      time: '19:30',
-      location: 'Opera House, Hà Nội',
-      price: 'Từ 300.000₫',
-      image: 'https://images.unsplash.com/photo-1489599558718-f4b40f0dd2d6?w=600&h=400&fit=crop',
-      category: 'Film',
+      title: "VIETNAM INTERNATIONAL FILM FESTIVAL",
+      subtitle: "CELEBRATING CINEMA",
+      date: "05.02.2026",
+      time: "19:30",
+      location: "Opera House, Hà Nội",
+      price: "Từ 300.000₫",
+      image:
+        "https://images.unsplash.com/photo-1489599558718-f4b40f0dd2d6?w=600&h=400&fit=crop",
+      category: "Film",
       ticketsLeft: 450,
       totalTickets: 800,
-      isHot: false
+      isHot: false,
     },
     {
       id: 5,
-      title: 'SAIGON FOOD & WINE FESTIVAL',
-      subtitle: 'CULINARY EXPERIENCE',
-      date: '18.01.2026',
-      time: '17:00',
-      location: 'Saigon Exhibition Center',
-      price: 'Từ 250.000₫',
-      image: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=600&h=400&fit=crop',
-      category: 'Food',
+      title: "SAIGON FOOD & WINE FESTIVAL",
+      subtitle: "CULINARY EXPERIENCE",
+      date: "18.01.2026",
+      time: "17:00",
+      location: "Saigon Exhibition Center",
+      price: "Từ 250.000₫",
+      image:
+        "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=600&h=400&fit=crop",
+      category: "Food",
       ticketsLeft: 1800,
       totalTickets: 2500,
-      isHot: true
+      isHot: true,
     },
     {
       id: 6,
-      title: 'VIETNAM COMIC CON 2025',
-      subtitle: 'POP CULTURE CONVENTION',
-      date: '28.12.2025',
-      time: '10:00',
-      location: 'SECC, TP.HCM',
-      price: 'Từ 150.000₫',
-      image: 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=600&h=400&fit=crop',
-      category: 'Entertainment',
+      title: "VIETNAM COMIC CON 2025",
+      subtitle: "POP CULTURE CONVENTION",
+      date: "28.12.2025",
+      time: "10:00",
+      location: "SECC, TP.HCM",
+      price: "Từ 150.000₫",
+      image:
+        "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=600&h=400&fit=crop",
+      category: "Entertainment",
       ticketsLeft: 3200,
       totalTickets: 4000,
-      isHot: false
-    }
+      isHot: false,
+    },
   ];
 
   // Hot Trending Events Data
@@ -120,170 +186,262 @@ const HomePage: React.FC = () => {
     {
       id: 1,
       rank: 1,
-      title: 'BLACKPINK WORLD TOUR 2025',
-      subtitle: 'BORN PINK FINALE',
-      location: 'Mỹ Đình Stadium, Hà Nội',
-      date: '15.12.2025',
-      price: 'Từ 1.500.000₫',
-      image: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=600&h=400&fit=crop',
+      title: "BLACKPINK WORLD TOUR 2025",
+      subtitle: "BORN PINK FINALE",
+      location: "Mỹ Đình Stadium, Hà Nội",
+      date: "15.12.2025",
+      price: "Từ 1.500.000₫",
+      image:
+        "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=600&h=400&fit=crop",
       soldPercentage: 75,
       viewCount: 125000,
-      category: 'K-Pop'
+      category: "K-Pop",
     },
     {
       id: 2,
       rank: 2,
-      title: 'MONSOON MUSIC FESTIVAL',
-      subtitle: 'ELECTRONIC DANCE MUSIC',
-      location: 'Landmark 81, TP.HCM',
-      date: '22.12.2025',
-      price: 'Từ 800.000₫',
-      image: 'https://images.unsplash.com/photo-1571330735066-03aaa9429d89?w=600&h=400&fit=crop',
+      title: "MONSOON MUSIC FESTIVAL",
+      subtitle: "ELECTRONIC DANCE MUSIC",
+      location: "Landmark 81, TP.HCM",
+      date: "22.12.2025",
+      price: "Từ 800.000₫",
+      image:
+        "https://images.unsplash.com/photo-1571330735066-03aaa9429d89?w=600&h=400&fit=crop",
       soldPercentage: 70,
       viewCount: 98000,
-      category: 'EDM'
+      category: "EDM",
     },
     {
       id: 3,
       rank: 3,
-      title: 'SAIGON FOOD & WINE FESTIVAL',
-      subtitle: 'CULINARY EXPERIENCE',
-      location: 'Saigon Exhibition Center',
-      date: '18.01.2026',
-      price: 'Từ 250.000₫',
-      image: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=600&h=400&fit=crop',
+      title: "SAIGON FOOD & WINE FESTIVAL",
+      subtitle: "CULINARY EXPERIENCE",
+      location: "Saigon Exhibition Center",
+      date: "18.01.2026",
+      price: "Từ 250.000₫",
+      image:
+        "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=600&h=400&fit=crop",
       soldPercentage: 72,
       viewCount: 87000,
-      category: 'Food'
+      category: "Food",
     },
     {
       id: 4,
       rank: 4,
-      title: 'VIETNAM STARTUP SUMMIT',
-      subtitle: 'INNOVATION & TECHNOLOGY',
-      location: 'SECC, TP.HCM',
-      date: '08.01.2026',
-      price: 'Từ 500.000₫',
-      image: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&h=400&fit=crop',
+      title: "VIETNAM STARTUP SUMMIT",
+      subtitle: "INNOVATION & TECHNOLOGY",
+      location: "SECC, TP.HCM",
+      date: "08.01.2026",
+      price: "Từ 500.000₫",
+      image:
+        "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&h=400&fit=crop",
       soldPercentage: 60,
       viewCount: 65000,
-      category: 'Business'
+      category: "Business",
     },
     {
       id: 5,
       rank: 5,
-      title: 'VIETNAM COMIC CON 2025',
-      subtitle: 'POP CULTURE CONVENTION',
-      location: 'SECC, TP.HCM',
-      date: '28.12.2025',
-      price: 'Từ 150.000₫',
-      image: 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=600&h=400&fit=crop',
+      title: "VIETNAM COMIC CON 2025",
+      subtitle: "POP CULTURE CONVENTION",
+      location: "SECC, TP.HCM",
+      date: "28.12.2025",
+      price: "Từ 150.000₫",
+      image:
+        "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=600&h=400&fit=crop",
       soldPercentage: 80,
       viewCount: 92000,
-      category: 'Entertainment'
-    }
+      category: "Entertainment",
+    },
   ];
 
   // Experience Venues Data
   const experienceVenues = [
     {
       id: 1,
-      name: 'Mỹ Đình National Stadium',
-      location: 'Hà Nội',
-      capacity: '40,000 chỗ ngồi',
-      image: 'https://images.unsplash.com/photo-1551698618-1dfe5d97d256?w=600&h=400&fit=crop',
+      name: "Mỹ Đình National Stadium",
+      location: "Hà Nội",
+      capacity: "40,000 chỗ ngồi",
+      image:
+        "https://images.unsplash.com/photo-1551698618-1dfe5d97d256?w=600&h=400&fit=crop",
       eventCount: 25,
       rating: 4.8,
-      description: 'Sân vận động quốc gia lớn nhất Việt Nam'
+      description: "Sân vận động quốc gia lớn nhất Việt Nam",
     },
     {
       id: 2,
-      name: 'Saigon Exhibition Center',
-      location: 'TP. Hồ Chí Minh',
-      capacity: '15,000 chỗ ngồi',
-      image: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&h=400&fit=crop',
+      name: "Saigon Exhibition Center",
+      location: "TP. Hồ Chí Minh",
+      capacity: "15,000 chỗ ngồi",
+      image:
+        "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&h=400&fit=crop",
       eventCount: 42,
       rating: 4.6,
-      description: 'Trung tâm triển lãm và hội nghị hiện đại'
+      description: "Trung tâm triển lãm và hội nghị hiện đại",
     },
     {
       id: 3,
-      name: 'Landmark 81 SkyBar',
-      location: 'TP. Hồ Chí Minh',
-      capacity: '2,000 chỗ ngồi',
-      image: 'https://images.unsplash.com/photo-1571330735066-03aaa9429d89?w=600&h=400&fit=crop',
+      name: "Landmark 81 SkyBar",
+      location: "TP. Hồ Chí Minh",
+      capacity: "2,000 chỗ ngồi",
+      image:
+        "https://images.unsplash.com/photo-1571330735066-03aaa9429d89?w=600&h=400&fit=crop",
       eventCount: 18,
       rating: 4.9,
-      description: 'Không gian sự kiện cao cấp với view toàn thành phố'
+      description: "Không gian sự kiện cao cấp với view toàn thành phố",
     },
     {
       id: 4,
-      name: 'Hanoi Opera House',
-      location: 'Hà Nội',
-      capacity: '900 chỗ ngồi',
-      image: 'https://images.unsplash.com/photo-1489599558718-f4b40f0dd2d6?w=600&h=400&fit=crop',
+      name: "Hanoi Opera House",
+      location: "Hà Nội",
+      capacity: "900 chỗ ngồi",
+      image:
+        "https://images.unsplash.com/photo-1489599558718-f4b40f0dd2d6?w=600&h=400&fit=crop",
       eventCount: 35,
       rating: 4.7,
-      description: 'Nhà hát Opera lịch sử với kiến trúc Pháp cổ điển'
-    }
+      description: "Nhà hát Opera lịch sử với kiến trúc Pháp cổ điển",
+    },
   ];
 
-  // Navigation functions for multiple cards
+  // Navigation functions with boundary checking
   const nextUpcomingSlide = () => {
     const maxSlide = Math.ceil(upcomingEvents.length / 3) - 1;
-    setCurrentSlide((prev) => (prev + 1) % (maxSlide + 1));
+    setCurrentSlide((prev) => (prev < maxSlide ? prev + 1 : prev));
   };
 
   const prevUpcomingSlide = () => {
-    const maxSlide = Math.ceil(upcomingEvents.length / 3) - 1;
-    setCurrentSlide((prev) => (prev - 1 + maxSlide + 1) % (maxSlide + 1));
+    setCurrentSlide((prev) => (prev > 0 ? prev - 1 : prev));
   };
 
   const nextTrendingSlide = () => {
     const maxSlide = Math.ceil(hotEvents.length / 2) - 1;
-    setTrendingSlide((prev) => (prev + 1) % (maxSlide + 1));
+    setTrendingSlide((prev) => (prev < maxSlide ? prev + 1 : prev));
   };
 
   const prevTrendingSlide = () => {
-    const maxSlide = Math.ceil(hotEvents.length / 2) - 1;
-    setTrendingSlide((prev) => (prev - 1 + maxSlide + 1) % (maxSlide + 1));
+    setTrendingSlide((prev) => (prev > 0 ? prev - 1 : prev));
   };
 
   const nextVenueSlide = () => {
     const maxSlide = Math.ceil(experienceVenues.length / 2) - 1;
-    setForYouSlide((prev) => (prev + 1) % (maxSlide + 1));
+    setForYouSlide((prev) => (prev < maxSlide ? prev + 1 : prev));
   };
 
   const prevVenueSlide = () => {
-    const maxSlide = Math.ceil(experienceVenues.length / 2) - 1;
-    setForYouSlide((prev) => (prev - 1 + maxSlide + 1) % (maxSlide + 1));
+    setForYouSlide((prev) => (prev > 0 ? prev - 1 : prev));
   };
+
+  // Helper functions to check if buttons should be disabled
+  const isUpcomingPrevDisabled = currentSlide === 0;
+  const isUpcomingNextDisabled =
+    currentSlide >= Math.ceil(upcomingEvents.length / 3) - 1;
+
+  const isTrendingPrevDisabled = trendingSlide === 0;
+  const isTrendingNextDisabled =
+    trendingSlide >= Math.ceil(hotEvents.length / 2) - 1;
+
+  const isVenuePrevDisabled = forYouSlide === 0;
+  const isVenueNextDisabled =
+    forYouSlide >= Math.ceil(experienceVenues.length / 2) - 1;
 
   return (
     <div className="homepage">
+      {/* Email Verification Success Notification */}
+      {showVerificationNotification && (
+        <div 
+          style={{
+            position: 'fixed',
+            top: '20px',
+            right: '20px',
+            backgroundColor: '#d4edda',
+            border: '1px solid #c3e6cb',
+            borderRadius: '8px',
+            padding: '16px 20px',
+            color: '#155724',
+            fontSize: '16px',
+            fontWeight: '500',
+            boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+            zIndex: 9999,
+            maxWidth: '400px',
+            animation: 'slideInFromRight 0.3s ease-out'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <span style={{ fontSize: '24px' }}>✅</span>
+            <div>
+              <div style={{ fontWeight: 'bold', marginBottom: '4px' }}>
+                Email đã được xác thực thành công!
+              </div>
+              <div style={{ fontSize: '14px', color: '#0f5132' }}>
+                {!user ? 'Đang mở cửa sổ đăng nhập cho bạn...' : 'Bạn đã được tự động đăng nhập! Chào mừng bạn trở lại!'}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      
       {/* Hero Section */}
       <section className="hero-section">
-        {/* Hero media: YouTube recap only */}
+        {/* Hero media: Local video */}
         <div className="hero-media">
-          <iframe
-            title="concert-recap"
-            src={`https://www.youtube.com/embed/vPOiXsLII6A?autoplay=1&mute=1&controls=0&loop=1&playlist=vPOiXsLII6A&modestbranding=1&showinfo=0&rel=0&playsinline=1&start=${startSeconds}`}
-            frameBorder={0}
-            allow="autoplay; encrypted-media; picture-in-picture"
-            allowFullScreen={false}
+          <video
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="auto"
             className="hero-video-frame"
-            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', backgroundColor: '#000' }}
-          />
+            style={{
+              position: "absolute",
+              inset: 0,
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              pointerEvents: "none",
+              backgroundColor: "#000",
+              opacity: videoLoaded ? 1 : 0,
+              transition: "opacity 0.5s ease-in-out",
+            }}
+            onLoadedData={() => {
+              console.log("✅ Video loaded successfully");
+              setVideoLoaded(true);
+              setVideoError(null);
+            }}
+            onError={(e) => {
+              console.error("❌ Video error:", e);
+              const error = (e.target as HTMLVideoElement)?.error;
+              if (error) {
+                console.error("Video error code:", error.code);
+                console.error("Video error message:", error.message);
+                setVideoError(
+                  `Video error: ${error.message || "Failed to load video"}`
+                );
+              } else {
+                setVideoError(
+                  "Failed to load video. Please check if the file exists at /videos/hero-video.mp4"
+                );
+              }
+            }}
+            onCanPlay={() => {
+              console.log("✅ Video can play");
+              setVideoLoaded(true);
+            }}
+          >
+            <source
+              src="https://res.cloudinary.com/dss5bmgcf/video/upload/v1762952736/hero_knusjw.mp4"
+              type="video/mp4"
+            />
+            {/* Fallback nếu trình duyệt không hỗ trợ video */}
+            Your browser does not support the video tag.
+          </video>
         </div>
-        
+
         <div className="hero-content">
           <div className="hero-badge">
             <span className="badge-icon">✨</span>
             <span>Nền tảng quản lý sự kiện hàng đầu</span>
           </div>
-          <h1 className="hero-title">
-            Chào mừng đến với Tickzy
-          </h1>
+          <h1 className="hero-title">Chào mừng đến với Tickzy</h1>
           <p className="hero-subtitle">
             Nơi kết nối mọi người thông qua những sự kiện tuyệt vời.
             <br />
@@ -292,21 +450,27 @@ const HomePage: React.FC = () => {
           <div className="hero-actions">
             {user ? (
               <>
-                <button className="btn btn-primary" onClick={() => navigate('/discover')}>
+                <button
+                  className="btn btn-primary"
+                  onClick={() => navigate("/discover")}
+                >
                   <span>Khám phá sự kiện</span>
                   <span className="btn-icon">→</span>
                 </button>
-                <button className="btn btn-secondary" onClick={() => navigate('/dashboard')}>
+                <button
+                  className="btn btn-secondary"
+                  onClick={() => navigate("/dashboard")}
+                >
                   <span>Dashboard</span>
                 </button>
               </>
             ) : (
               <>
-                <button className="btn btn-primary" onClick={openLoginModal}>
+                <button className="btn btn-primary" onClick={() => openLoginModal()}>
                   <span>Đăng ký ngay</span>
                   <span className="btn-icon">→</span>
                 </button>
-                <button className="btn btn-secondary" onClick={openLoginModal}>
+                <button className="btn btn-secondary" onClick={() => openLoginModal()}>
                   <span>Đăng nhập</span>
                 </button>
               </>
@@ -343,34 +507,52 @@ const HomePage: React.FC = () => {
               Không bỏ lỡ những sự kiện hấp dẫn sắp tới - Đặt vé ngay hôm nay!
             </p>
           </div>
-          
+
           <div className="upcoming-carousel">
-            <div className="upcoming-track" style={{ transform: `translateX(-${currentSlide * 33.333}%)` }}>
+            <div
+              className="upcoming-track"
+              style={{ transform: `translateX(-${currentSlide * 33.333}%)` }}
+            >
               {upcomingEvents.map((event) => (
-                <div key={event.id} className="upcoming-card" onClick={() => navigate(`/event/${event.id}`)}>
-                  <div className="upcoming-image" style={{ backgroundImage: `url(${event.image})` }}>
+                <div
+                  key={event.id}
+                  className="upcoming-card"
+                  onClick={() => navigate(`/event/${event.id}`)}
+                >
+                  <div
+                    className="upcoming-image"
+                    style={{ backgroundImage: `url(${event.image})` }}
+                  >
                     <div className="upcoming-overlay"></div>
                     {event.isHot && <div className="hot-badge">🔥 HOT</div>}
                     <div className="ticket-status">
-                      <div className="tickets-left">{event.ticketsLeft.toLocaleString()} vé còn lại</div>
+                      <div className="tickets-left">
+                        {event.ticketsLeft.toLocaleString()} vé còn lại
+                      </div>
                       <div className="progress-bar">
-                        <div 
-                          className="progress-fill" 
-                          style={{ width: `${(event.ticketsLeft / event.totalTickets) * 100}%` }}
+                        <div
+                          className="progress-fill"
+                          style={{
+                            width: `${
+                              (event.ticketsLeft / event.totalTickets) * 100
+                            }%`,
+                          }}
                         ></div>
                       </div>
                     </div>
                   </div>
-                  
+
                   <div className="upcoming-content">
                     <div className="event-category">{event.category}</div>
                     <h3 className="event-title">{event.title}</h3>
                     <p className="event-subtitle">{event.subtitle}</p>
-                    
+
                     <div className="event-details">
                       <div className="detail-item">
                         <span className="detail-icon">📅</span>
-                        <span>{event.date} - {event.time}</span>
+                        <span>
+                          {event.date} - {event.time}
+                        </span>
                       </div>
                       <div className="detail-item">
                         <span className="detail-icon">📍</span>
@@ -381,7 +563,7 @@ const HomePage: React.FC = () => {
                         <span>{event.price}</span>
                       </div>
                     </div>
-                    
+
                     <button className="buy-ticket-btn">
                       <span>Mua vé ngay</span>
                       <span className="btn-arrow">→</span>
@@ -390,12 +572,20 @@ const HomePage: React.FC = () => {
                 </div>
               ))}
             </div>
-            
-            <button className="nav-btn nav-prev" onClick={prevUpcomingSlide}>
-              ←
+
+            <button
+              className="nav-btn nav-prev"
+              onClick={prevUpcomingSlide}
+              aria-label="Previous events"
+            >
+              ‹
             </button>
-            <button className="nav-btn nav-next" onClick={nextUpcomingSlide}>
-              →
+            <button
+              className="nav-btn nav-next"
+              onClick={nextUpcomingSlide}
+              aria-label="Next events"
+            >
+              ›
             </button>
           </div>
         </div>
@@ -413,17 +603,27 @@ const HomePage: React.FC = () => {
               Những sự kiện đang được quan tâm nhất hiện tại
             </p>
           </div>
-          
+
           <div className="hot-carousel">
-            <div className="hot-track" style={{ transform: `translateX(-${trendingSlide * 50}%)` }}>
+            <div
+              className="hot-track"
+              style={{ transform: `translateX(-${trendingSlide * 50}%)` }}
+            >
               {hotEvents.map((event) => (
-                <div key={event.id} className="hot-card" onClick={() => navigate(`/event/${event.id}`)}>
+                <div
+                  key={event.id}
+                  className="hot-card"
+                  onClick={() => navigate(`/event/${event.id}`)}
+                >
                   <div className="rank-badge">
                     <div className="rank-number">{event.rank}</div>
                     <div className="rank-label">TOP</div>
                   </div>
-                  
-                  <div className="hot-image" style={{ backgroundImage: `url(${event.image})` }}>
+
+                  <div
+                    className="hot-image"
+                    style={{ backgroundImage: `url(${event.image})` }}
+                  >
                     <div className="hot-overlay"></div>
                     <div className="stats-overlay">
                       <div className="stat-item">
@@ -436,12 +636,12 @@ const HomePage: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                  
+
                   <div className="hot-content">
                     <div className="event-category">{event.category}</div>
                     <h3 className="event-title">{event.title}</h3>
                     <p className="event-subtitle">{event.subtitle}</p>
-                    
+
                     <div className="event-info">
                       <div className="info-row">
                         <span className="info-icon">📍</span>
@@ -456,12 +656,15 @@ const HomePage: React.FC = () => {
                         <span>{event.price}</span>
                       </div>
                     </div>
-                    
+
                     <div className="popularity-bar">
-                      <div className="popularity-fill" style={{ width: `${event.soldPercentage}%` }}></div>
+                      <div
+                        className="popularity-fill"
+                        style={{ width: `${event.soldPercentage}%` }}
+                      ></div>
                       <span className="popularity-text">Mức độ phổ biến</span>
                     </div>
-                    
+
                     <button className="hot-ticket-btn">
                       <span>Mua vé hot</span>
                       <span className="fire-icon">🔥</span>
@@ -470,12 +673,20 @@ const HomePage: React.FC = () => {
                 </div>
               ))}
             </div>
-            
-            <button className="nav-btn nav-prev" onClick={prevTrendingSlide}>
-              ←
+
+            <button
+              className="nav-btn nav-prev"
+              onClick={prevTrendingSlide}
+              aria-label="Previous trending events"
+            >
+              ‹
             </button>
-            <button className="nav-btn nav-next" onClick={nextTrendingSlide}>
-              →
+            <button
+              className="nav-btn nav-next"
+              onClick={nextTrendingSlide}
+              aria-label="Next trending events"
+            >
+              ›
             </button>
           </div>
         </div>
@@ -493,12 +704,22 @@ const HomePage: React.FC = () => {
               Khám phá những địa điểm tổ chức sự kiện đẳng cấp nhất
             </p>
           </div>
-          
+
           <div className="venues-carousel">
-            <div className="venues-track" style={{ transform: `translateX(-${forYouSlide * 50}%)` }}>
+            <div
+              className="venues-track"
+              style={{ transform: `translateX(-${forYouSlide * 50}%)` }}
+            >
               {experienceVenues.map((venue) => (
-                <div key={venue.id} className="venue-card" onClick={() => navigate(`/venues/${venue.id}`)}>
-                  <div className="venue-image" style={{ backgroundImage: `url(${venue.image})` }}>
+                <div
+                  key={venue.id}
+                  className="venue-card"
+                  onClick={() => navigate(`/venues/${venue.id}`)}
+                >
+                  <div
+                    className="venue-image"
+                    style={{ backgroundImage: `url(${venue.image})` }}
+                  >
                     <div className="venue-overlay"></div>
                     <div className="venue-stats">
                       <div className="stat-badge">
@@ -511,7 +732,7 @@ const HomePage: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                  
+
                   <div className="venue-content">
                     <h3 className="venue-name">{venue.name}</h3>
                     <div className="venue-location">
@@ -523,7 +744,7 @@ const HomePage: React.FC = () => {
                       <span>{venue.capacity}</span>
                     </div>
                     <p className="venue-description">{venue.description}</p>
-                    
+
                     <button className="explore-btn">
                       <span>Khám phá địa điểm</span>
                       <span className="btn-arrow">→</span>
@@ -532,12 +753,20 @@ const HomePage: React.FC = () => {
                 </div>
               ))}
             </div>
-            
-            <button className="nav-btn nav-prev" onClick={prevVenueSlide}>
-              ←
+
+            <button
+              className="nav-btn nav-prev"
+              onClick={prevVenueSlide}
+              aria-label="Previous venues"
+            >
+              ‹
             </button>
-            <button className="nav-btn nav-next" onClick={nextVenueSlide}>
-              →
+            <button
+              className="nav-btn nav-next"
+              onClick={nextVenueSlide}
+              aria-label="Next venues"
+            >
+              ›
             </button>
           </div>
         </div>
@@ -549,10 +778,14 @@ const HomePage: React.FC = () => {
           <div className="cta-content">
             <h2 className="cta-title">Khám phá cùng Tickzy</h2>
             <p className="cta-subtitle">
-              Tham gia cộng đồng của chúng tôi và khám phá những sự kiện tuyệt vời ngay hôm nay!
+              Tham gia cộng đồng của chúng tôi và khám phá những sự kiện tuyệt
+              vời ngay hôm nay!
             </p>
             <div className="cta-actions">
-              <button className="btn btn-primary btn-lg" onClick={openLoginModal}>
+              <button
+                className="btn btn-primary btn-lg"
+                onClick={() => openLoginModal()}
+              >
                 <span>Đăng ký miễn phí</span>
                 <span className="btn-icon">✨</span>
               </button>
@@ -563,5 +796,24 @@ const HomePage: React.FC = () => {
     </div>
   );
 };
+
+// Add CSS animation for notification
+const style = document.createElement('style');
+style.textContent = `
+  @keyframes slideInFromRight {
+    0% {
+      transform: translateX(100%);
+      opacity: 0;
+    }
+    100% {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+`;
+if (!document.head.querySelector('style[data-notification-animation]')) {
+  style.setAttribute('data-notification-animation', 'true');
+  document.head.appendChild(style);
+}
 
 export default HomePage;

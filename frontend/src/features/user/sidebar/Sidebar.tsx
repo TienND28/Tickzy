@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../../hooks/reduxHooks";
 import { logout } from "../../../features/auth/authSlice";
@@ -8,6 +8,10 @@ import {
   Ticket,
   Settings,
   LogOut,
+  ChevronLeft,
+  ChevronRight,
+  Star,
+  MessageCircle,
   PlusCircle,
 } from "lucide-react";
 import "./Sidebar.scss";
@@ -17,12 +21,15 @@ const Sidebar: React.FC = () => {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
+  const [isCollapsed, setIsCollapsed] = useState(false);
 
   const menuItems = [
     { label: "Tổng quan", icon: <LayoutDashboard size={24} />, path: "/dashboard" },
     { label: "Cài đặt tài khoản", icon: <Settings size={24} />, path: "/dashboard/settings" },
     { label: "Vé của tôi", icon: <Ticket size={24} />, path: "/dashboard/tickets" },
     { label: "Sự kiện của tôi", icon: <Calendar size={24} />, path: "/dashboard/events" },
+    { label: "Đánh Giá", icon: <Star size={24} />, path: "/dashboard/review" },
+    { label: "Liên Lạc Với Admin", icon: <MessageCircle size={24} />, path: "/dashboard/contact-admin" },
   ];
 
   const handleLogout = () => {
@@ -34,9 +41,13 @@ const Sidebar: React.FC = () => {
   const userAvatar = user?.avatar || user?.picture;
   const userInitials = userName.charAt(0).toUpperCase();
 
+  const toggleSidebar = () => {
+    setIsCollapsed(!isCollapsed);
+  };
+
   return (
-    <aside className="sidebar">
-      
+    <aside className={`sidebar ${isCollapsed ? "collapsed" : ""}`}>
+      {/* User Profile Section */}
       <div className="sidebar-user-profile">
         <div className="user-avatar-container">
           {userAvatar ? (
@@ -58,10 +69,12 @@ const Sidebar: React.FC = () => {
             {userInitials}
           </div>
         </div>
-        <div className="user-info">
-          <p className="user-info-label">Tài khoản của</p>
-          <p className="user-name">{userName}</p>
-        </div>
+        {!isCollapsed && (
+          <div className="user-info">
+            <p className="user-info-label">Tài khoản của</p>
+            <p className="user-name">{userName}</p>
+          </div>
+        )}
       </div>
 
       {/* Menu Items */}
@@ -76,9 +89,10 @@ const Sidebar: React.FC = () => {
               key={item.path}
               to={item.path}
               className={`menu-item ${isActive ? "active" : ""}`}
+              title={isCollapsed ? item.label : ""}
             >
               {item.icon}
-              <span>{item.label}</span>
+              {!isCollapsed && <span>{item.label}</span>}
             </Link>
           );
         })}
@@ -89,15 +103,24 @@ const Sidebar: React.FC = () => {
           className="menu-item create-event-menu-item"
         >
           <PlusCircle size={24} />
-          <span>Tạo sự kiện</span>
+          {!isCollapsed && <span>Tạo sự kiện</span>}
         </Link>
+        
+        {/* Logout Button */}
+        <button 
+          className="menu-item logout-btn" 
+          onClick={handleLogout}
+          title={isCollapsed ? "Đăng xuất" : ""}
+        >
+          <LogOut size={24} />
+          {!isCollapsed && <span>Đăng xuất</span>}
+        </button>
       </nav>
 
-      {/* Logout Button */}
+      {/* Toggle Button - moved to footer */}
       <div className="sidebar-footer">
-        <button className="logout-btn" onClick={handleLogout}>
-          <LogOut size={22} />
-          <span>Đăng xuất</span>
+        <button className="sidebar-toggle" onClick={toggleSidebar}>
+          {isCollapsed ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
         </button>
       </div>
     </aside>

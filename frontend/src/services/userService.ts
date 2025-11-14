@@ -41,13 +41,16 @@ export interface UpdateUserProfileData {
  */
 export const getUserProfile = async (): Promise<User> => {
   try {
-    const response = await axiosClient.get('/user/profile');
+    const response = await axiosClient.get('/api/user/profile');
     const data = response.data as any;
     
     return data.data || data.user || data;
   } catch (error: any) {
     console.error('Get user profile error:', error);
-    throw new Error(error.response?.data?.message || 'Không thể lấy thông tin profile');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể lấy thông tin profile';
+    throw new Error(errorMessage);
   }
 };
 
@@ -57,7 +60,7 @@ export const getUserProfile = async (): Promise<User> => {
  */
 export const updateUserProfile = async (profileData: UpdateUserProfileData): Promise<User> => {
   try {
-    const response = await axiosClient.put('/user/profile', profileData);
+    const response = await axiosClient.put('/api/user/profile', profileData);
     const data = response.data as any;
     
     // Cập nhật user info trong localStorage nếu có
@@ -69,7 +72,10 @@ export const updateUserProfile = async (profileData: UpdateUserProfileData): Pro
     return updatedUser;
   } catch (error: any) {
     console.error('Update user profile error:', error);
-    throw new Error(error.response?.data?.message || 'Không thể cập nhật profile');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể cập nhật profile';
+    throw new Error(errorMessage);
   }
 };
 
@@ -82,7 +88,7 @@ export const uploadProfileImage = async (imageFile: File): Promise<string> => {
     const formData = new FormData();
     formData.append('avatar', imageFile);
     
-    const response = await axiosClient.post('/user/profile/avatar', formData, {
+    const response = await axiosClient.post('/api/user/profile/avatar', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },

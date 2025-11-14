@@ -35,13 +35,16 @@ export interface UpdateVenueData extends Partial<CreateVenueData> {}
  */
 export const getAllVenues = async (): Promise<Venue[]> => {
   try {
-    const response = await axiosClient.get('/venues');
+    const response = await axiosClient.get('/api/venues');
     const data = response.data as any;
     
     return data.data || data.venues || [];
   } catch (error: any) {
     console.error('Get all venues error:', error);
-    throw new Error(error.response?.data?.message || 'Không thể lấy danh sách địa điểm');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể lấy danh sách địa điểm';
+    throw new Error(errorMessage);
   }
 };
 
@@ -51,13 +54,16 @@ export const getAllVenues = async (): Promise<Venue[]> => {
  */
 export const getVenueById = async (venueId: string): Promise<Venue> => {
   try {
-    const response = await axiosClient.get(`/venues/${venueId}`);
+    const response = await axiosClient.get(`/api/venues/${venueId}`);
     const data = response.data as any;
     
     return data.data || data.venue || data;
   } catch (error: any) {
     console.error('Get venue by id error:', error);
-    throw new Error(error.response?.data?.message || 'Không thể lấy chi tiết địa điểm');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể lấy chi tiết địa điểm';
+    throw new Error(errorMessage);
   }
 };
 
@@ -67,13 +73,16 @@ export const getVenueById = async (venueId: string): Promise<Venue> => {
  */
 export const createVenue = async (venueData: CreateVenueData): Promise<Venue> => {
   try {
-    const response = await axiosClient.post('/venues', venueData);
+    const response = await axiosClient.post('/api/venues', venueData);
     const data = response.data as any;
     
     return data.data || data.venue || data;
   } catch (error: any) {
     console.error('Create venue error:', error);
-    throw new Error(error.response?.data?.message || 'Không thể tạo địa điểm');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể tạo địa điểm';
+    throw new Error(errorMessage);
   }
 };
 
@@ -83,13 +92,16 @@ export const createVenue = async (venueData: CreateVenueData): Promise<Venue> =>
  */
 export const updateVenue = async (venueId: string, venueData: UpdateVenueData): Promise<Venue> => {
   try {
-    const response = await axiosClient.put(`/venues/${venueId}`, venueData);
+    const response = await axiosClient.put(`/api/venues/${venueId}`, venueData);
     const data = response.data as any;
     
     return data.data || data.venue || data;
   } catch (error: any) {
     console.error('Update venue error:', error);
-    throw new Error(error.response?.data?.message || 'Không thể cập nhật địa điểm');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể cập nhật địa điểm';
+    throw new Error(errorMessage);
   }
 };
 
@@ -99,10 +111,13 @@ export const updateVenue = async (venueId: string, venueData: UpdateVenueData): 
  */
 export const deleteVenue = async (venueId: string): Promise<void> => {
   try {
-    await axiosClient.delete(`/venues/${venueId}`);
+    await axiosClient.delete(`/api/venues/${venueId}`);
   } catch (error: any) {
     console.error('Delete venue error:', error);
-    throw new Error(error.response?.data?.message || 'Không thể xóa địa điểm');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể xóa địa điểm';
+    throw new Error(errorMessage);
   }
 };
 
@@ -122,13 +137,16 @@ export const searchVenues = async (params: {
     if (params.capacity) queryParams.append('capacity', params.capacity.toString());
     if (params.city) queryParams.append('city', params.city);
     
-    const response = await axiosClient.get(`/venues?${queryParams.toString()}`);
+    const response = await axiosClient.get(`/api/venues?${queryParams.toString()}`);
     const data = response.data as any;
     
     return data.data || data.venues || [];
   } catch (error: any) {
     console.error('Search venues error:', error);
-    throw new Error(error.response?.data?.message || 'Không thể tìm kiếm địa điểm');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể tìm kiếm địa điểm';
+    throw new Error(errorMessage);
   }
 };
 

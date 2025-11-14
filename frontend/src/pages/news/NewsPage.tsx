@@ -1,325 +1,209 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import "./NewsPage.scss";
 
+type NewsItem = {
+  id: string;
+  title: string;
+  date: string;
+  category: string;
+  image: string;
+  excerpt: string;
+  hot?: boolean;
+};
+
+const NEWS: NewsItem[] = [
+  {
+    id: "1",
+    title: "Music Festival 2025 bùng nổ trở lại",
+    date: "07/11/2025",
+    category: "Âm nhạc",
+    image:
+      "https://images.unsplash.com/photo-1511379938547-c1f69419868d?q=80&w=1600&auto=format&fit=crop",
+    excerpt:
+      "Sự kiện âm nhạc lớn nhất năm với dàn line-up hàng đầu và hiệu ứng ánh sáng đỉnh cao.",
+    hot: true,
+  },
+  {
+    id: "2",
+    title: "Tech Summit: AI & Future",
+    date: "15/11/2025",
+    category: "Công nghệ",
+    image:
+      "https://images.unsplash.com/photo-1531297484001-80022131f5a1?q=80&w=1600&auto=format&fit=crop",
+    excerpt:
+      "Cập nhật xu hướng AI, sản phẩm mới và các case study triển khai thực tế tại doanh nghiệp.",
+  },
+  {
+    id: "3",
+    title: "Startup Talk: Gọi vốn Series A",
+    date: "22/11/2025",
+    category: "Khởi nghiệp",
+    image:
+      "https://images.unsplash.com/photo-1532614338840-ab30cf10ed36?q=80&w=1600&auto=format&fit=crop",
+    excerpt:
+      "Diễn giả chia sẻ hành trình gọi vốn và chiến lược phát triển bền vững sau khi scale-up.",
+  },
+  {
+    id: "4",
+    title: "Fashion Week – Shine in Gold",
+    date: "30/11/2025",
+    category: "Thời trang",
+    image:
+      "https://images.unsplash.com/photo-1483985988355-763728e1935b?q=80&w=1600&auto=format&fit=crop",
+    excerpt:
+      "Sàn diễn rực rỡ với bộ sưu tập lấp lánh, tôn vinh chất liệu ánh kim của mùa lễ hội.",
+    hot: true,
+  },
+  {
+    id: "5",
+    title: "Art Expo – Lights & Motion",
+    date: "05/12/2025",
+    category: "Nghệ thuật",
+    image:
+      "https://selex.vn/wp-content/uploads/2025/09/539497735_122112964076970844_4522029410542851901_n.jpg",
+    excerpt:
+      "Triển lãm nghệ thuật số với tương tác thời gian thực và trải nghiệm đa giác quan.",
+  },
+  {
+    id: "6",
+    title: "Developer Day – Web Trends",
+    date: "12/12/2025",
+    category: "Công nghệ",
+    image:
+      "https://images.unsplash.com/photo-1556157382-97eda2d62296?q=80&w=1600&auto=format&fit=crop",
+    excerpt:
+      "Những xu hướng mới nhất về Web, hiệu năng và trải nghiệm người dùng năm 2026.",
+  },
+];
+
 const NewsPage: React.FC = () => {
-  const [selectedCategory, setSelectedCategory] = useState<string>("");
+  const [selectedCategory, setSelectedCategory] = useState<string>("Tất cả");
+  const [displayCount, setDisplayCount] = useState<number>(6);
 
-  const categories = [
-    { id: "hoi-nghi", name: "Hội nghị", icon: "🎯" },
-    { id: "workshop", name: "Workshop", icon: "💼" },
-    { id: "am-nhac", name: "Âm nhạc", icon: "🎵" },
-    { id: "the-thao", name: "Thể thao", icon: "⚽" },
-    { id: "nghe-thuat", name: "Nghệ thuật", icon: "🎨" },
-    { id: "cong-nghe", name: "Công nghệ", icon: "💻" },
-  ];
+  const categories = ["Tất cả", "Âm nhạc", "Công nghệ", "Khởi nghiệp", "Thời trang", "Nghệ thuật"];
 
-  const allNews = [
-    // Hội nghị
-    {
-      id: 1,
-      title: "Hội nghị Khởi nghiệp Quốc gia 2025",
-      date: "15 tháng 11, 2025",
-      location: "Hà Nội",
-      image:
-        "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&h=400&fit=crop",
-      price: "1.500.000",
-      category: "Hội nghị",
-      categoryId: "hoi-nghi",
-      attendees: 500,
-      description: "Sự kiện dành cho các startup và doanh nghiệp",
-    },
-    {
-      id: 2,
-      title: "Diễn đàn Doanh nghiệp 2025",
-      date: "10 tháng 12, 2025",
-      location: "TP.HCM",
-      image:
-        "https://images.unsplash.com/photo-1505373877841-8d25f7d46678?w=600&h=400&fit=crop",
-      price: "2.000.000",
-      category: "Hội nghị",
-      categoryId: "hoi-nghi",
-      attendees: 800,
-      description: "Diễn đàn trao đổi kinh nghiệm và chiến lược kinh doanh",
-    },
-    // Workshop
-    {
-      id: 3,
-      title: "Workshop React & TypeScript",
-      date: "20 tháng 11, 2025",
-      location: "TP.HCM",
-      image:
-        "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600&h=400&fit=crop",
-      price: "500.000",
-      category: "Workshop",
-      categoryId: "workshop",
-      attendees: 80,
-      description:
-        "Học lập trình với React và TypeScript từ cơ bản đến nâng cao",
-    },
-    {
-      id: 4,
-      title: "Workshop UI/UX Design",
-      date: "28 tháng 11, 2025",
-      location: "Đà Nẵng",
-      image:
-        "https://images.unsplash.com/photo-1561070791-2526d30994b5?w=600&h=400&fit=crop",
-      price: "650.000",
-      category: "Workshop",
-      categoryId: "workshop",
-      attendees: 60,
-      description:
-        "Thiết kế giao diện người dùng hiện đại và trải nghiệm tối ưu",
-    },
-    {
-      id: 5,
-      title: "Workshop Marketing Digital",
-      date: "05 tháng 12, 2025",
-      location: "Hà Nội",
-      image:
-        "https://images.unsplash.com/photo-1556761175-b413da4baf72?w=600&h=400&fit=crop",
-      price: "750.000",
-      category: "Workshop",
-      categoryId: "workshop",
-      attendees: 100,
-      description: "Chiến lược marketing số hóa hiệu quả cho doanh nghiệp",
-    },
-    // Âm nhạc
-    {
-      id: 6,
-      title: "Music Festival 2025",
-      date: "01 tháng 12, 2025",
-      location: "Đà Nẵng",
-      image:
-        "https://images.unsplash.com/photo-1501281668745-f7f57e1463d9?w=600&h=400&fit=crop",
-      price: "800.000",
-      category: "Âm nhạc",
-      categoryId: "am-nhac",
-      attendees: 2000,
-      description: "Liên hoan âm nhạc quy mô lớn với nhiều nghệ sĩ nổi tiếng",
-    },
-    {
-      id: 7,
-      title: "Jazz Night Concert",
-      date: "18 tháng 11, 2025",
-      location: "TP.HCM",
-      image:
-        "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=600&h=400&fit=crop",
-      price: "400.000",
-      category: "Âm nhạc",
-      categoryId: "am-nhac",
-      attendees: 300,
-      description:
-        "Đêm nhạc Jazz đầy cảm xúc với các nghệ sĩ trong và ngoài nước",
-    },
-    {
-      id: 8,
-      title: "EDM Party Night",
-      date: "08 tháng 12, 2025",
-      location: "Hà Nội",
-      image:
-        "https://images.unsplash.com/photo-1571330735066-03aaa9429d89?w=600&h=400&fit=crop",
-      price: "600.000",
-      category: "Âm nhạc",
-      categoryId: "am-nhac",
-      attendees: 1500,
-      description: "Đêm nhạc EDM sôi động với DJ hàng đầu thế giới",
-    },
-    // Thể thao
-    {
-      id: 9,
-      title: "Giải Marathon Hà Nội",
-      date: "15 tháng 12, 2025",
-      location: "Hà Nội",
-      image:
-        "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=600&h=400&fit=crop",
-      price: "300.000",
-      category: "Thể thao",
-      categoryId: "the-thao",
-      attendees: 5000,
-      description: "Cuộc chạy Marathon quy mô lớn qua các địa danh Hà Nội",
-    },
-    {
-      id: 10,
-      title: "Giải Bóng đá Nghiệp dư",
-      date: "22 tháng 11, 2025",
-      location: "TP.HCM",
-      image:
-        "https://images.unsplash.com/photo-1579952363873-27f3bade9f55?w=600&h=400&fit=crop",
-      price: "Miễn phí",
-      category: "Thể thao",
-      categoryId: "the-thao",
-      attendees: 200,
-      description: "Giải bóng đá cộng đồng dành cho tất cả mọi người",
-    },
-    {
-      id: 11,
-      title: "Tournament Bơi lội 2025",
-      date: "12 tháng 12, 2025",
-      location: "Đà Nẵng",
-      image:
-        "https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=600&h=400&fit=crop",
-      price: "200.000",
-      category: "Thể thao",
-      categoryId: "the-thao",
-      attendees: 150,
-      description:
-        "Giải đấu bơi lội chuyên nghiệp với các vận động viên hàng đầu",
-    },
-    // Nghệ thuật
-    {
-      id: 12,
-      title: "Triển lãm Nghệ thuật Đương đại",
-      date: "25 tháng 11, 2025",
-      location: "Hà Nội",
-      image:
-        "https://images.unsplash.com/photo-1549490349-8643362247b5?w=600&h=400&fit=crop",
-      price: "350.000",
-      category: "Nghệ thuật",
-      categoryId: "nghe-thuat",
-      attendees: 500,
-      description: "Trưng bày các tác phẩm nghệ thuật đương đại độc đáo",
-    },
-    {
-      id: 13,
-      title: "Show Thời trang 2025",
-      date: "20 tháng 12, 2025",
-      location: "TP.HCM",
-      image:
-        "https://images.unsplash.com/photo-1519162808019-7de1683fa2ad?w=600&h=400&fit=crop",
-      price: "1.200.000",
-      category: "Nghệ thuật",
-      categoryId: "nghe-thuat",
-      attendees: 800,
-      description: "Tuần lễ thời trang quốc tế với các nhà thiết kế hàng đầu",
-    },
-    {
-      id: 14,
-      title: "Biểu diễn Nhạc kịch",
-      date: "30 tháng 11, 2025",
-      location: "Hà Nội",
-      image:
-        "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=600&h=400&fit=crop",
-      price: "550.000",
-      category: "Nghệ thuật",
-      categoryId: "nghe-thuat",
-      attendees: 400,
-      description: "Vở nhạc kịch kinh điển được dàn dựng công phu",
-    },
-    // Công nghệ
-    {
-      id: 15,
-      title: "Hội thảo AI & Machine Learning",
-      date: "03 tháng 12, 2025",
-      location: "TP.HCM",
-      image:
-        "https://images.unsplash.com/photo-1677442136019-21780ecad995?w=600&h=400&fit=crop",
-      price: "1.800.000",
-      category: "Công nghệ",
-      categoryId: "cong-nghe",
-      attendees: 300,
-      description:
-        "Khám phá xu hướng AI và Machine Learning với các chuyên gia hàng đầu",
-    },
-    {
-      id: 16,
-      title: "Tech Summit 2025",
-      date: "18 tháng 12, 2025",
-      location: "Hà Nội",
-      image:
-        "https://images.unsplash.com/photo-1511578314322-379afb476865?w=600&h=400&fit=crop",
-      price: "2.500.000",
-      category: "Công nghệ",
-      categoryId: "cong-nghe",
-      attendees: 1000,
-      description:
-        "Hội nghị công nghệ quốc tế với các công ty hàng đầu thế giới",
-    },
-    {
-      id: 17,
-      title: "Blockchain Conference",
-      date: "25 tháng 12, 2025",
-      location: "TP.HCM",
-      image:
-        "https://images.unsplash.com/photo-1639762681485-074b7f938ba0?w=600&h=400&fit=crop",
-      price: "2.200.000",
-      category: "Công nghệ",
-      categoryId: "cong-nghe",
-      attendees: 600,
-      description: "Hội thảo về blockchain và tiền điện tử với các chuyên gia",
-    },
-  ];
+  const filteredNews = selectedCategory === "Tất cả"
+    ? NEWS
+    : NEWS.filter(n => n.category === selectedCategory);
+
+  const displayedNews = filteredNews.slice(0, displayCount);
+  const hasMore = displayCount < filteredNews.length;
+
+  // Reset display count when category changes
+  useEffect(() => {
+    setDisplayCount(6);
+  }, [selectedCategory]);
+
+  const handleLoadMore = () => {
+    setDisplayCount(prev => Math.min(prev + 6, filteredNews.length));
+  };
 
   return (
     <div className="news-page">
-      <div className="news-header">
-        <h1>Tin tức sự kiện</h1>
-        <p>Cập nhật những tin tức mới nhất về sự kiện và hoạt động</p>
-      </div>
-      <div className="container">
-        <div className="category-filters">
-          {categories.map((category) => (
-            <button
-              key={category.id}
-              className={`category-btn ${
-                selectedCategory === category.id ? "active" : ""
-              }`}
-              onClick={() => {
-                if (selectedCategory === category.id) {
-                  setSelectedCategory("");
-                } else {
-                  setSelectedCategory(category.id);
-                }
-              }}
-            >
-              <span className="category-icon">{category.icon}</span>
-              <span className="category-name">{category.name}</span>
-            </button>
+
+      {/* HERO */}
+      <section className="news-hero">
+        <div className="glow-layer" />
+        <div className="sparkles" aria-hidden>
+          {Array.from({ length: 24 }).map((_, i) => (
+            <span key={i} />
           ))}
         </div>
-        {selectedCategory ? (
-          allNews
-            .filter((n) => n.categoryId === selectedCategory)
-            .map((item) => (
-              <div
-                key={item.id}
-                className="new-card"
-                style={{ padding: "1.2rem", borderRadius: "16px" }}
+        <div className="hero-inner">
+          <h1>
+            Tin tức <span className="shiny">sự kiện</span>
+          </h1>
+          <p>
+            Cập nhật những câu chuyện nổi bật, xu hướng mới và hoạt động sắp diễn ra.
+          </p>
+          <br />
+          <div className="hero-actions">
+            <a className="btn ghost" href="#featured">Khám phá ngay</a>
+            <a className="btn ghost" href="#latest">Tin mới</a>
+          </div>
+        </div>
+      </section>
+
+      {/* TICKER */}
+      <div className="news-ticker" aria-hidden>
+        <div className="track">
+          {"★ Nổi bật • Âm nhạc • Công nghệ • Nghệ thuật • Hội thảo • Workshop • Festival • Fashion • Startup • Lighting • Animation • ★ ".repeat(
+            2
+          )}
+        </div>
+      </div>
+
+      {/* CATEGORY FILTER */}
+      <section className="category-filter">
+        <div className="filter-container">
+          <h2 className="filter-title">Phân loại tin tức</h2>
+          <div className="filter-buttons">
+            {categories.map((cat) => (
+              <button
+                key={cat}
+                className={`filter-btn ${selectedCategory === cat ? "active" : ""}`}
+                onClick={() => setSelectedCategory(cat)}
               >
-                <img src={item.image} alt="" className="new-image" />
-                <div>
-                  <div className="new-title">{item.title}</div>
-                  <div className="new-time">{item.date}</div>
-                  <div className="new-description">{item.description}</div>
-                </div>
-              </div>
-            ))
-        ) : (
-          <div>
-            {categories.map((i) => (
-              <div key={i.id} style={{ marginBottom: "30px" }}>
-                <div className="category-title">{i.name}</div>
-                <div className="new-category">
-                  {allNews
-                    .filter((n) => n.categoryId === i.id)
-                    .splice(0, 2)
-                    .map((item) => (
-                      <div key={item.id} className="new-card">
-                        <img src={item.image} alt="" className="new-image" />
-                        <div>
-                          <div className="new-title">{item.title}</div>
-                          <div className="new-time">{item.date}</div>
-                          <div className="new-description">
-                            {item.description}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                </div>
-              </div>
+                {cat}
+              </button>
             ))}
           </div>
-        )}
-      </div>
+        </div>
+      </section>
+
+      {/* GRID */}
+      <section id="featured" className="news-grid">
+        {displayedNews.map((n) => (
+          <article key={n.id} className="news-card">
+            <div className="cover">
+              <img src={n.image} alt={n.title} loading="lazy" />
+              {n.hot && <span className="badge">HOT</span>}
+              <span className="shine" />
+            </div>
+            <div className="meta">
+              <span className="cat">{n.category}</span>
+              <span className="date">{n.date}</span>
+            </div>
+            <h3 className="title">{n.title}</h3>
+            <p className="excerpt">{n.excerpt}</p>
+            <div className="card-actions">
+              <Link to={`/news/${n.id}`} className="btn small ghost">Xem chi tiết</Link>
+              <button className="btn small ghost">Chia sẻ</button>
+            </div>
+          </article>
+        ))}
+      </section>
+
+      {/* LOAD MORE BUTTON */}
+      {hasMore && (
+        <div className="load-more-section">
+          <button className="btn load-more-btn" onClick={handleLoadMore}>
+            <span>Xem thêm</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M19 9L12 16L5 9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          <p className="load-more-info">
+            Đang hiển thị {displayedNews.length} / {filteredNews.length} tin tức
+          </p>
+        </div>
+      )}
+
+      {/* LATEST STRIP */}
+      <section id="latest" className="latest-strip">
+        {NEWS.slice(0, 4).map((n) => (
+          <Link key={n.id} to={`/news/${n.id}`} className="strip-item">
+            <img src={n.image} alt="thumb" loading="lazy" />
+            <div className="strip-info">
+              <span className="cat">{n.category}</span>
+              <span className="dot" />
+              <span className="date">{n.date}</span>
+            </div>
+            <div className="strip-title">{n.title}</div>
+          </Link>
+        ))}
+      </section>
     </div>
   );
 };

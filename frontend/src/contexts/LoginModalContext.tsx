@@ -4,7 +4,8 @@ type ModalType = 'login' | 'register' | 'forgot-password' | null;
 
 interface AuthModalContextType {
   currentModal: ModalType;
-  openLoginModal: () => void;
+  prefillEmail?: string | null;
+  openLoginModal: (email?: string) => void;
   openRegisterModal: () => void;
   openForgotPasswordModal: () => void;
   closeModal: () => void;
@@ -37,6 +38,7 @@ interface AuthModalProviderProps {
 
 export const AuthModalProvider: React.FC<AuthModalProviderProps> = ({ children }) => {
   const [currentModal, setCurrentModal] = useState<ModalType>(null);
+  const [prefillEmail, setPrefillEmail] = useState<string | null>(null);
 
   // Auto lock/unlock scroll when modal opens/closes
   useEffect(() => {
@@ -63,6 +65,9 @@ export const AuthModalProvider: React.FC<AuthModalProviderProps> = ({ children }
       const scrollY = document.body.dataset.scrollY || '0';
       window.scrollTo(0, parseInt(scrollY));
       delete document.body.dataset.scrollY;
+      
+      // Clear prefill email when modal closes
+      setPrefillEmail(null);
     }
 
     // Cleanup function to ensure scroll is unlocked on unmount
@@ -75,15 +80,45 @@ export const AuthModalProvider: React.FC<AuthModalProviderProps> = ({ children }
     };
   }, [currentModal]);
 
-  const openLoginModal = () => setCurrentModal('login');
-  const openRegisterModal = () => setCurrentModal('register');
-  const openForgotPasswordModal = () => setCurrentModal('forgot-password');
-  const closeModal = () => setCurrentModal(null);
-  const switchToModal = (modalType: ModalType) => setCurrentModal(modalType);
+  const openLoginModal = (email?: string) => {
+    // Lưu returnUrl (trang hiện tại) trước khi mở modal
+    const currentPath = window.location.pathname + window.location.search;
+    sessionStorage.setItem('auth_return_url', currentPath);
+    console.log('💾 [LoginModalContext] Saved return URL for login:', currentPath);
+    
+    if (email) {
+      setPrefillEmail(email);
+    }
+    setCurrentModal('login');
+  };
+  const openRegisterModal = () => {
+    // Lưu returnUrl (trang hiện tại) trước khi mở modal
+    const currentPath = window.location.pathname + window.location.search;
+    sessionStorage.setItem('auth_return_url', currentPath);
+    console.log('💾 [LoginModalContext] Saved return URL for register:', currentPath);
+    
+    setPrefillEmail(null);
+    setCurrentModal('register');
+  };
+  const openForgotPasswordModal = () => {
+    setPrefillEmail(null);
+    setCurrentModal('forgot-password');
+  };
+  const closeModal = () => {
+    setCurrentModal(null);
+    setPrefillEmail(null);
+  };
+  const switchToModal = (modalType: ModalType) => {
+    setCurrentModal(modalType);
+    if (modalType !== 'login') {
+      setPrefillEmail(null);
+    }
+  };
 
   return (
     <AuthModalContext.Provider value={{
       currentModal,
+      prefillEmail,
       openLoginModal,
       openRegisterModal,
       openForgotPasswordModal,

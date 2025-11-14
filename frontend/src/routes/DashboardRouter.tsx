@@ -12,6 +12,7 @@ import ReportsPage from '../features/organizer/reports/ReportsPage';
 import TermsPage from '../features/organizer/terms/TermsPage';
 import RevenueDashboard from '../features/organizer/revenue/RevenueDashboard';
 import EventManagementPage from '../features/organizer/event-management/EventManagementPage';
+import ReviewPage from '../features/user/review/ReviewPage';
 
 const DashboardRouter: React.FC = () => {
   const user = useAppSelector(state => state.auth.user);
@@ -28,28 +29,23 @@ const DashboardRouter: React.FC = () => {
   }
 
   return (
-    <Routes>
-      <Route
-        path="*"
-        element={
-          <Dashboardlayout>
-            <Routes>
-              <Route index element={<DashboardPage />} />
-              <Route path="settings" element={<UserSettingsPage />} />
-              <Route path="tickets" element={<MyTicketsPage />} />
-              <Route path="subscription" element={<SubscriptionPage />} />
-              <Route path="events/create" element={<CreateEventForm />} />
-              <Route path="events" element={<MyEventsPage />} />
-              <Route path="events/:eventId/manage" element={<EventManagementPage />} />
-              <Route path="events/:eventId/revenue" element={<RevenueDashboard />} />
-              <Route path="reports" element={<ReportsPage />} />
-              <Route path="terms" element={<TermsPage />} />
-              <Route path="*" element={<Navigate to="/dashboard" replace />} />
-            </Routes>
-          </Dashboardlayout>
-        }
-      />
-    </Routes>
+    <Dashboardlayout>
+      <Routes>
+        <Route index element={<DashboardPage />} />
+        <Route path="settings" element={<UserSettingsPage />} />
+        <Route path="tickets" element={<MyTicketsPage />} />
+        <Route path="subscription" element={<SubscriptionPage />} />
+        <Route path="review" element={<ReviewPage />} />
+        <Route path="contact-admin" element={<div style={{ padding: '2rem' }}>Liên Lạc Với Admin</div>} />
+        <Route path="events/create" element={<CreateEventForm />} />
+        <Route path="events" element={<MyEventsPage />} />
+        <Route path="events/:eventId/manage" element={<EventManagementPage />} />
+        <Route path="events/:eventId/revenue" element={<RevenueDashboard />} />
+        <Route path="reports" element={<ReportsPage />} />
+        <Route path="terms" element={<TermsPage />} />
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      </Routes>
+    </Dashboardlayout>
   );
 };
 

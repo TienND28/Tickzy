@@ -10,6 +10,7 @@ import userService from './userService';
 import eventTypesService from './eventTypesService';
 import eventService from './eventService';
 import venueService from './venueService';
+import emailService from './emailService';
 
 // Authentication Service - HOÀN THÀNH
 export { authService };
@@ -40,6 +41,10 @@ export { approveEvent as eventApproveEvent, rejectEvent as eventRejectEvent } fr
 // Venue Service - MỚI TẠO
 export { venueService };
 export * from './venueService';
+
+// Email Service - MỚI TẠO
+export { emailService };
+export * from './emailService';
 
 // ============================= USAGE EXAMPLES =============================
 
@@ -151,6 +156,10 @@ BACKEND ROUTES ĐƯỢC MAPPING:
 - POST / -> venueService.createVenue()
 - PUT /:id -> venueService.updateVenue()
 - DELETE /:id -> venueService.deleteVenue()
+
+✅ EMAIL ROUTES (/api/email):
+- POST /send-verification -> emailService.sendVerificationEmail()
+- GET /verify/:token -> emailService.verifyEmail()
 */
 
 const services = {
@@ -161,6 +170,7 @@ const services = {
   eventTypes: eventTypesService,
   events: eventService,
   venues: venueService,
+  email: emailService,
 };
 
 export default services;

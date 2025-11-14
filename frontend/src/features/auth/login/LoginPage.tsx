@@ -4,9 +4,11 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
 import { useNavigate } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../../hooks/reduxHooks";
-import { loginWithMock, setCredentials } from "../authSlice";
+import { loginUser, loginWithMock, setCredentials } from "../authSlice";
+import { mockUsers } from "../../../mocks/users";
 import GoogleLoginButton from "../../../components/GoogleLoginButton/GoogleLoginButton";
-import SuccessPopup from "../../../components/SuccessPopup/SuccessPopup";
+import SuccessPopup from "../../../components/successPopup/SuccessPopup";
+import { useAuthModal } from "../../../contexts/LoginModalContext";
 import "./LoginPage.scss";
 
 type FormData = {
@@ -27,17 +29,19 @@ const schema = yup
   })
   .required();
 
-const LoginPage: React.FC<LoginPageProps> = ({ 
-  onSuccess, 
-  onSwitchToRegister, 
-  onSwitchToForgotPassword 
+const LoginPage: React.FC<LoginPageProps> = ({
+  onSuccess,
+  onSwitchToRegister,
+  onSwitchToForgotPassword
 }) => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const auth = useAppSelector((s) => s.auth);
+  const { prefillEmail } = useAuthModal();
   const [showPassword, setShowPassword] = useState(false);
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
   const [successUser, setSuccessUser] = useState<any>(null);
+  const [showEmailVerifiedMessage, setShowEmailVerifiedMessage] = useState(false);
 
   // Prevent scroll events on modal overlay
   useEffect(() => {
@@ -52,7 +56,7 @@ const LoginPage: React.FC<LoginPageProps> = ({
       modalOverlay.addEventListener('wheel', preventDefault, { passive: false });
       modalOverlay.addEventListener('touchmove', preventDefault, { passive: false });
       modalOverlay.addEventListener('scroll', preventDefault, { passive: false });
-      
+
       return () => {
         modalOverlay.removeEventListener('wheel', preventDefault);
         modalOverlay.removeEventListener('touchmove', preventDefault);
@@ -65,45 +69,156 @@ const LoginPage: React.FC<LoginPageProps> = ({
     register,
     handleSubmit,
     formState: { errors },
+    setValue,
   } = useForm<FormData>({
     resolver: yupResolver(schema),
+    defaultValues: {
+      email: prefillEmail || '',
+    },
   });
+
+  // Set email value when prefillEmail changes (from email verification)
+  useEffect(() => {
+    if (prefillEmail) {
+      setValue('email', prefillEmail);
+      setShowEmailVerifiedMessage(true);
+      // Hide message after 5 seconds
+      setTimeout(() => {
+        setShowEmailVerifiedMessage(false);
+      }, 5000);
+    }
+  }, [prefillEmail, setValue]);
 
   const onSubmit = async (data: FormData) => {
     try {
-      // Sử dụng mock login
-      const mockResultAction: any = await dispatch(loginWithMock(data));
-      if (loginWithMock.fulfilled.match(mockResultAction)) {
-        const user = mockResultAction.payload.user;
-        setSuccessUser(user);
-        setShowSuccessPopup(true);
-        console.log('✅ Mock login successful for:', user.email, 'Role:', user.role);
+      let resultAction: any;
+      
+      // LUÔN ưu tiên dùng API thật trước - để có token hợp lệ từ backend
+      // Mock data chỉ dùng khi API hoàn toàn không khả dụng (server down)
+      console.log('🔄 Attempting login with API first...');
+      
+      try {
+        // Thử login bằng API thật trước
+        resultAction = await dispatch(loginUser(data));
+
+        if (loginUser.fulfilled.match(resultAction)) {
+          // API login thành công - có token thật từ backend
+          console.log('✅ API login successful - using real token from backend');
+          const user = resultAction.payload.user;
+          const token = resultAction.payload.token;
+          
+          console.log('✅ Login successful for:', user.email);
+          console.log('✅ User role:', user.role);
+          console.log('✅ Token exists:', !!token);
+          console.log('✅ Token preview:', token ? `${token.substring(0, 30)}...` : 'NO TOKEN');
+          console.log('✅ Full user object:', JSON.stringify(user, null, 2));
+          
+          // Verify token và user được lưu trong Redux state
+          console.log('✅ Redux state updated with token and user');
+          
+          setSuccessUser(user);
+          setShowSuccessPopup(true);
+          return;
+        }
+        
+        // API login failed - kiểm tra lỗi
+        const errorMessage = (resultAction.payload as string) || '';
+        console.warn('⚠️ API login failed:', errorMessage);
+        
+        // Kiểm tra nếu là lỗi session limit
+        if (errorMessage.includes('active session')) {
+          console.warn('⚠️ Session limit reached. User needs to logout from other device/session.');
+          // Error message đã được set trong Redux state, sẽ hiển thị trong UI
+          return; // Không fallback sang mock
+        }
+        
+        // Chỉ fallback sang mock nếu là lỗi server (500+) hoặc network error
+        // KHÔNG fallback nếu là lỗi authentication (401/403) - user cần đăng ký/login đúng
+        if (errorMessage.includes('network') || errorMessage.includes('timeout') || errorMessage.includes('ECONNREFUSED')) {
+          console.warn('⚠️ Network/server error - falling back to mock data for UI testing only');
+          console.warn('⚠️ NOTE: Mock token will NOT work with admin API - you need real token');
+          
+          // Kiểm tra nếu là mock account
+          const mockUser = mockUsers.find(u => 
+            u.email.toLowerCase() === data.email.toLowerCase() && 
+            u.password === data.password
+          );
+          
+          if (mockUser) {
+            resultAction = await dispatch(loginWithMock(data));
+            if (loginWithMock.fulfilled.match(resultAction)) {
+              const user = resultAction.payload.user;
+              setSuccessUser(user);
+              setShowSuccessPopup(true);
+              console.warn('⚠️ Using mock login - Admin panel will NOT work with mock token!');
+              console.warn('⚠️ Please create admin account in database and login with real API');
+              return;
+            }
+          }
+        }
+        
+        // Nếu không phải network error, hiển thị lỗi từ API
+        console.error('❌ Login failed:', errorMessage);
+        // Error sẽ được hiển thị tự động qua auth.error trong Redux state
+        
+      } catch (apiError: any) {
+        // Network error hoặc server down
+        console.error('❌ API login error:', apiError);
+        
+        // Chỉ fallback nếu thực sự là network/server error
+        if (!apiError.response || apiError.response.status >= 500) {
+          console.warn('⚠️ Server error - falling back to mock data for UI testing only');
+          
+          const mockUser = mockUsers.find(u => 
+            u.email.toLowerCase() === data.email.toLowerCase() && 
+            u.password === data.password
+          );
+          
+          if (mockUser) {
+            resultAction = await dispatch(loginWithMock(data));
+            if (loginWithMock.fulfilled.match(resultAction)) {
+              const user = resultAction.payload.user;
+              setSuccessUser(user);
+              setShowSuccessPopup(true);
+              console.warn('⚠️ Using mock login - Admin panel will NOT work!');
+              return;
+            }
+          }
+        } else {
+          // Nếu là lỗi authentication (400, 401, 403), error đã được set trong Redux state
+          console.error('❌ Authentication error:', apiError.response?.data?.message || apiError.message);
+        }
+      }
+      
+      // Nếu đến đây mà chưa login thành công, error đã được set trong Redux state
+      if (resultAction && (loginUser.rejected.match(resultAction) || loginWithMock.rejected.match(resultAction))) {
+        console.error('❌ Login failed:', resultAction.payload);
       }
     } catch (err) {
-      console.error('Mock login failed:', err);
+      console.error('Login error:', err);
     }
   };
 
   const handleSuccessClose = () => {
     setShowSuccessPopup(false);
-    
+
     if (onSuccess) {
       onSuccess(); // Close modal
     }
+
+    // Lấy returnUrl và redirect về trang parent
+    const returnUrl = sessionStorage.getItem('auth_return_url') || '/';
+    sessionStorage.removeItem('auth_return_url');
     
-    // Navigate after popup closes
-    if (successUser?.role === 'admin') {
-      navigate("/dashboard");
-      } else if (successUser?.role === 'organizer') {
-      navigate("/dashboard");
-    } else {
-      navigate("/home");
-    }
+    console.log('✅ [LoginPage] Login successful, redirecting to parent page:', returnUrl);
+    
+    // Navigate về trang parent
+    navigate(returnUrl, { replace: true });
   };
 
   // Modal content
   return (
-    <div 
+    <div
       className="login-modal-overlay"
       onWheel={(e) => e.preventDefault()}
       onTouchMove={(e) => e.preventDefault()}
@@ -111,7 +226,7 @@ const LoginPage: React.FC<LoginPageProps> = ({
       style={{ touchAction: 'none' }}
     >
       <div className="modal-content">
-        <button 
+        <button
           className="modal-close"
           onClick={onSuccess}
           type="button"
@@ -124,6 +239,21 @@ const LoginPage: React.FC<LoginPageProps> = ({
               <div className="login-header">
                 <p className="subtitle">Đăng nhập</p>
               </div>
+
+              {/* Success message after email verification */}
+              {showEmailVerifiedMessage && prefillEmail && (
+                <div className="email-verified-message" style={{
+                  padding: '12px',
+                  backgroundColor: '#d4edda',
+                  border: '1px solid #c3e6cb',
+                  borderRadius: '4px',
+                  marginBottom: '16px',
+                  color: '#155724',
+                  fontSize: '14px'
+                }}>
+                  ✅ Email <strong>{prefillEmail}</strong> đã được xác thực thành công! Vui lòng nhập mật khẩu để đăng nhập.
+                </div>
+              )}
 
               <form onSubmit={handleSubmit(onSubmit)} className="login-form">
                 <div className="form-group">
@@ -173,7 +303,7 @@ const LoginPage: React.FC<LoginPageProps> = ({
                     <input type="checkbox" />
                     <span>Ghi nhớ đăng nhập</span>
                   </label>
-                  <button 
+                  <button
                     type="button"
                     className="forgot-password"
                     onClick={onSwitchToForgotPassword}
@@ -229,7 +359,7 @@ const LoginPage: React.FC<LoginPageProps> = ({
               <div className="login-footer">
                 <p>
                   Chưa có tài khoản?{" "}
-                  <button 
+                  <button
                     type="button"
                     className="register-link"
                     onClick={onSwitchToRegister}

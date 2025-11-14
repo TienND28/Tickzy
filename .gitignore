@@ -39,3 +39,6 @@ backend/logs/
 # === SYSTEM FILES ===
 Thumbs.db
 *.iml
+*.mp4
+*.mov
+*.avi

@@ -10,6 +10,37 @@ import "./index.scss";
 // TẠM THỜI dùng test ID, sau thay bằng Client ID thật
 const GOOGLE_CLIENT_ID = "test-client-id";
 
+// Scrollbar auto-hide logic (giống Facebook)
+let scrollTimeout: NodeJS.Timeout | null = null;
+
+const handleScroll = () => {
+  const html = document.documentElement;
+  const body = document.body;
+  
+  // Thêm class "scrolling" khi đang scroll
+  html.classList.add('scrolling');
+  body.classList.add('scrolling');
+  
+  // Xóa timeout cũ nếu có
+  if (scrollTimeout) {
+    clearTimeout(scrollTimeout);
+  }
+  
+  // Sau 1 giây không scroll thì ẩn scrollbar
+  scrollTimeout = setTimeout(() => {
+    html.classList.remove('scrolling');
+    body.classList.remove('scrolling');
+    scrollTimeout = null;
+  }, 1000);
+};
+
+// Thêm event listener khi DOM ready
+if (typeof window !== 'undefined') {
+  window.addEventListener('scroll', handleScroll, { passive: true });
+  window.addEventListener('wheel', handleScroll, { passive: true });
+  window.addEventListener('touchmove', handleScroll, { passive: true });
+}
+
 const root = ReactDOM.createRoot(
   document.getElementById("root") as HTMLElement
 );

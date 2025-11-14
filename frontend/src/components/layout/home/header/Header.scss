@@ -4,13 +4,16 @@
   left: 0 !important;
   right: 0 !important;
   width: 100% !important;
-  z-index: 9999 !important; // Tăng z-index để đảm bảo luôn ở trên cùng
-  background: #ffffff !important; // Background trắng đặc, không trong suốt
+  z-index: 9999 !important;
+  background: #ffffff !important;
   border-bottom: 1px solid rgba(0, 0, 0, 0.1);
   animation: none !important;
-  transform: translateZ(0) !important; // Tạo stacking context riêng
-  will-change: transform; // Tối ưu hóa performance
-  transition: all 0.3s ease; // Thêm transition mượt mà
+  transform: translateZ(0) !important;
+  will-change: transform;
+  transition: all 0.3s ease;
+  font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 
   // Thêm class khi scroll để có thể thay đổi style
   &.scrolled {
@@ -253,6 +256,9 @@
       color: #fff;
       border: none;
       padding: 0 1rem;
+      font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
 
       &:hover {
         background: #2719e5;
@@ -280,6 +286,9 @@
       background-size: 200% 200%;
       box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4);
       transition: all 0.4s ease;
+      font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
 
       // ánh sáng viền di chuyển quanh
       &::before {
@@ -307,12 +316,10 @@
         left: -75%;
         width: 50%;
         height: 100%;
-        background: linear-gradient(
-          120deg,
-          rgba(255, 255, 255, 0) 0%,
-          rgba(255, 255, 255, 0.6) 50%,
-          rgba(255, 255, 255, 0) 100%
-        );
+        background: linear-gradient(120deg,
+            rgba(255, 255, 255, 0) 0%,
+            rgba(255, 255, 255, 0.6) 50%,
+            rgba(255, 255, 255, 0) 100%);
         transform: skewX(-25deg);
         transition: 0.5s;
       }
@@ -335,6 +342,7 @@
         0% {
           background-position: 0% 50%;
         }
+
         100% {
           background-position: 300% 50%;
         }
@@ -518,6 +526,7 @@
       }
     }
   }
+
   // ========================
   // CỤM ACTION PHẢI (GỘP CHUNG)
   // ========================
@@ -594,6 +603,7 @@
       }
     }
   }
+
   // Mobile Navigation
   .mobile-nav {
     display: none;
@@ -636,11 +646,9 @@
       &.active {
         color: #6366f1;
         font-weight: 600;
-        background: linear-gradient(
-          90deg,
-          rgba(99, 102, 241, 0.1) 0%,
-          transparent 100%
-        );
+        background: linear-gradient(90deg,
+            rgba(99, 102, 241, 0.1) 0%,
+            transparent 100%);
         border-left: 3px solid #6366f1;
         padding-left: 1rem;
       }
@@ -730,6 +738,7 @@
     transform: translateY(-100%);
     opacity: 0;
   }
+
   to {
     transform: translateY(0);
     opacity: 1;
@@ -737,10 +746,12 @@
 }
 
 @keyframes bounce {
+
   0%,
   100% {
     transform: translateY(0);
   }
+
   50% {
     transform: translateY(-5px);
   }
@@ -751,6 +762,7 @@
     opacity: 0;
     transform: translateY(-6px) scale(0.98);
   }
+
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -762,6 +774,7 @@
     opacity: 0;
     transform: translateX(-50%) translateY(-2px);
   }
+
   to {
     opacity: 1;
     transform: translateX(-50%) translateY(0);
@@ -774,10 +787,12 @@
     transform: scale(1);
     box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
   }
+
   50% {
     transform: scale(1.05);
     box-shadow: 0 0 0 10px rgba(239, 68, 68, 0);
   }
+
   100% {
     transform: scale(1);
     box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
