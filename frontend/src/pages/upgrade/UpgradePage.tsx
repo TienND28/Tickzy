@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, Crown, Zap, Sparkles, ArrowLeft } from "lucide-react";
+import { Check, Zap, Crown } from "lucide-react";
 import "./UpgradePage.scss";
 
-export type SubscriptionPlan = "free" | "pro" | "premium";
+export type SubscriptionPlan = "free" | "pro";
 
 interface Plan {
   id: SubscriptionPlan;
@@ -30,8 +30,8 @@ const PricingPage: React.FC = () => {
       priceYearly: "0",
       description: "Hoàn toàn miễn phí để bắt đầu",
       icon: <Zap size={32} />,
-      color: "#6b7280",
-      gradient: "linear-gradient(135deg, #6b7280 0%, #9ca3af 100%)",
+      color: "#667eea",
+      gradient: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
       features: [
         "Mua vé sự kiện không giới hạn",
         "Xem thông tin sự kiện chi tiết",
@@ -46,10 +46,9 @@ const PricingPage: React.FC = () => {
       price: "199.000",
       priceYearly: "1.990.000",
       description: "Dành cho người tổ chức sự kiện",
-      icon: <Sparkles size={32} />,
-      color: "#667eea",
-      gradient: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
-      popular: true,
+      icon: <Crown size={32} />,
+      color: "#fbbf24",
+      gradient: "linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%)",
       features: [
         "Tất cả tính năng Free",
         "Tạo sự kiện không giới hạn",
@@ -58,27 +57,6 @@ const PricingPage: React.FC = () => {
         "Email marketing cơ bản",
         "Hỗ trợ ưu tiên",
         "Export dữ liệu CSV",
-      ],
-    },
-    {
-      id: "premium",
-      name: "Premium",
-      price: "499.000",
-      priceYearly: "4.990.000",
-      description: "Giải pháp hoàn chỉnh cho doanh nghiệp",
-      icon: <Crown size={32} />,
-      color: "#f59e0b",
-      gradient: "linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)",
-      features: [
-        "Tất cả tính năng Pro",
-        "Advanced analytics & reports",
-        "Custom branding cho sự kiện",
-        "API access",
-        "White-label options",
-        "Hỗ trợ 24/7",
-        "Priority ticket sales",
-        "Early access features",
-        "Team collaboration",
       ],
     },
   ];
@@ -126,11 +104,8 @@ const PricingPage: React.FC = () => {
           {plans.map((plan) => (
             <div
               key={plan.id}
-              className={`plan-card ${plan.popular ? "popular" : ""}`}
+              className="plan-card"
             >
-              {plan.popular && (
-                <div className="popular-badge">Phổ biến nhất</div>
-              )}
 
               <div className="plan-header">
                 <div className="plan-icon" style={{ background: plan.gradient }}>
@@ -174,7 +149,7 @@ const PricingPage: React.FC = () => {
                     : undefined
                 }
               >
-                {plan.id === "free" ? "Sử dụng miễn phí" : "Nâng cấp ngay"}
+                {plan.id === "free" ? "Đang sử dụng" : "Nâng cấp ngay"}
               </button>
 
               <div className="plan-features">
