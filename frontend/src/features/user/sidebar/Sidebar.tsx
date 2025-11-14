@@ -80,9 +80,23 @@ const Sidebar: React.FC = () => {
       {/* Menu Items */}
       <nav className="sidebar-menu">
         {menuItems.map((item) => {
-          const isActive = item.path === "/dashboard" 
-            ? location.pathname === "/dashboard" 
-            : location.pathname === item.path || location.pathname.startsWith(item.path + "/");
+          let isActive = false;
+          
+          // Kiểm tra xem có đang ở trang tạo sự kiện không
+          const isCreateEventPage = location.pathname === "/dashboard/events/create";
+          
+          if (item.path === "/dashboard") {
+            // Chỉ active khi đúng path và không phải trang tạo sự kiện
+            isActive = location.pathname === "/dashboard" && !isCreateEventPage;
+          } else if (item.path === "/dashboard/events") {
+            // Loại trừ trang tạo sự kiện khỏi active state
+            isActive = (location.pathname === item.path || 
+                      (location.pathname.startsWith(item.path + "/") && 
+                       !location.pathname.startsWith(item.path + "/create"))) && !isCreateEventPage;
+          } else {
+            // Các menu item khác chỉ active khi đúng path và không phải trang tạo sự kiện
+            isActive = (location.pathname === item.path || location.pathname.startsWith(item.path + "/")) && !isCreateEventPage;
+          }
           
           return (
             <Link
@@ -97,10 +111,10 @@ const Sidebar: React.FC = () => {
           );
         })}
         
-        {/* Tạo sự kiện button */}
+        {/* Tạo sự kiện button - chỉ active khi ở trang tạo sự kiện */}
         <Link
           to="/dashboard/events/create"
-          className="menu-item create-event-menu-item"
+          className={`menu-item create-event-menu-item ${location.pathname === "/dashboard/events/create" ? "active" : ""}`}
         >
           <PlusCircle size={24} />
           {!isCollapsed && <span>Tạo sự kiện</span>}

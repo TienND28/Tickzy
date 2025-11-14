@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { 
   Calendar, 
   Image as ImageIcon, 
@@ -327,12 +327,26 @@ const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange, label,
   const isDisabled = (date: Date | null) => {
     if (!date) return false;
     
+    const today = new Date();
+    const todayOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const dateOnly = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    
+    // Always disable dates in the past (before today)
+    if (dateOnly < todayOnly) {
+      return true;
+    }
+    // If same date as today, check time - disable if time is in the past
+    if (dateOnly.getTime() === todayOnly.getTime()) {
+      const dateTime = date.getHours() * 60 + date.getMinutes();
+      const todayTime = today.getHours() * 60 + today.getMinutes();
+      if (dateTime < todayTime) return true;
+    }
+    
     // Check minDate
     if (minDate) {
       // If minDate is provided, disable dates before minDate
       // For endTime picker, also disable dates equal to minDate (startTime)
       const minDateOnly = new Date(minDate.getFullYear(), minDate.getMonth(), minDate.getDate());
-      const dateOnly = new Date(date.getFullYear(), date.getMonth(), date.getDate());
       
       // Check if this is for endTime (minDate is startTime)
       // If same date, check time - endTime must be after startTime
@@ -349,7 +363,6 @@ const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange, label,
     // Check maxDate
     if (maxDate) {
       const maxDateOnly = new Date(maxDate.getFullYear(), maxDate.getMonth(), maxDate.getDate());
-      const dateOnly = new Date(date.getFullYear(), date.getMonth(), date.getDate());
       
       // If same date, check time - must be before or equal to maxDate
       if (dateOnly.getTime() === maxDateOnly.getTime()) {
@@ -441,45 +454,25 @@ const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange, label,
             <div className="picker-content-wrapper">
               <div className="calendar-container">
                 <div className="calendar-header">
-                  <div className="left-controls">
                     <button
                       type="button"
-                      className="nav-btn"
-                      onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear() - 1, currentMonth.getMonth(), 1))}
-                      aria-label="Prev year"
-                    >
-                      <ChevronsLeft size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      className="nav-btn"
+                    className="nav-btn-simple"
                       onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1))}
                       aria-label="Prev month"
                     >
-                      <ChevronLeft size={16} />
+                    <ChevronLeft size={18} />
                     </button>
-                  </div>
                   <div className="month-year">
                     {currentMonth.toLocaleString(undefined, { month: 'short' })} {currentMonth.getFullYear()}
                   </div>
-                  <div className="right-controls">
                     <button
                       type="button"
-                      className="nav-btn"
+                    className="nav-btn-simple"
                       onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1))}
                       aria-label="Next month"
                     >
-                      <ChevronRight size={16} />
+                    <ChevronRight size={18} />
                     </button>
-                    <button
-                      type="button"
-                      className="nav-btn"
-                      onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear() + 1, currentMonth.getMonth(), 1))}
-                      aria-label="Next year"
-                    >
-                      <ChevronsRight size={16} />
-                    </button>
-                  </div>
                 </div>
                 <div className="calendar-grid">
                   <div className="calendar-weekdays">
@@ -1510,7 +1503,9 @@ const STEPS = [
 
 export default function CreateEventForm() {
   const navigate = useNavigate();
+  const location = useLocation();
   const user = useAppSelector((state) => state.auth.user);
+  const navigationAttemptRef = useRef<string | null>(null);
   const [currentStep, setCurrentStep] = useState(1);
   const [eventTypes, setEventTypes] = useState<EventType[]>([]);
   const [venues, setVenues] = useState<Venue[]>([]);
@@ -1521,7 +1516,7 @@ export default function CreateEventForm() {
   const [editingTicketIndex, setEditingTicketIndex] = useState<number | null>(null);
   
   const [imagePositionModalOpen, setImagePositionModalOpen] = useState(false);
-  const [isOnlineEvent, setIsOnlineEvent] = useState(false);
+  const [isOnlineEvent] = useState(false); // Always false - only offline events supported
   const [venueName, setVenueName] = useState('');
   const [selectedVenueType, setSelectedVenueType] = useState<string>(''); // 'popular' venue or 'other'
   const [descriptionHtml, setDescriptionHtml] = useState('');
@@ -1539,6 +1534,11 @@ export default function CreateEventForm() {
   const [successModalOpen, setSuccessModalOpen] = useState(false);
   const [editSuccessModalOpen, setEditSuccessModalOpen] = useState(false);
   const [createdEventId, setCreatedEventId] = useState<string | null>(null);
+  const [showSaveDraftModal, setShowSaveDraftModal] = useState(false);
+  const [pendingNavigation, setPendingNavigation] = useState<(() => void) | null>(null);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [isEditingMode, setIsEditingMode] = useState(false);
+  const [validationError, setValidationError] = useState<string>('');
   const [paymentInfo, setPaymentInfo] = useState({
     accountHolder: '',
     accountNumber: '0',
@@ -1584,11 +1584,17 @@ export default function CreateEventForm() {
     const draftId = new URLSearchParams(window.location.search).get('draftId');
     if (draftId) {
       loadDraft(draftId);
+      setIsEditingMode(false); // Draft is considered new event
     }
     // Load pending event if editing
     const editId = new URLSearchParams(window.location.search).get('editId');
     if (editId) {
       loadPendingEvent(editId);
+      setIsEditingMode(true); // Editing existing event
+    }
+    // Check if editing from window.editingEventId
+    if ((window as any).editingEventId) {
+      setIsEditingMode(true);
     }
   }, []);
 
@@ -1625,10 +1631,25 @@ export default function CreateEventForm() {
             // Keep base64 images as strings for display (can be used directly in img src)
             // They will be converted to File when submitting if needed
 
+            // Convert base64 images back to display format if needed
+            if (loadedFormData.coverImage && typeof loadedFormData.coverImage === 'string' && loadedFormData.coverImage.startsWith('data:')) {
+              // Keep as base64 string for display
+            }
+            
+            if (loadedFormData.eventImage && typeof loadedFormData.eventImage === 'string' && loadedFormData.eventImage.startsWith('data:')) {
+              // Keep as base64 string for display
+            }
+            
+            // Restore organizer logo from base64
+            if (loadedFormData.organizer?.logo && typeof loadedFormData.organizer.logo === 'string' && loadedFormData.organizer.logo.startsWith('data:')) {
+              // Keep as base64 string for display - it will work directly in img src
+            }
+            
             // Restore form data from event
             setFormData(loadedFormData);
-            setCurrentStep(event.draftData.currentStep || 1);
-            setIsOnlineEvent(event.draftData.isOnlineEvent || false);
+            // Khi edit, form bắt đầu từ bước 1
+            setCurrentStep(1);
+            // isOnlineEvent always false - only offline events supported
             setVenueName(event.draftData.venueName || '');
             setSelectedVenueType(event.draftData.selectedVenueType || '');
             setDescriptionHtml(event.draftData.descriptionHtml || '');
@@ -1657,9 +1678,9 @@ export default function CreateEventForm() {
               eventType: eventTypes.find(t => t.name === event.category)?.id || '',
             }));
             setVenueName(event.location || '');
-            if (event.location === 'Sự kiện trực tuyến') {
-              setIsOnlineEvent(true);
-            }
+            // isOnlineEvent always false - only offline events supported
+            // Khi edit event không có draftData, form bắt đầu từ bước 1
+            setCurrentStep(1);
             // Parse date and time if available
             if (event.date && event.time) {
               try {
@@ -1684,6 +1705,7 @@ export default function CreateEventForm() {
           
           // Store event ID for update
           (window as any).editingEventId = eventId;
+          setIsEditingMode(true);
         }
       }
     } catch (error) {
@@ -1715,11 +1737,17 @@ export default function CreateEventForm() {
               loadedFormData.eventImage = file;
             }
           }
+          
+          // Restore organizer logo from base64
+          if (loadedFormData.organizer?.logo && typeof loadedFormData.organizer.logo === 'string' && loadedFormData.organizer.logo.startsWith('data:')) {
+            // Keep as base64 string for display - it will work directly in img src
+            // No need to convert to File unless user wants to change it
+          }
 
           // Restore form data from draft
           setFormData(loadedFormData);
           setCurrentStep(draft.draftData.currentStep || 1);
-          setIsOnlineEvent(draft.draftData.isOnlineEvent || false);
+          // isOnlineEvent always false - only offline events supported
           setVenueName(draft.draftData.venueName || '');
           setSelectedVenueType(draft.draftData.selectedVenueType || '');
           setDescriptionHtml(draft.draftData.descriptionHtml || '');
@@ -1793,6 +1821,18 @@ export default function CreateEventForm() {
         eventImageBase64 = formData.eventImage;
       }
 
+      // Convert organizer logo to base64
+      let organizerLogoBase64 = null;
+      if (formData.organizer.logo instanceof File) {
+        try {
+          organizerLogoBase64 = await fileToBase64(formData.organizer.logo);
+        } catch (error) {
+          console.error('Error converting organizer logo:', error);
+        }
+      } else if (typeof formData.organizer.logo === 'string') {
+        organizerLogoBase64 = formData.organizer.logo;
+      }
+
       // Create serializable form data
       const serializableFormData = {
         ...formData,
@@ -1804,7 +1844,7 @@ export default function CreateEventForm() {
         })),
         organizer: {
           ...formData.organizer,
-          logo: formData.organizer.logo instanceof File ? null : formData.organizer.logo,
+          logo: organizerLogoBase64,
         },
       };
 
@@ -1844,9 +1884,7 @@ export default function CreateEventForm() {
         time: formData.startTime
           ? new Date(formData.startTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
           : 'Chưa có giờ',
-        location: isOnlineEvent 
-          ? 'Sự kiện trực tuyến'
-          : venueName || 'Chưa có địa điểm',
+        location: venueName || 'Chưa có địa điểm',
         image: previewImage,
         status: 'draft' as const,
         category: eventTypes.find(t => t.id === formData.eventType)?.name || 'Chưa chọn loại',
@@ -1873,6 +1911,40 @@ export default function CreateEventForm() {
     }
   };
 
+  // Check if form has unsaved changes
+  useEffect(() => {
+    const hasData = Boolean(
+      formData.name.trim() || 
+      formData.description.trim() || 
+      formData.eventType || 
+      venueName.trim() ||
+      selectedVenueType ||
+      formData.ticketTypes.length > 0 ||
+      formData.startTime ||
+      formData.endTime ||
+      formData.eventDates.length > 0 ||
+      formData.coverImage ||
+      formData.eventImage ||
+      descriptionHtml.trim() ||
+      formData.organizer.name.trim() ||
+      formData.organizer.description.trim() ||
+      formData.organizer.logo ||
+      paymentInfo.accountHolder.trim() ||
+      paymentInfo.accountNumber !== '0' ||
+      paymentInfo.bankName.trim() ||
+      paymentInfo.branch.trim() ||
+      redInvoice.fullName.trim() ||
+      redInvoice.address.trim() ||
+      redInvoice.taxCode !== '0' ||
+      formData.customVenue.province ||
+      formData.customVenue.district ||
+      formData.customVenue.ward ||
+      formData.customVenue.street.trim()
+    );
+    
+    setHasUnsavedChanges(hasData);
+  }, [formData, venueName, selectedVenueType, descriptionHtml, paymentInfo, redInvoice]);
+
   // Auto-save draft when form data changes
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -1882,24 +1954,82 @@ export default function CreateEventForm() {
     return () => clearTimeout(timer);
   }, [formData, currentStep, isOnlineEvent, venueName, selectedVenueType]);
 
-  // Save draft when navigating away
+  // Custom navigation wrapper to intercept navigation attempts (not used directly, but kept for reference)
+  // Navigation is intercepted via click handler instead
+
+  // Intercept Link clicks and navigation attempts
   useEffect(() => {
-    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      saveDraft();
+    if (!hasUnsavedChanges) return;
+
+    const handleClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      const link = target.closest('a[href]') as HTMLAnchorElement;
+      
+      if (link && link.href) {
+        const href = link.getAttribute('href');
+        if (href && href.startsWith('/') && href !== location.pathname) {
+          e.preventDefault();
+          e.stopPropagation();
+          navigationAttemptRef.current = href;
+          setShowSaveDraftModal(true);
+          setPendingNavigation(() => () => {
+            const targetPath = navigationAttemptRef.current;
+            if (targetPath && typeof targetPath === 'string') {
+              navigate(targetPath);
+            }
+            navigationAttemptRef.current = null;
+            setShowSaveDraftModal(false);
+            setPendingNavigation(null);
+          });
+        }
+      }
     };
 
-    const handleRouteChange = () => {
-      saveDraft();
+    // Override window history to catch browser back/forward buttons
+    let isBlocking = false;
+    const handlePopState = (e: PopStateEvent) => {
+      if (hasUnsavedChanges && !isBlocking) {
+        isBlocking = true;
+        // Push state back to prevent navigation
+        window.history.pushState(null, '', location.pathname);
+        setShowSaveDraftModal(true);
+        setPendingNavigation(() => () => {
+          isBlocking = false;
+          window.history.back();
+          setShowSaveDraftModal(false);
+          setPendingNavigation(null);
+        });
+      }
+    };
+
+    // Push current state to history stack to enable back button detection
+    window.history.pushState(null, '', location.pathname);
+    
+    document.addEventListener('click', handleClick, true);
+    window.addEventListener('popstate', handlePopState);
+
+    return () => {
+      document.removeEventListener('click', handleClick, true);
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [hasUnsavedChanges, location.pathname, navigate]);
+
+  // Save draft when navigating away (beforeunload)
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (hasUnsavedChanges) {
+        e.preventDefault();
+        e.returnValue = 'Bạn có thay đổi chưa lưu. Bạn có muốn lưu vào nháp không?';
+        return e.returnValue;
+      }
     };
 
     window.addEventListener('beforeunload', handleBeforeUnload);
     
-    // Listen for navigation
     return () => {
       window.removeEventListener('beforeunload', handleBeforeUnload);
-      saveDraft(); // Save when component unmounts
     };
-  }, [formData, currentStep]);
+  }, [hasUnsavedChanges]);
 
   const loadData = async () => {
     try {
@@ -1956,9 +2086,83 @@ export default function CreateEventForm() {
 
       return newFormData;
     });
-    // Clear error when user types
-    if (errors[field]) {
-      setErrors(prev => ({ ...prev, [field]: '' }));
+
+    // Real-time validation
+    const validateFieldRealTime = (fieldName: string, fieldValue: any) => {
+      let error = '';
+      
+      switch (fieldName) {
+        case 'name':
+          if (!fieldValue || !fieldValue.trim()) {
+            error = 'Vui lòng nhập tên sự kiện';
+          } else if (fieldValue.trim().length < 3) {
+            error = 'Tên sự kiện phải có ít nhất 3 ký tự';
+          }
+          break;
+        
+        case 'eventType':
+          if (!fieldValue) {
+            error = 'Vui lòng chọn loại sự kiện';
+          }
+          break;
+        
+        case 'startTime':
+          if (!fieldValue) {
+            error = 'Vui lòng chọn thời gian bắt đầu';
+          } else {
+            const now = new Date();
+            const oneMinuteFromNow = new Date(now.getTime() + 60000);
+            const startDate = new Date(fieldValue);
+            if (startDate <= oneMinuteFromNow) {
+              error = 'Thời gian bắt đầu phải ít nhất 1 phút trong tương lai';
+            }
+          }
+          break;
+        
+        case 'organizer.name':
+          if (!fieldValue || !fieldValue.trim()) {
+            error = 'Vui lòng nhập tên ban tổ chức';
+          }
+          break;
+        
+        case 'organizer.description':
+          if (!fieldValue || !fieldValue.trim()) {
+            error = 'Vui lòng nhập thông tin ban tổ chức';
+          }
+          break;
+        
+        case 'customVenue.province':
+          if (selectedVenueType === 'Khác' && !fieldValue) {
+            error = 'Vui lòng chọn tỉnh/thành phố';
+          }
+          break;
+        
+        case 'customVenue.street':
+          if (selectedVenueType === 'Khác' && (!fieldValue || !fieldValue.trim())) {
+            error = 'Vui lòng nhập số nhà, đường';
+          }
+          break;
+      }
+
+      // Update error state
+      if (error) {
+        setErrors(prev => ({ ...prev, [field]: error }));
+      } else {
+        // Clear error if field is now valid
+        setErrors(prev => {
+          const newErrors = { ...prev };
+          delete newErrors[field];
+          return newErrors;
+        });
+      }
+    };
+
+    // Validate the changed field
+    validateFieldRealTime(field, value);
+    
+    // Clear validation error banner when user starts fixing errors
+    if (errors[field] && validationError) {
+      setValidationError('');
     }
   };
 
@@ -2197,11 +2401,10 @@ export default function CreateEventForm() {
           newErrors.eventType = 'Vui lòng chọn loại sự kiện';
         }
         
-        // Validate venue for offline events
-        if (!isOnlineEvent) {
-          if (!selectedVenueType) {
-            newErrors.selectedVenueType = 'Vui lòng chọn địa điểm sự kiện';
-          } else if (selectedVenueType === 'Khác') {
+        // Validate venue
+        if (!selectedVenueType) {
+          newErrors.selectedVenueType = 'Vui lòng chọn địa điểm sự kiện';
+        } else if (selectedVenueType === 'Khác') {
             // Chỉ validate các trường địa chỉ khi chọn "Khác"
             if (!venueName.trim()) {
               newErrors.venueName = 'Vui lòng nhập tên địa điểm';
@@ -2212,10 +2415,9 @@ export default function CreateEventForm() {
             if (!formData.customVenue.street.trim()) {
               newErrors['customVenue.street'] = 'Vui lòng nhập số nhà, đường';
             }
-          } else if (!venueName.trim()) {
-            // Khi chọn địa điểm phổ biến, chỉ cần kiểm tra venueName đã được điền
-            newErrors.venueName = 'Vui lòng chọn địa điểm sự kiện';
-          }
+        } else if (!venueName.trim()) {
+          // Khi chọn địa điểm phổ biến, chỉ cần kiểm tra venueName đã được điền
+          newErrors.venueName = 'Vui lòng chọn địa điểm sự kiện';
         }
         
         // Validate organizer info
@@ -2399,10 +2601,21 @@ export default function CreateEventForm() {
 
   const handleNext = () => {
     if (validateStep(currentStep)) {
+      setValidationError('');
       setCurrentStep(prev => Math.min(prev + 1, STEPS.length));
     } else {
+      // Hiển thị thông báo lỗi tổng quát
+      const stepNames = ['Thông tin sự kiện', 'Thời gian & Loại vé', 'Cài đặt', 'Thông tin thanh toán'];
+      const stepName = stepNames[currentStep - 1] || `Bước ${currentStep}`;
+      setValidationError(`Vui lòng nhập đúng thông tin ở phần "${stepName}". Vui lòng kiểm tra và sửa các trường được đánh dấu đỏ.`);
+      
       // Nếu có lỗi, scroll đến phần tử có lỗi đầu tiên
       scrollToFirstError();
+      
+      // Tự động ẩn thông báo sau 5 giây
+      setTimeout(() => {
+        setValidationError('');
+      }, 5000);
     }
   };
 
@@ -2416,9 +2629,21 @@ export default function CreateEventForm() {
       if (!validateStep(step)) {
         // If validation fails, go to the first step with errors
         setCurrentStep(step);
+        const stepNames = ['Thông tin sự kiện', 'Thời gian & Loại vé', 'Cài đặt', 'Thông tin thanh toán'];
+        const stepName = stepNames[step - 1] || `Bước ${step}`;
+        setValidationError(`Vui lòng nhập đúng thông tin ở phần "${stepName}". Vui lòng kiểm tra và sửa các trường được đánh dấu đỏ.`);
+        scrollToFirstError();
+        
+        // Tự động ẩn thông báo sau 5 giây
+        setTimeout(() => {
+          setValidationError('');
+        }, 5000);
         return;
       }
     }
+    
+    // Clear validation error if all steps are valid
+    setValidationError('');
 
     setLoading(true);
     try {
@@ -2431,57 +2656,48 @@ export default function CreateEventForm() {
       }
       submitData.append('eventType', formData.eventType);
       
-      // Venue - For offline events
-      if (!isOnlineEvent) {
-        if (selectedVenueType === 'Khác') {
-          // Khi chọn "Khác", gửi địa chỉ đầy đủ
-          const customVenueData = {
-            country: formData.customVenue.country || 'Việt Nam',
-            province: formData.customVenue.province,
-            district: formData.customVenue.district || '',
-            ward: formData.customVenue.ward || '',
-            street: formData.customVenue.street.trim(),
-          };
-          
-          // Append customVenue fields individually for proper parsing
-          submitData.append('customVenue[country]', customVenueData.country);
-          submitData.append('customVenue[province]', customVenueData.province);
-          if (customVenueData.district) {
-            submitData.append('customVenue[district]', customVenueData.district);
-          }
-          if (customVenueData.ward) {
-            submitData.append('customVenue[ward]', customVenueData.ward);
-          }
-          submitData.append('customVenue[street]', customVenueData.street);
-        } else {
-          // Khi chọn địa điểm phổ biến, chỉ gửi tên địa điểm và địa chỉ mặc định
-          // Tìm tỉnh/thành từ tên địa điểm (nếu có trong ngoặc đơn)
-          let defaultProvince = 'Hà Nội'; // Mặc định
-          if (venueName.includes('(TP.HCM)') || venueName.includes('(Hồ Chí Minh)')) {
-            defaultProvince = 'Thành phố Hồ Chí Minh';
-          } else if (venueName.includes('(Hà Nội)')) {
-            defaultProvince = 'Hà Nội';
-          }
-          
-          const customVenueData = {
-            country: 'Việt Nam',
-            province: defaultProvince,
-            district: '',
-            ward: '',
-            street: venueName.trim(),
-          };
-          
-          submitData.append('customVenue[country]', customVenueData.country);
-          submitData.append('customVenue[province]', customVenueData.province);
-          submitData.append('customVenue[street]', customVenueData.street);
+      // Venue - Only offline events supported
+      if (selectedVenueType === 'Khác') {
+        // Khi chọn "Khác", gửi địa chỉ đầy đủ
+        const customVenueData = {
+          country: formData.customVenue.country || 'Việt Nam',
+          province: formData.customVenue.province,
+          district: formData.customVenue.district || '',
+          ward: formData.customVenue.ward || '',
+          street: formData.customVenue.street.trim(),
+        };
+        
+        // Append customVenue fields individually for proper parsing
+        submitData.append('customVenue[country]', customVenueData.country);
+        submitData.append('customVenue[province]', customVenueData.province);
+        if (customVenueData.district) {
+          submitData.append('customVenue[district]', customVenueData.district);
         }
+        if (customVenueData.ward) {
+          submitData.append('customVenue[ward]', customVenueData.ward);
+        }
+        submitData.append('customVenue[street]', customVenueData.street);
       } else {
-        // For online events, we might not need venue, but backend requires either venue or customVenue
-        // So we'll use a minimal customVenue or skip if backend allows
-        // For now, let's use a placeholder
-        submitData.append('customVenue[country]', 'Việt Nam');
-        submitData.append('customVenue[province]', 'Online');
-        submitData.append('customVenue[street]', 'Sự kiện trực tuyến');
+        // Khi chọn địa điểm phổ biến, chỉ gửi tên địa điểm và địa chỉ mặc định
+        // Tìm tỉnh/thành từ tên địa điểm (nếu có trong ngoặc đơn)
+        let defaultProvince = 'Hà Nội'; // Mặc định
+        if (venueName.includes('(TP.HCM)') || venueName.includes('(Hồ Chí Minh)')) {
+          defaultProvince = 'Thành phố Hồ Chí Minh';
+        } else if (venueName.includes('(Hà Nội)')) {
+          defaultProvince = 'Hà Nội';
+        }
+        
+        const customVenueData = {
+          country: 'Việt Nam',
+          province: defaultProvince,
+          district: '',
+          ward: '',
+          street: venueName.trim(),
+        };
+        
+        submitData.append('customVenue[country]', customVenueData.country);
+        submitData.append('customVenue[province]', customVenueData.province);
+        submitData.append('customVenue[street]', customVenueData.street);
       }
       
       // Dates - use eventDates if available, otherwise use legacy startTime/endTime
@@ -2567,6 +2783,7 @@ export default function CreateEventForm() {
       setCreatedEventId(mockEventId);
       setLoading(false);
       setSuccessModalOpen(true);
+      setHasUnsavedChanges(false); // Reset unsaved changes flag
       
       // Uncomment code below if you want to call backend API
       // const response = await createOrganizerEvent(submitData as any);
@@ -2642,6 +2859,18 @@ export default function CreateEventForm() {
       eventImageBase64 = formData.eventImage;
     }
 
+    // Convert organizer logo to base64
+    let organizerLogoBase64 = null;
+    if (formData.organizer.logo instanceof File) {
+      try {
+        organizerLogoBase64 = await fileToBase64(formData.organizer.logo);
+      } catch (error) {
+        console.error('Error converting organizer logo:', error);
+      }
+    } else if (typeof formData.organizer.logo === 'string') {
+      organizerLogoBase64 = formData.organizer.logo;
+    }
+
     const serializableFormData = {
       ...formData,
       coverImage: coverImageBase64,
@@ -2652,7 +2881,7 @@ export default function CreateEventForm() {
       })),
       organizer: {
         ...formData.organizer,
-        logo: formData.organizer.logo instanceof File ? null : formData.organizer.logo,
+        logo: organizerLogoBase64,
       },
     };
 
@@ -2686,11 +2915,9 @@ export default function CreateEventForm() {
         : formData.startTime
           ? new Date(formData.startTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
           : '',
-      location: isOnlineEvent 
-        ? 'Sự kiện trực tuyến'
-        : formData.customVenue.street 
-          ? `${formData.customVenue.street}${formData.customVenue.ward ? ', ' + formData.customVenue.ward : ''}${formData.customVenue.district ? ', ' + formData.customVenue.district : ''}${formData.customVenue.province ? ', ' + formData.customVenue.province : ''}`.replace(/^,\s*|,\s*$/g, '').replace(/,\s*,/g, ',')
-          : '',
+      location: formData.customVenue.street 
+        ? `${formData.customVenue.street}${formData.customVenue.ward ? ', ' + formData.customVenue.ward : ''}${formData.customVenue.district ? ', ' + formData.customVenue.district : ''}${formData.customVenue.province ? ', ' + formData.customVenue.province : ''}`.replace(/^,\s*|,\s*$/g, '').replace(/,\s*,/g, ',')
+        : '',
       image: imageUrl,
       status: 'pending' as const,
       category: eventTypes.find(t => t.id === formData.eventType)?.name || '',
@@ -2722,6 +2949,7 @@ export default function CreateEventForm() {
         
         // Show edit success modal
         setEditSuccessModalOpen(true);
+        setHasUnsavedChanges(false); // Reset unsaved changes flag
         
         // Auto close modal after 3 seconds and navigate
         setTimeout(() => {
@@ -2746,7 +2974,55 @@ export default function CreateEventForm() {
     }
   };
 
+  // Handle save draft modal actions (for new event)
+  const handleSaveDraftAndLeave = async () => {
+    await saveDraft();
+    setShowSaveDraftModal(false);
+    if (pendingNavigation) {
+      pendingNavigation();
+      setPendingNavigation(null);
+    }
+    setHasUnsavedChanges(false);
+    navigationAttemptRef.current = null;
+  };
+
+  // Handle save changes modal actions (for editing event)
+  const handleSaveChangesAndLeave = async () => {
+    await saveDraft(); // Save changes to draft
+    setShowSaveDraftModal(false);
+    if (pendingNavigation) {
+      pendingNavigation();
+      setPendingNavigation(null);
+    }
+    setHasUnsavedChanges(false);
+    navigationAttemptRef.current = null;
+  };
+
+  const handleLeaveWithoutSaving = () => {
+    setShowSaveDraftModal(false);
+    if (pendingNavigation) {
+      pendingNavigation();
+      setPendingNavigation(null);
+    }
+    setHasUnsavedChanges(false);
+    navigationAttemptRef.current = null;
+  };
+
+  const handleCancelLeave = () => {
+    setShowSaveDraftModal(false);
+    setPendingNavigation(null);
+    navigationAttemptRef.current = null;
+    // Restore history state if needed
+    if (navigationAttemptRef.current) {
+      window.history.pushState(null, '', location.pathname);
+    }
+  };
+
   const handleCreateNewEvent = () => {
+    // Reset editing mode
+    setIsEditingMode(false);
+    delete (window as any).editingEventId;
+    
     // Reset form
     setFormData({
       name: '',
@@ -2775,7 +3051,7 @@ export default function CreateEventForm() {
     });
     setSelectedVenueType('');
     setVenueName('');
-    setIsOnlineEvent(false);
+    // isOnlineEvent always false - only offline events supported
     setProvinceSearch('');
     setShowProvinceSuggestions(false);
     setPaymentInfo({
@@ -2896,6 +3172,23 @@ export default function CreateEventForm() {
 
         {/* Form Content */}
         <div className="event-form-content">
+          {/* Validation Error Banner */}
+          {validationError && (
+            <div className="validation-error-banner">
+              <div className="validation-error-content">
+                <X size={20} className="validation-error-icon" />
+                <span className="validation-error-text">{validationError}</span>
+                <button
+                  type="button"
+                  className="validation-error-close"
+                  onClick={() => setValidationError('')}
+                  aria-label="Đóng thông báo"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
+          )}
           <div className="step-content">
             {/* Step 1: Event Information */}
             {currentStep === 1 && (
@@ -3000,45 +3293,10 @@ export default function CreateEventForm() {
                     </h2>
                   </div>
                   <div className="form-group">
-                    <label className="form-label">
-                      Loại sự kiện
-                    </label>
-                    <div className="radio-group">
-                      <div className="radio-option">
-                        <input
-                          type="radio"
-                          id="event-offline"
-                          name="event-type"
-                          checked={!isOnlineEvent}
-                          onChange={() => {
-                            setIsOnlineEvent(false);
-                            // Reset selectedVenueType khi chuyển sang offline
-                          }}
-                        />
-                        <label htmlFor="event-offline" className="radio-label">Sự kiện Offline</label>
-                      </div>
-                      <div className="radio-option">
-                        <input
-                          type="radio"
-                          id="event-online"
-                          name="event-type"
-                          checked={isOnlineEvent}
-                          onChange={() => {
-                            setIsOnlineEvent(true);
-                            // Reset venue selection khi chuyển sang online
-                            setSelectedVenueType('');
-                            setVenueName('');
-                            setProvinceSearch('');
-                            setShowProvinceSuggestions(false);
-                          }}
-                        />
-                        <label htmlFor="event-online" className="radio-label">Sự kiện Online</label>
-                      </div>
-                    </div>
+                    {/* Only offline events are supported */}
                   </div>
 
-                  {!isOnlineEvent && (
-                    <>
+                  <>
                       {/* Dropdown chọn địa điểm phổ biến */}
                       <div className="form-group" style={{ marginTop: '1.5rem' }}>
                         <label className="form-label">
@@ -3267,8 +3525,7 @@ export default function CreateEventForm() {
                           </div>
                         </>
                       )}
-                    </>
-                  )}
+                  </>
                 </div>
 
                 {/* Event Type - Separate Card */}
@@ -3716,10 +3973,19 @@ export default function CreateEventForm() {
                           className={`form-input ${errors['payment.accountHolder'] ? 'error' : ''}`}
                           value={paymentInfo.accountHolder}
                           onChange={(e) => {
-                            setPaymentInfo({ ...paymentInfo, accountHolder: e.target.value });
-                            if (errors['payment.accountHolder']) {
-                              setErrors(prev => ({ ...prev, 'payment.accountHolder': '' }));
+                            const newValue = e.target.value;
+                            setPaymentInfo({ ...paymentInfo, accountHolder: newValue });
+                            // Real-time validation
+                            if (!newValue || !newValue.trim()) {
+                              setErrors(prev => ({ ...prev, 'payment.accountHolder': 'Vui lòng nhập chủ tài khoản' }));
+                            } else {
+                              setErrors(prev => {
+                                const newErrors = { ...prev };
+                                delete newErrors['payment.accountHolder'];
+                                return newErrors;
+                              });
                             }
+                            if (validationError) setValidationError('');
                           }}
                           placeholder="Chủ tài khoản"
                           maxLength={100}
@@ -3740,10 +4006,19 @@ export default function CreateEventForm() {
                           className={`form-input ${errors['payment.accountNumber'] ? 'error' : ''}`}
                           value={paymentInfo.accountNumber}
                           onChange={(e) => {
-                            setPaymentInfo({ ...paymentInfo, accountNumber: e.target.value });
-                            if (errors['payment.accountNumber']) {
-                              setErrors(prev => ({ ...prev, 'payment.accountNumber': '' }));
+                            const newValue = e.target.value;
+                            setPaymentInfo({ ...paymentInfo, accountNumber: newValue });
+                            // Real-time validation
+                            if (!newValue || !newValue.trim() || newValue === '0') {
+                              setErrors(prev => ({ ...prev, 'payment.accountNumber': 'Vui lòng nhập số tài khoản' }));
+                            } else {
+                              setErrors(prev => {
+                                const newErrors = { ...prev };
+                                delete newErrors['payment.accountNumber'];
+                                return newErrors;
+                              });
                             }
+                            if (validationError) setValidationError('');
                           }}
                           placeholder="Số tài khoản"
                           maxLength={100}
@@ -3764,10 +4039,19 @@ export default function CreateEventForm() {
                           className={`form-input ${errors['payment.bankName'] ? 'error' : ''}`}
                           value={paymentInfo.bankName}
                           onChange={(e) => {
-                            setPaymentInfo({ ...paymentInfo, bankName: e.target.value });
-                            if (errors['payment.bankName']) {
-                              setErrors(prev => ({ ...prev, 'payment.bankName': '' }));
+                            const newValue = e.target.value;
+                            setPaymentInfo({ ...paymentInfo, bankName: newValue });
+                            // Real-time validation
+                            if (!newValue || !newValue.trim()) {
+                              setErrors(prev => ({ ...prev, 'payment.bankName': 'Vui lòng nhập tên ngân hàng' }));
+                            } else {
+                              setErrors(prev => {
+                                const newErrors = { ...prev };
+                                delete newErrors['payment.bankName'];
+                                return newErrors;
+                              });
                             }
+                            if (validationError) setValidationError('');
                           }}
                           placeholder="Tên ngân hàng"
                           maxLength={100}
@@ -3788,10 +4072,19 @@ export default function CreateEventForm() {
                           className={`form-input ${errors['payment.branch'] ? 'error' : ''}`}
                           value={paymentInfo.branch}
                           onChange={(e) => {
-                            setPaymentInfo({ ...paymentInfo, branch: e.target.value });
-                            if (errors['payment.branch']) {
-                              setErrors(prev => ({ ...prev, 'payment.branch': '' }));
+                            const newValue = e.target.value;
+                            setPaymentInfo({ ...paymentInfo, branch: newValue });
+                            // Real-time validation
+                            if (!newValue || !newValue.trim()) {
+                              setErrors(prev => ({ ...prev, 'payment.branch': 'Vui lòng nhập chi nhánh' }));
+                            } else {
+                              setErrors(prev => {
+                                const newErrors = { ...prev };
+                                delete newErrors['payment.branch'];
+                                return newErrors;
+                              });
                             }
+                            if (validationError) setValidationError('');
                           }}
                           placeholder="Chi nhánh"
                           maxLength={100}
@@ -3834,10 +4127,19 @@ export default function CreateEventForm() {
                           className={`form-input ${errors['redInvoice.fullName'] ? 'error' : ''}`}
                           value={redInvoice.fullName}
                           onChange={(e) => {
-                            setRedInvoice({ ...redInvoice, fullName: e.target.value });
-                            if (errors['redInvoice.fullName']) {
-                              setErrors(prev => ({ ...prev, 'redInvoice.fullName': '' }));
+                            const newValue = e.target.value;
+                            setRedInvoice({ ...redInvoice, fullName: newValue });
+                            // Real-time validation
+                            if (!newValue || !newValue.trim()) {
+                              setErrors(prev => ({ ...prev, 'redInvoice.fullName': 'Vui lòng nhập họ tên' }));
+                            } else {
+                              setErrors(prev => {
+                                const newErrors = { ...prev };
+                                delete newErrors['redInvoice.fullName'];
+                                return newErrors;
+                              });
                             }
+                            if (validationError) setValidationError('');
                           }}
                           placeholder="Họ tên"
                           maxLength={100}
@@ -3858,10 +4160,19 @@ export default function CreateEventForm() {
                           className={`form-input ${errors['redInvoice.address'] ? 'error' : ''}`}
                           value={redInvoice.address}
                           onChange={(e) => {
-                            setRedInvoice({ ...redInvoice, address: e.target.value });
-                            if (errors['redInvoice.address']) {
-                              setErrors(prev => ({ ...prev, 'redInvoice.address': '' }));
+                            const newValue = e.target.value;
+                            setRedInvoice({ ...redInvoice, address: newValue });
+                            // Real-time validation
+                            if (!newValue || !newValue.trim()) {
+                              setErrors(prev => ({ ...prev, 'redInvoice.address': 'Vui lòng nhập địa chỉ' }));
+                            } else {
+                              setErrors(prev => {
+                                const newErrors = { ...prev };
+                                delete newErrors['redInvoice.address'];
+                                return newErrors;
+                              });
                             }
+                            if (validationError) setValidationError('');
                           }}
                           placeholder="Địa chỉ"
                           maxLength={100}
@@ -3881,10 +4192,19 @@ export default function CreateEventForm() {
                         className={`form-input ${errors['redInvoice.taxCode'] ? 'error' : ''}`}
                         value={redInvoice.taxCode}
                         onChange={(e) => {
-                          setRedInvoice({ ...redInvoice, taxCode: e.target.value });
-                          if (errors['redInvoice.taxCode']) {
-                            setErrors(prev => ({ ...prev, 'redInvoice.taxCode': '' }));
+                          const newValue = e.target.value;
+                          setRedInvoice({ ...redInvoice, taxCode: newValue });
+                          // Real-time validation
+                          if (!newValue || !newValue.trim() || newValue === '0') {
+                            setErrors(prev => ({ ...prev, 'redInvoice.taxCode': 'Vui lòng nhập mã số thuế' }));
+                          } else {
+                            setErrors(prev => {
+                              const newErrors = { ...prev };
+                              delete newErrors['redInvoice.taxCode'];
+                              return newErrors;
+                            });
                           }
+                          if (validationError) setValidationError('');
                         }}
                         placeholder="Mã số thuế"
                         data-field="redInvoice.taxCode"
@@ -4128,6 +4448,118 @@ export default function CreateEventForm() {
                   }}
                 >
                   Quay lại danh sách
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Save Draft Confirmation Modal - For New Event */}
+      {showSaveDraftModal && !isEditingMode && (
+        <div 
+          className="save-draft-modal-overlay"
+          onClick={(e) => {
+            e.stopPropagation();
+            handleCancelLeave();
+          }}
+        >
+          <div 
+            className="save-draft-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="save-draft-modal-content">
+              {/* Icon */}
+              <div className="save-draft-icon">
+                <FileText size={40} />
+              </div>
+              
+              {/* Title */}
+              <h2 className="save-draft-title">Bạn có muốn tiếp tục tạo sự kiện không?</h2>
+              
+              {/* Message */}
+              <p className="save-draft-message">
+                Bạn đang có thay đổi chưa lưu. Bạn có muốn tiếp tục tạo sự kiện không?
+              </p>
+              
+              {/* Action Buttons */}
+              <div className="save-draft-actions">
+                <button
+                  type="button"
+                  className="save-draft-btn continue-btn"
+                  onClick={handleCancelLeave}
+                >
+                  Có
+                </button>
+                <button
+                  type="button"
+                  className="save-draft-btn leave-btn"
+                  onClick={handleLeaveWithoutSaving}
+                >
+                  Không
+                </button>
+                <button
+                  type="button"
+                  className="save-draft-btn save-btn"
+                  onClick={handleSaveDraftAndLeave}
+                >
+                  Lưu vào nháp
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Save Changes Confirmation Modal - For Editing Event */}
+      {showSaveDraftModal && isEditingMode && (
+        <div 
+          className="save-draft-modal-overlay"
+          onClick={(e) => {
+            e.stopPropagation();
+            handleCancelLeave();
+          }}
+        >
+          <div 
+            className="save-draft-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="save-draft-modal-content">
+              {/* Icon */}
+              <div className="save-draft-icon">
+                <Edit size={40} />
+              </div>
+              
+              {/* Title */}
+              <h2 className="save-draft-title">Bạn có muốn tiếp tục tạo sự kiện không?</h2>
+              
+              {/* Message */}
+              <p className="save-draft-message">
+                Bạn đang có thay đổi chưa lưu. Bạn có muốn tiếp tục tạo sự kiện không?
+              </p>
+              
+              {/* Action Buttons */}
+              <div className="save-draft-actions">
+                <button
+                  type="button"
+                  className="save-draft-btn continue-btn"
+                  onClick={handleCancelLeave}
+                >
+                  Có
+                </button>
+                <button
+                  type="button"
+                  className="save-draft-btn leave-btn"
+                  onClick={handleLeaveWithoutSaving}
+                >
+                  Không
+                </button>
+                <button
+                  type="button"
+                  className="save-draft-btn save-btn"
+                  onClick={handleSaveChangesAndLeave}
+                >
+                  Lưu vào nháp
                 </button>
               </div>
             </div>
