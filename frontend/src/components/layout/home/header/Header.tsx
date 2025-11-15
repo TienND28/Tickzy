@@ -90,7 +90,7 @@ const Header: React.FC = () => {
 
           <Link
             to="/news"
-            className={`nav-link ${location.pathname === "/news" ? "active" : ""}`}
+           className={`nav-link ${location.pathname === "/news" || location.pathname.startsWith('/news/') ? "active" : ""}`}
           >
             Tin tức
           </Link>
