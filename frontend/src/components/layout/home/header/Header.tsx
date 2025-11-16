@@ -191,54 +191,61 @@ const Header: React.FC = () => {
               </svg>
             </button>
           </div>
+        </nav>
 
-          {/* Action Buttons - Always show first two buttons */}
-          <div className="action-buttons">
-            <button
-              className="create-event-btn"
-              onClick={() => navigate('/create-event')}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="btn-icon">
-                <line x1="12" y1="5" x2="12" y2="19" />
-                <line x1="5" y1="12" x2="19" y2="12" />
-              </svg>
-              Tạo sự kiện
-            </button>
-            <button
-              className="upgrade-btn"
-              onClick={() => navigate('/upgrade')}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="btn-icon">
-                <polygon points="13,2 3,14 12,14 11,22 21,10 12,10" />
-              </svg>
-              Nâng cấp
-            </button>
-
+        {/* Action Buttons - Always show first two buttons */}
+        <div className="action-buttons">
+          <button 
+            className="create-event-btn"
+            onClick={() => {
+              if (user) {
+                navigate('/dashboard/events/create');
+              } else {
+                openLoginModal();
+              }
+            }}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="btn-icon">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Tạo sự kiện
+          </button>
+          <button 
+            className="upgrade-btn"
+            onClick={() => navigate('/upgrade')}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="btn-icon">
+              <polygon points="13,2 3,14 12,14 11,22 21,10 12,10"/>
+            </svg>
+            Nâng cấp
+          </button>
+            
             {/* Login Button or User Avatar */}
             {user ? (
               <div className="user-menu-wrapper">
                 <button
                   className="login-btn user-btn"
                   onClick={() => setIsAvatarMenuOpen(!isAvatarMenuOpen)}
-                  title={`${user.fullName || user.name || 'Người dùng'} (${user.email})`} // Tooltip hiện đầy đủ tên + email
+                  title={`${user?.fullName || user?.name || 'Người dùng'} (${user?.email || ''})`} // Tooltip hiện đầy đủ tên + email
                 >
                   <span className="user-avatar-small">
-                    {user.avatar || user.picture ? (
+                    {user?.avatar || user?.picture ? (
                       <img
-                        src={user.avatar || user.picture}
-                        alt={user.fullName || user.name || user.email}
+                        src={user?.avatar || user?.picture || ''}
+                        alt={user?.fullName || user?.name || user?.email || 'User'}
                         className="avatar-img"
                       />
                     ) : (
                       <span className="avatar-letter">
-                        {(user.fullName || user.name || user.email)
-                          ?.charAt(0)
+                        {(user?.fullName || user?.name || user?.email || 'U')
+                          .charAt(0)
                           .toUpperCase()}
                       </span>
                     )}
                   </span>
                   <span className="user-name-short">
-                    {(user.fullName || user.name || user.email)?.split(' ')[0]}
+                    {(user?.fullName || user?.name || user?.email || 'User').split(' ')[0]}
                   </span>
                 </button>
 
@@ -284,7 +291,6 @@ const Header: React.FC = () => {
               </button>
             )}
           </div>
-        </nav>
 
         {/* Mobile Menu Toggle */}
         <button
@@ -340,9 +346,14 @@ const Header: React.FC = () => {
           {user ? (
             <>
               <Link
-                to="/create-event"
-                className={`mobile-nav-link ${location.pathname === "/create-event" ? "active" : ""}`}
-                onClick={() => setIsMobileMenuOpen(false)}
+                to={user ? "/dashboard/events/create" : "/create-event"}
+                className={`mobile-nav-link ${location.pathname === "/dashboard/events/create" || location.pathname === "/create-event" ? "active" : ""}`}
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
+                  if (!user) {
+                    openLoginModal();
+                  }
+                }}
               >
                 <span className="mobile-icon">➕</span>
                 <span>Tạo sự kiện</span>
