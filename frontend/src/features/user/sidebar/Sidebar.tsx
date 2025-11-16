@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../../hooks/reduxHooks";
 import { logout } from "../../../features/auth/authSlice";
+import { useRole } from "../../../hooks/useRole";
 import {
   LayoutDashboard,
   Calendar,
@@ -21,20 +22,76 @@ const Sidebar: React.FC = () => {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
+  const { isUser, isOrganizer } = useRole();
   const [isCollapsed, setIsCollapsed] = useState(false);
 
-  const menuItems = [
+  const allMenuItems = [
     { label: "Tổng quan", icon: <LayoutDashboard size={24} />, path: "/dashboard" },
     { label: "Cài đặt tài khoản", icon: <Settings size={24} />, path: "/dashboard/settings" },
     { label: "Vé của tôi", icon: <Ticket size={24} />, path: "/dashboard/tickets" },
-    { label: "Sự kiện của tôi", icon: <Calendar size={24} />, path: "/dashboard/events" },
+    { label: "Sự kiện của tôi", icon: <Calendar size={24} />, path: "/dashboard/events", hideForUser: true },
     { label: "Đánh Giá", icon: <Star size={24} />, path: "/dashboard/review" },
     { label: "Liên Lạc Với Admin", icon: <MessageCircle size={24} />, path: "/dashboard/contact-admin" },
   ];
 
+  // Filter menu items based on role - hide "Sự kiện của tôi" for User role, show for Organizer
+  const menuItems = useMemo(() => {
+    const userRole = (user as any)?.role;
+    // Frontend và backend đều dùng 'attendee', không cần normalize
+    const normalizedRole = userRole;
+    
+    console.log('🔍 [Sidebar] Role check:', { 
+      isUser, 
+      isOrganizer, 
+      rawRole: userRole,
+      normalizedRole,
+      shouldHideEvents: isUser
+    });
+    
+    return allMenuItems.filter(item => {
+      // QUAN TRỌNG: Ẩn "Sự kiện của tôi" CHỈ cho User role
+      // Organizer PHẢI thấy "Sự kiện của tôi"
+      if (item.hideForUser) {
+        // Chỉ ẩn nếu là User role (không phải Organizer)
+        if (isUser) {
+          console.log('🚫 [Sidebar] Hiding "Sự kiện của tôi" for User role');
+          return false;
+        }
+        // Organizer và Admin thấy "Sự kiện của tôi"
+        console.log('✅ [Sidebar] Showing "Sự kiện của tôi" for Organizer/Admin');
+        return true;
+      }
+      // Các menu items khác hiển thị cho tất cả
+      return true;
+    });
+  }, [isUser, isOrganizer, user]);
+
   const handleLogout = () => {
+    console.log('🚪 [Sidebar] Logging out...');
+    
+    // Đóng dropdown menu nếu có
+    setIsCollapsed(false);
+    
+    // Xóa tất cả localStorage liên quan đến auth
+    localStorage.removeItem('auth_token');
+    localStorage.removeItem('auth_user');
+    localStorage.removeItem('google_login_pending_token');
+    localStorage.removeItem('google_login_pending_user');
+    localStorage.removeItem('google_login_pending_time');
+    localStorage.removeItem('google_login_popup_active');
+    localStorage.removeItem('google_login_popup_timestamp');
+    sessionStorage.removeItem('pending_google_email');
+    
+    // Dispatch logout để clear Redux state
     dispatch(logout());
-    navigate("/");
+    
+    // Navigate về homepage
+    navigate("/", { replace: true });
+    
+    // Force reload để đảm bảo tất cả state được clear
+    setTimeout(() => {
+      window.location.reload();
+    }, 100);
   };
 
   const userName = user?.fullName || user?.name || "User";

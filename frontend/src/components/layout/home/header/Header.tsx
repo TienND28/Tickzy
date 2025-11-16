@@ -50,9 +50,32 @@ const Header: React.FC = () => {
   }, [isAvatarMenuOpen]);
 
   const handleLogout = () => {
-    dispatch(logout());
-    navigate("/");
+    console.log('🚪 [Header] Logging out...');
+    
+    // Đóng dropdown menu
+    setIsAvatarMenuOpen(false);
     setIsMobileMenuOpen(false);
+    
+    // Xóa tất cả localStorage liên quan đến auth
+    localStorage.removeItem('auth_token');
+    localStorage.removeItem('auth_user');
+    localStorage.removeItem('google_login_pending_token');
+    localStorage.removeItem('google_login_pending_user');
+    localStorage.removeItem('google_login_pending_time');
+    localStorage.removeItem('google_login_popup_active');
+    localStorage.removeItem('google_login_popup_timestamp');
+    sessionStorage.removeItem('pending_google_email');
+    
+    // Dispatch logout để clear Redux state
+    dispatch(logout());
+    
+    // Navigate về homepage
+    navigate("/", { replace: true });
+    
+    // Force reload để đảm bảo tất cả state được clear
+    setTimeout(() => {
+      window.location.reload();
+    }, 100);
   };
 
   const toggleMobileMenu = () => {
@@ -242,7 +265,7 @@ const Header: React.FC = () => {
                       <div
                         className="dropdown-item"
                         onClick={() => {
-                          navigate("/settings");
+                          navigate("/dashboard/settings");
                           setIsAvatarMenuOpen(false);
                         }}
                       >

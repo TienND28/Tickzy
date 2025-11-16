@@ -120,10 +120,58 @@ const EventManagement: React.FC = () => {
         });
         
         setEvents(mappedEvents);
-      } catch (error) {
-        console.error('Error loading events:', error);
-        // Fallback to empty array on error
+      } catch (error: any) {
+        console.error('❌ Error loading events from API:', error);
+        console.error('❌ Error details:', {
+          message: error.message,
+          response: error.response?.data,
+          status: error.response?.status,
+          url: error.config?.url,
+          baseURL: error.config?.baseURL
+        });
+        
         setEvents([]);
+        
+        // Xử lý các loại lỗi khác nhau
+        let errorMessage = 'Không thể tải danh sách events từ server.';
+        
+        if (error.response) {
+          const status = error.response.status;
+          const backendMessage = error.response.data?.message || '';
+          
+          if (status === 401) {
+            // Unauthorized - Token không hợp lệ hoặc session expired
+            if (backendMessage.includes('session') || backendMessage.includes('expired') || backendMessage.includes('token')) {
+              errorMessage = 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
+              // Tự động logout và redirect sau 2 giây
+              setTimeout(() => {
+                localStorage.removeItem('auth_token');
+                localStorage.removeItem('auth_user');
+                window.location.href = '/';
+              }, 2000);
+            } else {
+              errorMessage = 'Bạn không có quyền truy cập. Vui lòng đăng nhập lại.';
+            }
+          } else if (status === 403) {
+            // Forbidden
+            errorMessage = 'Bạn không có quyền truy cập trang này.';
+          } else if (status === 404) {
+            errorMessage = 'API endpoint không tồn tại. Vui lòng kiểm tra cấu hình backend.';
+          } else if (status >= 500) {
+            errorMessage = 'Lỗi server. Vui lòng thử lại sau.';
+          } else if (backendMessage) {
+            errorMessage = backendMessage;
+          }
+        } else if (error.request) {
+          // Network error
+          errorMessage = 'Không thể kết nối đến server. Vui lòng kiểm tra:\n' +
+            '1. Backend có đang chạy không? (http://localhost:8000)\n' +
+            '2. Kiểm tra kết nối mạng';
+        } else {
+          errorMessage = error.message || errorMessage;
+        }
+        
+        alert(errorMessage);
       } finally {
         setLoading(false);
       }
