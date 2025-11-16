@@ -177,6 +177,18 @@ const AppContent: React.FC = () => {
     let hasRefreshedAfterLogin = false;
     
     const refreshUserProfile = async () => {
+      // QUAN TRỌNG: Kiểm tra xem có đang logout không
+      // Nếu đang logout, không refresh profile
+      try {
+        const isLoggingOut = sessionStorage.getItem('is_logging_out');
+        if (isLoggingOut === 'true') {
+          console.log('⏭️ [App] Skipping refresh - user is logging out');
+          return;
+        }
+      } catch (err) {
+        // Ignore
+      }
+      
       // Kiểm tra lại token và user từ Redux state
       if (!token || !user) {
         return;

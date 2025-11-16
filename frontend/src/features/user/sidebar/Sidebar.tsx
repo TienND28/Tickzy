@@ -66,32 +66,78 @@ const Sidebar: React.FC = () => {
     });
   }, [isUser, isOrganizer, user]);
 
-  const handleLogout = () => {
-    console.log('🚪 [Sidebar] Logging out...');
+  const handleLogout = (e: React.MouseEvent<HTMLButtonElement>) => {
+    // QUAN TRỌNG: Prevent default và stop propagation NGAY LẬP TỨC
+    e.preventDefault();
+    e.stopPropagation();
+    e.nativeEvent.stopImmediatePropagation();
     
-    // Đóng dropdown menu nếu có
-    setIsCollapsed(false);
+    console.log('🚪 [Sidebar] Logging out...', {
+      role: user?.role,
+      isOrganizer,
+      isUser,
+      timestamp: new Date().toISOString()
+    });
     
-    // Xóa tất cả localStorage liên quan đến auth
-    localStorage.removeItem('auth_token');
-    localStorage.removeItem('auth_user');
-    localStorage.removeItem('google_login_pending_token');
-    localStorage.removeItem('google_login_pending_user');
-    localStorage.removeItem('google_login_pending_time');
-    localStorage.removeItem('google_login_popup_active');
-    localStorage.removeItem('google_login_popup_timestamp');
-    sessionStorage.removeItem('pending_google_email');
+    // QUAN TRỌNG: Tạo một function logout độc lập, không phụ thuộc vào React
+    const performLogout = () => {
+      console.log('🔄 [Sidebar] Performing logout cleanup...');
+      
+      // Xóa tất cả localStorage liên quan đến auth
+      const keysToRemove = [
+        'auth_token',
+        'auth_user',
+        'google_login_pending_token',
+        'google_login_pending_user',
+        'google_login_pending_time',
+        'google_login_popup_active',
+        'google_login_popup_timestamp'
+      ];
+      
+      keysToRemove.forEach(key => {
+        try {
+          localStorage.removeItem(key);
+          console.log(`✅ [Sidebar] Removed localStorage: ${key}`);
+        } catch (err) {
+          console.error(`❌ [Sidebar] Error removing ${key}:`, err);
+        }
+      });
+      
+      // Xóa sessionStorage
+      try {
+        sessionStorage.removeItem('pending_google_email');
+        console.log('✅ [Sidebar] Removed sessionStorage: pending_google_email');
+      } catch (err) {
+        console.error('❌ [Sidebar] Error removing sessionStorage:', err);
+      }
+      
+      // Clear Redux state (dispatch logout)
+      try {
+        dispatch(logout());
+        console.log('✅ [Sidebar] Dispatched logout action');
+      } catch (err) {
+        console.error('❌ [Sidebar] Error dispatching logout:', err);
+      }
+      
+      // QUAN TRỌNG: Dùng window.location.replace để redirect
+      // Không dùng setTimeout vì có thể bị chặn bởi logic khác
+      console.log('🔄 [Sidebar] Redirecting to homepage...');
+      
+      // Đặt một flag trong sessionStorage để báo cho App.tsx biết đang logout
+      // Để App.tsx không refresh profile trong quá trình logout
+      try {
+        sessionStorage.setItem('is_logging_out', 'true');
+      } catch (err) {
+        // Ignore
+      }
+      
+      // Dùng window.location.replace ngay lập tức
+      // Không dùng setTimeout để tránh bị chặn
+      window.location.replace("/");
+    };
     
-    // Dispatch logout để clear Redux state
-    dispatch(logout());
-    
-    // Navigate về homepage
-    navigate("/", { replace: true });
-    
-    // Force reload để đảm bảo tất cả state được clear
-    setTimeout(() => {
-      window.location.reload();
-    }, 100);
+    // Gọi performLogout ngay lập tức
+    performLogout();
   };
 
   const userName = user?.fullName || user?.name || "User";
@@ -179,9 +225,15 @@ const Sidebar: React.FC = () => {
         
         {/* Logout Button */}
         <button 
+          type="button"
           className="menu-item logout-btn" 
           onClick={handleLogout}
+          onMouseDown={(e) => {
+            // Prevent default ngay cả khi mousedown
+            e.preventDefault();
+          }}
           title={isCollapsed ? "Đăng xuất" : ""}
+          style={{ cursor: 'pointer' }}
         >
           <LogOut size={24} />
           {!isCollapsed && <span>Đăng xuất</span>}
