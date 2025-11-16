@@ -3,7 +3,7 @@ export type MockUser = {
   email: string;
   password: string; // plain text for mock only
   name: string;
-  role: 'admin' | 'organizer' | 'user';
+  role: 'admin' | 'organizer' | 'attendee';
   phone?: string;
   avatar?: string;
 };
@@ -32,7 +32,7 @@ export const mockUsers: MockUser[] = [
     email: 'user', 
     password: 'user123', 
     name: 'Nguyễn Văn A',
-    role: 'user',
+    role: 'attendee',
     phone: '0923456789',
     avatar: 'https://ui-avatars.com/api/?name=Nguyen+Van+A&background=10b981&color=fff'
   },

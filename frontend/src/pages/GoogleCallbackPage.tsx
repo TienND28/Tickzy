@@ -5,6 +5,7 @@ import { setCredentials } from '../features/auth/authSlice';
 import { useAuthModal } from '../contexts/LoginModalContext';
 import axiosClient from '../api/axiosClient';
 import SuccessPopup from '../components/successPopup/SuccessPopup';
+import { normalizeRole } from '../utils/roleUtils';
 
 const GoogleCallbackPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -336,24 +337,20 @@ const GoogleCallbackPage: React.FC = () => {
               userId = typeof backendUser._id === 'object' ? String(backendUser._id) : backendUser._id.toString();
             }
 
-            // Map role từ backend sang frontend:
-            // Backend: 'admin', 'organizer', 'attendee'
-            // Frontend: 'admin', 'organizer', 'user'
-            let userRole = backendUser.role || 'attendee';
-            if (userRole === 'attendee') {
-              userRole = 'user';
-            }
+            // QUAN TRỌNG: Normalize role từ backend sang frontend
+            const frontendRole = normalizeRole(backendUser.role);
             
             console.log('🔄 [GoogleCallback] Role mapping:', {
               backendRole: backendUser.role,
-              frontendRole: userRole
+              frontendRole: frontendRole,
+              userId: userId
             });
 
-            // Normalize user object với role đã được map
+            // Normalize user object với role đã được normalize
             const normalizedUser = {
               ...backendUser,
               id: userId || backendUser.id || backendUser._id,
-              role: userRole, // Sử dụng role đã được map
+              role: frontendRole, // Sử dụng role đã được normalize
             };
 
             // Xóa localStorage cũ trước khi lưu mới
@@ -574,7 +571,9 @@ const GoogleCallbackPage: React.FC = () => {
         onClose={() => {
           setShowSuccessPopup(false);
           // Navigate based on role
+          // Frontend và backend đều dùng 'attendee', không cần normalize
           const role = successUser?.role;
+          
           if (role === 'admin') {
             navigate('/admin/dashboard');
           } else {

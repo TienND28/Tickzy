@@ -1,27 +1,33 @@
 import { useAppSelector } from './reduxHooks';
+import { normalizeRole, Role } from '../utils/roleUtils';
 
-export type UserRole = 'admin' | 'organizer' | 'user';
+export type UserRole = 'admin' | 'organizer' | 'attendee';
 
 export const useRole = () => {
   const user = useAppSelector(state => state.auth.user);
-  // Backend có thể trả về 'attendee', frontend dùng 'user'
-  // Normalize role: 'attendee' -> 'user'
-  const rawRole = (user as any)?.role as UserRole | 'attendee' | undefined;
-  let role: UserRole | undefined;
   
-  if (rawRole === 'attendee') {
-    role = 'user';
-  } else if (rawRole === 'admin' || rawRole === 'organizer' || rawRole === 'user') {
-    role = rawRole;
-  } else {
-    role = undefined;
+  // QUAN TRỌNG: Normalize role từ backend sang frontend
+  // User trong Redux đã được normalize rồi, nhưng double check để đảm bảo
+  const rawRole = (user as any)?.role;
+  const role = normalizeRole(rawRole) as UserRole | undefined;
+
+  // Debug log để kiểm tra role
+  if (user) {
+    console.log('🔍 [useRole] Role normalization:', {
+      rawRole,
+      normalizedRole: role,
+      isAdmin: role === 'admin',
+      isOrganizer: role === 'organizer',
+      isAttendee: role === 'attendee'
+    });
   }
 
   return {
     role: role,
     isAdmin: role === 'admin',
-    isOrganizer: role === 'organizer',
-    isUser: role === 'user', // Đã normalize 'attendee' thành 'user' ở trên
+    isOrganizer: role === 'organizer', // CHỈ trả về true khi role === 'organizer'
+    isAttendee: role === 'attendee', // CHỈ trả về true khi role === 'attendee'
+    isUser: role === 'attendee', // Alias cho backward compatibility
     isLoggedIn: !!user,
     hasRole: (requiredRole: UserRole) => role === requiredRole,
   };

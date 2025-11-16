@@ -424,7 +424,7 @@ export const authAPI = {
       email: userData.email,
       password: userData.password,
       name: userData.name,
-      role: 'user' as const, // Default role for new users
+      role: 'attendee' as const, // Default role for new users
       avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(userData.name)}&background=random`
     };
     

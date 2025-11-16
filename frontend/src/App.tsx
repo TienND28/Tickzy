@@ -10,6 +10,7 @@ import "./i18n/i18n";
 import Header from "./components/layout/home/header/Header";
 import RoleBasedRedirect from "./components/RoleBasedRedirect";
 import { getUserProfile } from "./services/userService";
+import { normalizeRole } from "./utils/roleUtils";
 
 const AppContent: React.FC = () => {
   const { currentModal, closeModal, switchToModal } = useAuthModal();
@@ -31,11 +32,8 @@ const AppContent: React.FC = () => {
         console.log('✅ [App] Token:', token ? 'Present' : 'Missing');
         console.log('✅ [App] User:', user);
         
-        // Map role từ backend sang frontend nếu cần
-        let userRole = user.role || 'attendee';
-        if (userRole === 'attendee') {
-          userRole = 'user';
-        }
+        // Frontend và backend đều dùng 'attendee', không cần map
+        const userRole = user.role || 'attendee';
         const normalizedUser = { ...user, role: userRole };
         
         // Xóa localStorage cũ trước
@@ -123,12 +121,9 @@ const AppContent: React.FC = () => {
           try {
             const user = JSON.parse(pendingUser);
             
-            // Map role từ backend sang frontend nếu cần
-            let userRole = user.role || 'attendee';
-            if (userRole === 'attendee') {
-              userRole = 'user';
-            }
-            const normalizedUser = { ...user, role: userRole };
+            // QUAN TRỌNG: Normalize role từ backend sang frontend
+            const frontendRole = normalizeRole(user.role);
+            const normalizedUser = { ...user, role: frontendRole };
             
             // Xóa localStorage cũ trước
             localStorage.removeItem('auth_token');
@@ -149,8 +144,9 @@ const AppContent: React.FC = () => {
             // Đóng modal nếu đang mở
             closeModal();
             
-            // Refresh trang
-            window.location.reload();
+            // KHÔNG reload trang - Redux đã update state rồi
+            // Chỉ navigate nếu cần
+            console.log('✅ [App] Login state updated via BroadcastChannel, no reload needed');
           } catch (error) {
             console.error('Error parsing pending user:', error);
           }
@@ -167,11 +163,46 @@ const AppContent: React.FC = () => {
     return () => clearInterval(interval);
   }, [dispatch, closeModal]);
 
-  // ✅ QUAN TRỌNG: Refresh user profile từ backend khi app load để đảm bảo role luôn mới nhất
+  // ✅ QUAN TRỌNG: Refresh user profile từ backend định kỳ để đảm bảo role luôn mới nhất
+  // Đặc biệt quan trọng khi admin đổi role của user
+  // Tối ưu: Không refresh ngay sau khi login để tránh reload nhiều lần
   useEffect(() => {
+    // Không refresh nếu không có token/user
+    if (!token || !user) {
+      return;
+    }
+    
+    // QUAN TRỌNG: Track thời gian login để tránh refresh quá sớm
+    const loginTime = Date.now();
+    let hasRefreshedAfterLogin = false;
+    
     const refreshUserProfile = async () => {
-      // Chỉ refresh nếu có token và user
+      // Kiểm tra lại token và user từ Redux state
       if (!token || !user) {
+        return;
+      }
+      
+      // QUAN TRỌNG: Không refresh trong 5 giây đầu sau khi login
+      // Để tránh reload nhiều lần khi vừa login
+      const timeSinceLogin = Date.now() - loginTime;
+      if (timeSinceLogin < 5000 && !hasRefreshedAfterLogin) {
+        console.log('⏭️ [App] Skipping refresh - too soon after login (', timeSinceLogin, 'ms)');
+        return;
+      }
+      
+      // QUAN TRỌNG: Double check - nếu Redux có user nhưng localStorage không có token
+      // Có thể đang trong quá trình logout, không refresh
+      const storedToken = localStorage.getItem('auth_token');
+      if (!storedToken || storedToken !== token) {
+        console.log('⏭️ [App] Token mismatch, skipping refresh');
+        return;
+      }
+
+      // QUAN TRỌNG: Không refresh nếu đang ở admin dashboard
+      // Admin không cần refresh profile định kỳ vì họ không bị đổi role
+      const currentPath = window.location.pathname;
+      if (currentPath.startsWith('/admin')) {
+        console.log('⏭️ [App] Skipping profile refresh - admin is in admin dashboard');
         return;
       }
 
@@ -179,47 +210,67 @@ const AppContent: React.FC = () => {
         console.log('🔄 [App] Refreshing user profile from backend to get latest role...');
         const updatedUser = await getUserProfile();
         
-        // Map role từ backend sang frontend
-        // Backend có thể trả về 'attendee', frontend dùng 'user'
-        const rawRole = updatedUser.role || 'attendee';
-        let userRole: 'user' | 'organizer' | 'admin';
-        if (rawRole === 'attendee') {
-          userRole = 'user';
-        } else if (rawRole === 'admin' || rawRole === 'organizer' || rawRole === 'user') {
-          userRole = rawRole;
-        } else {
-          userRole = 'user'; // Default fallback
-        }
-        const normalizedUser = { ...updatedUser, role: userRole };
+        // getUserProfile đã normalize role rồi
+        const userRole = updatedUser.role as 'attendee' | 'organizer' | 'admin';
         
-        // So sánh role mới với role cũ
-        const currentRole = (user as any)?.role;
-        if (currentRole !== userRole) {
-          console.log('🔄 [App] Role changed!', {
-            oldRole: currentRole,
-            newRole: userRole,
-            backendRole: updatedUser.role
+        // Normalize role cũ để so sánh đúng
+        const currentRawRole = (user as any)?.role;
+        const currentNormalizedRole = normalizeRole(currentRawRole);
+        
+        // So sánh role mới với role cũ (đã normalize cả hai)
+        if (currentNormalizedRole !== userRole) {
+          console.log('🔄 [App] Role changed! Reloading page...', {
+            oldRole: currentRawRole,
+            oldNormalized: currentNormalizedRole,
+            newRole: userRole
           });
           
           // Cập nhật Redux state và localStorage với role mới
-          dispatch(setCredentials({ token, user: normalizedUser }));
-          localStorage.setItem('auth_user', JSON.stringify(normalizedUser));
+          dispatch(setCredentials({ token, user: updatedUser }));
+          localStorage.setItem('auth_user', JSON.stringify(updatedUser));
           
           // Reload trang để áp dụng thay đổi role
           window.location.reload();
         } else {
           console.log('✅ [App] User role is up to date:', userRole);
+          hasRefreshedAfterLogin = true;
         }
       } catch (error) {
         console.error('❌ [App] Error refreshing user profile:', error);
-        // Không throw error để không làm crash app
+        // QUAN TRỌNG: Nếu error là 401 (unauthorized), có thể user đã logout
+        if ((error as any)?.response?.status === 401) {
+          console.log('🔒 [App] 401 Unauthorized - user may have logged out, clearing auth data');
+          localStorage.removeItem('auth_token');
+          localStorage.removeItem('auth_user');
+        }
       }
     };
 
-    // Chỉ refresh một lần khi app load (không refresh liên tục)
-    const timeoutId = setTimeout(refreshUserProfile, 1000);
+    // Refresh sau 5 giây (để tránh conflict với login flow)
+    const timeoutId = setTimeout(() => {
+      hasRefreshedAfterLogin = true;
+      refreshUserProfile();
+    }, 5000);
     
-    return () => clearTimeout(timeoutId);
+    // Refresh định kỳ mỗi 30 giây để detect role changes từ admin
+    const intervalId = setInterval(refreshUserProfile, 30000);
+    
+    // Refresh khi window focus (user quay lại tab) - nhưng không refresh trong 5 giây đầu
+    const handleFocus = () => {
+      if (!window.location.pathname.startsWith('/admin')) {
+        const timeSinceLogin = Date.now() - loginTime;
+        if (timeSinceLogin >= 5000) {
+          refreshUserProfile();
+        }
+      }
+    };
+    window.addEventListener('focus', handleFocus);
+    
+    return () => {
+      clearTimeout(timeoutId);
+      clearInterval(intervalId);
+      window.removeEventListener('focus', handleFocus);
+    };
   }, [token, user, dispatch]);
 
   return (

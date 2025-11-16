@@ -20,6 +20,17 @@ const RoleBasedRedirect: React.FC = () => {
     }
 
     const currentPath = location.pathname;
+    const userRole = (user as any)?.role;
+    const normalizedRole = userRole; // Không cần normalize nữa, frontend và backend đều dùng 'attendee'
+
+    console.log('🔍 [RoleBasedRedirect] Checking redirect:', {
+      currentPath,
+      isAdmin,
+      isOrganizer,
+      isUser,
+      userRole,
+      normalizedRole
+    });
 
     // Cho phép User và Organizer truy cập homepage tự do
     // Chỉ redirect admin từ homepage (HomePage đã tự xử lý)
@@ -29,14 +40,23 @@ const RoleBasedRedirect: React.FC = () => {
       return;
     }
 
+    // QUAN TRỌNG: Nếu admin đang ở /admin/*, KHÔNG redirect
+    // Admin phải được giữ ở admin dashboard
+    if (isAdmin && currentPath.startsWith('/admin')) {
+      console.log('✅ [RoleBasedRedirect] Admin is in admin dashboard - no redirect needed');
+      return;
+    }
+
     // Nếu admin đang ở /dashboard, redirect đến /admin/dashboard
     if (isAdmin && currentPath.startsWith('/dashboard')) {
+      console.log('🔄 [RoleBasedRedirect] Admin in user dashboard - redirecting to admin dashboard');
       navigate('/admin/dashboard', { replace: true });
       return;
     }
 
     // Nếu organizer hoặc user đang ở /admin, redirect đến /dashboard
     if ((isOrganizer || isUser) && currentPath.startsWith('/admin')) {
+      console.log('🔄 [RoleBasedRedirect] User/Organizer in admin area - redirecting to user dashboard');
       navigate('/dashboard', { replace: true });
       return;
     }

@@ -1,12 +1,13 @@
 import axiosClient from '../api/axiosClient';
+import { normalizeRole } from '../utils/roleUtils';
 
 // Types
-// Backend có thể trả về 'attendee', frontend dùng 'user'
+// Frontend và Backend đều dùng: 'admin', 'organizer', 'attendee'
 export interface User {
   _id: string;
   name: string;
   email: string;
-  role: 'user' | 'organizer' | 'admin' | 'attendee'; // Cho phép 'attendee' từ backend
+  role: 'attendee' | 'organizer' | 'admin'; // Frontend và Backend đều dùng 'attendee'
   profileImage?: string;
   phone?: string;
   address?: string;
@@ -45,7 +46,22 @@ export const getUserProfile = async (): Promise<User> => {
     const response = await axiosClient.get('/api/user/profile');
     const data = response.data as any;
     
-    return data.data || data.user || data;
+    const userData = data.data || data.user || data;
+    
+    // QUAN TRỌNG: Normalize role (convert 'user' cũ thành 'attendee' nếu có)
+    const normalizedRole = normalizeRole(userData.role);
+    
+    console.log('🔄 [userService] getUserProfile - Role normalization:', {
+      backendRole: userData.role,
+      normalizedRole: normalizedRole,
+      userId: userData.id || userData._id
+    });
+    
+    // Return user với role đã normalize
+    return {
+      ...userData,
+      role: normalizedRole
+    };
   } catch (error: any) {
     console.error('Get user profile error:', error);
     const errorMessage = error.response?.data?.message || 

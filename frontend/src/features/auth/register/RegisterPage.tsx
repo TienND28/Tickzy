@@ -450,7 +450,9 @@ const RegisterPage: React.FC<RegisterPageProps> = ({
               onSuccess();
             }
             // Navigate based on role
+            // Frontend và backend đều dùng 'attendee', không cần normalize
             const role = user?.role;
+            
             if (role === 'admin') {
               navigate("/admin/dashboard");
             } else {
@@ -720,7 +722,9 @@ const RegisterPage: React.FC<RegisterPageProps> = ({
             onSuccess();
           }
           // Navigate based on role
+          // Frontend và backend đều dùng 'attendee', không cần normalize
           const role = successUser?.role;
+          
           if (role === 'admin') {
             navigate("/admin/dashboard");
           } else {

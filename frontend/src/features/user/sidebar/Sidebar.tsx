@@ -35,19 +35,62 @@ const Sidebar: React.FC = () => {
 
   // Filter menu items based on role - hide "Sự kiện của tôi" for User role, show for Organizer
   const menuItems = useMemo(() => {
+    const userRole = (user as any)?.role;
+    // Frontend và backend đều dùng 'attendee', không cần normalize
+    const normalizedRole = userRole;
+    
+    console.log('🔍 [Sidebar] Role check:', { 
+      isUser, 
+      isOrganizer, 
+      rawRole: userRole,
+      normalizedRole,
+      shouldHideEvents: isUser
+    });
+    
     return allMenuItems.filter(item => {
-      // Ẩn "Sự kiện của tôi" cho User role
-      if (isUser && item.hideForUser) {
-        return false;
+      // QUAN TRỌNG: Ẩn "Sự kiện của tôi" CHỈ cho User role
+      // Organizer PHẢI thấy "Sự kiện của tôi"
+      if (item.hideForUser) {
+        // Chỉ ẩn nếu là User role (không phải Organizer)
+        if (isUser) {
+          console.log('🚫 [Sidebar] Hiding "Sự kiện của tôi" for User role');
+          return false;
+        }
+        // Organizer và Admin thấy "Sự kiện của tôi"
+        console.log('✅ [Sidebar] Showing "Sự kiện của tôi" for Organizer/Admin');
+        return true;
       }
-      // Hiển thị cho Organizer và Admin (nếu họ ở /dashboard thay vì /admin)
+      // Các menu items khác hiển thị cho tất cả
       return true;
     });
-  }, [isUser, isOrganizer]);
+  }, [isUser, isOrganizer, user]);
 
   const handleLogout = () => {
+    console.log('🚪 [Sidebar] Logging out...');
+    
+    // Đóng dropdown menu nếu có
+    setIsCollapsed(false);
+    
+    // Xóa tất cả localStorage liên quan đến auth
+    localStorage.removeItem('auth_token');
+    localStorage.removeItem('auth_user');
+    localStorage.removeItem('google_login_pending_token');
+    localStorage.removeItem('google_login_pending_user');
+    localStorage.removeItem('google_login_pending_time');
+    localStorage.removeItem('google_login_popup_active');
+    localStorage.removeItem('google_login_popup_timestamp');
+    sessionStorage.removeItem('pending_google_email');
+    
+    // Dispatch logout để clear Redux state
     dispatch(logout());
-    navigate("/");
+    
+    // Navigate về homepage
+    navigate("/", { replace: true });
+    
+    // Force reload để đảm bảo tất cả state được clear
+    setTimeout(() => {
+      window.location.reload();
+    }, 100);
   };
 
   const userName = user?.fullName || user?.name || "User";

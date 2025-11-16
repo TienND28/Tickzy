@@ -244,7 +244,9 @@ const LoginPage: React.FC<LoginPageProps> = ({
     }
 
     // Navigate after popup closes based on role
+    // Frontend và backend đều dùng 'attendee', không cần normalize
     const role = successUser?.role;
+    
     if (role === 'admin') {
       navigate("/admin/dashboard");
     } else {

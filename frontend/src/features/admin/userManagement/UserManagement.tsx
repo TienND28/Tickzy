@@ -9,7 +9,7 @@ interface User {
   name: string;
   email: string;
   avatar?: string;
-  role: 'admin' | 'organizer' | 'user';
+  role: 'admin' | 'organizer' | 'attendee';
   status: 'active' | 'banned';
   joinDate: string;
   lastActive: string;
@@ -26,7 +26,7 @@ const UserManagement: React.FC = () => {
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [detailUser, setDetailUser] = useState<User | null>(null);
   const [form, setForm] = useState({
-    name: '', email: '', role: 'user' as User['role'], status: 'active' as User['status'], avatar: ''
+    name: '', email: '', role: 'attendee' as User['role'], status: 'active' as User['status'], avatar: ''
   });
 
   const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -101,7 +101,7 @@ const UserManagement: React.FC = () => {
       name: user.name || 'Unknown',
       email: user.email || '',
       avatar: user.avatar || '',
-      role: user.role === 'attendee' ? 'user' : (user.role === 'admin' ? 'admin' : user.role === 'organizer' ? 'organizer' : 'user'),
+      role: user.role === 'admin' ? 'admin' : user.role === 'organizer' ? 'organizer' : 'attendee', // Frontend và backend đều dùng 'attendee'
       status: user.isActive ? 'active' : 'banned',
       joinDate,
       lastActive,
@@ -127,11 +127,8 @@ const UserManagement: React.FC = () => {
         console.log('📋 [UserManagement] Filters:', { searchTerm, statusFilter, roleFilter });
         
         // LUÔN dùng API thực từ backend
-        // Map role filter: frontend uses 'user' but backend uses 'attendee'
-        let backendRoleFilter = roleFilter;
-        if (roleFilter === 'user') {
-          backendRoleFilter = 'attendee';
-        }
+        // Frontend và backend đều dùng 'attendee', không cần map
+        const backendRoleFilter = roleFilter;
         
         const response = await adminService.getAllUsers({
           page: 1,
@@ -298,12 +295,8 @@ const UserManagement: React.FC = () => {
       
       console.log('✅ [UserManagement] User status updated successfully');
       
-      // Reload users after update - sử dụng cùng logic mapping như trong useEffect
-      // Map role filter: frontend uses 'user' but backend uses 'attendee'
-      let backendRoleFilter = roleFilter;
-      if (roleFilter === 'user') {
-        backendRoleFilter = 'attendee';
-      }
+      // Reload users after update - Frontend và backend đều dùng 'attendee'
+      const backendRoleFilter = roleFilter;
       
       const response = await adminService.getAllUsers({
         page: 1,
@@ -396,16 +389,18 @@ const UserManagement: React.FC = () => {
         return { text: t('user.roleAdmin'), color: '#ef4444', icon: '👑' };
       case 'organizer':
         return { text: t('user.roleOrganizer'), color: '#f59e0b', icon: '🎪' };
-      case 'user':
-        return { text: t('user.roleUser'), color: '#10b981', icon: '👤' };
+      case 'attendee':
+        return { text: 'Attendee', color: '#10b981', icon: '👤' };
+      case 'user': // Backward compatibility - convert old 'user' to 'attendee'
+        return { text: 'Attendee', color: '#10b981', icon: '👤' };
       default:
-        return { text: t('user.roleUser'), color: '#10b981', icon: '👤' };
+        return { text: 'Attendee', color: '#10b981', icon: '👤' };
     }
   };
 
   const openCreate = () => {
     setEditingUser(null);
-    setForm({ name: '', email: '', role: 'user', status: 'active', avatar: '' });
+    setForm({ name: '', email: '', role: 'attendee', status: 'active', avatar: '' });
     setShowAddModal(true);
   };
 
@@ -427,7 +422,7 @@ const UserManagement: React.FC = () => {
         await adminService.updateUser(editingUser.id, {
           name: form.name,
           email: form.email,
-          role: form.role === 'user' ? 'attendee' : form.role,
+          role: form.role, // Frontend và backend đều dùng 'attendee'
           isActive: form.status === 'active',
         });
       } else {
@@ -437,7 +432,7 @@ const UserManagement: React.FC = () => {
           name: form.name,
           email: form.email,
           password: 'TempPassword123!', // TODO: Should ask user for password or generate one
-          role: form.role === 'user' ? 'attendee' : form.role,
+          role: form.role, // Frontend và backend đều dùng 'attendee'
         });
       }
       
@@ -590,7 +585,7 @@ const UserManagement: React.FC = () => {
             <option value="all">{t('user.allRoles')}</option>
             <option value="admin">{t('user.roleAdmin')}</option>
             <option value="organizer">{t('user.roleOrganizer')}</option>
-            <option value="user">{t('user.roleUser')}</option>
+            <option value="attendee">Attendee</option>
           </select>
         </div>
       </div>
@@ -818,7 +813,7 @@ const UserManagement: React.FC = () => {
                     >
                       <option value="admin">{t('user.roleAdmin')}</option>
                       <option value="organizer">{t('user.roleOrganizer')}</option>
-                      <option value="user">{t('user.roleUser')}</option>
+                      <option value="attendee">Attendee</option>
                     </select>
                     <div className="select-arrow">▼</div>
                   </div>

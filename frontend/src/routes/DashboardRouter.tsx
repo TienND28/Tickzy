@@ -11,12 +11,34 @@ import ReviewPage from '../features/user/review/ReviewPage';
 
 // Component to handle events route - redirect User role to dashboard
 const EventsRoute: React.FC = () => {
-  const { isUser } = useRole();
+  const { isUser, isOrganizer } = useRole();
+  const user = useAppSelector(state => state.auth.user);
+  const userRole = (user as any)?.role;
+  // Frontend và backend đều dùng 'attendee', không cần normalize
+  const normalizedRole = userRole;
   
+  console.log('🔍 [EventsRoute] Role check:', { 
+    isUser, 
+    isOrganizer, 
+    rawRole: userRole,
+    normalizedRole
+  });
+  
+  // QUAN TRỌNG: User role KHÔNG có quyền truy cập "Sự kiện của tôi"
+  // Chỉ Organizer và Admin mới có quyền
   if (isUser) {
+    console.log('🚫 [EventsRoute] User role detected - redirecting to dashboard (User cannot access events)');
     return <Navigate to="/dashboard" replace />;
   }
   
+  // Organizer và Admin có quyền truy cập
+  if (isOrganizer || normalizedRole === 'organizer') {
+    console.log('✅ [EventsRoute] Organizer role - showing events page');
+    return <div>Sự kiện của tôi</div>;
+  }
+  
+  // Fallback: nếu không phải User, cho phép truy cập (có thể là Admin)
+  console.log('✅ [EventsRoute] Non-User role - showing events page');
   return <div>Sự kiện của tôi</div>;
 };
 
