@@ -3,16 +3,16 @@
 .contact-page {
   background: #1E1E1E;
   color: #ffffff;
-  font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  font-family: inherit;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  min-height: 100vh;
+  min-height: auto;
   position: relative;
 }
 
 .contact-hero {
   position: relative;
-  padding: 160px 24px 100px;
+  padding: 120px 24px 60px;
   overflow: hidden;
   background: linear-gradient(180deg, #1E1E1E 0%, #252525 50%, #1E1E1E 100%);
 }
@@ -105,8 +105,8 @@
 
 .hero-inner .shiny {
   color: #ffffff;
-  position: relative;
-  display: inline-block;
+  background: none;
+  -webkit-text-fill-color: #ffffff;
 }
 
 .hero-inner p {
@@ -120,18 +120,37 @@
 
 .contact-body {
   max-width: 1400px;
-  margin: 40px auto 80px;
-  padding: 0 32px;
+  margin: 40px auto 0;
+  padding: 0 32px 32px 32px;
   display: grid;
   grid-template-columns: 1.3fr 1fr;
-  gap: 40px;
+  gap: 36px;
   align-items: start;
+}
+
+.latest-strip {
+  /* remove bottom spacing so strip meets the footer */
+  margin-bottom: 0;
+  /* keep a small top gap from preceding sections */
+  margin-top: 40px;
+  position: relative;
+}
+
+/* Soft white gradient spacer under the latest strip to blend into the page/footer */
+.latest-strip::after {
+  /* disabled on Contact page to remove extra white band */
+  display: none;
+}
+
+.latest-strip > * {
+  position: relative;
+  z-index: 2;
 }
 
 @media (max-width: 1000px) {
   .contact-body {
     grid-template-columns: 1fr;
-    padding: 0 20px 60px;
+    padding: 0 20px 40px;
   }
 }
 
@@ -257,25 +276,34 @@
 }
 
 .btn.ghost {
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(10px);
-  border: 2px solid transparent;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid rgba(15, 23, 42, 0.06);
   border-radius: 14px;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.05)),
-    linear-gradient(135deg, #6366f1, #ec4899);
-  background-origin: border-box;
-  background-clip: padding-box, border-box;
-  color: #ffffff;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 6px 18px rgba(2, 6, 23, 0.08);
+  position: relative;
+  overflow: hidden;
+}
+
+.btn.ghost::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%);
+  opacity: 0;
+  transition: opacity 0.32s ease;
+  z-index: -1;
 }
 
 .btn.ghost:hover {
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(236, 72, 153, 0.2));
-  transform: translateY(-4px) scale(1.05);
-  box-shadow:
-    0 12px 48px rgba(99, 102, 241, 0.4),
-    0 0 0 2px rgba(236, 72, 153, 0.5) inset;
+  
+  color: #ffffff;
+  transform: translateY(-3px) scale(1.03);
+  box-shadow: 0 12px 40px rgba(99, 102, 241, 0.18);
+}
+
+.btn.ghost:hover::before {
+  opacity: 1;
 }
 
 .col.info-col {
