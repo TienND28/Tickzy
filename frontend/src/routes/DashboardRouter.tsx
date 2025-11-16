@@ -71,10 +71,12 @@ const DashboardRouter: React.FC = () => {
         <Route path="subscription" element={<SubscriptionPage />} />
         <Route path="review" element={<ReviewPage />} />
         <Route path="contact-admin" element={<div style={{ padding: '2rem' }}>Liên Lạc Với Admin</div>} />
-        {/* Events routes - only accessible for Organizer, redirect User to dashboard */}
+        {/* Events routes - only accessible for Organizer, redirect User/Attendee to dashboard */}
+        {/* Specific routes must come before the general 'events' route */}
         <Route path="events/create" element={<CreateEventForm />} />
         <Route path="events/:eventId/manage" element={<EventManagementPage />} />
         <Route path="events/:eventId/revenue" element={<RevenueDashboard />} />
+        {/* General events route with role-based access control */}
         <Route path="events" element={<EventsRoute />} />
         <Route path="reports" element={<ReportsPage />} />
         <Route path="terms" element={<TermsPage />} />
