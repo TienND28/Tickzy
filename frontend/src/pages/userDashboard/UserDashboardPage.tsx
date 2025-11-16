@@ -1,13 +1,41 @@
 import React, { useMemo, useEffect, useRef, useState } from "react";
-import { DollarSign, Calendar, Ticket, Star } from "lucide-react";
+import { DollarSign, Calendar, Ticket, Star, LayoutDashboard } from "lucide-react";
+import { FiMoon, FiSun } from "react-icons/fi";
 import Highcharts from "highcharts";
 import HighchartsReact from "highcharts-react-official";
 import "./UserDashboard.scss";
+
+// Type assertion for React 19 compatibility
+const IconMoon = FiMoon as React.ComponentType<{ className?: string }>;
+const IconSun = FiSun as React.ComponentType<{ className?: string }>;
+const IconDashboard = LayoutDashboard as React.ComponentType<{ className?: string; size?: number }>;
 
 const DashboardPage: React.FC = () => {
   const barChartRef = useRef<HighchartsReact.RefObject>(null);
   const donutChartRef = useRef<HighchartsReact.RefObject>(null);
   const [timeFilter, setTimeFilter] = useState<string>("all");
+  const [isDarkMode, setIsDarkMode] = useState(false);
+
+  // Check for dark mode and sync with document
+  useEffect(() => {
+    const checkDarkMode = () => {
+      const theme = document.documentElement.getAttribute('data-theme');
+      const isDark = theme === 'dark';
+      setIsDarkMode(isDark);
+    };
+
+    // Check initial theme
+    checkDarkMode();
+
+    // Listen for theme changes from other components
+    const observer = new MutationObserver(checkDarkMode);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme']
+    });
+
+    return () => observer.disconnect();
+  }, []);
 
   // Reflow charts on window resize
   useEffect(() => {
@@ -113,70 +141,79 @@ const DashboardPage: React.FC = () => {
   }, [timeFilter]);
 
   // Bar Chart Options
-  const barChartOptions = useMemo(() => ({
-    chart: {
-      type: "column",
-      height: 400, // Match donut chart height
-      backgroundColor: "transparent",
-    },
-    title: {
-      text: null,
-    },
-    xAxis: {
-      categories: revenueFluctuationData.dates,
-      labels: {
-        rotation: -45,
-        style: {
-          fontSize: "11px",
-          color: "#6b7280",
-        },
+  const barChartOptions = useMemo(() => {
+    const textColor = isDarkMode ? "#ffffff" : "#6b7280";
+    const lineColor = isDarkMode ? "rgba(255, 255, 255, 0.2)" : "#e5e7eb";
+    const gridLineColor = isDarkMode ? "rgba(255, 255, 255, 0.1)" : "rgba(229, 231, 235, 0.5)";
+    const tooltipBg = isDarkMode ? "rgba(42, 42, 42, 0.95)" : "rgba(255, 255, 255, 0.95)";
+    const tooltipText = isDarkMode ? "#ffffff" : "#1f2937";
+    const tooltipBorder = isDarkMode ? "#a78bfa" : "#667eea";
+    const tooltipHighlight = isDarkMode ? "#a78bfa" : "#667eea";
+
+    return {
+      chart: {
+        type: "column",
+        height: 400, // Match donut chart height
+        backgroundColor: "transparent",
       },
-      lineColor: "#e5e7eb",
-      tickColor: "#e5e7eb",
-      gridLineColor: "rgba(229, 231, 235, 0.5)", // Light gray grid lines
-    },
-    yAxis: {
       title: {
         text: null,
       },
-      labels: {
-        formatter: function() {
-          return (this as any).value + "M";
+      xAxis: {
+        categories: revenueFluctuationData.dates,
+        labels: {
+          rotation: -45,
+          style: {
+            fontSize: "11px",
+            color: textColor,
+          },
+        },
+        lineColor: lineColor,
+        tickColor: lineColor,
+        gridLineColor: gridLineColor,
+      },
+      yAxis: {
+        title: {
+          text: null,
+        },
+        labels: {
+          formatter: function() {
+            return (this as any).value + "M";
+          },
+          style: {
+            color: textColor,
+            fontSize: "12px",
+          },
+        },
+        min: 0,
+        max: 340,
+        tickPositions: [0, 80, 170, 250, 340], // Match với hình: 0M, 80M, 170M, 250M, 340M
+        gridLineColor: gridLineColor,
+        lineColor: lineColor,
+      },
+      legend: {
+        enabled: false,
+      },
+      tooltip: {
+        backgroundColor: tooltipBg,
+        borderColor: tooltipBorder,
+        borderRadius: 8,
+        borderWidth: 2,
+        shadow: {
+          color: "rgba(0, 0, 0, 0.1)",
+          offsetX: 0,
+          offsetY: 2,
+          opacity: 0.1,
+          width: 3,
         },
         style: {
-          color: "#6b7280",
-          fontSize: "12px",
+          color: tooltipText,
+          fontSize: "13px",
+        },
+        formatter: function() {
+          return `<b style="color: ${tooltipHighlight};">${(this as any).x}</b><br/>Doanh thu: <b>${(this as any).y}M ₫</b>`;
         },
       },
-      min: 0,
-      max: 340,
-      tickPositions: [0, 80, 170, 250, 340], // Match với hình: 0M, 80M, 170M, 250M, 340M
-      gridLineColor: "rgba(229, 231, 235, 0.5)", // Light gray grid lines như trong hình
-      lineColor: "#e5e7eb",
-    },
-    legend: {
-      enabled: false,
-    },
-    tooltip: {
-      backgroundColor: "rgba(255, 255, 255, 0.95)",
-      borderColor: "#667eea",
-      borderRadius: 8,
-      borderWidth: 2,
-      shadow: {
-        color: "rgba(0, 0, 0, 0.1)",
-        offsetX: 0,
-        offsetY: 2,
-        opacity: 0.1,
-        width: 3,
-      },
-      style: {
-        color: "#1f2937",
-        fontSize: "13px",
-      },
-      formatter: function() {
-        return `<b style="color: #667eea;">${(this as any).x}</b><br/>Doanh thu: <b>${(this as any).y}M ₫</b>`;
-      },
-    },
     plotOptions: {
       column: {
         borderRadius: 4, // Rounded tops như trong hình
@@ -212,10 +249,11 @@ const DashboardPage: React.FC = () => {
         data: revenueFluctuationData.revenues,
       },
     ],
-    credits: {
-      enabled: false,
-    },
-  }), [revenueFluctuationData]);
+      credits: {
+        enabled: false,
+      },
+    };
+  }, [revenueFluctuationData, isDarkMode]);
 
   // Mock data - Revenue Structure (Donut Chart)
   const revenueStructureData = useMemo(() => [
@@ -262,63 +300,113 @@ const DashboardPage: React.FC = () => {
   ], []);
 
   // Donut Chart Options
-  const donutChartOptions = useMemo(() => ({
-    chart: {
-      type: "pie",
-      height: 400,
-      backgroundColor: "transparent",
-    },
-    title: {
-      text: null,
-    },
-    tooltip: {
-      pointFormat: "{series.name}: <b>{point.percentage:.1f}%</b><br/>Doanh thu: <b>{point.y}M ₫</b>",
-    },
-    plotOptions: {
-      pie: {
-        innerSize: "50%",
-        allowPointSelect: true,
-        cursor: "pointer",
-        dataLabels: {
-          enabled: false,
+  const donutChartOptions = useMemo(() => {
+    const textColor = isDarkMode ? "#ffffff" : "#6b7280";
+    const tooltipBg = isDarkMode ? "rgba(42, 42, 42, 0.95)" : "rgba(255, 255, 255, 0.95)";
+    const tooltipText = isDarkMode ? "#ffffff" : "#1f2937";
+    const tooltipBorder = isDarkMode ? "#a78bfa" : "#667eea";
+
+    return {
+      chart: {
+        type: "pie",
+        height: 400,
+        backgroundColor: "transparent",
+      },
+      title: {
+        text: null,
+      },
+      tooltip: {
+        backgroundColor: tooltipBg,
+        borderColor: tooltipBorder,
+        borderRadius: 8,
+        borderWidth: 2,
+        style: {
+          color: tooltipText,
+          fontSize: "13px",
         },
-        showInLegend: true,
+        pointFormat: "{series.name}: <b>{point.percentage:.1f}%</b><br/>Doanh thu: <b>{point.y}M ₫</b>",
       },
-    },
-    legend: {
-      layout: "horizontal",
-      align: "center",
-      verticalAlign: "bottom",
-      itemStyle: {
-        fontSize: "10px",
-        color: "#6b7280",
-        fontWeight: "500",
+      plotOptions: {
+        pie: {
+          innerSize: "50%",
+          allowPointSelect: true,
+          cursor: "pointer",
+          dataLabels: {
+            enabled: false,
+          },
+          showInLegend: true,
+        },
       },
-      symbolHeight: 8,
-      symbolWidth: 8,
-      symbolRadius: 4,
-      itemMarginBottom: 5,
-      itemMarginTop: 5,
-      itemMarginRight: 12,
-      padding: 15,
-      margin: 15,
-      maxHeight: null, // Remove height restriction to show all items
-      enabled: true,
-      useHTML: false,
-    },
-    series: [
-      {
-        name: "Doanh thu",
-        data: revenueStructureData,
+      legend: {
+        layout: "horizontal",
+        align: "center",
+        verticalAlign: "bottom",
+        itemStyle: {
+          fontSize: "10px",
+          color: textColor,
+          fontWeight: "500",
+        },
+        symbolHeight: 8,
+        symbolWidth: 8,
+        symbolRadius: 4,
+        itemMarginBottom: 5,
+        itemMarginTop: 5,
+        itemMarginRight: 12,
+        padding: 15,
+        margin: 15,
+        maxHeight: null, // Remove height restriction to show all items
+        enabled: true,
+        useHTML: false,
       },
-    ],
-    credits: {
-      enabled: false,
-    },
-  }), [revenueStructureData]);
+      series: [
+        {
+          name: "Doanh thu",
+          data: revenueStructureData,
+        },
+      ],
+      credits: {
+        enabled: false,
+      },
+    };
+  }, [revenueStructureData, isDarkMode]);
 
   return (
     <div className="dashboard-page">
+      {/* Dashboard Header Bar */}
+      <div className="dashboard-header-bar">
+        {/* LEFT SIDE: Icon + Title + Subtitle */}
+        <div className="header-left">
+          <div className="header-icon-wrapper">
+            <IconDashboard className="header-icon" size={24} />
+          </div>
+          <div className="header-text">
+            <h1 className="page-title">Tổng quan</h1>
+            <p className="page-description">
+              Xem thống kê và phân tích tổng quan về hoạt động của bạn
+            </p>
+          </div>
+        </div>
+
+        {/* RIGHT SIDE: Action Buttons */}
+        <div className="header-actions">
+          <button 
+            type="button" 
+            className="header-action-btn"
+            title={isDarkMode ? "Chế độ sáng" : "Chế độ tối"}
+            onClick={() => {
+              setIsDarkMode(!isDarkMode);
+              document.documentElement.setAttribute('data-theme', !isDarkMode ? 'dark' : 'light');
+            }}
+          >
+            {isDarkMode ? (
+              <IconSun className="action-icon" />
+            ) : (
+              <IconMoon className="action-icon" />
+            )}
+          </button>
+        </div>
+      </div>
+
       {/* PHẦN 1: THỐNG KÊ TỔNG QUAN */}
       <div className="stats-section">
         <h2 className="section-title">Thống kê tổng quan</h2>

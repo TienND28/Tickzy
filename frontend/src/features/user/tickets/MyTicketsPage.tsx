@@ -1,7 +1,13 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Star } from "lucide-react";
+import { Star, Ticket as TicketIcon } from "lucide-react";
+import { FiMoon, FiSun } from "react-icons/fi";
 import "./MyTicketsPage.scss";
+
+// Type assertion for React 19 compatibility
+const IconMoon = FiMoon as React.ComponentType<{ className?: string }>;
+const IconSun = FiSun as React.ComponentType<{ className?: string }>;
+const IconTicket = TicketIcon as React.ComponentType<{ className?: string; size?: number }>;
 
 interface Ticket {
   id: string;
@@ -22,6 +28,28 @@ const MyTicketsPage: React.FC = () => {
   const navigate = useNavigate();
   const [statusFilter, setStatusFilter] = useState<string>("processing");
   const [timeFilter, setTimeFilter] = useState<string>("upcoming");
+  const [isDarkMode, setIsDarkMode] = useState(false);
+
+  // Check for dark mode and sync with document
+  useEffect(() => {
+    const checkDarkMode = () => {
+      const theme = document.documentElement.getAttribute('data-theme');
+      const isDark = theme === 'dark';
+      setIsDarkMode(isDark);
+    };
+
+    // Check initial theme
+    checkDarkMode();
+
+    // Listen for theme changes from other components
+    const observer = new MutationObserver(checkDarkMode);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme']
+    });
+
+    return () => observer.disconnect();
+  }, []);
 
   // Mock data cho vé đang xử lý
   const mockTickets: Ticket[] = [
@@ -109,7 +137,40 @@ const MyTicketsPage: React.FC = () => {
 
   return (
     <div className="my-tickets-page">
-      <h1 className="page-title">Vé của tôi</h1>
+      {/* Tickets Header Bar */}
+      <div className="tickets-header-bar">
+        {/* LEFT SIDE: Icon + Title + Subtitle */}
+        <div className="header-left">
+          <div className="header-icon-wrapper">
+            <IconTicket className="header-icon" size={24} />
+          </div>
+          <div className="header-text">
+            <h1 className="page-title">Vé của tôi</h1>
+            <p className="page-description">
+              Quản lý và xem thông tin các vé sự kiện của bạn
+            </p>
+          </div>
+        </div>
+
+        {/* RIGHT SIDE: Action Buttons */}
+        <div className="header-actions">
+          <button 
+            type="button" 
+            className="header-action-btn"
+            title={isDarkMode ? "Chế độ sáng" : "Chế độ tối"}
+            onClick={() => {
+              setIsDarkMode(!isDarkMode);
+              document.documentElement.setAttribute('data-theme', !isDarkMode ? 'dark' : 'light');
+            }}
+          >
+            {isDarkMode ? (
+              <IconSun className="action-icon" />
+            ) : (
+              <IconMoon className="action-icon" />
+            )}
+          </button>
+        </div>
+      </div>
 
       {/* Status Filters */}
       <div className="status-filters">

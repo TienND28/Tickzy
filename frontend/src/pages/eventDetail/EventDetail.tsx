@@ -1,8 +1,5 @@
-import { FaCalendar, FaMapMarkerAlt } from "react-icons/fa";
-import "./EventDetail.scss";
-
-const CalendarIcon = FaCalendar as React.ElementType;
-const LocationIcon = FaMapMarkerAlt as React.ElementType;
+import { Calendar, MapPin } from "lucide-react";
+import "./event-detail.scss";
 
 const EventDetail = () => {
   return (
@@ -15,13 +12,13 @@ const EventDetail = () => {
             </div>
             <div className="flex event-date">
               <div style={{ fontSize: "15px" }}>
-                <CalendarIcon />
+                <Calendar size={15} />
               </div>
               <div>20:00 - 23:00, 09 tháng 11, 2025</div>
             </div>
             <div className="flex">
               <div style={{ fontSize: "15px" }}>
-                <LocationIcon />
+                <MapPin size={15} />
               </div>
               <div className="event-date">
                 <div style={{ marginBottom: "10px" }}>Cat&Mouse Live Music</div>

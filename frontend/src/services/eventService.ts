@@ -102,9 +102,16 @@ export const searchEvents = async (params?: {
  * 
  * Lưu ý: Đây là alias của createOrganizerEvent, giữ lại để tương thích
  */
-export const createEvent = async (eventData: CreateEventData): Promise<Event> => {
+export const createEvent = async (eventData: CreateEventData | FormData): Promise<Event> => {
   try {
-    const response = await axiosClient.post('/api/events', eventData);
+    const isFormData = eventData instanceof FormData;
+    const config = isFormData ? {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    } : {};
+    
+    const response = await axiosClient.post('/api/events', eventData, config);
     const data = response.data as any;
     
     // Backend có thể trả về { status: true, data: {...} } hoặc { success: true, data: {...} }
