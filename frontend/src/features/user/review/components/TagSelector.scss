@@ -1,0 +1,154 @@
+.tag-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+
+  .suggested-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .suggested-tag {
+    padding: 0.625rem 1.25rem;
+    border: 2px solid rgba(106, 90, 249, 0.3);
+    border-radius: 24px;
+    background: white;
+    color: #6a5af9;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+
+    &:hover {
+      border-color: #6a5af9;
+      background: rgba(106, 90, 249, 0.05);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(106, 90, 249, 0.2);
+    }
+
+    &.active {
+      background: linear-gradient(135deg, #6a5af9, #8e78ff);
+      border-color: transparent;
+      color: white;
+      box-shadow: 0 4px 16px rgba(106, 90, 249, 0.3);
+    }
+  }
+
+  .add-tag-button {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.25rem;
+    border: 2px dashed rgba(106, 90, 249, 0.3);
+    border-radius: 12px;
+    background: rgba(106, 90, 249, 0.05);
+    color: #6a5af9;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+
+    &:hover {
+      border-color: #6a5af9;
+      background: rgba(106, 90, 249, 0.1);
+    }
+  }
+
+  .add-tag-input {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+
+    .tag-input {
+      flex: 1;
+      padding: 0.75rem 1rem;
+      border: 2px solid rgba(106, 90, 249, 0.3);
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-family: inherit;
+
+      &:focus {
+        outline: none;
+        border-color: #6a5af9;
+        box-shadow: 0 0 0 4px rgba(106, 90, 249, 0.1);
+      }
+    }
+
+    .add-tag-btn,
+    .cancel-tag-btn {
+      padding: 0.75rem;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+
+    .add-tag-btn {
+      background: linear-gradient(135deg, #6a5af9, #8e78ff);
+      color: white;
+
+      &:hover {
+        transform: scale(1.05);
+      }
+    }
+
+    .cancel-tag-btn {
+      background: #ef4444;
+      color: white;
+
+      &:hover {
+        transform: scale(1.05);
+      }
+    }
+  }
+
+  .selected-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    padding: 1rem;
+    background: rgba(106, 90, 249, 0.05);
+    border-radius: 12px;
+
+    .selected-label {
+      font-weight: 600;
+      color: #6b7280;
+      font-size: 0.9rem;
+    }
+
+    .selected-tag {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      background: linear-gradient(135deg, #6a5af9, #8e78ff);
+      color: white;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+
+      .remove-tag-btn {
+        background: rgba(255, 255, 255, 0.2);
+        border: none;
+        border-radius: 50%;
+        width: 20px;
+        height: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s ease;
+
+        &:hover {
+          background: rgba(255, 255, 255, 0.3);
+          transform: scale(1.1);
+        }
+      }
+    }
+  }
+}
+
