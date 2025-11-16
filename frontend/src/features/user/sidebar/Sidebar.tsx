@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../../hooks/reduxHooks";
 import { logout } from "../../../features/auth/authSlice";
+import { useRole } from "../../../hooks/useRole";
 import {
   LayoutDashboard,
   Calendar,
@@ -20,16 +21,29 @@ const Sidebar: React.FC = () => {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
+  const { isUser, isOrganizer } = useRole();
   const [isCollapsed, setIsCollapsed] = useState(false);
 
-  const menuItems = [
+  const allMenuItems = [
     { label: "Tổng quan", icon: <LayoutDashboard size={24} />, path: "/dashboard" },
     { label: "Cài đặt tài khoản", icon: <Settings size={24} />, path: "/dashboard/settings" },
     { label: "Vé của tôi", icon: <Ticket size={24} />, path: "/dashboard/tickets" },
-    { label: "Sự kiện của tôi", icon: <Calendar size={24} />, path: "/dashboard/events" },
+    { label: "Sự kiện của tôi", icon: <Calendar size={24} />, path: "/dashboard/events", hideForUser: true },
     { label: "Đánh Giá", icon: <Star size={24} />, path: "/dashboard/review" },
     { label: "Liên Lạc Với Admin", icon: <MessageCircle size={24} />, path: "/dashboard/contact-admin" },
   ];
+
+  // Filter menu items based on role - hide "Sự kiện của tôi" for User role, show for Organizer
+  const menuItems = useMemo(() => {
+    return allMenuItems.filter(item => {
+      // Ẩn "Sự kiện của tôi" cho User role
+      if (isUser && item.hideForUser) {
+        return false;
+      }
+      // Hiển thị cho Organizer và Admin (nếu họ ở /dashboard thay vì /admin)
+      return true;
+    });
+  }, [isUser, isOrganizer]);
 
   const handleLogout = () => {
     dispatch(logout());

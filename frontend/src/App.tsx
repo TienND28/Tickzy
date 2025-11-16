@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { useAppDispatch } from "./hooks/reduxHooks";
+import { useAppDispatch, useAppSelector } from "./hooks/reduxHooks";
 import { setCredentials } from "./features/auth/authSlice";
 import AppRoutes from "./routes/AppRoutes";
 import { AuthModalProvider, useAuthModal } from "./contexts/LoginModalContext";
@@ -8,13 +8,15 @@ import RegisterPage from "./features/auth/register/RegisterPage";
 import ForgotPasswordPage from "./features/auth/forgot-password/ForgotPasswordPage";
 import "./i18n/i18n";
 import Header from "./components/layout/home/header/Header";
+import RoleBasedRedirect from "./components/RoleBasedRedirect";
+import { getUserProfile } from "./services/userService";
 
 const AppContent: React.FC = () => {
   const { currentModal, closeModal, switchToModal } = useAuthModal();
   const dispatch = useAppDispatch();
+  const user = useAppSelector(state => state.auth.user);
+  const token = useAppSelector(state => state.auth.token);
   
-  // ✅ QUAN TRỌNG: Global listener cho BroadcastChannel message (từ tab mới khi verify email)
-  // Điều này đảm bảo trang chính có thể nhận message và tự động login ngay cả khi tab mới đã đóng
   useEffect(() => {
     const broadcastChannel = new BroadcastChannel('google_login_channel');
     
@@ -29,17 +31,21 @@ const AppContent: React.FC = () => {
         console.log('✅ [App] Token:', token ? 'Present' : 'Missing');
         console.log('✅ [App] User:', user);
         
-        // Kiểm tra xem đã login chưa (tránh duplicate)
-        const currentToken = localStorage.getItem('auth_token');
-        if (currentToken === token) {
-          console.log('⚠️ [App] Already logged in with this token, skipping...');
-          return;
+        // Map role từ backend sang frontend nếu cần
+        let userRole = user.role || 'attendee';
+        if (userRole === 'attendee') {
+          userRole = 'user';
         }
+        const normalizedUser = { ...user, role: userRole };
         
-        // Tự động login
-        dispatch(setCredentials({ token, user }));
+        // Xóa localStorage cũ trước
+        localStorage.removeItem('auth_token');
+        localStorage.removeItem('auth_user');
+        
+        // Tự động login với role đã được map
+        dispatch(setCredentials({ token, user: normalizedUser }));
         localStorage.setItem('auth_token', token);
-        localStorage.setItem('auth_user', JSON.stringify(user));
+        localStorage.setItem('auth_user', JSON.stringify(normalizedUser));
         
         // Xóa flag và localStorage
         localStorage.removeItem('google_login_popup_active');
@@ -117,9 +123,20 @@ const AppContent: React.FC = () => {
           try {
             const user = JSON.parse(pendingUser);
             
-            dispatch(setCredentials({ token: pendingToken, user }));
+            // Map role từ backend sang frontend nếu cần
+            let userRole = user.role || 'attendee';
+            if (userRole === 'attendee') {
+              userRole = 'user';
+            }
+            const normalizedUser = { ...user, role: userRole };
+            
+            // Xóa localStorage cũ trước
+            localStorage.removeItem('auth_token');
+            localStorage.removeItem('auth_user');
+            
+            dispatch(setCredentials({ token: pendingToken, user: normalizedUser }));
             localStorage.setItem('auth_token', pendingToken);
-            localStorage.setItem('auth_user', pendingUser);
+            localStorage.setItem('auth_user', JSON.stringify(normalizedUser));
             
             // Xóa pending data
             localStorage.removeItem('google_login_pending_token');
@@ -150,9 +167,65 @@ const AppContent: React.FC = () => {
     return () => clearInterval(interval);
   }, [dispatch, closeModal]);
 
+  // ✅ QUAN TRỌNG: Refresh user profile từ backend khi app load để đảm bảo role luôn mới nhất
+  useEffect(() => {
+    const refreshUserProfile = async () => {
+      // Chỉ refresh nếu có token và user
+      if (!token || !user) {
+        return;
+      }
+
+      try {
+        console.log('🔄 [App] Refreshing user profile from backend to get latest role...');
+        const updatedUser = await getUserProfile();
+        
+        // Map role từ backend sang frontend
+        // Backend có thể trả về 'attendee', frontend dùng 'user'
+        const rawRole = updatedUser.role || 'attendee';
+        let userRole: 'user' | 'organizer' | 'admin';
+        if (rawRole === 'attendee') {
+          userRole = 'user';
+        } else if (rawRole === 'admin' || rawRole === 'organizer' || rawRole === 'user') {
+          userRole = rawRole;
+        } else {
+          userRole = 'user'; // Default fallback
+        }
+        const normalizedUser = { ...updatedUser, role: userRole };
+        
+        // So sánh role mới với role cũ
+        const currentRole = (user as any)?.role;
+        if (currentRole !== userRole) {
+          console.log('🔄 [App] Role changed!', {
+            oldRole: currentRole,
+            newRole: userRole,
+            backendRole: updatedUser.role
+          });
+          
+          // Cập nhật Redux state và localStorage với role mới
+          dispatch(setCredentials({ token, user: normalizedUser }));
+          localStorage.setItem('auth_user', JSON.stringify(normalizedUser));
+          
+          // Reload trang để áp dụng thay đổi role
+          window.location.reload();
+        } else {
+          console.log('✅ [App] User role is up to date:', userRole);
+        }
+      } catch (error) {
+        console.error('❌ [App] Error refreshing user profile:', error);
+        // Không throw error để không làm crash app
+      }
+    };
+
+    // Chỉ refresh một lần khi app load (không refresh liên tục)
+    const timeoutId = setTimeout(refreshUserProfile, 1000);
+    
+    return () => clearTimeout(timeoutId);
+  }, [token, user, dispatch]);
+
   return (
     <>
-      <Header /> 
+      <Header />
+      <RoleBasedRedirect />
       <AppRoutes />
       {/* Render modal versions of auth pages */}
       {currentModal === 'login' && (

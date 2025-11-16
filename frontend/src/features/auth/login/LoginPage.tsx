@@ -243,17 +243,14 @@ const LoginPage: React.FC<LoginPageProps> = ({
       onSuccess(); // Close modal
     }
 
-    // Lấy returnUrl và redirect về trang parent
-    const returnUrl = sessionStorage.getItem("auth_return_url") || "/";
-    sessionStorage.removeItem("auth_return_url");
-
-    console.log(
-      "✅ [LoginPage] Login successful, redirecting to parent page:",
-      returnUrl
-    );
-
-    // Navigate về trang parent
-    navigate(returnUrl, { replace: true });
+    // Navigate after popup closes based on role
+    const role = successUser?.role;
+    if (role === 'admin') {
+      navigate("/admin/dashboard");
+    } else {
+      // User và Organizer về homepage sau khi login
+      navigate("/");
+    }
   };
 
   // Modal content

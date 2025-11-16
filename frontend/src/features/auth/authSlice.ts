@@ -106,27 +106,36 @@ const registerUser = createAsyncThunk<AuthResponse, { name: string; email: strin
       }
       
       // Thử dùng API thực trước
-    try {
-      const result = await registerWithCredentials(payload.name, payload.email, payload.password);
-        
-        // Nếu backend không trả về token (cần verify email), KHÔNG fallback sang mock
-        // Trả về result với token rỗng - user cần verify email trước
-        if (!result.token || result.token.trim() === '') {
-          console.log('✅ Backend register thành công nhưng chưa có token - user cần verify email trước');
-          // Trả về result với token rỗng - không fallback sang mock
+      try {
+        const result = await registerWithCredentials(payload.name, payload.email, payload.password);
+        // Nếu backend không trả về token (cần verify email), đây là trường hợp bình thường
+        // Backend không trả về token khi register, user cần verify email trước
+        // KHÔNG fallback sang mock trong trường hợp này
+        if (!result.token) {
+          console.log('✅ Backend register thành công, nhưng cần verify email trước (không có token)');
           return result;
         }
         
-      return result;
+        return result;
       } catch (apiError: any) {
-        // Nếu API fail, chỉ fallback sang mock nếu useMock = true
-        if (payload.useMock) {
-        console.log('⚠️ API register failed, fallback sang mock data:', apiError.message);
-        const mockResult = await registerWithMockData(payload.name, payload.email, payload.password);
-        return mockResult;
+        // Nếu lỗi là "Email already exists", KHÔNG fallback sang mock
+        // Throw error để hiển thị cho user
+        if (apiError.message?.includes('Email already exists') ||
+            apiError.message?.includes('Email đã được') ||
+            apiError.response?.status === 409) {
+          console.error('❌ Email already exists, không fallback sang mock');
+          throw apiError; // Re-throw để rejectWithValue xử lý
         }
-        // Nếu không dùng mock, throw error
-        throw apiError;
+        
+        // Chỉ fallback sang mock khi có lỗi network hoặc lỗi khác (không phải email exists)
+        console.log('⚠️ API register failed (không phải email exists), fallback sang mock data:', apiError.message);
+        try {
+          const mockResult = await registerWithMockData(payload.name, payload.email, payload.password);
+          return mockResult;
+        } catch (mockError: any) {
+          // Nếu mock cũng fail, throw error gốc từ API
+          throw apiError;
+        }
       }
     } catch (err: any) {
       const errorMessage = err.message || "Đã xảy ra lỗi khi đăng ký";
@@ -194,9 +203,15 @@ export const authSlice = createSlice({
       state.token = action.payload.token;
       state.user = action.payload.user ?? state.user;
       state.isAuthenticated = true;
+      // Xóa localStorage cũ trước để đảm bảo lấy role mới nhất
+      localStorage.removeItem("auth_token");
+      localStorage.removeItem("auth_user");
+      // Lưu token và user mới
       localStorage.setItem("auth_token", action.payload.token);
-      if (action.payload.user)
+      if (action.payload.user) {
         localStorage.setItem("auth_user", JSON.stringify(action.payload.user));
+        console.log('💾 [authSlice.setCredentials] User role saved:', action.payload.user.role);
+      }
     },
   },
   extraReducers(builder) {
@@ -232,9 +247,15 @@ export const authSlice = createSlice({
         state.token = action.payload.token;
         state.user = action.payload.user ?? null;
         state.isAuthenticated = true;
+        // Xóa localStorage cũ trước để đảm bảo lấy role mới nhất
+        localStorage.removeItem("auth_token");
+        localStorage.removeItem("auth_user");
+        // Lưu token và user mới với role mới nhất từ backend
         localStorage.setItem("auth_token", action.payload.token);
-        if (action.payload.user)
+        if (action.payload.user) {
           localStorage.setItem("auth_user", JSON.stringify(action.payload.user));
+          console.log('💾 [authSlice] User role saved:', action.payload.user.role);
+        }
       })
       .addCase(loginUser.rejected, (state, action) => {
         state.status = "failed";

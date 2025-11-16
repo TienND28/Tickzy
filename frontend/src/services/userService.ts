@@ -1,11 +1,12 @@
 import axiosClient from '../api/axiosClient';
 
 // Types
+// Backend có thể trả về 'attendee', frontend dùng 'user'
 export interface User {
   _id: string;
   name: string;
   email: string;
-  role: 'user' | 'organizer' | 'admin';
+  role: 'user' | 'organizer' | 'admin' | 'attendee'; // Cho phép 'attendee' từ backend
   profileImage?: string;
   phone?: string;
   address?: string;

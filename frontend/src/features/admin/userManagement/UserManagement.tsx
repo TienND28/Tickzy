@@ -183,15 +183,53 @@ const UserManagement: React.FC = () => {
         console.error('❌ Error details:', {
           message: error.message,
           response: error.response?.data,
-          status: error.response?.status
+          status: error.response?.status,
+          url: error.config?.url,
+          baseURL: error.config?.baseURL
         });
         
-        // Chỉ fallback to mock data nếu thực sự cần (API hoàn toàn fail)
-        // Nhưng tốt hơn là hiển thị empty và log error để user biết
         setUsers([]);
         
-        // Có thể thêm notification để user biết có lỗi
-        alert('Không thể tải danh sách users từ server. Vui lòng kiểm tra kết nối hoặc thử lại sau.');
+        // Xử lý các loại lỗi khác nhau
+        let errorMessage = 'Không thể tải danh sách users từ server.';
+        
+        if (error.response) {
+          const status = error.response.status;
+          const backendMessage = error.response.data?.message || '';
+          
+          if (status === 401) {
+            // Unauthorized - Token không hợp lệ hoặc session expired
+            if (backendMessage.includes('session') || backendMessage.includes('expired') || backendMessage.includes('token')) {
+              errorMessage = 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
+              // Tự động logout và redirect sau 2 giây
+              setTimeout(() => {
+                localStorage.removeItem('auth_token');
+                localStorage.removeItem('auth_user');
+                window.location.href = '/';
+              }, 2000);
+            } else {
+              errorMessage = 'Bạn không có quyền truy cập. Vui lòng đăng nhập lại.';
+            }
+          } else if (status === 403) {
+            // Forbidden - Không có quyền admin
+            errorMessage = 'Bạn không có quyền truy cập trang này. Chỉ admin mới có thể xem danh sách users.';
+          } else if (status === 404) {
+            errorMessage = 'API endpoint không tồn tại. Vui lòng kiểm tra cấu hình backend.';
+          } else if (status >= 500) {
+            errorMessage = 'Lỗi server. Vui lòng thử lại sau.';
+          } else if (backendMessage) {
+            errorMessage = backendMessage;
+          }
+        } else if (error.request) {
+          // Network error - không có response từ server
+          errorMessage = 'Không thể kết nối đến server. Vui lòng kiểm tra:\n' +
+            '1. Backend có đang chạy không? (http://localhost:8000)\n' +
+            '2. Kiểm tra kết nối mạng';
+        } else {
+          errorMessage = error.message || errorMessage;
+        }
+        
+        alert(errorMessage);
       }
     };
     

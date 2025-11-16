@@ -48,12 +48,30 @@ axiosClient.interceptors.response.use(
       
       // Nếu là lỗi 401 (Unauthorized) hoặc 403 (Forbidden)
       if (error.response.status === 401 || error.response.status === 403) {
-        const errorMessage = error.response.data?.message || 'Unauthorized';
+        const errorMessage = error.response.data?.message || error.response.data?.error?.message || 'Unauthorized';
         console.error('🔒 Authentication error:', errorMessage);
         
-        // Nếu là lỗi session expired hoặc invalid token
-        if (errorMessage.includes('token') || errorMessage.includes('session') || errorMessage.includes('expired')) {
+        // Nếu là lỗi session expired, invalid token, hoặc session không tồn tại
+        if (errorMessage.includes('token') || 
+            errorMessage.includes('session') || 
+            errorMessage.includes('expired') ||
+            errorMessage.includes('logged out') ||
+            errorMessage.includes('No token provided') ||
+            errorMessage.includes('Invalid or expired token')) {
           console.warn('⚠️ Token invalid or expired. User may need to login again.');
+          
+          // Chỉ tự động logout nếu đang ở trang admin (tránh logout khi đang login)
+          const currentPath = window.location.pathname;
+          if (currentPath.startsWith('/admin') || currentPath.startsWith('/dashboard')) {
+            console.warn('⚠️ Auto-logout due to session expired');
+            // Xóa token và user info
+            localStorage.removeItem('auth_token');
+            localStorage.removeItem('auth_user');
+            // Redirect về trang chủ sau 1 giây để user thấy thông báo
+            setTimeout(() => {
+              window.location.href = '/';
+            }, 1000);
+          }
         }
       }
     } else if (error.request) {
@@ -62,6 +80,7 @@ axiosClient.interceptors.response.use(
         method: error.config?.method,
         message: error.message,
       });
+      console.error('⚠️ Có thể backend không chạy hoặc CORS chưa được cấu hình');
     } else {
       console.error('❌ API Error:', error.message);
     }

@@ -175,45 +175,26 @@ export const checkEmailExists = async (email: string): Promise<EmailCheckRespons
         };
       }
       
-      // "Your email has not been verified" → Email tồn tại nhưng chưa verify
-      if (errorMessage.includes('email has not been verified') || 
-          errorMessage.includes('not been verified')) {
-        console.log('✅ [checkEmailExists] Email exists but not verified');
-        return {
-          exists: true,
-          hasPassword: true, // Có thể có password hoặc không, nhưng email tồn tại
-          hasGoogleId: false
-        };
+      // Các error khác từ backend (email not verified, deactivated, etc.)
+      // Chỉ trả về exists: true nếu chắc chắn email tồn tại
+      if (statusCode === 400 && errorMessage) {
+        // Nếu là lỗi về email chưa verify hoặc account bị deactivate → email tồn tại
+        if (errorMessage.includes('not been verified') || 
+            errorMessage.includes('deactivated') ||
+            errorMessage.includes('active session')) {
+          console.log('✅ [checkEmailExists] Email exists (other error from backend)');
+          return {
+            exists: true,
+            hasPassword: false, // Không chắc, nhưng email tồn tại
+            hasGoogleId: false
+          };
+        }
       }
       
-      // "Your account has been deactivated" → Email tồn tại nhưng bị deactivate
-      if (errorMessage.includes('account has been deactivated') || 
-          errorMessage.includes('deactivated')) {
-        console.log('✅ [checkEmailExists] Email exists but deactivated');
-        return {
-          exists: true,
-          hasPassword: true, // Có thể có password hoặc không, nhưng email tồn tại
-          hasGoogleId: false
-        };
-      }
-      
-      // "This account already has X active session(s)" → Email tồn tại và có password
-      if (errorMessage.includes('active session')) {
-        console.log('✅ [checkEmailExists] Email exists with password (session limit)');
-        return {
-          exists: true,
-          hasPassword: true,
-          hasGoogleId: false
-        };
-      }
-      
-      // Nếu không match bất kỳ case nào ở trên, có thể là:
-      // 1. Email không tồn tại (nhưng backend trả về error khác)
-      // 2. Lỗi validation (email format không hợp lệ)
-      // 3. Lỗi network/server
-      // → Trả về exists: false để cho phép thử register (backend sẽ validate chính xác)
-      console.log('⚠️ [checkEmailExists] Unknown error message, allowing registration (backend will validate)');
-      console.log('⚠️ [checkEmailExists] Error details:', { statusCode, errorMessage });
+      // Nếu không chắc chắn, trả về exists: false để cho phép thử register (backend sẽ validate)
+      // Điều này tránh false positive khi có lỗi network hoặc lỗi không xác định
+      console.log('⚠️ [checkEmailExists] Unknown error, returning exists: false (backend will validate)');
+
       return {
         exists: false,
         hasPassword: false,
@@ -223,6 +204,8 @@ export const checkEmailExists = async (email: string): Promise<EmailCheckRespons
   } catch (error: any) {
     console.error('❌ [checkEmailExists] Error checking email:', error);
     // Nếu có lỗi network/server, trả về exists=false để cho phép thử register (backend sẽ validate)
+    // Điều này tránh false positive khi backend không phản hồi hoặc có lỗi network
+    console.log('⚠️ [checkEmailExists] Network/server error, returning exists: false (backend will validate)');
     return {
       exists: false,
       hasPassword: false,
@@ -266,9 +249,19 @@ export const loginWithCredentials = async (email: string, password: string): Pro
         userId = typeof userData._id === 'object' ? String(userData._id) : userData._id.toString();
       }
       
-      // Đảm bảo role được giữ nguyên từ backend (admin, organizer, attendee)
-      // Không convert 'attendee' thành 'user' ở đây vì admin cần role chính xác
-      const userRole = userData.role || 'attendee';
+      // Map role từ backend sang frontend:
+      // Backend: 'admin', 'organizer', 'attendee'
+      // Frontend: 'admin', 'organizer', 'user'
+      let userRole: 'admin' | 'organizer' | 'user' | 'attendee' = userData.role || 'attendee';
+      // Convert 'attendee' từ backend thành 'user' cho frontend
+      if (userRole === 'attendee') {
+        userRole = 'user';
+      }
+      
+      console.log('🔄 [authService] Role mapping:', {
+        backendRole: userData.role,
+        frontendRole: userRole
+      });
       
       const authResponse: AuthResponse = {
         token: token,
@@ -285,11 +278,18 @@ export const loginWithCredentials = async (email: string, password: string): Pro
       };
     
       // Lưu token và user info vào localStorage
+      // QUAN TRỌNG: Xóa localStorage cũ trước để đảm bảo lấy role mới nhất từ backend
       if (authResponse.token) {
+        // Xóa token và user cũ trước khi lưu mới
+        localStorage.removeItem('auth_token');
+        localStorage.removeItem('auth_user');
+        
+        // Lưu token và user mới với role mới nhất từ backend
         localStorage.setItem('auth_token', authResponse.token);
         localStorage.setItem('auth_user', JSON.stringify(authResponse.user));
         console.log('💾 [authService] Token and user saved to localStorage');
-        console.log('💾 [authService] User role saved:', userRole);
+        console.log('💾 [authService] User role from backend:', userData.role);
+        console.log('💾 [authService] User role saved to frontend:', userRole);
         console.log('💾 [authService] Full user object:', JSON.stringify(authResponse.user, null, 2));
       } else {
         console.error('❌ [authService] NO TOKEN received from backend!');
