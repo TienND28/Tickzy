@@ -382,3 +382,98 @@
   }
 }
 
+// Dark mode support
+[data-theme="dark"] .review-list-page,
+.dark-theme .review-list-page {
+  background: linear-gradient(135deg, rgba(30, 30, 30, 0.95) 0%, rgba(40, 40, 40, 0.95) 100%);
+  color: #ffffff;
+
+  .review-filters {
+    .review-filter-btn {
+      background: rgba(102, 126, 234, 0.2);
+      color: #a5b4fc;
+      border-color: rgba(102, 126, 234, 0.3);
+
+      &:hover {
+        background: rgba(102, 126, 234, 0.3);
+        border-color: rgba(102, 126, 234, 0.4);
+      }
+
+      &.active {
+        background: linear-gradient(135deg, #9333ea 0%, #ec4899 100%);
+        color: #ffffff;
+        border-color: transparent;
+      }
+    }
+  }
+
+  .empty-state {
+    color: #a5b4fc;
+
+    svg {
+      color: #8b5cf6;
+    }
+
+    h2 {
+      color: #ffffff;
+    }
+
+    p {
+      color: #a5b4fc;
+    }
+  }
+
+  .event-card {
+    background: rgba(42, 42, 42, 0.9);
+    border-color: rgba(102, 126, 234, 0.2);
+
+    &:hover:not(.reviewed) {
+      border-color: rgba(102, 126, 234, 0.4);
+      box-shadow: 0 8px 24px rgba(106, 90, 249, 0.25);
+    }
+
+    .event-content {
+      .organizer-info {
+        .organizer-logo {
+          border-color: rgba(102, 126, 234, 0.3);
+        }
+
+        .organizer-name {
+          color: #a5b4fc;
+        }
+      }
+
+      .event-title {
+        color: #ffffff;
+      }
+
+      .event-meta {
+        .meta-item {
+          color: #a5b4fc;
+
+          svg {
+            color: #8b5cf6;
+          }
+        }
+      }
+
+      .review-btn {
+        background: linear-gradient(135deg, #9333ea 0%, #ec4899 100%);
+        box-shadow: 0 4px 12px rgba(147, 51, 234, 0.4);
+
+        &:hover {
+          box-shadow: 0 6px 16px rgba(147, 51, 234, 0.5);
+        }
+      }
+    }
+  }
+
+  .reviewed-section {
+    border-top-color: rgba(102, 126, 234, 0.2);
+
+    .section-title {
+      color: #ffffff;
+    }
+  }
+}
+

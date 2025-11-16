@@ -1,0 +1,1047 @@
+// Google Calendar Style - Material 3 Dark Mode
+.google-calendar-wrapper {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  color: #000000; // Light mode: text đen đậm
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+
+  // Main Content Area
+  .calendar-main-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  overflow: hidden;
+  }
+
+  // Header
+  .calendar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 16px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.2); // Light mode: border đen đậm
+    background: transparent;
+    min-height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    flex-shrink: 0;
+
+    .calendar-header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+      flex-wrap: nowrap;
+    }
+
+    .calendar-header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    // Today Button
+    .today-btn {
+      padding: 8px 16px;
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 4px;
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+
+        &:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(255, 255, 255, 0.3);
+      }
+
+      &:active {
+        background: rgba(255, 255, 255, 0.15);
+      }
+    }
+
+    // Navigation
+    .calendar-nav {
+      display: flex;
+      gap: 1px;
+      flex-shrink: 0;
+      margin-left: 8px;
+      align-items: center;
+      margin-top: 30px;
+
+      .nav-btn {
+        width: 32px;
+        height: 33px;
+        background: linear-gradient(135deg, #9333ea 0%, #7c3aed 100%);
+        border: none;
+        border-radius: 4px;
+        color: #FFFFFF;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+          transition: all 0.2s ease;
+        flex-shrink: 0;
+        visibility: visible;
+        opacity: 1;
+        position: relative;
+
+            &:hover {
+          background: linear-gradient(135deg, #a855f7 0%, #8b5cf6 100%);
+          box-shadow: 0 2px 8px rgba(147, 51, 234, 0.3);
+          color: #FFFFFF;
+            }
+
+            &:active {
+          background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+        }
+
+        &:focus {
+          outline: none;
+          box-shadow: 0 0 0 2px rgba(147, 51, 234, 0.3);
+        }
+
+        svg {
+          display: block;
+          width: 20px;
+          height: 20px;
+          pointer-events: none;
+        }
+      }
+    }
+
+    // Title
+    .calendar-title {
+      font-size: 1.5rem; // 24px - đồng bộ với MyEventsPage
+      font-weight: 700; // Đậm hơn để match với header
+      color: #000000; // Light mode: text đen đậm
+      margin: 0;
+      margin-right: 24px;
+      text-transform: capitalize;
+      line-height: 1.2;
+    }
+
+    // Search
+    .header-search-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+
+      .search-icon {
+        position: absolute;
+        left: 12px;
+        color: #B3B3B3;
+        pointer-events: none;
+      }
+
+      .header-search-input {
+        width: 280px;
+        padding: 8px 12px 8px 36px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        color: #FFFFFF;
+        font-size: 14px;
+        transition: all 0.2s ease;
+
+        &::placeholder {
+          color: #6B6B6B;
+        }
+
+        &:focus {
+          outline: none;
+          background: rgba(255, 255, 255, 0.08);
+          border-color: rgba(26, 115, 232, 0.5);
+          width: 400px;
+        }
+      }
+    }
+
+    // View Dropdown
+    .view-dropdown-wrapper {
+      position: relative;
+
+      .view-dropdown-btn {
+        padding: 0.65rem 1.25rem; // Đồng bộ với filter buttons
+        background: linear-gradient(135deg, #9333ea 0%, #7c3aed 100%);
+        border: none;
+        border-radius: 10px; // Đồng bộ với filter buttons
+        color: #FFFFFF;
+        font-size: 0.95rem; // Đồng bộ với filter buttons
+        font-weight: 600; // Đồng bộ với filter buttons
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.2s ease;
+        min-width: 120px;
+        justify-content: space-between;
+
+                  &:hover {
+          background: linear-gradient(135deg, #a855f7 0%, #8b5cf6 100%);
+          box-shadow: 0 2px 8px rgba(147, 51, 234, 0.3);
+        }
+
+        svg {
+          transition: transform 0.2s ease;
+        }
+      }
+
+      .view-dropdown-menu {
+        position: absolute;
+        top: calc(100% + 4px);
+        right: 0;
+        background: #2D2D2D;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+        min-width: 160px;
+        z-index: 1000;
+        overflow: hidden;
+
+        .view-dropdown-item {
+          width: 100%;
+          padding: 12px 16px;
+          background: transparent;
+          border: none;
+          color: #FFFFFF;
+          font-size: 14px;
+          text-align: left;
+                cursor: pointer;
+          transition: background 0.2s ease;
+
+                &:hover {
+            background: rgba(255, 255, 255, 0.1);
+                }
+
+                &.active {
+            background: rgba(147, 51, 234, 0.2);
+            color: #9333ea;
+            font-weight: 500;
+          }
+        }
+      }
+    }
+
+    // Header Icon Buttons
+    .header-icon-btn {
+      width: 40px;
+      height: 40px;
+        background: transparent;
+        border: none;
+      border-radius: 4px;
+      color: #B3B3B3;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+
+        &:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: #FFFFFF;
+      }
+
+      &:active {
+        background: rgba(255, 255, 255, 0.15);
+        }
+
+        &.active {
+        background: rgba(147, 51, 234, 0.2);
+        color: #9333ea;
+
+        &:hover {
+          background: rgba(147, 51, 234, 0.3);
+        }
+      }
+    }
+  }
+
+  // Calendar Body
+  .calendar-body {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 0;
+    position: relative;
+
+    // Scrollbar
+    &::-webkit-scrollbar {
+      width: 12px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 6px;
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.3);
+      }
+    }
+  }
+
+    // Month View
+    .month-view {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+
+      .week-header {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3); // Light mode: border đen đậm
+        background: transparent;
+        position: sticky;
+      top: 0;
+      z-index: 10;
+
+        .week-day-header {
+        padding: 12px 8px;
+          text-align: center;
+        font-size: 0.875rem; // 14px - đồng bộ với MyEventsPage
+        font-weight: 600; // Đồng bộ với filter buttons
+        color: #333333; // Light mode: text xám đen đậm
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+
+        &.weekend {
+          color: #9333ea; // Light mode: accent tím
+        }
+        }
+      }
+
+      .calendar-grid {
+      flex: 1;
+        display: flex;
+        flex-direction: column;
+
+        .calendar-week {
+          display: grid;
+          grid-template-columns: repeat(7, 1fr);
+        flex: 1;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.25); // Light mode: border đen đậm
+
+          .calendar-day {
+          padding: 8px 4px;
+          border-right: 1px solid rgba(0, 0, 0, 0.15); // Light mode: border đen đậm
+            cursor: pointer;
+          transition: background 0.2s ease;
+            display: flex;
+            flex-direction: column;
+          min-height: 120px;
+          position: relative;
+
+            &:hover {
+            background: rgba(255, 255, 255, 0.03);
+            }
+
+            &.today {
+            background: rgba(147, 51, 234, 0.1);
+
+              .day-number {
+              background: #9333ea;
+              color: #FFFFFF;
+              border-radius: 50%;
+              width: 28px;
+              height: 28px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              font-weight: 500;
+              }
+            }
+
+            &.selected {
+            background: rgba(147, 51, 234, 0.15);
+          }
+
+          &.weekend {
+            background: rgba(255, 255, 255, 0.02);
+            }
+
+            &.empty {
+              cursor: default;
+              pointer-events: none;
+            }
+
+            .day-number {
+            font-size: 0.95rem; // 15.2px - đồng bộ với MyEventsPage
+            font-weight: 600; // Đồng bộ với filter buttons
+            color: #000000; // Light mode: text đen đậm
+            margin-bottom: 4px;
+            padding: 2px 4px;
+              align-self: flex-start;
+            }
+
+            .day-events {
+              display: flex;
+              flex-direction: column;
+            gap: 2px;
+              flex: 1;
+            overflow: hidden;
+
+            .event-pill {
+              padding: 4px 8px;
+              border-radius: 10px; // Đồng bộ với filter buttons
+              font-size: 0.85rem; // 13.6px - đồng bộ với MyEventsPage
+              font-weight: 600; // Đồng bộ với filter buttons
+              color: #FFFFFF;
+                cursor: pointer;
+                transition: all 0.2s ease;
+                overflow: hidden;
+              text-overflow: ellipsis;
+              white-space: nowrap;
+                display: flex;
+              align-items: center;
+              gap: 6px;
+              min-height: 20px;
+
+                &:hover {
+                opacity: 0.9;
+                transform: translateX(2px);
+              }
+
+              .event-time {
+                font-weight: 500;
+                font-size: 11px;
+                flex-shrink: 0;
+              }
+
+              .event-title {
+                  overflow: hidden;
+                  text-overflow: ellipsis;
+                  white-space: nowrap;
+                flex: 1;
+              }
+            }
+
+            .more-events {
+              font-size: 11px;
+              color: #333333; // Light mode: text xám đen đậm
+              padding: 4px 8px;
+                cursor: pointer;
+              transition: color 0.2s ease;
+
+                &:hover {
+                color: #9333ea; // Light mode: accent tím
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // Week View
+    .week-view {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+
+      .week-header {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.1); // Light mode: border đen
+      height: 100%;
+
+        .week-day-column {
+        border-right: 1px solid rgba(0, 0, 0, 0.3); // Light mode: border đen đậm
+        padding: 8px;
+          cursor: pointer;
+        transition: background 0.2s ease;
+        display: flex;
+        flex-direction: column;
+        min-height: 100%;
+
+          &:hover {
+          background: rgba(255, 255, 255, 0.03);
+          }
+
+          &.today {
+          background: rgba(26, 115, 232, 0.1);
+          }
+
+          &.selected {
+          background: rgba(26, 115, 232, 0.15);
+        }
+
+        &.weekend {
+          background: rgba(255, 255, 255, 0.02);
+          }
+
+          .week-day-header {
+          padding: 8px;
+          border-bottom: 1px solid rgba(0, 0, 0, 0.3); // Light mode: border đen đậm
+          margin-bottom: 8px;
+
+            .day-name {
+            font-size: 11px;
+            font-weight: 500;
+            color: #333333; // Light mode: text xám đen đậm
+              text-transform: uppercase;
+            margin-bottom: 4px;
+            }
+
+            .day-number {
+            font-size: 1.75rem; // 28px - giữ nguyên kích thước lớn cho day view
+            font-weight: 600; // Đồng bộ với filter buttons
+            color: #000000; // Light mode: text đen đậm
+
+              &.today {
+              color: #9333ea;
+              font-weight: 500;
+              }
+            }
+          }
+
+          .week-day-events {
+          flex: 1;
+            display: flex;
+            flex-direction: column;
+          gap: 4px;
+
+            .week-event-item {
+            padding: 8px;
+            background: rgba(26, 115, 232, 0.1);
+            border-left: 3px solid;
+            border-radius: 4px;
+              cursor: pointer;
+              transition: all 0.2s ease;
+
+              &:hover {
+              background: rgba(26, 115, 232, 0.2);
+              transform: translateX(2px);
+              }
+
+              .event-time {
+              font-size: 12px;
+              font-weight: 500;
+              color: #333333; // Light mode: text xám đen đậm
+              margin-bottom: 4px;
+              }
+
+              .event-title {
+              font-size: 13px;
+              font-weight: 400;
+              color: #FFFFFF;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // Day View
+    .day-view {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+
+      .day-view-header {
+      padding: 16px 24px;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.1); // Light mode: border đen
+
+      h3 {
+        font-size: 22px;
+        font-weight: 400;
+      color: #000000; // Light mode: text đen đậm
+      margin: 0;
+          text-transform: capitalize;
+        }
+      }
+
+    .day-view-timeline {
+      flex: 1;
+      position: relative;
+      overflow-y: auto;
+      padding: 0 24px;
+
+      .time-slot {
+        display: flex;
+        min-height: 60px;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.25); // Light mode: border đen đậm
+
+        .time-label {
+          width: 60px;
+          padding: 8px;
+          font-size: 12px;
+          color: #B3B3B3;
+          text-align: right;
+          flex-shrink: 0;
+        }
+
+        .time-line {
+          flex: 1;
+          position: relative;
+        }
+      }
+
+      .day-events-overlay {
+        position: absolute;
+        top: 0;
+        left: 84px;
+        right: 24px;
+        bottom: 0;
+
+        .day-event-block {
+          position: absolute;
+          padding: 8px 12px;
+          background: #9333ea;
+          border-radius: 4px;
+          color: #FFFFFF;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          min-height: 40px;
+          width: calc(100% - 24px);
+
+          &:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+          }
+
+          .event-time {
+            font-size: 12px;
+            font-weight: 500;
+            margin-bottom: 4px;
+          }
+
+          .event-title {
+            font-size: 14px;
+            font-weight: 400;
+          }
+        }
+      }
+    }
+  }
+
+  // 4 Days View
+  .four-days-view {
+            display: flex;
+            flex-direction: column;
+    height: 100%;
+
+    .week-header {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.1); // Light mode: border đen
+      height: 100%;
+
+      .week-day-column {
+        border-right: 1px solid rgba(0, 0, 0, 0.3); // Light mode: border đen đậm
+        padding: 8px;
+        cursor: pointer;
+        transition: background 0.2s ease;
+              display: flex;
+        flex-direction: column;
+        min-height: 100%;
+
+        &:hover {
+          background: rgba(255, 255, 255, 0.03);
+        }
+
+        &.today {
+          background: rgba(147, 51, 234, 0.1); // Light mode: accent tím
+        }
+
+        &.selected {
+          background: rgba(147, 51, 234, 0.15); // Light mode: accent tím
+        }
+
+        &.weekend {
+          background: rgba(255, 255, 255, 0.02);
+        }
+
+        .week-day-header {
+          padding: 8px;
+          border-bottom: 1px solid rgba(0, 0, 0, 0.3); // Light mode: border đen đậm
+          margin-bottom: 8px;
+
+          .day-name {
+            font-size: 11px;
+            font-weight: 500;
+            color: #B3B3B3;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+          }
+
+          .day-number {
+            font-size: 28px;
+            font-weight: 400;
+            color: #FFFFFF;
+
+            &.today {
+              color: #9333ea;
+              font-weight: 500;
+            }
+          }
+        }
+
+        .week-day-events {
+          flex: 1;
+        display: flex;
+        flex-direction: column;
+          gap: 4px;
+
+          .week-event-item {
+            padding: 8px;
+            background: rgba(26, 115, 232, 0.1);
+            border-left: 3px solid;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+
+      &:hover {
+              background: rgba(26, 115, 232, 0.2);
+              transform: translateX(2px);
+            }
+
+            .event-time {
+              font-size: 12px;
+              font-weight: 500;
+              color: #B3B3B3;
+              margin-bottom: 4px;
+            }
+
+            .event-title {
+              font-size: 13px;
+              font-weight: 400;
+              color: #FFFFFF;
+            }
+        }
+      }
+    }
+  }
+}
+
+  // Schedule View
+  .schedule-view {
+    padding: 16px 24px;
+
+    .schedule-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+
+      .schedule-item {
+        display: flex;
+        gap: 16px;
+        padding: 16px;
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border-left: 3px solid #9333ea;
+
+      &:hover {
+          background: rgba(255, 255, 255, 0.05);
+          transform: translateX(4px);
+        }
+
+        .schedule-date {
+          width: 80px;
+          font-size: 13px;
+          font-weight: 500;
+          color: #B3B3B3;
+          flex-shrink: 0;
+        }
+
+        .schedule-content {
+          flex: 1;
+
+          .schedule-time {
+            font-size: 12px;
+            color: #B3B3B3;
+            margin-bottom: 4px;
+          }
+
+          .schedule-title {
+            font-size: 16px;
+            font-weight: 400;
+            color: #FFFFFF;
+            margin-bottom: 4px;
+          }
+
+          .schedule-location {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 13px;
+            color: #B3B3B3;
+
+            svg {
+              width: 14px;
+              height: 14px;
+            }
+            }
+          }
+        }
+      }
+    }
+
+  // Year View
+  .year-view {
+    padding: 16px 24px;
+    overflow-y: auto;
+
+    .year-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+
+      .year-month {
+        background: rgba(255, 255, 255, 0.02);
+        border-radius: 8px;
+        padding: 16px;
+
+        .year-month-header {
+          font-size: 14px;
+          font-weight: 500;
+          color: #FFFFFF;
+          margin-bottom: 12px;
+          text-transform: capitalize;
+        }
+
+        .year-month-calendar {
+          .year-week-header {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+            margin-bottom: 8px;
+
+            .year-weekday {
+              text-align: center;
+              font-size: 10px;
+              color: #B3B3B3;
+              font-weight: 500;
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+// Mobile Responsive
+@media (max-width: 768px) {
+  .google-calendar-wrapper {
+    flex-direction: column;
+
+    .calendar-main-content {
+      .calendar-header {
+        flex-direction: column;
+        gap: 12px;
+        padding: 12px;
+
+        .calendar-header-left {
+          width: 100%;
+          justify-content: space-between;
+        }
+
+        .calendar-header-right {
+          width: 100%;
+          justify-content: space-between;
+
+          .header-search-wrapper {
+            flex: 1;
+
+            .header-search-input {
+              width: 100%;
+
+              &:focus {
+                width: 100%;
+            }
+          }
+        }
+      }
+    }
+
+      .calendar-body {
+        .month-view {
+          .calendar-grid .calendar-week .calendar-day {
+            min-height: 80px;
+            padding: 4px 2px;
+
+            .day-events {
+              .event-pill {
+                font-size: 10px;
+                padding: 2px 4px;
+              }
+            }
+          }
+        }
+
+        .week-view .week-header,
+        .four-days-view .week-header {
+        grid-template-columns: 1fr;
+          height: auto;
+
+        .week-day-column {
+            min-height: 200px;
+            border-right: none;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.3); // Light mode: border đen đậm
+          }
+            }
+          }
+        }
+      }
+    }
+
+// Dark mode support - sync with MyEventsPage
+[data-theme="dark"] .google-calendar-wrapper,
+.dark-theme .google-calendar-wrapper {
+  background: transparent;
+  color: #FFFFFF; // Dark mode: text trắng
+  
+  .calendar-header {
+    background: transparent;
+    
+    .calendar-title {
+      color: #FFFFFF;
+    }
+  }
+  
+  .month-view {
+    .week-header {
+      background: transparent;
+      
+      .week-day-header {
+        color: #FFFFFF;
+      }
+    }
+    
+    .calendar-day {
+      color: #FFFFFF;
+      
+      .day-number {
+        color: #FFFFFF;
+        
+        &.today {
+          color: #9333ea; // Accent tím
+        }
+      }
+    }
+  }
+  
+  .week-view,
+  .day-view,
+  .year-view,
+  .schedule-view,
+  .four-days-view {
+    .week-day-header {
+      color: #FFFFFF;
+    }
+    
+    .day-number {
+      color: #FFFFFF;
+      
+      &.today {
+        color: #9333ea; // Accent tím
+      }
+    }
+  }
+  
+  // Override borders and text colors for dark mode
+  .calendar-header {
+    border-bottom-color: rgba(255, 255, 255, 0.2) !important; // Dark mode: border trắng đậm
+    
+    .calendar-title {
+      color: #FFFFFF !important; // Dark mode: text trắng đậm
+    }
+  }
+  
+  .month-view {
+    .week-header {
+      border-bottom-color: rgba(255, 255, 255, 0.1) !important;
+    }
+    
+    .calendar-week {
+      border-bottom-color: rgba(255, 255, 255, 0.05) !important;
+      
+      .calendar-day {
+        border-right-color: rgba(255, 255, 255, 0.05) !important;
+        
+        .day-number {
+          color: #FFFFFF !important;
+        }
+        
+        .day-events {
+          .event-pill {
+            color: #FFFFFF !important;
+          }
+          
+          .more-events {
+            color: #FFFFFF !important;
+            
+            &:hover {
+              color: #9333ea !important; // Accent tím
+            }
+          }
+        }
+      }
+    }
+    
+    .week-header {
+      .week-day-header {
+        color: #FFFFFF !important;
+        
+        &.weekend {
+          color: #9333ea !important; // Accent tím
+        }
+      }
+    }
+  }
+  
+  .week-view,
+  .day-view,
+  .four-days-view {
+    .week-header {
+      border-bottom-color: rgba(255, 255, 255, 0.2) !important; // Dark mode: border trắng đậm
+
+        .week-day-column {
+        border-right-color: rgba(255, 255, 255, 0.2) !important; // Dark mode: border trắng đậm
+      }
+    }
+    
+    .day-view-header {
+      border-bottom-color: rgba(255, 255, 255, 0.2) !important; // Dark mode: border trắng đậm
+      
+      h3 {
+        color: #FFFFFF !important; // Dark mode: text trắng đậm
+      }
+    }
+    
+    .time-slot {
+      border-bottom-color: rgba(255, 255, 255, 0.15) !important; // Dark mode: border trắng đậm
+    }
+    
+    .week-day-header {
+      border-bottom-color: rgba(255, 255, 255, 0.2) !important; // Dark mode: border trắng đậm
+    }
+  }
+  
+  .month-view {
+    .week-header {
+      border-bottom-color: rgba(255, 255, 255, 0.2) !important; // Dark mode: border trắng đậm
+    }
+    
+    .calendar-week {
+      border-bottom-color: rgba(255, 255, 255, 0.15) !important; // Dark mode: border trắng đậm
+      
+      .calendar-day {
+        border-right-color: rgba(255, 255, 255, 0.15) !important; // Dark mode: border trắng đậm
+      }
+    }
+  }
+}
