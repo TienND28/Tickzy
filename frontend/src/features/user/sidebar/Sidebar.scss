@@ -337,15 +337,51 @@
         border: none;
         cursor: pointer;
         margin-top: 0.25rem;
+        position: relative;
+        z-index: 1000; // Đảm bảo button luôn ở trên
+        pointer-events: auto; // Đảm bảo có thể click được
 
         &:hover {
           background: rgba(255, 255, 255, 0.15);
           transform: translateX(2px);
         }
 
+        &:active {
+          background: rgba(255, 255, 255, 0.25);
+        }
+
         svg {
           width: 22px;
           height: 22px;
+          pointer-events: none; // Để click event đi qua button
+        }
+
+        span {
+          pointer-events: none; // Để click event đi qua button
+        }
+      }
+
+      // Nút Tạo sự kiện - chỉ có background khi active
+      &.create-event-menu-item {
+        margin-top: 0.5rem;
+        font-weight: 700;
+        color: #fff;
+        background: transparent;
+        border: none;
+        
+        &:hover {
+          background: rgba(255, 255, 255, 0.1);
+          transform: translateX(2px);
+        }
+
+        &.active {
+          background: rgba(255, 255, 255, 0.2);
+          border: 1.5px solid rgba(255, 255, 255, 0.3);
+          box-shadow: 0 2px 8px rgba(255, 255, 255, 0.2);
+        }
+
+        svg {
+          opacity: 1;
         }
       }
 

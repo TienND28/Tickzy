@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../../hooks/reduxHooks";
 import { logout } from "../../../features/auth/authSlice";
+import { useRole } from "../../../hooks/useRole";
 import {
   LayoutDashboard,
   Calendar,
@@ -21,20 +22,122 @@ const Sidebar: React.FC = () => {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
+  const { isUser, isOrganizer } = useRole();
   const [isCollapsed, setIsCollapsed] = useState(false);
 
-  const menuItems = [
+  const allMenuItems = [
     { label: "Tổng quan", icon: <LayoutDashboard size={24} />, path: "/dashboard" },
     { label: "Cài đặt tài khoản", icon: <Settings size={24} />, path: "/dashboard/settings" },
     { label: "Vé của tôi", icon: <Ticket size={24} />, path: "/dashboard/tickets" },
-    { label: "Sự kiện của tôi", icon: <Calendar size={24} />, path: "/dashboard/events" },
+    { label: "Sự kiện của tôi", icon: <Calendar size={24} />, path: "/dashboard/events", hideForUser: true },
     { label: "Đánh Giá", icon: <Star size={24} />, path: "/dashboard/review" },
     { label: "Liên Lạc Với Admin", icon: <MessageCircle size={24} />, path: "/dashboard/contact-admin" },
   ];
 
-  const handleLogout = () => {
-    dispatch(logout());
-    navigate("/");
+  // Filter menu items based on role - hide "Sự kiện của tôi" for User role, show for Organizer
+  const menuItems = useMemo(() => {
+    const userRole = (user as any)?.role;
+    // Frontend và backend đều dùng 'attendee', không cần normalize
+    const normalizedRole = userRole;
+    
+    console.log('🔍 [Sidebar] Role check:', { 
+      isUser, 
+      isOrganizer, 
+      rawRole: userRole,
+      normalizedRole,
+      shouldHideEvents: isUser
+    });
+    
+    return allMenuItems.filter(item => {
+      // QUAN TRỌNG: Ẩn "Sự kiện của tôi" CHỈ cho User role
+      // Organizer PHẢI thấy "Sự kiện của tôi"
+      if (item.hideForUser) {
+        // Chỉ ẩn nếu là User role (không phải Organizer)
+        if (isUser) {
+          console.log('🚫 [Sidebar] Hiding "Sự kiện của tôi" for User role');
+          return false;
+        }
+        // Organizer và Admin thấy "Sự kiện của tôi"
+        console.log('✅ [Sidebar] Showing "Sự kiện của tôi" for Organizer/Admin');
+        return true;
+      }
+      // Các menu items khác hiển thị cho tất cả
+      return true;
+    });
+  }, [isUser, isOrganizer, user]);
+
+  const handleLogout = (e: React.MouseEvent<HTMLButtonElement>) => {
+    // QUAN TRỌNG: Prevent default và stop propagation NGAY LẬP TỨC
+    e.preventDefault();
+    e.stopPropagation();
+    e.nativeEvent.stopImmediatePropagation();
+    
+    console.log('🚪 [Sidebar] Logging out...', {
+      role: user?.role,
+      isOrganizer,
+      isUser,
+      timestamp: new Date().toISOString()
+    });
+    
+    // QUAN TRỌNG: Tạo một function logout độc lập, không phụ thuộc vào React
+    const performLogout = () => {
+      console.log('🔄 [Sidebar] Performing logout cleanup...');
+      
+      // Xóa tất cả localStorage liên quan đến auth
+      const keysToRemove = [
+        'auth_token',
+        'auth_user',
+        'google_login_pending_token',
+        'google_login_pending_user',
+        'google_login_pending_time',
+        'google_login_popup_active',
+        'google_login_popup_timestamp'
+      ];
+      
+      keysToRemove.forEach(key => {
+        try {
+          localStorage.removeItem(key);
+          console.log(`✅ [Sidebar] Removed localStorage: ${key}`);
+        } catch (err) {
+          console.error(`❌ [Sidebar] Error removing ${key}:`, err);
+        }
+      });
+      
+      // Xóa sessionStorage
+      try {
+        sessionStorage.removeItem('pending_google_email');
+        console.log('✅ [Sidebar] Removed sessionStorage: pending_google_email');
+      } catch (err) {
+        console.error('❌ [Sidebar] Error removing sessionStorage:', err);
+      }
+      
+      // Clear Redux state (dispatch logout)
+      try {
+        dispatch(logout());
+        console.log('✅ [Sidebar] Dispatched logout action');
+      } catch (err) {
+        console.error('❌ [Sidebar] Error dispatching logout:', err);
+      }
+      
+      // QUAN TRỌNG: Dùng window.location.replace để redirect
+      // Không dùng setTimeout vì có thể bị chặn bởi logic khác
+      console.log('🔄 [Sidebar] Redirecting to homepage...');
+      
+      // Đặt một flag trong sessionStorage để báo cho App.tsx biết đang logout
+      // Để App.tsx không refresh profile trong quá trình logout
+      try {
+        sessionStorage.setItem('is_logging_out', 'true');
+      } catch (err) {
+        // Ignore
+      }
+      
+      // Dùng window.location.replace ngay lập tức
+      // Không dùng setTimeout để tránh bị chặn
+      window.location.replace("/");
+    };
+    
+    // Gọi performLogout ngay lập tức
+    performLogout();
   };
 
   const userName = user?.fullName || user?.name || "User";
@@ -122,9 +225,15 @@ const Sidebar: React.FC = () => {
         
         {/* Logout Button */}
         <button 
+          type="button"
           className="menu-item logout-btn" 
           onClick={handleLogout}
+          onMouseDown={(e) => {
+            // Prevent default ngay cả khi mousedown
+            e.preventDefault();
+          }}
           title={isCollapsed ? "Đăng xuất" : ""}
+          style={{ cursor: 'pointer' }}
         >
           <LogOut size={24} />
           {!isCollapsed && <span>Đăng xuất</span>}

@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
 import { loginWithMockData, loginWithCredentials, registerWithCredentials, registerWithMockData, logout as logoutService, initiateGoogleLogin } from "../../services/authService";
+import { normalizeRole } from "../../utils/roleUtils";
 
 // -----------------------------
 // Interfaces
@@ -11,7 +12,7 @@ interface AuthResponse {
     name?: string;
     fullName?: string;
     email: string;
-    role?: 'admin' | 'organizer' | 'user' | 'attendee';
+    role?: 'admin' | 'organizer' | 'attendee';
     phone?: string;
     avatar?: string;
     picture?: string;
@@ -30,7 +31,7 @@ type AuthState = {
     name?: string; 
     fullName?: string;
     email?: string;
-    role?: 'admin' | 'organizer' | 'user' | 'attendee';
+    role?: 'admin' | 'organizer' | 'attendee';
     phone?: string;
     avatar?: string;
     picture?: string;
@@ -109,24 +110,19 @@ const registerUser = createAsyncThunk<AuthResponse, { name: string; email: strin
     try {
       const result = await registerWithCredentials(payload.name, payload.email, payload.password);
         
-        // Nếu backend không trả về token (cần verify email), KHÔNG fallback sang mock
-        // Trả về result với token rỗng - user cần verify email trước
-        if (!result.token || result.token.trim() === '') {
-          console.log('✅ Backend register thành công nhưng chưa có token - user cần verify email trước');
-          // Trả về result với token rỗng - không fallback sang mock
-          return result;
+        // Nếu backend không trả về token (cần verify email), fallback sang mock
+        if (!result.token) {
+          console.log('⚠️ Backend register không trả về token, fallback sang mock data');
+          const mockResult = await registerWithMockData(payload.name, payload.email, payload.password);
+          return mockResult;
         }
         
       return result;
       } catch (apiError: any) {
-        // Nếu API fail, chỉ fallback sang mock nếu useMock = true
-        if (payload.useMock) {
+        // Nếu API fail, fallback sang mock data
         console.log('⚠️ API register failed, fallback sang mock data:', apiError.message);
         const mockResult = await registerWithMockData(payload.name, payload.email, payload.password);
         return mockResult;
-        }
-        // Nếu không dùng mock, throw error
-        throw apiError;
       }
     } catch (err: any) {
       const errorMessage = err.message || "Đã xảy ra lỗi khi đăng ký";
@@ -180,23 +176,45 @@ export const authSlice = createSlice({
   initialState,
   reducers: {
     logout(state) {
+      console.log('🚪 [authSlice] Logging out - clearing all auth data...');
+      
       // Gọi logout service để xóa token trên backend
       logoutService().catch(err => console.error('Logout service error:', err));
       
+      // Clear Redux state
       state.token = null;
       state.user = null;
       state.status = "idle";
       state.isAuthenticated = false;
+      state.error = null;
+      
+      // Xóa tất cả localStorage liên quan đến auth
       localStorage.removeItem("auth_token");
       localStorage.removeItem("auth_user");
+      
+      // Xóa các localStorage khác liên quan đến Google login
+      localStorage.removeItem('google_login_pending_token');
+      localStorage.removeItem('google_login_pending_user');
+      localStorage.removeItem('google_login_pending_time');
+      localStorage.removeItem('google_login_popup_active');
+      localStorage.removeItem('google_login_popup_timestamp');
+      sessionStorage.removeItem('pending_google_email');
+      
+      console.log('✅ [authSlice] Logout completed - all auth data cleared');
     },
     setCredentials(state, action: PayloadAction<{ token: string; user?: any }>) {
       state.token = action.payload.token;
       state.user = action.payload.user ?? state.user;
       state.isAuthenticated = true;
+      // Xóa localStorage cũ trước để đảm bảo lấy role mới nhất
+      localStorage.removeItem("auth_token");
+      localStorage.removeItem("auth_user");
+      // Lưu token và user mới
       localStorage.setItem("auth_token", action.payload.token);
-      if (action.payload.user)
+      if (action.payload.user) {
         localStorage.setItem("auth_user", JSON.stringify(action.payload.user));
+        console.log('💾 [authSlice.setCredentials] User role saved:', action.payload.user.role);
+      }
     },
   },
   extraReducers(builder) {
@@ -230,11 +248,35 @@ export const authSlice = createSlice({
       .addCase(loginUser.fulfilled, (state, action) => {
         state.status = "succeeded";
         state.token = action.payload.token;
-        state.user = action.payload.user ?? null;
+        
+        // QUAN TRỌNG: Đảm bảo role được normalize đúng
+        // action.payload.user đã được normalize trong loginWithCredentials
+        const user = action.payload.user;
+        if (user) {
+          // Double check: normalize role một lần nữa để đảm bảo
+          const backendRole = (user as any).role;
+          const normalizedRole = normalizeRole(backendRole);
+          
+          state.user = { ...user, role: normalizedRole };
+          console.log('💾 [authSlice] User role normalized and saved:', {
+            originalRole: backendRole,
+            normalizedRole: normalizedRole
+          });
+        } else {
+          state.user = null;
+        }
+        
         state.isAuthenticated = true;
+        
+        // Xóa localStorage cũ trước để đảm bảo lấy role mới nhất
+        localStorage.removeItem("auth_token");
+        localStorage.removeItem("auth_user");
+        
+        // Lưu token và user mới với role đã normalize
         localStorage.setItem("auth_token", action.payload.token);
-        if (action.payload.user)
-          localStorage.setItem("auth_user", JSON.stringify(action.payload.user));
+        if (state.user) {
+          localStorage.setItem("auth_user", JSON.stringify(state.user));
+        }
       })
       .addCase(loginUser.rejected, (state, action) => {
         state.status = "failed";
@@ -250,24 +292,12 @@ export const authSlice = createSlice({
       })
       .addCase(registerUser.fulfilled, (state, action) => {
         state.status = "succeeded";
-        
-        // CHỈ set credentials nếu có token (backend trả về token)
-        // Nếu không có token (cần verify email), KHÔNG set credentials
-        if (action.payload.token && action.payload.token.trim() !== '') {
         state.token = action.payload.token;
         state.user = action.payload.user ?? null;
         state.isAuthenticated = true;
         localStorage.setItem("auth_token", action.payload.token);
         if (action.payload.user)
           localStorage.setItem("auth_user", JSON.stringify(action.payload.user));
-        } else {
-          // Không có token - user cần verify email trước
-          // KHÔNG set credentials, KHÔNG đăng nhập tự động
-          state.token = null;
-          state.user = null;
-          state.isAuthenticated = false;
-          // Không lưu vào localStorage
-        }
       })
       .addCase(registerUser.rejected, (state, action) => {
         state.status = "failed";

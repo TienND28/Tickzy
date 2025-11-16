@@ -5,6 +5,7 @@ import { setCredentials } from '../features/auth/authSlice';
 import { useAuthModal } from '../contexts/LoginModalContext';
 import axiosClient from '../api/axiosClient';
 import SuccessPopup from '../components/successPopup/SuccessPopup';
+import { normalizeRole } from '../utils/roleUtils';
 
 const GoogleCallbackPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -228,11 +229,17 @@ const GoogleCallbackPage: React.FC = () => {
                   window.close();
                 }, 100);
               } catch (error) {
-                console.error('❌ [GoogleCallback] Error sending message to parent:', error);
-                // Lấy returnUrl và redirect về trang parent
-                const returnUrl = sessionStorage.getItem('auth_return_url') || '/';
-                sessionStorage.removeItem('auth_return_url');
-                navigate(returnUrl, { replace: true });
+                console.error('Error sending message to parent:', error);
+                // Navigate based on role
+                const role = user.role;
+                let redirectPath = '/';
+                if (role === 'admin') {
+                  redirectPath = '/admin/dashboard';
+                } else {
+                  // User và Organizer về homepage sau khi Google login
+                  redirectPath = '/';
+                }
+                setTimeout(() => navigate(redirectPath), 2000);
               }
             } else if (isNewTabFromEmail) {
               // Tab mới từ email verify - tự động login và redirect ngay, không hiển thị trang thành công
@@ -329,17 +336,31 @@ const GoogleCallbackPage: React.FC = () => {
             } else if (backendUser._id) {
               userId = typeof backendUser._id === 'object' ? String(backendUser._id) : backendUser._id.toString();
             }
+
+            // QUAN TRỌNG: Normalize role từ backend sang frontend
+            const frontendRole = normalizeRole(backendUser.role);
             
-            // Normalize user object
+            console.log('🔄 [GoogleCallback] Role mapping:', {
+              backendRole: backendUser.role,
+              frontendRole: frontendRole,
+              userId: userId
+            });
+
+            // Normalize user object với role đã được normalize
             const normalizedUser = {
               ...backendUser,
               id: userId || backendUser.id || backendUser._id,
+              role: frontendRole, // Sử dụng role đã được normalize
             };
-            
+
+            // Xóa localStorage cũ trước khi lưu mới
+            localStorage.removeItem('auth_token');
+            localStorage.removeItem('auth_user');
+
             // Lưu vào Redux store
             dispatch(setCredentials({ token: backendToken, user: normalizedUser }));
-            
-            // Lưu vào localStorage
+
+            // Lưu vào localStorage với role mới
             localStorage.setItem('auth_token', backendToken);
             localStorage.setItem('auth_user', JSON.stringify(normalizedUser));
             
@@ -549,9 +570,16 @@ const GoogleCallbackPage: React.FC = () => {
         isOpen={showSuccessPopup}
         onClose={() => {
           setShowSuccessPopup(false);
-          const returnUrl = sessionStorage.getItem('auth_return_url') || '/';
-          sessionStorage.removeItem('auth_return_url');
-          navigate(returnUrl, { replace: true });
+          // Navigate based on role
+          // Frontend và backend đều dùng 'attendee', không cần normalize
+          const role = successUser?.role;
+          
+          if (role === 'admin') {
+            navigate('/admin/dashboard');
+          } else {
+            // User và Organizer về homepage sau khi Google login
+            navigate('/');
+          }
         }}
         title={successUser?.role === 'admin' ? 'Đăng nhập admin thành công!' : 'Đăng nhập thành công!'}
         message={successUser?.role === 'admin' ? 'Bạn được chuyển đến Dashboard' : 'Chào mừng bạn quay trở lại EventHub'}

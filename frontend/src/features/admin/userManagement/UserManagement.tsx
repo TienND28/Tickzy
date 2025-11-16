@@ -9,7 +9,7 @@ interface User {
   name: string;
   email: string;
   avatar?: string;
-  role: 'admin' | 'organizer' | 'user';
+  role: 'admin' | 'organizer' | 'attendee';
   status: 'active' | 'banned';
   joinDate: string;
   lastActive: string;
@@ -26,7 +26,7 @@ const UserManagement: React.FC = () => {
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [detailUser, setDetailUser] = useState<User | null>(null);
   const [form, setForm] = useState({
-    name: '', email: '', role: 'user' as User['role'], status: 'active' as User['status'], avatar: ''
+    name: '', email: '', role: 'attendee' as User['role'], status: 'active' as User['status'], avatar: ''
   });
 
   const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -101,7 +101,7 @@ const UserManagement: React.FC = () => {
       name: user.name || 'Unknown',
       email: user.email || '',
       avatar: user.avatar || '',
-      role: user.role === 'attendee' ? 'user' : (user.role === 'admin' ? 'admin' : user.role === 'organizer' ? 'organizer' : 'user'),
+      role: user.role === 'admin' ? 'admin' : user.role === 'organizer' ? 'organizer' : 'attendee', // Frontend và backend đều dùng 'attendee'
       status: user.isActive ? 'active' : 'banned',
       joinDate,
       lastActive,
@@ -127,11 +127,8 @@ const UserManagement: React.FC = () => {
         console.log('📋 [UserManagement] Filters:', { searchTerm, statusFilter, roleFilter });
         
         // LUÔN dùng API thực từ backend
-        // Map role filter: frontend uses 'user' but backend uses 'attendee'
-        let backendRoleFilter = roleFilter;
-        if (roleFilter === 'user') {
-          backendRoleFilter = 'attendee';
-        }
+        // Frontend và backend đều dùng 'attendee', không cần map
+        const backendRoleFilter = roleFilter;
         
         const response = await adminService.getAllUsers({
           page: 1,
@@ -183,15 +180,53 @@ const UserManagement: React.FC = () => {
         console.error('❌ Error details:', {
           message: error.message,
           response: error.response?.data,
-          status: error.response?.status
+          status: error.response?.status,
+          url: error.config?.url,
+          baseURL: error.config?.baseURL
         });
         
-        // Chỉ fallback to mock data nếu thực sự cần (API hoàn toàn fail)
-        // Nhưng tốt hơn là hiển thị empty và log error để user biết
         setUsers([]);
         
-        // Có thể thêm notification để user biết có lỗi
-        alert('Không thể tải danh sách users từ server. Vui lòng kiểm tra kết nối hoặc thử lại sau.');
+        // Xử lý các loại lỗi khác nhau
+        let errorMessage = 'Không thể tải danh sách users từ server.';
+        
+        if (error.response) {
+          const status = error.response.status;
+          const backendMessage = error.response.data?.message || '';
+          
+          if (status === 401) {
+            // Unauthorized - Token không hợp lệ hoặc session expired
+            if (backendMessage.includes('session') || backendMessage.includes('expired') || backendMessage.includes('token')) {
+              errorMessage = 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
+              // Tự động logout và redirect sau 2 giây
+              setTimeout(() => {
+                localStorage.removeItem('auth_token');
+                localStorage.removeItem('auth_user');
+                window.location.href = '/';
+              }, 2000);
+            } else {
+              errorMessage = 'Bạn không có quyền truy cập. Vui lòng đăng nhập lại.';
+            }
+          } else if (status === 403) {
+            // Forbidden - Không có quyền admin
+            errorMessage = 'Bạn không có quyền truy cập trang này. Chỉ admin mới có thể xem danh sách users.';
+          } else if (status === 404) {
+            errorMessage = 'API endpoint không tồn tại. Vui lòng kiểm tra cấu hình backend.';
+          } else if (status >= 500) {
+            errorMessage = 'Lỗi server. Vui lòng thử lại sau.';
+          } else if (backendMessage) {
+            errorMessage = backendMessage;
+          }
+        } else if (error.request) {
+          // Network error - không có response từ server
+          errorMessage = 'Không thể kết nối đến server. Vui lòng kiểm tra:\n' +
+            '1. Backend có đang chạy không? (http://localhost:8000)\n' +
+            '2. Kiểm tra kết nối mạng';
+        } else {
+          errorMessage = error.message || errorMessage;
+        }
+        
+        alert(errorMessage);
       }
     };
     
@@ -260,12 +295,8 @@ const UserManagement: React.FC = () => {
       
       console.log('✅ [UserManagement] User status updated successfully');
       
-      // Reload users after update - sử dụng cùng logic mapping như trong useEffect
-      // Map role filter: frontend uses 'user' but backend uses 'attendee'
-      let backendRoleFilter = roleFilter;
-      if (roleFilter === 'user') {
-        backendRoleFilter = 'attendee';
-      }
+      // Reload users after update - Frontend và backend đều dùng 'attendee'
+      const backendRoleFilter = roleFilter;
       
       const response = await adminService.getAllUsers({
         page: 1,
@@ -358,16 +389,18 @@ const UserManagement: React.FC = () => {
         return { text: t('user.roleAdmin'), color: '#ef4444', icon: '👑' };
       case 'organizer':
         return { text: t('user.roleOrganizer'), color: '#f59e0b', icon: '🎪' };
-      case 'user':
-        return { text: t('user.roleUser'), color: '#10b981', icon: '👤' };
+      case 'attendee':
+        return { text: 'Attendee', color: '#10b981', icon: '👤' };
+      case 'user': // Backward compatibility - convert old 'user' to 'attendee'
+        return { text: 'Attendee', color: '#10b981', icon: '👤' };
       default:
-        return { text: t('user.roleUser'), color: '#10b981', icon: '👤' };
+        return { text: 'Attendee', color: '#10b981', icon: '👤' };
     }
   };
 
   const openCreate = () => {
     setEditingUser(null);
-    setForm({ name: '', email: '', role: 'user', status: 'active', avatar: '' });
+    setForm({ name: '', email: '', role: 'attendee', status: 'active', avatar: '' });
     setShowAddModal(true);
   };
 
@@ -389,7 +422,7 @@ const UserManagement: React.FC = () => {
         await adminService.updateUser(editingUser.id, {
           name: form.name,
           email: form.email,
-          role: form.role === 'user' ? 'attendee' : form.role,
+          role: form.role, // Frontend và backend đều dùng 'attendee'
           isActive: form.status === 'active',
         });
       } else {
@@ -399,7 +432,7 @@ const UserManagement: React.FC = () => {
           name: form.name,
           email: form.email,
           password: 'TempPassword123!', // TODO: Should ask user for password or generate one
-          role: form.role === 'user' ? 'attendee' : form.role,
+          role: form.role, // Frontend và backend đều dùng 'attendee'
         });
       }
       
@@ -552,7 +585,7 @@ const UserManagement: React.FC = () => {
             <option value="all">{t('user.allRoles')}</option>
             <option value="admin">{t('user.roleAdmin')}</option>
             <option value="organizer">{t('user.roleOrganizer')}</option>
-            <option value="user">{t('user.roleUser')}</option>
+            <option value="attendee">Attendee</option>
           </select>
         </div>
       </div>
@@ -780,7 +813,7 @@ const UserManagement: React.FC = () => {
                     >
                       <option value="admin">{t('user.roleAdmin')}</option>
                       <option value="organizer">{t('user.roleOrganizer')}</option>
-                      <option value="user">{t('user.roleUser')}</option>
+                      <option value="attendee">Attendee</option>
                     </select>
                     <div className="select-arrow">▼</div>
                   </div>

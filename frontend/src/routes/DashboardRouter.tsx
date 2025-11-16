@@ -1,6 +1,7 @@
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAppSelector } from '../hooks/reduxHooks';
+import { useRole } from '../hooks/useRole';
 import Dashboardlayout from '../features/user/dashboard/Dashboardlayout';
 import DashboardPage from '../pages/userDashboard/UserDashboardPage';
 import UserSettingsPage from '../features/user/settings/UserSettingsPage';
@@ -14,9 +15,42 @@ import RevenueDashboard from '../features/organizer/revenue/RevenueDashboard';
 import EventManagementPage from '../features/organizer/event-management/EventManagementPage';
 import ReviewPage from '../features/user/review/ReviewPage';
 
+// Component to handle events route - redirect User role to dashboard
+const EventsRoute: React.FC = () => {
+  const { isUser, isOrganizer } = useRole();
+  const user = useAppSelector(state => state.auth.user);
+  const userRole = (user as any)?.role;
+  // Frontend và backend đều dùng 'attendee', không cần normalize
+  const normalizedRole = userRole;
+  
+  console.log('🔍 [EventsRoute] Role check:', { 
+    isUser, 
+    isOrganizer, 
+    rawRole: userRole,
+    normalizedRole
+  });
+  
+  // QUAN TRỌNG: User role KHÔNG có quyền truy cập "Sự kiện của tôi"
+  // Chỉ Organizer và Admin mới có quyền
+  if (isUser) {
+    console.log('🚫 [EventsRoute] User role detected - redirecting to dashboard (User cannot access events)');
+    return <Navigate to="/dashboard" replace />;
+  }
+  
+  // Organizer và Admin có quyền truy cập
+  if (isOrganizer || normalizedRole === 'organizer') {
+    console.log('✅ [EventsRoute] Organizer role - showing events page');
+    return <MyEventsPage />;
+  }
+  
+  // Fallback: nếu không phải User, cho phép truy cập (có thể là Admin)
+  console.log('✅ [EventsRoute] Non-User role - showing events page');
+  return <MyEventsPage />;
+};
+
 const DashboardRouter: React.FC = () => {
   const user = useAppSelector(state => state.auth.user);
-  const role = (user as any)?.role;
+  const { isAdmin } = useRole();
 
   // Redirect to login if not authenticated
   if (!user) {
@@ -24,7 +58,7 @@ const DashboardRouter: React.FC = () => {
   }
 
   // Redirect admin users to admin panel
-  if (role === 'admin') {
+  if (isAdmin) {
     return <Navigate to="/admin/dashboard" replace />;
   }
 
@@ -37,10 +71,13 @@ const DashboardRouter: React.FC = () => {
         <Route path="subscription" element={<SubscriptionPage />} />
         <Route path="review" element={<ReviewPage />} />
         <Route path="contact-admin" element={<div style={{ padding: '2rem' }}>Liên Lạc Với Admin</div>} />
+        {/* Events routes - only accessible for Organizer, redirect User/Attendee to dashboard */}
+        {/* Specific routes must come before the general 'events' route */}
         <Route path="events/create" element={<CreateEventForm />} />
-        <Route path="events" element={<MyEventsPage />} />
         <Route path="events/:eventId/manage" element={<EventManagementPage />} />
         <Route path="events/:eventId/revenue" element={<RevenueDashboard />} />
+        {/* General events route with role-based access control */}
+        <Route path="events" element={<EventsRoute />} />
         <Route path="reports" element={<ReportsPage />} />
         <Route path="terms" element={<TermsPage />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />

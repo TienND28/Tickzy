@@ -2,12 +2,14 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppSelector } from '../../hooks/reduxHooks';
 import { useLoginModal } from '../../contexts/LoginModalContext';
+import { useRole } from '../../hooks/useRole';
 import './CreateEventPage.scss';
 
 const CreateEventPage: React.FC = () => {
   const navigate = useNavigate();
   const user = useAppSelector((state) => state.auth.user);
   const { openLoginModal } = useLoginModal();
+  const { isUser, isOrganizer } = useRole();
 
   const handleCreateEvent = () => {
     if (!user) {
@@ -15,7 +17,13 @@ const CreateEventPage: React.FC = () => {
       return;
     }
     
-    // Chuyển hướng đến trang tạo sự kiện trong dashboard
+    // User role không có quyền tạo sự kiện, chỉ Organizer và Admin
+    if (isUser) {
+      alert('Bạn không có quyền tạo sự kiện. Chỉ Organizer và Admin mới có thể tạo sự kiện.');
+      return;
+    }
+    
+    // Chuyển hướng đến trang tạo sự kiện trong dashboard (chỉ Organizer)
     navigate('/dashboard/events/create');
   };
 

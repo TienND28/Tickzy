@@ -49,10 +49,64 @@ const Header: React.FC = () => {
     };
   }, [isAvatarMenuOpen]);
 
-  const handleLogout = () => {
-    dispatch(logout());
-    navigate("/");
-    setIsMobileMenuOpen(false);
+  const handleLogout = (e: React.MouseEvent) => {
+    // QUAN TRỌNG: Prevent default và stop propagation NGAY LẬP TỨC
+    e.preventDefault();
+    e.stopPropagation();
+    e.nativeEvent.stopImmediatePropagation();
+    
+    console.log('🚪 [Header] Logging out...', {
+      timestamp: new Date().toISOString()
+    });
+    
+    // QUAN TRỌNG: Tạo một function logout độc lập, không phụ thuộc vào React
+    const performLogout = () => {
+      console.log('🔄 [Header] Performing logout cleanup...');
+      
+      // Xóa tất cả localStorage liên quan đến auth
+      const keysToRemove = [
+        'auth_token',
+        'auth_user',
+        'google_login_pending_token',
+        'google_login_pending_user',
+        'google_login_pending_time',
+        'google_login_popup_active',
+        'google_login_popup_timestamp'
+      ];
+      
+      keysToRemove.forEach(key => {
+        try {
+          localStorage.removeItem(key);
+          console.log(`✅ [Header] Removed localStorage: ${key}`);
+        } catch (err) {
+          console.error(`❌ [Header] Error removing ${key}:`, err);
+        }
+      });
+      
+      // Xóa sessionStorage
+      try {
+        sessionStorage.removeItem('pending_google_email');
+        sessionStorage.setItem('is_logging_out', 'true');
+        console.log('✅ [Header] Removed sessionStorage and set logout flag');
+      } catch (err) {
+        console.error('❌ [Header] Error with sessionStorage:', err);
+      }
+      
+      // Clear Redux state (dispatch logout)
+      try {
+        dispatch(logout());
+        console.log('✅ [Header] Dispatched logout action');
+      } catch (err) {
+        console.error('❌ [Header] Error dispatching logout:', err);
+      }
+      
+      // QUAN TRỌNG: Dùng window.location.replace để redirect
+      console.log('🔄 [Header] Redirecting to homepage...');
+      window.location.replace("/");
+    };
+    
+    // Gọi performLogout ngay lập tức
+    performLogout();
   };
 
   const toggleMobileMenu = () => {
@@ -242,7 +296,7 @@ const Header: React.FC = () => {
                       <div
                         className="dropdown-item"
                         onClick={() => {
-                          navigate("/settings");
+                          navigate("/dashboard/settings");
                           setIsAvatarMenuOpen(false);
                         }}
                       >
@@ -252,6 +306,19 @@ const Header: React.FC = () => {
                       <div
                         className="dropdown-item logout-item"
                         onClick={handleLogout}
+                        onMouseDown={(e) => {
+                          // Prevent default ngay cả khi mousedown
+                          e.preventDefault();
+                        }}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            handleLogout(e as any);
+                          }
+                        }}
+                        style={{ cursor: 'pointer' }}
                       >
                         <span>Đăng xuất</span>
                       </div>
@@ -343,7 +410,16 @@ const Header: React.FC = () => {
                 <span className="mobile-icon">📊</span>
                 <span>Dashboard</span>
               </Link>
-              <button onClick={handleLogout} className="mobile-nav-link logout">
+              <button 
+                type="button"
+                onClick={handleLogout}
+                onMouseDown={(e) => {
+                  // Prevent default ngay cả khi mousedown
+                  e.preventDefault();
+                }}
+                className="mobile-nav-link logout"
+                style={{ cursor: 'pointer' }}
+              >
                 <span className="mobile-icon">🚪</span>
                 <span>Đăng xuất</span>
               </button>
