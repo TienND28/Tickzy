@@ -337,15 +337,27 @@
         border: none;
         cursor: pointer;
         margin-top: 0.25rem;
+        position: relative;
+        z-index: 1000; // Đảm bảo button luôn ở trên
+        pointer-events: auto; // Đảm bảo có thể click được
 
         &:hover {
           background: rgba(255, 255, 255, 0.15);
           transform: translateX(2px);
         }
 
+        &:active {
+          background: rgba(255, 255, 255, 0.25);
+        }
+
         svg {
           width: 22px;
           height: 22px;
+          pointer-events: none; // Để click event đi qua button
+        }
+
+        span {
+          pointer-events: none; // Để click event đi qua button
         }
       }
 
