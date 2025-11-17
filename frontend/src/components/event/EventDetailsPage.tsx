@@ -425,8 +425,7 @@ const EventDetailsPage: React.FC = () => {
                   <div className="points-logo">S</div>
                 </div>
                 <div className="ad-character">
-                  <div className="character-icon">🐶</div>
-                  <div className="card-icon">💳</div>
+                  <img className="character-icon" src="/Logo.png" alt="Logo" />
                 </div>
                 <button className="ad-button">SĂN VÉ NGAY</button>
                 <p className="ad-disclaimer">Chương trình áp dụng cho các vé do chính Ticketbox phát hành</p>

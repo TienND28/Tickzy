@@ -415,19 +415,12 @@ const DiscoverPage: React.FC = () => {
               className={`discover-event-card ${event.type === 'ongoing' ? 'live' : ''} ${event.isHot ? 'hot' : ''}`}
               onClick={() => navigate(`/event/${event.id}`)}
             >
-              <div className="event-image" style={{ backgroundImage: `url(${event.image})` }}>
-                <div className="event-overlay"></div>
-                {event.type === 'ongoing' && event.isLive && (
-                  <div className="live-badge">
-                    <span className="live-dot"></span>
-                    <span>LIVE</span>
-                  </div>
-                )}
-                {event.isHot && event.type !== 'ongoing' && (
-                  <div className="hot-badge">🔥 HOT</div>
-                )}
-              </div>
-              
+            <div className="event-image" style={{ backgroundImage: `url(${event.image})` }}>
+              <div className="event-overlay"></div>
+              {event.isHot && event.type !== 'ongoing' && (
+                <div className="hot-badge">🔥 HOT</div>
+              )}
+            </div>              
               <div className="event-info">
                 <div className="event-category">{event.category}</div>
                 <h3 className="event-title">{event.title}</h3>

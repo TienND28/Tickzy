@@ -347,20 +347,6 @@ $hot-gradient: linear-gradient(135deg, #ff6b35 0%, #ff8c42 100%);
           background: linear-gradient(to top, #1a1d2d, transparent);
         }
 
-        .live-badge {
-          position: absolute;
-          top: 15px;
-          left: 15px;
-          background: #ff2e4d;
-          color: white;
-          padding: 5px 10px;
-          border-radius: 8px;
-          font-weight: 800;
-          font-size: 0.8rem;
-          box-shadow: 0 0 10px #ff2e4d;
-          animation: blink 2s infinite;
-        }
-
         .hot-badge {
              position: absolute;
              top: 15px;
@@ -451,10 +437,4 @@ $hot-gradient: linear-gradient(135deg, #ff6b35 0%, #ff8c42 100%);
         }
     }
   }
-}
-
-@keyframes blink {
-    0% { opacity: 1; }
-    50% { opacity: 0.5; }
-    100% { opacity: 1; }
 }
