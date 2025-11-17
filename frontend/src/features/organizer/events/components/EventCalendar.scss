@@ -301,10 +301,14 @@
         display: grid;
         grid-template-columns: repeat(7, 1fr);
         border-bottom: 1px solid rgba(0, 0, 0, 0.3); // Light mode: border đen đậm
-        background: transparent;
+        // Add solid background to prevent day numbers showing through
+        background: rgba(249, 250, 251, 0.98); // Light mode: light gray background
         position: sticky;
-      top: 0;
-      z-index: 10;
+        top: 0;
+        z-index: 10;
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        isolation: isolate; // Create new stacking context
 
         .week-day-header {
         padding: 12px 8px;
@@ -314,6 +318,13 @@
         color: #333333; // Light mode: text xám đen đậm
         text-transform: uppercase;
         letter-spacing: 0.5px;
+        user-select: none;
+        -webkit-user-select: none;
+        white-space: nowrap;
+        overflow: hidden;
+        line-height: 1.2;
+        position: relative;
+        z-index: 1; // Ensure it's above any potential overlay
 
         &.weekend {
           color: #9333ea; // Light mode: accent tím
@@ -335,15 +346,19 @@
           .calendar-day {
           padding: 8px 4px;
           border-right: 1px solid rgba(0, 0, 0, 0.15); // Light mode: border đen đậm
-            cursor: pointer;
+          cursor: pointer;
           transition: background 0.2s ease;
-            display: flex;
-            flex-direction: column;
+          display: flex;
+          flex-direction: column;
           min-height: 120px;
           position: relative;
+          z-index: 0; // Ensure it's below header
+          overflow: hidden; // Prevent content overflow
+          contain: layout style; // Isolate layout
 
             &:hover {
             background: rgba(255, 255, 255, 0.03);
+            z-index: 1; // Slightly above on hover but still below header
             }
 
             &.today {
@@ -993,6 +1008,11 @@
     }
     
     .week-header {
+      // Add solid dark background to prevent day numbers showing through
+      background: rgba(30, 30, 30, 0.98) !important; // Dark mode: dark gray background
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      
       .week-day-header {
         color: #FFFFFF !important;
         

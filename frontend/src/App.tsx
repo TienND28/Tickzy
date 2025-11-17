@@ -11,12 +11,19 @@ import Header from "./components/layout/home/header/Header";
 import RoleBasedRedirect from "./components/RoleBasedRedirect";
 import { getUserProfile } from "./services/userService";
 import { normalizeRole } from "./utils/roleUtils";
+import { useLocation } from "react-router-dom";
+import { useRole } from "./hooks/useRole";
 
 const AppContent: React.FC = () => {
   const { currentModal, closeModal, switchToModal } = useAuthModal();
   const dispatch = useAppDispatch();
   const user = useAppSelector(state => state.auth.user);
   const token = useAppSelector(state => state.auth.token);
+  const location = useLocation();
+  const { isUser } = useRole();
+  
+  // Ẩn Header khi đang ở dashboard và là attendee
+  const shouldHideHeader = isUser && location.pathname.startsWith('/dashboard');
   
   useEffect(() => {
     const broadcastChannel = new BroadcastChannel('google_login_channel');
@@ -287,7 +294,7 @@ const AppContent: React.FC = () => {
 
   return (
     <>
-      <Header />
+      {!shouldHideHeader && <Header />}
       <RoleBasedRedirect />
       <AppRoutes />
       {/* Render modal versions of auth pages */}

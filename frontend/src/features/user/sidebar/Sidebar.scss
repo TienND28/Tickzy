@@ -4,6 +4,12 @@
   top: 80px; // Below header
   width: 200px;
   height: calc(100vh - 80px); // Full height minus header
+  
+  // When no header (attendee role), adjust position
+  &.no-header {
+    top: 0;
+    height: 100vh;
+  }
   background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
   color: #fff;
   display: flex !important;

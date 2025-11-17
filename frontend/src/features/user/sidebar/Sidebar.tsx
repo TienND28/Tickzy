@@ -24,10 +24,10 @@ const Sidebar: React.FC = () => {
   const { isUser, isOrganizer } = useRole();
   const [isCollapsed, setIsCollapsed] = useState(false);
 
-  // Filter menu items based on role - hide "Sự kiện của tôi" for User role, show for Organizer
+  // Filter menu items based on role - hide "Sự kiện của tôi" and "Tổng quan" for User role, show for Organizer
   const menuItems = useMemo(() => {
     const allMenuItems = [
-      { label: "Tổng quan", icon: <LayoutDashboard size={24} />, path: "/dashboard" },
+      { label: "Tổng quan", icon: <LayoutDashboard size={24} />, path: "/dashboard", hideForUser: true },
       { label: "Cài đặt tài khoản", icon: <Settings size={24} />, path: "/dashboard/settings" },
       { label: "Vé của tôi", icon: <Ticket size={24} />, path: "/dashboard/tickets" },
       { label: "Đánh giá sự kiện", icon: <Star size={24} />, path: "/dashboard/review" },
@@ -148,7 +148,7 @@ const Sidebar: React.FC = () => {
   };
 
   return (
-    <aside className={`sidebar ${isCollapsed ? "collapsed" : ""}`}>
+    <aside className={`sidebar ${isCollapsed ? "collapsed" : ""} ${isUser ? "no-header" : ""}`}>
       {/* User Profile Section */}
       <div className="sidebar-user-profile">
         <div className="user-avatar-container">

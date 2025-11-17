@@ -115,7 +115,7 @@ const MyEventsPage: React.FC = () => {
 
   const statusFilters = [
     { id: "upcoming", label: "Sắp tới" },
-    { id: "past", label: "Đã qua" },
+    { id: "past", label: "Đã kết thúc" },
     { id: "pending", label: "Chờ duyệt" },
     { id: "draft", label: "Nháp" },
   ];
