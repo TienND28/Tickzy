@@ -339,7 +339,28 @@ const EventDetailsPage: React.FC = () => {
                 </div>
               </div>
 
-              <button className="buy-ticket-btn" onClick={() => console.log("Buy ticket")}>
+              <button 
+                className="buy-ticket-btn" 
+                onClick={() => navigate("/checkout", {
+                  state: {
+                    eventInfo: {
+                      id: id || "",
+                      title: eventData.title,
+                      date: eventData.date,
+                      location: eventData.location,
+                      address: eventData.address,
+                      poster: eventData.poster
+                    },
+                    ticketInfo: {
+                      type: "VÉ TIÊU CHUẨN",
+                      price: typeof eventData.price === "string" 
+                        ? parseInt(eventData.price.replace(/\./g, "").replace(/[^\d]/g, "")) || 300000
+                        : eventData.price || 300000,
+                      quantity: 1
+                    }
+                  }
+                })}
+              >
                 Mua vé ngay
               </button>
             </div>

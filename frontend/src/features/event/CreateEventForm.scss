@@ -536,7 +536,14 @@
       }
 
       .hidden-input {
-        display: none;
+        position: absolute;
+        width: 0.1px;
+        height: 0.1px;
+        opacity: 0;
+        overflow: hidden;
+        z-index: -1;
+        // Keep it accessible but invisible
+        pointer-events: auto;
       }
 
         .image-upload-placeholder {
@@ -553,6 +560,8 @@
         text-align: center;
         cursor: pointer;
         color: #666;
+        z-index: 1;
+        pointer-events: auto;
 
         svg {
           color: #10b981;
@@ -579,6 +588,7 @@
         height: 100%;
         overflow: hidden;
         box-sizing: border-box;
+        z-index: 1;
 
         img {
           width: 100%;
@@ -587,6 +597,7 @@
           border-radius: 6px;
           display: block;
           box-sizing: border-box;
+          pointer-events: none; // Prevent img from blocking clicks
         }
 
         .remove-image-btn {
@@ -604,7 +615,7 @@
           justify-content: center;
           cursor: pointer;
           transition: all 0.2s;
-          z-index: 10;
+          z-index: 100;
           pointer-events: auto;
 
           &:hover {
@@ -614,6 +625,42 @@
 
           svg {
             color: #fff;
+          }
+        }
+
+        .change-image-overlay {
+          position: absolute;
+          bottom: 0;
+          left: 0;
+          right: 0;
+          background: rgba(0, 0, 0, 0.7);
+          color: #fff;
+          padding: 0.75rem;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 0.5rem;
+          cursor: pointer;
+          transition: all 0.2s;
+          z-index: 100;
+          pointer-events: auto;
+          font-size: 0.9rem;
+          font-weight: 500;
+          border: none;
+          outline: none;
+
+          &:hover {
+            background: rgba(0, 0, 0, 0.9);
+          }
+
+          &:active {
+            transform: scale(0.98);
+          }
+
+          svg {
+            color: #fff;
+            width: 20px;
+            height: 20px;
           }
         }
       }
@@ -1085,7 +1132,14 @@
       box-sizing: border-box;
 
       .hidden-input {
-        display: none;
+        position: absolute;
+        width: 0.1px;
+        height: 0.1px;
+        opacity: 0;
+        overflow: hidden;
+        z-index: -1;
+        // Keep it accessible but invisible
+        pointer-events: auto;
       }
 
       .organizer-logo-placeholder {
@@ -2901,11 +2955,71 @@
                       opacity: 0.5;
                     }
 
+                    &.past-date {
+                      // Màu xám rõ ràng cho các ngày đã qua - luôn override các style khác
+                      color: #6b7280 !important;
+                      opacity: 0.6 !important;
+                      background: transparent !important;
+                      font-weight: normal !important;
+                      cursor: not-allowed !important;
+                      
+                      // Override selected nếu có
+                      &.selected {
+                        color: #6b7280 !important;
+                        background: transparent !important;
+                        border-color: transparent !important;
+                        opacity: 0.6 !important;
+                      }
+                      
+                      // Áp dụng cho tất cả past-date
+                      &:not(.selected) {
+                        cursor: not-allowed !important;
+                        color: #6b7280 !important;
+                        opacity: 0.6 !important;
+                        background: transparent !important;
+                      }
+                      
+                      // Đảm bảo màu xám ngay cả khi hover
+                      &:hover {
+                        color: #6b7280 !important;
+                        opacity: 0.6 !important;
+                        background: transparent !important;
+                      }
+                      
+                      // Kết hợp với disabled - làm mờ hơn
+                      &.disabled {
+                        color: #9ca3af !important;
+                        opacity: 0.4 !important;
+                      }
+                      
+                      // Override other-month nếu có
+                      &.other-month.past-date {
+                        color: #9ca3af !important;
+                        opacity: 0.5 !important;
+                      }
+                      
+                      // Override today nếu có
+                      &.today.past-date {
+                        color: #6b7280 !important;
+                        background: transparent !important;
+                        border-color: transparent !important;
+                        opacity: 0.6 !important;
+                      }
+                    }
+
                     &.today {
                       background: rgba(16, 185, 129, 0.1);
                       font-weight: 600;
                       color: #10b981;
                       border-color: rgba(16, 185, 129, 0.3);
+                      
+                      // Không áp dụng nếu là past-date
+                      &.past-date {
+                        color: #6b7280 !important;
+                        background: transparent !important;
+                        border-color: transparent !important;
+                        opacity: 0.6 !important;
+                      }
                     }
 
                     &.selected {
@@ -2914,6 +3028,14 @@
                       font-weight: 600;
                       border: 2px solid #10b981 !important;
                       box-sizing: border-box;
+                      
+                      // Không áp dụng nếu là past-date
+                      &.past-date {
+                        color: #6b7280 !important;
+                        background: transparent !important;
+                        border-color: transparent !important;
+                        opacity: 0.6 !important;
+                      }
                     }
 
                     &.disabled {
@@ -2963,7 +3085,7 @@
                       filter: grayscale(100%) brightness(0.8) !important;
                     }
 
-                    &:not(.empty):not(.disabled):not(.selected):hover {
+                    &:not(.empty):not(.disabled):not(.selected):not(.past-date):hover {
                       background: rgba(0, 0, 0, 0.08);
                       border-color: rgba(0, 0, 0, 0.1);
                     }
@@ -4778,11 +4900,71 @@
                       opacity: 0.5;
                     }
 
+                    &.past-date {
+                      // Màu xám rõ ràng cho các ngày đã qua - luôn override các style khác
+                      color: #6b7280 !important;
+                      opacity: 0.6 !important;
+                      background: transparent !important;
+                      font-weight: normal !important;
+                      cursor: not-allowed !important;
+                      
+                      // Override selected nếu có
+                      &.selected {
+                        color: #6b7280 !important;
+                        background: transparent !important;
+                        border-color: transparent !important;
+                        opacity: 0.6 !important;
+                      }
+                      
+                      // Áp dụng cho tất cả past-date
+                      &:not(.selected) {
+                        cursor: not-allowed !important;
+                        color: #6b7280 !important;
+                        opacity: 0.6 !important;
+                        background: transparent !important;
+                      }
+                      
+                      // Đảm bảo màu xám ngay cả khi hover
+                      &:hover {
+                        color: #6b7280 !important;
+                        opacity: 0.6 !important;
+                        background: transparent !important;
+                      }
+                      
+                      // Kết hợp với disabled - làm mờ hơn
+                      &.disabled {
+                        color: #9ca3af !important;
+                        opacity: 0.4 !important;
+                      }
+                      
+                      // Override other-month nếu có
+                      &.other-month.past-date {
+                        color: #9ca3af !important;
+                        opacity: 0.5 !important;
+                      }
+                      
+                      // Override today nếu có
+                      &.today.past-date {
+                        color: #6b7280 !important;
+                        background: transparent !important;
+                        border-color: transparent !important;
+                        opacity: 0.6 !important;
+                      }
+                    }
+
                     &.today {
                       background: rgba(16, 185, 129, 0.1);
                       font-weight: 600;
                       color: #10b981;
                       border-color: rgba(16, 185, 129, 0.3);
+                      
+                      // Không áp dụng nếu là past-date
+                      &.past-date {
+                        color: #6b7280 !important;
+                        background: transparent !important;
+                        border-color: transparent !important;
+                        opacity: 0.6 !important;
+                      }
                     }
 
                     &.selected {
@@ -4791,6 +4973,14 @@
                       font-weight: 600;
                       border: 2px solid #10b981 !important;
                       box-sizing: border-box;
+                      
+                      // Không áp dụng nếu là past-date
+                      &.past-date {
+                        color: #6b7280 !important;
+                        background: transparent !important;
+                        border-color: transparent !important;
+                        opacity: 0.6 !important;
+                      }
                     }
 
                     &.disabled {
@@ -4840,7 +5030,7 @@
                       filter: grayscale(100%) brightness(0.8) !important;
                     }
 
-                    &:not(.empty):not(.disabled):not(.selected):hover {
+                    &:not(.empty):not(.disabled):not(.selected):not(.past-date):hover {
                       background: rgba(0, 0, 0, 0.08);
                       border-color: rgba(0, 0, 0, 0.1);
                     }

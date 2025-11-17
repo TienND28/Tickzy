@@ -6,7 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../../hooks/reduxHooks";
 import { loginUser, loginWithMock, setCredentials } from "../authSlice";
 import { mockUsers } from "../../../mocks/users";
-import GoogleLoginButton from "../../../components/googleLoginButton/GoogleLoginButton";
+import GoogleLoginButton from "../../../components/GoogleLoginButton/GoogleLoginButton";
 import SuccessPopup from "../../../components/successPopup/SuccessPopup";
 import { useAuthModal } from "../../../contexts/LoginModalContext";
 import "./LoginPage.scss";
