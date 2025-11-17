@@ -443,14 +443,13 @@ const EventDetailsPage: React.FC = () => {
                 <h3 className="ad-title">MUA VÉ THẢ GA<br />+ TÍCH ĐIỂM CỰC ĐÃ</h3>
                 <div className="ad-points">
                   <span className="points-value">Tích 20%</span>
-                  <div className="points-logo">S</div>
+                  <div className="points-logo">$</div>
                 </div>
                 <div className="ad-character">
-                  <div className="character-icon">🐶</div>
-                  <div className="card-icon">💳</div>
+                  <img className="character-icon" src="/logoPoints.png" alt="Logo Points" />
                 </div>
                 <button className="ad-button">SĂN VÉ NGAY</button>
-                <p className="ad-disclaimer">Chương trình áp dụng cho các vé do chính Ticketbox phát hành</p>
+                <p className="ad-disclaimer">Chương trình áp dụng cho các vé do chính Tickzy phát hành</p>
               </div>
             </div>
           </div>

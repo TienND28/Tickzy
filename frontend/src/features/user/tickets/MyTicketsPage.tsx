@@ -458,7 +458,11 @@ const MyTicketsPage: React.FC = () => {
                 {ticket.status !== "cancelled" && (
                   <button className="ticket-action-btn cancel">Hủy đơn</button>
                 )}
-                <button className="ticket-action-btn view">Xem chi tiết</button>
+                  <button
+                  className="ticket-action-btn view"
+                  onClick={() => navigate(`/dashboard/tickets/${ticket.id}`)}>
+                  Xem chi tiết
+                </button>
               </div>
             </div>
           ))}
