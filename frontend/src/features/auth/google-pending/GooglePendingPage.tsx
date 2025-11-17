@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { useAppDispatch } from '../../../hooks/reduxHooks';
-import { setCredentials } from '../../../features/auth/authSlice';
+import { setCredentials } from '../authSlice';
 import { authAPI } from '../../../configs/api.config';
 import { API_ENDPOINTS } from '../../../configs/api.config';
 import axiosClient from '../../../api/axiosClient';

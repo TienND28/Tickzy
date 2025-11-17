@@ -1,6 +1,6 @@
 import React, { useState, useRef } from "react";
 import { useAppSelector, useAppDispatch } from "../../../hooks/reduxHooks";
-import { updateUserProfile } from "../../../features/auth/authSlice";
+import { updateUserProfile } from "../../auth/authSlice";
 import Toast from "../../../components/common/Toast/Toast";
 import "./UserSettingsPage.scss";
 

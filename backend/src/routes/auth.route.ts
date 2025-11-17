@@ -13,7 +13,7 @@ router.post("/logout", logout);
 // Google OAuth
 router.get('/google/start', googleStart);
 router.get('/google/callback', googleCallback);
-router.get("verify-email", verifyEmailLink);
+
 
 // Redirect verify-email từ /api/auth/verify-email?token=... sang /api/email/verify/:token
 // Để tương thích với link verify email đã gửi
