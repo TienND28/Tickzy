@@ -7,6 +7,12 @@ import UserSettingsPage from '../features/user/settings/UserSettingsPage';
 import MyTicketsPage from '../features/user/tickets/MyTicketsPage';
 import TicketDetailsPage from '../pages/ticketDetail/TicketDetail';
 import SubscriptionPage from '../features/user/subscription/SubscriptionPage';
+import CreateEventForm from '../features/event/CreateEventForm';
+import MyEventsPage from '../features/organizer/events/MyEventsPage';
+import ReportsPage from '../features/organizer/reports/ReportsPage';
+import TermsPage from '../features/organizer/terms/TermsPage';
+import RevenueDashboard from '../features/organizer/revenue/RevenueDashboard';
+import EventManagementPage from '../features/organizer/event-management/EventManagementPage';
 import ReviewPage from '../features/user/review/ReviewPage';
 import ContactAdminPage from '../features/user/contact-Admin/ContactAdmin';
 
@@ -42,4 +48,3 @@ const DashboardRouter: React.FC = () => {
 };
 
 export default DashboardRouter;
-

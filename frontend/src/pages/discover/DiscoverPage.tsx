@@ -1,21 +1,26 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom'; // *** THÊM useSearchParams ***
 import './DiscoverPage.scss';
 
 const DiscoverPage: React.FC = () => {
   const navigate = useNavigate();
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  // *** THÊM 2 DÒNG NÀY ĐỂ ĐỌC URL PARAM ***
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialCategory = searchParams.get('category') || 'all';
+  // *** SỬA LẠI useState ĐỂ NHẬN PARAM TỪ URL ***
+  const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory);
   const [activeTab, setActiveTab] = useState<'all' | 'ongoing' | 'upcoming' | 'trending'>('all');
 
   // Categories for filtering (no icons)
   const categories = [
     { id: 'all', name: 'Tất cả' },
+    // *** SỬA CÁC ID ĐỂ KHỚP VỚI categoryId TRONG DATA ***
     { id: 'hoi-nghi', name: 'Hội nghị' },
     { id: 'workshop', name: 'Workshop' },
     { id: 'am-nhac', name: 'Âm nhạc' },
     { id: 'the-thao', name: 'Thể thao' },
     { id: 'nghe-thuat', name: 'Nghệ thuật' },
-    { id: 'cong-nghe', name: 'Công nghệ' }
+    { id: 'cong-nghe', name: 'Công nghệ' },
   ];
 
   // Ongoing Events Data (Đang diễn ra)
@@ -78,7 +83,7 @@ const DiscoverPage: React.FC = () => {
       price: 'Từ 300.000₫',
       image: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=600&h=400&fit=crop',
       category: 'Food',
-      categoryId: 'all',
+      categoryId: 'all', // Giả sử 'Food' không có category riêng, nó sẽ hiện ở 'Tất cả'
       attendees: 1200,
       liveViewers: 680,
       isLive: true,
@@ -158,7 +163,7 @@ const DiscoverPage: React.FC = () => {
       price: 'Từ 250.000₫',
       image: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=600&h=400&fit=crop',
       category: 'Food',
-      categoryId: 'all',
+      categoryId: 'all', // Giả sử 'Food' không có category riêng, nó sẽ hiện ở 'Tất cả'
       ticketsLeft: 1800,
       totalTickets: 2500,
       isHot: true
@@ -222,7 +227,7 @@ const DiscoverPage: React.FC = () => {
       soldPercentage: 72,
       viewCount: 87000,
       category: 'Food',
-      categoryId: 'all'
+      categoryId: 'all', // Giả sử 'Food' không có category riêng, nó sẽ hiện ở 'Tất cả'
     },
     {
       id: 204,
@@ -261,6 +266,18 @@ const DiscoverPage: React.FC = () => {
     ...hotEvents.map(e => ({ ...e, type: 'trending' as const }))
   ];
 
+  // *** HÀM MỚI ĐỂ CẬP NHẬT CATEGORY VÀ URL ***
+  const handleCategoryChange = (categoryId: string) => {
+    setSelectedCategory(categoryId);
+    // Cập nhật URL param khi người dùng click
+    if (categoryId === 'all') {
+      searchParams.delete('category');
+    } else {
+      searchParams.set('category', categoryId);
+    }
+    setSearchParams(searchParams, { replace: true });
+  };
+
   // Filter events based on active tab and category
   const getFilteredEvents = () => {
     let events: any[] = [];
@@ -288,24 +305,15 @@ const DiscoverPage: React.FC = () => {
 
   return (
     <div className="discover-page">
-      {/* Header Banner - Simple Background Image */}
+      {/* Header Banner - KHÔNG THAY ĐỔI */}
       <div className="discover-header">
-        {/* Simple Background Image */}
         <div 
           className="header-background-image"
           style={{
-            // 👇 THAY ĐỔI HÌNH ẢNH Ở ĐÂY
-            // Đặt file PNG/JPG vào frontend/public/ và dùng '/Discover.png'
             backgroundImage: `url('/Discover.png')`, 
-            // 👇 ĐIỀU CHỈNH VỊ TRÍ HÌNH ẢNH (tùy chọn):
-            // backgroundPosition: 'center center', // Mặc định - giữa
-            // backgroundPosition: 'center 60%', // Dịch xuống dưới
-            // backgroundPosition: 'top center', // Phía trên
-            // backgroundPosition: '50% 30%', // Tùy chỉnh (ngang, dọc)
           }}
         ></div>
         
-        {/* Gradient Overlay */}
         <div className="header-overlay"></div>
         
         <div className="container">
@@ -319,24 +327,26 @@ const DiscoverPage: React.FC = () => {
       </div>
 
       <div className="container">
-        {/* Filter Section with Dropdown */}
-        <div className="filter-section">
-          <div className="filter-wrapper">
-            <label htmlFor="category-select" className="filter-label">Loại sự kiện:</label>
-            <select
-              id="category-select"
-              className="category-dropdown"
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-            >
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
+        
+        {/* ========= PHẦN ĐƯỢC THAY THẾ "NÉT" HƠN ========= */}
+        {/* Category Filter Pills Section */}
+        <div className="category-filter-section">
+          <div className="category-filter-scroll">
+            {categories.map((category) => (
+              <button
+                key={category.id}
+                className={`category-filter-pill ${
+                  selectedCategory === category.id ? 'active' : ''
+                }`}
+                onClick={() => handleCategoryChange(category.id)}
+              >
+                {category.name}
+              </button>
+            ))}
           </div>
         </div>
+        {/* ========= KẾT THÚC PHẦN THAY THẾ ========= */}
+
 
         {/* Tabs */}
         <div className="discover-tabs">
@@ -345,7 +355,12 @@ const DiscoverPage: React.FC = () => {
             onClick={() => setActiveTab('all')}
           >
             <span className="tab-label">Tất cả</span>
-            <span className="tab-count">{allDiscoverEvents.length}</span>
+            {/* Cập nhật count để lọc theo category */}
+            <span className="tab-count">{
+              selectedCategory === 'all' 
+                ? allDiscoverEvents.length 
+                : allDiscoverEvents.filter(e => e.categoryId === selectedCategory).length
+            }</span>
           </button>
           <button 
             className={`discover-tab-btn ${activeTab === 'ongoing' ? 'active' : ''}`}
@@ -353,7 +368,11 @@ const DiscoverPage: React.FC = () => {
           >
             <span className="tab-icon">🔴</span>
             <span className="tab-label">Đang diễn ra</span>
-            <span className="tab-count">{ongoingEvents.length}</span>
+            <span className="tab-count">{
+              selectedCategory === 'all'
+                ? ongoingEvents.length
+                : ongoingEvents.filter(e => e.categoryId === selectedCategory).length
+            }</span>
           </button>
           <button 
             className={`discover-tab-btn ${activeTab === 'upcoming' ? 'active' : ''}`}
@@ -361,7 +380,11 @@ const DiscoverPage: React.FC = () => {
           >
             <span className="tab-icon">🎆</span>
             <span className="tab-label">Sắp diễn ra</span>
-            <span className="tab-count">{upcomingEvents.length}</span>
+            <span className="tab-count">{
+              selectedCategory === 'all'
+                ? upcomingEvents.length
+                : upcomingEvents.filter(e => e.categoryId === selectedCategory).length
+            }</span>
           </button>
           <button 
             className={`discover-tab-btn ${activeTab === 'trending' ? 'active hot-tab' : ''}`}
@@ -369,7 +392,11 @@ const DiscoverPage: React.FC = () => {
           >
             <span className="tab-icon">🔥</span>
             <span className="tab-label">Đang hot</span>
-            <span className="tab-count">{hotEvents.length}</span>
+            <span className="tab-count">{
+              selectedCategory === 'all'
+                ? hotEvents.length
+                : hotEvents.filter(e => e.categoryId === selectedCategory).length
+            }</span>
           </button>
         </div>
 
