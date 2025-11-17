@@ -426,7 +426,6 @@
   }
 }
 
-// --- 7. AD PANEL (FIXED LOGO SIZE) ---
 .ad-panel {
   background: linear-gradient(135deg, #9c27b0 0%, #e91e63 100%);
   border-radius: 12px;
@@ -434,6 +433,12 @@
   color: white;
   position: relative;
   overflow: hidden;
+  
+  // Setup Flexbox cho khung lớn
+  display: flex;
+  flex-direction: column;
+  min-height: 600px;       
+  height: 100%;            
 
   &::before {
     content: '';
@@ -445,14 +450,22 @@
     background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
   }
 
+  // 1. NỘI DUNG CHÍNH (Title + Coin + Nút)
   .ad-content {
     position: relative;
     z-index: 1;
+    
+    // QUAN TRỌNG: flex: 1 giúp khối này giãn ra hết mức có thể,
+    // tự động đẩy dòng chữ disclaimer xuống đáy.
+    flex: 1; 
+    
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
-    align-items: center;
+    justify-content: center; // Căn giữa dọc
+    align-items: center;     // Căn giữa ngang
+    gap: 2rem;               // Khoảng cách giữa các phần tử con
     text-align: center;
+    width: 100%;
   }
 
   .ad-title {
@@ -466,6 +479,7 @@
   .ad-points {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 0.5rem;
 
     .points-value {
@@ -487,19 +501,18 @@
     }
   }
 
-  // *** ĐÃ FIX: Giảm size logo/character ở đây ***
   .ad-character {
     position: relative;
-    margin: 1rem 0 1.0rem; // Tăng khoảng cách dưới để tách nút ra
+    margin: 0; 
     text-align: center;
+    width: 100%;
 
     .character-icon {
-      font-size: 6rem; // Giảm từ 6rem xuống 3.5rem
+      font-size: 6rem; 
       filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.2));
       display: inline-block;
     }
 
-    // Hỗ trợ thêm nếu dùng thẻ img thay cho icon
     img {
         max-width: 150px; 
         height: auto;
@@ -508,7 +521,7 @@
     }
 
     .card-icon {
-      font-size: 2rem; // Giảm từ 3rem xuống 2rem
+      font-size: 2rem;
       position: absolute;
       top: 50%;
       left: 60%;
@@ -518,7 +531,7 @@
   }
 
   .ad-button {
-    padding: 1rem 2rem;
+    padding: 1rem 3rem;
     background: #ffeb3b;
     color: #1a1a1a;
     border: none;
@@ -528,6 +541,7 @@
     cursor: pointer;
     transition: all 0.3s ease;
     box-shadow: 0 4px 16px rgba(255, 235, 59, 0.4);
+    margin-top: 1rem;
 
     &:hover {
       transform: translateY(-2px);
@@ -535,92 +549,15 @@
     }
   }
 
+  // 2. DÒNG CHỮ NHỎ Ở DƯỚI
   .ad-disclaimer {
+    // QUAN TRỌNG: Bỏ position: absolute đi để không bị đè
+    position: relative; 
+    margin-top: 1rem; // Tạo khoảng cách an toàn với nút
     font-size: 0.75rem;
     opacity: 0.9;
-    margin: 0;
-  }
-}
-
-// --- 8. RESPONSIVE ---
-@media (max-width: 768px) {
-  .event-poster-panel {
-    .poster-content {
-      padding: 2rem 1.5rem;
-    }
-
-    .poster-artists,
-    .poster-groups {
-      flex-direction: column;
-      align-items: center;
-    }
-
-    .artist-box .artist-image {
-      width: 80px;
-      height: 80px;
-    }
-
-    .group-box .group-image {
-      width: 150px;
-      height: 100px;
-    }
-
-    .poster-cta {
-      flex-direction: column;
-      gap: 1rem;
-      text-align: center;
-    }
-  }
-
-  .terms-panel,
-  .ad-panel {
-    padding: 1.5rem;
-  }
-
-  .ad-character .character-icon {
-    font-size: 3rem; // Mobile giảm nhỏ hơn một chút
-  }
-}
-
-// --- 9. FOOTER (Separated Layout) ---
-.main-footer, footer { 
-  background-color: #1a1a1a; 
-  color: #b0b0b0; 
-  padding: 4rem 0 2rem;
-  margin-top: 0; 
-
-  .container {
-    max-width: 1400px;
-    margin: 0 auto;
-    padding: 0 2rem;
-  }
-
-  h3, h4, .footer-title {
-    color: #ffffff;
-    font-weight: 700;
-    font-size: 1.1rem;
-    margin-bottom: 1.5rem;
-  }
-
-  ul li a, a {
-    color: #b0b0b0;
-    text-decoration: none;
-    transition: all 0.3s ease;
-    font-size: 0.95rem;
-    line-height: 2;
-
-    &:hover {
-      color: #4CAF50; 
-      padding-left: 5px; 
-    }
-  }
-  
-  .copyright {
-    border-top: 1px solid rgba(255,255,255,0.1);
-    margin-top: 3rem;
-    padding-top: 1.5rem;
+    width: 100%;
     text-align: center;
-    font-size: 0.9rem;
-    opacity: 0.7;
+    z-index: 1;
   }
 }
