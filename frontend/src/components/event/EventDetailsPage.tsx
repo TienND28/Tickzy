@@ -425,10 +425,10 @@ const EventDetailsPage: React.FC = () => {
                   <div className="points-logo">S</div>
                 </div>
                 <div className="ad-character">
-                  <img className="character-icon" src="/Logo.png" alt="Logo" />
+                  <img className="character-icon" src="/logoPoints.png" alt="Logo Points" />
                 </div>
                 <button className="ad-button">SĂN VÉ NGAY</button>
-                <p className="ad-disclaimer">Chương trình áp dụng cho các vé do chính Ticketbox phát hành</p>
+                <p className="ad-disclaimer">Chương trình áp dụng cho các vé do chính Tickzy phát hành</p>
               </div>
             </div>
           </div>
