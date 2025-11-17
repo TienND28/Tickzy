@@ -2,6 +2,7 @@ import express from "express";
 import { register, login, logout, getSessions } from "../controllers/auth/auth.controller";
 import { googleStart, googleCallback } from "../controllers/auth/authGoogle.controller";
 import { protectRoute } from '../middlewares/protectRoute';
+import { verifyEmailLink } from "../controllers/email/email.controller";
 
 const router = express.Router();
 
@@ -12,6 +13,7 @@ router.post("/logout", logout);
 // Google OAuth
 router.get('/google/start', googleStart);
 router.get('/google/callback', googleCallback);
+router.get("verify-email", verifyEmailLink);
 
 // Redirect verify-email từ /api/auth/verify-email?token=... sang /api/email/verify/:token
 // Để tương thích với link verify email đã gửi
