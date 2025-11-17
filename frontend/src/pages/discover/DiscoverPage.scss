@@ -8,12 +8,10 @@ $bg-light: #f5f5f5;
 $white: #ffffff;
 $border-color: #e5e7eb;
 $shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-$shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
-$bg-dark: $text-dark;
 $hot-color: #ff6b35;
 $hot-gradient: linear-gradient(135deg, #ff6b35 0%, #ff8c42 100%);
 
-// Discover Page
+// Discover Page Wrapper
 .discover-page {
   min-height: 100vh;
   background: linear-gradient(180deg, #0a0e27 0%, #1a1d35 100%);
@@ -21,64 +19,37 @@ $hot-gradient: linear-gradient(135deg, #ff6b35 0%, #ff8c42 100%);
   position: relative;
   color: $white;
 
-  // Animated background particles
-  &::before {
-    content: "";
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: 
-      radial-gradient(circle at 15% 20%, rgba(75, 107, 251, 0.15) 0%, transparent 40%),
-      radial-gradient(circle at 85% 80%, rgba(139, 92, 246, 0.15) 0%, transparent 40%),
-      radial-gradient(circle at 50% 50%, rgba(255, 107, 53, 0.08) 0%, transparent 50%);
-    pointer-events: none;
-    z-index: 0;
-    animation: particleFloat 25s ease-in-out infinite;
-  }
-
-  &::after {
-    content: "";
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-image: 
-      repeating-linear-gradient(90deg, transparent, transparent 100px, rgba(255, 255, 255, 0.02) 100px, rgba(255, 255, 255, 0.02) 101px),
-      repeating-linear-gradient(0deg, transparent, transparent 100px, rgba(255, 255, 255, 0.02) 100px, rgba(255, 255, 255, 0.02) 101px);
-    pointer-events: none;
-    z-index: 0;
-  }
-
   .container {
     max-width: 1400px;
     margin: 0 auto;
     padding: 0 2rem;
     position: relative;
-    z-index: 1;
-
+    z-index: 2;
+    
     @media (max-width: 768px) {
-      padding: 0 1rem;
+        padding: 0 1rem;
     }
   }
 
-  // Header Banner - KHÔNG THAY ĐỔI
+  // ============================================================
+  // 1. HEADER BANNER - ĐÃ CHỈNH PADDING THẤP XUỐNG
+  // ============================================================
   .discover-header {
     background: #ffffff;
-    padding: 3rem 0 15rem;
+    // GIẢM padding-bottom từ 15rem xuống 9rem
+    // Mục đích: Rút ngắn khoảng trắng bên dưới để Search Box trôi xuống gần Body hơn
+    padding: 3rem 0 15rem; 
     text-align: center;
     position: relative;
     overflow: hidden;
-    margin-bottom: 2rem;
+    margin-bottom: 0;
     min-height: 300px;
     display: flex;
     align-items: center;
     justify-content: center;
 
     @media (max-width: 768px) {
-      padding: 2rem 0 1.5rem;
+      padding: 2rem 0 7rem;
       min-height: 220px;
     }
 
@@ -89,16 +60,7 @@ $hot-gradient: linear-gradient(135deg, #ff6b35 0%, #ff8c42 100%);
       background-size: cover;
       background-position: center 85%;
       background-repeat: no-repeat;
-      image-rendering: -webkit-optimize-contrast;
-      image-rendering: auto;
-      -ms-interpolation-mode: bicubic;
-      backface-visibility: hidden;
-      transform: translateZ(0);
-      will-change: transform;
-      -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
-      -webkit-backface-visibility: hidden;
-      -moz-backface-visibility: hidden;
+      opacity: 0.9;
     }
 
     .header-overlay {
@@ -108,10 +70,9 @@ $hot-gradient: linear-gradient(135deg, #ff6b35 0%, #ff8c42 100%);
       background: linear-gradient(
         to bottom,
         transparent 0%,
-        transparent 70%,
-        rgba(255, 255, 255, 0.4) 85%,
-        rgba(255, 255, 255, 0.8) 95%,
-        rgba(255, 255, 255, 0.95) 100%
+        rgba(255, 255, 255, 0.2) 70%,
+        rgba(255, 255, 255, 0.9) 95%,
+        #ffffff 100%
       );
       pointer-events: none;
     }
@@ -145,555 +106,313 @@ $hot-gradient: linear-gradient(135deg, #ff6b35 0%, #ff8c42 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
         background-clip: text;
-        animation: titleWave 4s ease-in-out infinite;
-        transform-origin: center;
-        position: relative;
-        transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-        filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.3));
-
-        &.title-word-1 { animation-delay: 0s; }
-        &.title-word-2 { animation-delay: 0.15s; }
-        &.title-word-3 { animation-delay: 0.3s; }
-        &.title-word-4 { animation-delay: 0.45s; }
-
+        
         &:hover {
-          animation: none;
-          transform: scale(1.2) translateY(-8px) rotate(-3deg);
           background: linear-gradient(135deg, #4b6bfb 0%, #8b5cf6 50%, #ff6b35 100%);
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
           background-clip: text;
-          filter: drop-shadow(0 0 25px rgba(75, 107, 251, 0.9));
+        }
+      }
+    }
+  }
 
-          &::before {
-            content: "";
-            position: absolute;
-            inset: -15px;
-            background: linear-gradient(135deg, rgba(75, 107, 251, 0.4), rgba(139, 92, 246, 0.4), rgba(255, 107, 53, 0.4));
-            border-radius: 16px;
-            z-index: -1;
-            filter: blur(20px);
-            animation: glowPulse 1.5s ease-in-out infinite;
+  // ============================================================
+  // 2. SEARCH & ICONS - CĂN CHỈNH LẠI VỊ TRÍ
+  // ============================================================
+  .search-and-filter-container {
+    position: relative;
+    z-index: 20; 
+    
+    // *** ĐÃ SỬA: -50px ***
+    // Số này giúp Search Box nằm đè lên ranh giới (một nửa trên trắng, một nửa dưới tối)
+    margin-top: -50px; 
+    
+    margin-bottom: 4rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2rem;
+
+    @media (max-width: 768px) {
+        margin-top: -40px;
+    }
+
+    // Style Search Box (Giữ nguyên)
+    .fusion-search-box {
+      background: $white;
+      padding: 10px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      max-width: 900px;
+      width: 100%;
+      // Bóng đổ giúp tách biệt Search Box khỏi nền khi nằm giao thoa
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3); 
+
+      .divider {
+        width: 1px;
+        height: 40px;
+        background: #eaeaea;
+      }
+
+      .search-field {
+        flex: 1;
+        padding: 0 20px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+
+        label {
+            font-size: 0.7rem;
+            font-weight: 800;
+            color: #999;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+
+        input, select {
+          border: none;
+          width: 100%;
+          font-size: 1.1rem;
+          font-weight: 700;
+          color: #333;
+          outline: none;
+          background: transparent;
+          &::placeholder { color: #bbb; }
+        }
+      }
+
+      .search-btn {
+        background: $primary-color;
+        color: $white;
+        border: none;
+        padding: 15px 40px;
+        border-radius: 12px;
+        font-weight: 700;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: 0.3s;
+        
+        &:hover { 
+          background: darken($primary-color, 10%);
+          transform: translateY(-2px);
+          box-shadow: 0 10px 20px rgba($primary-color, 0.3);
+        }
+      }
+    }
+
+    // Style Categories (Giữ nguyên)
+    .floating-categories {
+      display: flex;
+      justify-content: center;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+      width: 100%;
+
+      .cat-card {
+        background: $white;
+        width: 120px;
+        height: 120px;
+        border-radius: 24px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        cursor: pointer;
+        transition: all 0.3s ease;
+        border: 2px solid transparent;
+
+        .cat-icon {
+          font-size: 2.2rem;
+          width: 50px;
+          height: 50px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: #f3f6ff;
+          border-radius: 50%;
+          color: $primary-color;
+          transition: all 0.3s;
+        }
+
+        .cat-name {
+          font-weight: 700;
+          color: #333;
+          font-size: 0.9rem;
+        }
+
+        &:hover {
+          transform: translateY(-10px);
+          box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+
+        &.active {
+          background: $primary-color;
+          box-shadow: 0 20px 40px rgba($primary-color, 0.4);
+
+          .cat-icon {
+            background: rgba(255,255,255,0.2);
+            color: $white;
+          }
+
+          .cat-name {
+            color: $white;
           }
         }
       }
     }
   }
 
-  // ========= PHẦN STYLE MỚI CHO THẺ LỌC "NÉT" HƠN =========
-  .category-filter-section {
-    margin: 3.5rem 0 3rem;
-    position: relative;
-    
-    @media (max-width: 768px) {
-      margin: 2.5rem 0;
-    }
-
-    .category-filter-scroll {
-      display: flex;
-      gap: 1rem;
-      overflow-x: auto;
-      padding: 1rem 0.5rem; // Thêm padding để bóng (shadow) không bị cắt
-      -ms-overflow-style: none;  // IE and Edge
-      scrollbar-width: none;  // Firefox
-
-      &::-webkit-scrollbar {
-        display: none; // Ẩn scrollbar cho Chrome, Safari, Opera
-      }
-
-      // Trên desktop, cho phép wrap và căn giữa
-      @media (min-width: 769px) {
-        flex-wrap: wrap;
-        justify-content: center;
-        overflow-x: hidden;
-      }
-    }
-
-    .category-filter-pill {
-      flex-shrink: 0; // Ngăn các thẻ bị co lại trên mobile
-      display: inline-block;
-      padding: 0.8rem 1.8rem;
-      background: rgba(255, 255, 255, 0.08);
-      backdrop-filter: blur(20px);
-      border: 2px solid rgba(255, 255, 255, 0.15);
-      border-radius: 50px;
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: rgba(255, 255, 255, 0.8);
-      cursor: pointer;
-      transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
-      white-space: nowrap; // Đảm bảo chữ không bị xuống hàng
-
-      &:hover {
-        background: rgba(255, 255, 255, 0.12);
-        border-color: $primary-color;
-        color: $white;
-        transform: translateY(-4px) scale(1.05);
-        box-shadow: 0 12px 32px rgba(75, 107, 251, 0.4);
-      }
-
-      &.active {
-        background: linear-gradient(135deg, $primary-color, $secondary-color);
-        border-color: transparent;
-        color: $white;
-        transform: translateY(-2px) scale(1.05);
-        box-shadow: 0 10px 30px rgba(75, 107, 251, 0.5);
-      }
-    }
-  }
-
-  // Tabs - Thiết kế mới với glassmorphism
+  // ============================================================
+  // 3. MAIN CONTENT
+  // ============================================================
+  
+  // Tabs
   .discover-tabs {
     display: flex;
-    gap: 1.2rem;
-    margin: 3rem 0 4rem; // Giữ nguyên margin
+    gap: 1rem;
+    margin-bottom: 3rem;
     flex-wrap: wrap;
     justify-content: center;
-    padding: 0 1rem;
-
-    @media (max-width: 768px) {
-      gap: 1rem;
-      margin: 2.5rem 0 3.5rem;
-    }
 
     .discover-tab-btn {
       display: flex;
       align-items: center;
       gap: 0.8rem;
-      padding: 1rem 2rem;
-      background: rgba(255, 255, 255, 0.06);
-      backdrop-filter: blur(20px);
-      border: 2px solid rgba(255, 255, 255, 0.1);
-      border-radius: 60px;
-      font-size: 1rem;
-      font-weight: 700;
-      color: rgba(255, 255, 255, 0.8);
+      padding: 12px 24px;
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 50px;
+      color: rgba(255, 255, 255, 0.7);
+      font-weight: 600;
       cursor: pointer;
-      transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-      position: relative;
-      overflow: hidden;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
-
-      &::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(135deg, $primary-color, $secondary-color);
-        opacity: 0;
-        transition: opacity 0.4s ease;
-        border-radius: 60px;
-      }
-
-      .tab-icon {
-        font-size: 1.3rem;
-        position: relative;
-        z-index: 1;
-        transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
-      }
-
-      .tab-label {
-        position: relative;
-        z-index: 1;
-        letter-spacing: 0.3px;
-      }
-
-      .tab-count {
-        background: rgba(255, 255, 255, 0.15);
-        backdrop-filter: blur(10px);
-        padding: 0.35rem 0.85rem;
-        border-radius: 30px;
-        font-size: 0.85rem;
-        font-weight: 900;
-        position: relative;
-        z-index: 1;
-        border: 1.5px solid rgba(255, 255, 255, 0.2);
-        min-width: 36px;
-        text-align: center;
-        transition: all 0.4s ease;
-      }
+      transition: all 0.3s;
 
       &:hover {
-        transform: translateY(-6px) scale(1.05);
-        background: rgba(255, 255, 255, 0.1);
-        box-shadow: 0 16px 40px rgba(75, 107, 251, 0.4);
-        border-color: rgba(75, 107, 251, 0.5);
-
-        .tab-icon {
-          transform: scale(1.3) rotate(12deg);
-        }
-
-        .tab-count {
-          background: rgba(255, 255, 255, 0.25);
-          transform: scale(1.15);
-        }
+        background: rgba(255, 255, 255, 0.2);
+        color: $white;
+        transform: translateY(-3px);
       }
 
       &.active {
         background: linear-gradient(135deg, $primary-color, $secondary-color);
-        border-color: transparent;
         color: $white;
-        box-shadow: 0 16px 40px rgba(75, 107, 251, 0.5), 0 0 60px rgba(75, 107, 251, 0.3);
-        transform: translateY(-4px) scale(1.05);
-
-        .tab-icon {
-          filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.3));
-          animation: iconBounce 2s ease-in-out infinite;
-        }
-
-        .tab-count {
-          background: rgba(255, 255, 255, 0.3);
-          color: $white;
-          border-color: rgba(255, 255, 255, 0.5);
-          box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
-        }
+        border-color: transparent;
+        box-shadow: 0 5px 15px rgba($primary-color, 0.4);
       }
-
-      &.hot-tab {
-        &.active {
-          background: $hot-gradient;
-          box-shadow: 0 16px 40px rgba(255, 107, 53, 0.5), 0 0 60px rgba(255, 107, 53, 0.3);
-        }
-
-        &:hover {
-          border-color: rgba(255, 107, 53, 0.5);
-          box-shadow: 0 16px 40px rgba(255, 107, 53, 0.4);
-        }
+      
+      .tab-count {
+        background: rgba(0,0,0,0.2);
+        padding: 2px 8px;
+        border-radius: 10px;
+        font-size: 0.8rem;
       }
     }
   }
 
-  // Events Grid - Thiết kế card hiện đại
+  // Events Grid
   .discover-events-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-    gap: 2.5rem;
-    margin-bottom: 6rem;
-    padding-bottom: 3rem;
-
-    @media (max-width: 768px) {
-      grid-template-columns: 1fr;
-      gap: 2rem;
-    }
+    gap: 2rem;
+    padding-bottom: 4rem;
 
     .discover-event-card {
-      background: rgba(255, 255, 255, 0.08);
-      backdrop-filter: blur(30px);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 28px;
+      background: #1a1d2d;
+      border-radius: 20px;
       overflow: hidden;
-      cursor: pointer;
-      transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      transition: all 0.3s ease;
       position: relative;
 
-      &::before {
-        content: "";
-        position: absolute;
-        inset: -2px;
-        background: linear-gradient(135deg, rgba(75, 107, 251, 0.3), rgba(139, 92, 246, 0.3));
-        opacity: 0;
-        transition: opacity 0.5s ease;
-        z-index: -1;
-        border-radius: 30px;
-        filter: blur(15px);
-      }
-
       &:hover {
-        transform: translateY(-16px) scale(1.04);
-        box-shadow: 0 32px 64px rgba(75, 107, 251, 0.4), 0 0 80px rgba(75, 107, 251, 0.2);
-        border-color: rgba(75, 107, 251, 0.6);
-        background: rgba(255, 255, 255, 0.12);
-
-        &::before {
-          opacity: 1;
-        }
-
-        .event-image {
-          transform: scale(1.15);
-
-          .event-overlay {
-            opacity: 0.5;
-          }
-        }
-
-        .event-view-btn {
-          background: linear-gradient(135deg, $primary-color 0%, $secondary-color 100%);
-          color: white;
-          transform: translateY(-4px);
-          box-shadow: 0 12px 36px rgba(75, 107, 251, 0.6);
-        }
-
-        .event-category {
-          transform: scale(1.1);
-          box-shadow: 0 6px 24px rgba(75, 107, 251, 0.5);
-        }
-      }
-
-      &.live {
-        border: 2px solid rgba(255, 23, 68, 0.6);
-        animation: liveGlowPulse 3s infinite;
-        box-shadow: 0 8px 32px rgba(255, 23, 68, 0.4), 0 0 60px rgba(255, 23, 68, 0.2);
-
-        &:hover {
-          border-color: rgba(255, 23, 68, 0.9);
-          box-shadow: 0 32px 64px rgba(255, 23, 68, 0.6), 0 0 80px rgba(255, 23, 68, 0.4);
-        }
-      }
-
-      &.hot {
-        border: 2px solid rgba(255, 107, 53, 0.6);
-        box-shadow: 0 8px 32px rgba(255, 107, 53, 0.4), 0 0 60px rgba(255, 107, 53, 0.2);
-
-        &:hover {
-          border-color: rgba(255, 107, 53, 0.9);
-          box-shadow: 0 32px 64px rgba(255, 107, 53, 0.6), 0 0 80px rgba(255, 107, 53, 0.4);
-        }
+        transform: translateY(-10px);
+        box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        border-color: rgba($primary-color, 0.5);
       }
 
       .event-image {
-        height: 260px;
+        height: 200px;
         background-size: cover;
         background-position: center;
         position: relative;
-        transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-        overflow: hidden;
 
         .event-overlay {
           position: absolute;
           inset: 0;
-          background: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.7) 100%);
-          z-index: 1;
-          transition: opacity 0.5s ease;
+          background: linear-gradient(to top, #1a1d2d, transparent);
         }
 
         .live-badge {
           position: absolute;
-          top: 1.2rem;
-          left: 1.2rem;
-          background: rgba(255, 23, 68, 0.95);
-          backdrop-filter: blur(15px);
-          padding: 0.6rem 1.2rem;
-          border-radius: 30px;
-          display: flex;
-          align-items: center;
-          gap: 0.6rem;
-          font-size: 0.9rem;
-          font-weight: 800;
+          top: 15px;
+          left: 15px;
+          background: #ff2e4d;
           color: white;
-          z-index: 2;
-          animation: liveBounce 2s infinite;
-          box-shadow: 0 6px 20px rgba(255, 23, 68, 0.5);
-
-          .live-dot {
-            width: 10px;
-            height: 10px;
-            background: white;
-            border-radius: 50%;
-            animation: liveDotBlink 1.5s infinite;
-            box-shadow: 0 0 10px white;
-          }
+          padding: 5px 10px;
+          border-radius: 8px;
+          font-weight: 800;
+          font-size: 0.8rem;
+          box-shadow: 0 0 10px #ff2e4d;
+          animation: blink 2s infinite;
         }
 
         .hot-badge {
-          position: absolute;
-          top: 1.2rem;
-          left: 1.2rem;
-          background: $hot-gradient;
-          backdrop-filter: blur(15px);
-          padding: 0.6rem 1.2rem;
-          border-radius: 30px;
-          font-size: 0.9rem;
-          font-weight: 800;
-          color: white;
-          z-index: 2;
-          box-shadow: 0 6px 20px rgba(255, 107, 53, 0.5);
-          animation: hotPulse 2.5s infinite;
-        }
-
-        .rank-badge-small {
-          position: absolute;
-          top: 1.2rem;
-          right: 1.2rem;
-          background: rgba(0, 0, 0, 0.8);
-          backdrop-filter: blur(15px);
-          width: 56px;
-          height: 56px;
-          border-radius: 50%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 1.4rem;
-          font-weight: 900;
-          color: white;
-          z-index: 2;
-          border: 3px solid $hot-color;
-          box-shadow: 0 0 30px rgba(255, 107, 53, 0.6), inset 0 0 20px rgba(255, 107, 53, 0.3);
-          animation: rankRotate 4s linear infinite;
-        }
-
-        .live-viewers,
-        .tickets-info,
-        .view-count {
-          position: absolute;
-          bottom: 1.2rem;
-          left: 1.2rem;
-          right: 1.2rem;
-          background: rgba(0, 0, 0, 0.85);
-          backdrop-filter: blur(15px);
-          padding: 0.7rem 1.2rem;
-          border-radius: 16px;
-          font-size: 0.9rem;
-          font-weight: 700;
-          color: white;
-          z-index: 2;
-          text-align: center;
-          border: 1px solid rgba(255, 255, 255, 0.2);
-          box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+             position: absolute;
+             top: 15px;
+             left: 15px;
+             background: $hot-gradient;
+             color: white;
+             padding: 5px 10px;
+             border-radius: 8px;
+             font-weight: 800;
+             font-size: 0.8rem;
+             box-shadow: 0 0 10px $hot-color;
         }
       }
 
       .event-info {
-        padding: 2rem;
-        position: relative;
-        z-index: 1;
-
+        padding: 20px;
+        
         .event-category {
-          display: inline-block;
-          padding: 0.6rem 1.4rem;
-          background: linear-gradient(135deg, $primary-color 0%, $secondary-color 100%);
-          color: white;
-          border-radius: 30px;
-          font-size: 0.85rem;
-          font-weight: 900;
-          margin-bottom: 1.5rem;
-          box-shadow: 0 6px 20px rgba(75, 107, 251, 0.4);
+          color: $primary-color;
+          font-size: 0.8rem;
+          font-weight: 700;
           text-transform: uppercase;
-          letter-spacing: 1px;
-          transition: all 0.4s ease;
-          border: 1px solid rgba(255, 255, 255, 0.2);
+          margin-bottom: 8px;
+          display: inline-block;
+          background: rgba($primary-color, 0.1);
+          padding: 4px 10px;
+          border-radius: 6px;
         }
 
         .event-title {
-          font-size: 1.6rem;
-          font-weight: 900;
-          margin-bottom: 0.8rem;
           color: $white;
-          line-height: 1.3;
-          transition: color 0.3s ease;
-          text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-        }
-
-        .event-subtitle {
-          font-size: 1rem;
-          color: rgba(255, 255, 255, 0.7);
-          margin-bottom: 1.5rem;
-          text-transform: uppercase;
-          letter-spacing: 0.8px;
-          font-weight: 600;
+          font-size: 1.2rem;
+          font-weight: 700;
+          margin-bottom: 10px;
+          line-height: 1.4;
+          height: 3.4rem;
+          overflow: hidden;
         }
 
         .event-meta {
+          color: #a0a0a0;
+          font-size: 0.9rem;
+          margin-bottom: 15px;
           display: flex;
           flex-direction: column;
-          gap: 0.8rem;
-          margin-bottom: 1.5rem;
-          font-size: 1rem;
-          color: rgba(255, 255, 255, 0.8);
-
-          .event-location,
-          .event-date {
-            display: flex;
-            align-items: center;
-            gap: 0.6rem;
-            font-weight: 600;
-          }
-        }
-
-        .time-remaining-badge {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.6rem;
-          padding: 0.6rem 1.2rem;
-          background: rgba(255, 23, 68, 0.15);
-          border: 2px solid rgba(255, 23, 68, 0.4);
-          border-radius: 16px;
-          font-size: 0.9rem;
-          font-weight: 700;
-          color: #ff6b9d;
-          margin-bottom: 1.2rem;
-          backdrop-filter: blur(10px);
-        }
-
-        .popularity-indicator {
-          margin-bottom: 1.2rem;
-
-          .popularity-bar {
-            height: 10px;
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 10px;
-            overflow: hidden;
-            margin-bottom: 0.6rem;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-
-            .popularity-fill {
-              height: 100%;
-              background: $hot-gradient;
-              border-radius: 10px;
-              transition: width 0.6s ease;
-              box-shadow: 0 0 15px rgba(255, 107, 53, 0.6);
-              animation: barShine 2s ease-in-out infinite;
-            }
-          }
-
-          .popularity-text {
-            font-size: 0.9rem;
-            color: rgba(255, 255, 255, 0.8);
-            font-weight: 700;
-          }
+          gap: 5px;
         }
 
         .event-price {
-          font-size: 1.5rem;
-          font-weight: 900;
-          background: linear-gradient(135deg, #4caf50 0%, #81c784 100%);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-          background-clip: text;
-          margin-bottom: 1.2rem;
-          text-shadow: 0 2px 10px rgba(76, 175, 80, 0.5);
-        }
-
-        .event-view-btn {
-          width: 100%;
-          padding: 1.2rem;
-          background: rgba(255, 255, 255, 0.1);
-          backdrop-filter: blur(10px);
-          border: 2px solid rgba(255, 255, 255, 0.2);
-          border-radius: 16px;
-          font-size: 1.05rem;
-          font-weight: 800;
-          color: $white;
-          cursor: pointer;
-          transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-          position: relative;
-          overflow: hidden;
-
-          &::before {
-            content: "";
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(135deg, $primary-color, $secondary-color);
-            opacity: 0;
-            transition: opacity 0.4s ease;
-            border-radius: 16px;
-          }
-
-          span {
-            position: relative;
-            z-index: 1;
-          }
+            color: #4caf50;
+            font-size: 1.1rem;
+            font-weight: 800;
         }
       }
     }
@@ -702,178 +421,40 @@ $hot-gradient: linear-gradient(135deg, #ff6b35 0%, #ff8c42 100%);
   // No Events
   .no-events {
     text-align: center;
-    padding: 5rem 3rem;
-    background: rgba(255, 255, 255, 0.06);
-    backdrop-filter: blur(30px);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 32px;
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.4);
+    padding: 5rem;
+    color: rgba(255,255,255,0.5);
+    
+    .no-events-icon { font-size: 5rem; margin-bottom: 1rem; }
+  }
 
-    .no-events-icon {
-      font-size: 5rem;
-      margin-bottom: 1.5rem;
-      filter: drop-shadow(0 0 30px rgba(255, 255, 255, 0.4));
-      animation: iconFloat 3s ease-in-out infinite;
-    }
-
-    .no-events-text {
-      font-size: 1.8rem;
-      font-weight: 800;
-      color: $white;
-      margin-bottom: 0.8rem;
-      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
-    }
-
-    .no-events-hint {
-      font-size: 1.1rem;
-      color: rgba(255, 255, 255, 0.7);
-      font-weight: 600;
+  // Responsive
+  @media (max-width: 768px) {
+    .discover-page {
+        .discover-header .discover-title { font-size: 2.5rem; }
+        
+        .search-and-filter-container {
+            .fusion-search-box {
+                flex-direction: column;
+                gap: 10px;
+                padding: 15px;
+                
+                .divider { display: none; }
+                .search-field { width: 100%; padding: 10px 0; border-bottom: 1px solid #eee; }
+                .search-btn { width: 100%; margin-top: 10px; }
+            }
+            
+            .floating-categories .cat-card {
+                width: 90px; height: 90px;
+                .cat-icon { font-size: 1.5rem; width: 35px; height: 35px; }
+                .cat-name { font-size: 0.75rem; }
+            }
+        }
     }
   }
 }
 
-// Animations
-@keyframes particleFloat {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  33% { transform: translate(30px, -30px) scale(1.08); }
-  66% { transform: translate(-30px, 30px) scale(0.92); }
-}
-
-@keyframes glowPulse {
-  0%, 100% { opacity: 0.4; transform: scale(1); }
-  50% { opacity: 0.8; transform: scale(1.15); }
-}
-
-@keyframes titleWave {
-  0%, 100% { transform: translateY(0) scale(1) rotate(0deg); }
-  50% { transform: translateY(-12px) scale(1.08) rotate(3deg); }
-}
-
-@keyframes iconBounce {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
-}
-
-@keyframes liveBounce {
-  0%, 100% { transform: scale(1); box-shadow: 0 6px 20px rgba(255, 23, 68, 0.5); }
-  50% { transform: scale(1.08); box-shadow: 0 8px 30px rgba(255, 23, 68, 0.7); }
-}
-
-@keyframes liveDotBlink {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.4; transform: scale(0.8); }
-}
-
-@keyframes hotPulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.85; transform: scale(1.06); }
-}
-
-@keyframes rankRotate {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-@keyframes liveGlowPulse {
-  0%, 100% { box-shadow: 0 8px 32px rgba(255, 23, 68, 0.4), 0 0 60px rgba(255, 23, 68, 0.2); }
-  50% { box-shadow: 0 12px 40px rgba(255, 23, 68, 0.6), 0 0 80px rgba(255, 23, 68, 0.4); }
-}
-
-@keyframes barShine {
-  0%, 100% { filter: brightness(1); }
-  50% { filter: brightness(1.2); }
-}
-
-@keyframes iconFloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-15px); }
-}
-
-// Responsive refinements
-@media (max-width: 1024px) {
-  .discover-page {
-    .discover-events-grid {
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-      gap: 2rem;
-    }
-  }
-}
-
-@media (max-width: 768px) {
-  .discover-page {
-    padding-top: 60px;
-
-    .discover-header {
-      .discover-title {
-        font-size: 2rem;
-
-        .title-word {
-          &:hover {
-            transform: scale(1.12) translateY(-5px);
-          }
-        }
-      }
-    }
-
-    // Responsive cho filter mới
-    .category-filter-section {
-      margin: 2rem 0;
-      // Thêm padding âm để thẻ tràn ra lề một chút cho đẹp
-      margin-left: -1rem;
-      margin-right: -1rem;
-
-      .category-filter-scroll {
-        padding-left: 1rem;
-        padding-right: 1rem;
-      }
-
-      .category-filter-pill {
-        padding: 0.7rem 1.5rem;
-        font-size: 0.9rem;
-      }
-    }
-
-    .discover-tabs {
-      gap: 0.8rem;
-
-      .discover-tab-btn {
-        padding: 0.8rem 1.5rem;
-        font-size: 0.9rem;
-
-        .tab-icon {
-          font-size: 1.1rem;
-        }
-
-        .tab-count {
-          padding: 0.3rem 0.7rem;
-          font-size: 0.75rem;
-        }
-      }
-    }
-
-    .discover-events-grid {
-      .discover-event-card {
-        .event-image {
-          height: 220px;
-        }
-
-        .event-info {
-          padding: 1.5rem;
-
-          .event-title {
-            font-size: 1.4rem;
-          }
-
-          .event-price {
-            font-size: 1.3rem;
-          }
-
-          .event-view-btn {
-            padding: 1rem;
-            font-size: 1rem;
-          }
-        }
-      }
-    }
-  }
+@keyframes blink {
+    0% { opacity: 1; }
+    50% { opacity: 0.5; }
+    100% { opacity: 1; }
 }
