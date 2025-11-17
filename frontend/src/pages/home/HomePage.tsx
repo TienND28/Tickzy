@@ -75,10 +75,10 @@ const HomePage: React.FC = () => {
     }
   }, [searchParams, setSearchParams, openLoginModal, user]);
 
-  // Redirect admin to dashboard automatically
+  // Redirect admin to admin dashboard automatically
   useEffect(() => {
     if (isAdmin) {
-      navigate("/dashboard", { replace: true });
+      navigate("/admin/dashboard", { replace: true });
     }
   }, [isAdmin, navigate]);
 
@@ -375,6 +375,11 @@ const HomePage: React.FC = () => {
   const isVenueNextDisabled =
     forYouSlide >= Math.ceil(experienceVenues.length / 2) - 1;
 
+  // Wrapper functions for onClick handlers to fix TypeScript errors
+  const handleOpenLoginModal = () => {
+    openLoginModal();
+  };
+
   return (
     <div className="homepage">
       {/* Email Verification Success Notification */}
@@ -497,11 +502,11 @@ const HomePage: React.FC = () => {
               </>
             ) : (
               <>
-                <button className="btn btn-primary" onClick={() => openLoginModal()}>
+                <button className="btn btn-primary" onClick={handleOpenLoginModal}>
                   <span>Đăng ký ngay</span>
                   <span className="btn-icon">→</span>
                 </button>
-                <button className="btn btn-secondary" onClick={() => openLoginModal()}>
+                <button className="btn btn-secondary" onClick={handleOpenLoginModal}>
                   <span>Đăng nhập</span>
                 </button>
               </>
@@ -818,7 +823,7 @@ const HomePage: React.FC = () => {
             <div className="cta-actions">
               <button
                 className="btn btn-primary btn-lg"
-                onClick={() => openLoginModal()}
+                onClick={handleOpenLoginModal}
               >
                 <span>Đăng ký miễn phí</span>
                 <span className="btn-icon">✨</span>
