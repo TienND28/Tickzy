@@ -1,6 +1,7 @@
 import axiosClient from "../api/axiosClient";
 import { API_ENDPOINTS } from "../configs/api.config";
 import { mockUsers } from "../mocks/users";
+import { normalizeRole } from "../utils/roleUtils";
 
 export interface AuthResponse {
   token: string;
@@ -9,7 +10,7 @@ export interface AuthResponse {
     name?: string;
     fullName?: string;
     email: string;
-    role?: 'admin' | 'organizer' | 'user' | 'attendee';
+    role?: 'admin' | 'organizer' | 'attendee';
     phone?: string;
     avatar?: string;
     picture?: string;
@@ -74,7 +75,7 @@ export const registerWithMockData = async (name: string, email: string, password
     email: email,
     password: password,
     name: name,
-    role: 'user' as const,
+    role: 'attendee' as const,
     avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random`
   };
   
@@ -175,47 +176,21 @@ export const checkEmailExists = async (email: string): Promise<EmailCheckRespons
         };
       }
       
-      // "Your email has not been verified" → Email tồn tại nhưng chưa verify
-      if (errorMessage.includes('email has not been verified') || 
-          errorMessage.includes('not been verified')) {
-        console.log('✅ [checkEmailExists] Email exists but not verified');
+      // Các error khác từ backend (email not verified, deactivated, etc.)
+      // Nếu có error message nhưng không phải "Account does not exist" → email tồn tại
+      if (statusCode === 400 && errorMessage) {
+        console.log('✅ [checkEmailExists] Email exists (other error from backend)');
         return {
           exists: true,
-          hasPassword: true, // Có thể có password hoặc không, nhưng email tồn tại
+          hasPassword: false, // Không chắc, nhưng email tồn tại
           hasGoogleId: false
         };
       }
       
-      // "Your account has been deactivated" → Email tồn tại nhưng bị deactivate
-      if (errorMessage.includes('account has been deactivated') || 
-          errorMessage.includes('deactivated')) {
-        console.log('✅ [checkEmailExists] Email exists but deactivated');
-        return {
-          exists: true,
-          hasPassword: true, // Có thể có password hoặc không, nhưng email tồn tại
-          hasGoogleId: false
-        };
-      }
-      
-      // "This account already has X active session(s)" → Email tồn tại và có password
-      if (errorMessage.includes('active session')) {
-        console.log('✅ [checkEmailExists] Email exists with password (session limit)');
-        return {
-          exists: true,
-          hasPassword: true,
-          hasGoogleId: false
-        };
-      }
-      
-      // Nếu không match bất kỳ case nào ở trên, có thể là:
-      // 1. Email không tồn tại (nhưng backend trả về error khác)
-      // 2. Lỗi validation (email format không hợp lệ)
-      // 3. Lỗi network/server
-      // → Trả về exists: false để cho phép thử register (backend sẽ validate chính xác)
-      console.log('⚠️ [checkEmailExists] Unknown error message, allowing registration (backend will validate)');
-      console.log('⚠️ [checkEmailExists] Error details:', { statusCode, errorMessage });
+      // Mặc định: email tồn tại (để an toàn, chặn register)
+      console.log('⚠️ [checkEmailExists] Unknown error, assuming email exists (safe default)');
       return {
-        exists: false,
+        exists: true,
         hasPassword: false,
         hasGoogleId: false
       };
@@ -266,9 +241,15 @@ export const loginWithCredentials = async (email: string, password: string): Pro
         userId = typeof userData._id === 'object' ? String(userData._id) : userData._id.toString();
       }
       
-      // Đảm bảo role được giữ nguyên từ backend (admin, organizer, attendee)
-      // Không convert 'attendee' thành 'user' ở đây vì admin cần role chính xác
-      const userRole = userData.role || 'attendee';
+      // QUAN TRỌNG: Normalize role (convert 'user' cũ thành 'attendee' nếu có)
+      // Frontend và Backend đều dùng: 'admin', 'organizer', 'attendee'
+      const normalizedRole = normalizeRole(userData.role);
+      
+      console.log('🔄 [authService] Role normalization:', {
+        backendRole: userData.role,
+        normalizedRole: normalizedRole,
+        userId: userId
+      });
       
       const authResponse: AuthResponse = {
         token: token,
@@ -276,7 +257,7 @@ export const loginWithCredentials = async (email: string, password: string): Pro
           id: userId,
           name: userData.name || userData.fullName || '',
           email: userData.email || email,
-          role: userRole as 'admin' | 'organizer' | 'user' | 'attendee',
+          role: normalizedRole,
           phone: userData.phone || undefined,
           avatar: userData.avatar || undefined,
           birthday: userData.birthday || undefined,
@@ -285,11 +266,18 @@ export const loginWithCredentials = async (email: string, password: string): Pro
       };
     
       // Lưu token và user info vào localStorage
+      // QUAN TRỌNG: Xóa localStorage cũ trước để đảm bảo lấy role mới nhất từ backend
       if (authResponse.token) {
+        // Xóa token và user cũ trước khi lưu mới
+        localStorage.removeItem('auth_token');
+        localStorage.removeItem('auth_user');
+        
+        // Lưu token và user mới với role mới nhất từ backend
         localStorage.setItem('auth_token', authResponse.token);
         localStorage.setItem('auth_user', JSON.stringify(authResponse.user));
         console.log('💾 [authService] Token and user saved to localStorage');
-        console.log('💾 [authService] User role saved:', userRole);
+        console.log('💾 [authService] User role from backend:', userData.role);
+        console.log('💾 [authService] User role saved to frontend:', normalizedRole);
         console.log('💾 [authService] Full user object:', JSON.stringify(authResponse.user, null, 2));
       } else {
         console.error('❌ [authService] NO TOKEN received from backend!');
@@ -367,7 +355,7 @@ export const registerWithCredentials = async (name: string, email: string, passw
           id: '', // Backend không trả về id
           name: name,
           email: backendData.data.user.email,
-          role: 'user' as const, // Default role
+          role: 'attendee' as const, // Default role
         }
       };
     }
@@ -400,7 +388,7 @@ export const registerWithCredentials = async (name: string, email: string, passw
  */
 export const logout = async (): Promise<void> => {
   try {
-    await axiosClient.post('/api/auth/logout');
+    await axiosClient.post('/auth/logout');
   } catch (error: any) {
     console.error('Logout error:', error);
     // Vẫn xóa local storage dù API call thất bại
@@ -417,7 +405,7 @@ export const logout = async (): Promise<void> => {
  */
 export const getSessions = async (): Promise<any[]> => {
   try {
-    const response = await axiosClient.get('/api/auth/sessions');
+    const response = await axiosClient.get('/auth/sessions');
     const data = response.data as any;
     
     return data.data || data.sessions || [];
@@ -429,22 +417,17 @@ export const getSessions = async (): Promise<any[]> => {
 
 /**
  * Đăng nhập/liên kết với Google
- * ⚠️ LƯU Ý: Endpoint này (/auth/google) không tồn tại trong backend hiện tại
- * Backend sử dụng flow popup với GET /api/auth/google/start
- * Hàm này có thể không hoạt động với backend hiện tại
  */
 export const loginWithGoogle = async (credential: string): Promise<AuthResponse> => {
-  const response = await axiosClient.post('/api/auth/google', { credential });
+  const response = await axiosClient.post('/auth/google', { credential });
   return response.data as AuthResponse;
 };
 
 /**
  * Liên kết tài khoản Google với tài khoản hiện tại
- * ⚠️ LƯU Ý: Endpoint này (/auth/link-google) không tồn tại trong backend hiện tại
- * Hàm này có thể không hoạt động với backend hiện tại
  */
 export const linkGoogleAccount = async (credential: string, password: string): Promise<AuthResponse> => {
-  const response = await axiosClient.post('/api/auth/link-google', { credential, password });
+  const response = await axiosClient.post('/auth/link-google', { credential, password });
   return response.data as AuthResponse;
 };
 
@@ -493,11 +476,6 @@ export const initiateGoogleLogin = (): Promise<AuthResponse> => {
         popup?.close();
         window.removeEventListener('message', handleMessage);
         resolve({ token, user });
-      } else if (event.data.type === 'GOOGLE_LOGIN_PENDING') {
-        console.log('📧 Google login pending - email verification required:', event.data.email);
-        popup?.close();
-        window.removeEventListener('message', handleMessage);
-        reject(new Error(`Vui lòng kiểm tra email ${event.data.email} và xác thực tài khoản trước khi đăng nhập.`));
       } else if (event.data.type === 'GOOGLE_LOGIN_ERROR') {
         console.error('❌ Google login error:', event.data.error);
         popup?.close();
