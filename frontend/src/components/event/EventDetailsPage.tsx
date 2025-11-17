@@ -422,7 +422,7 @@ const EventDetailsPage: React.FC = () => {
                 <h3 className="ad-title">MUA VÉ THẢ GA<br />+ TÍCH ĐIỂM CỰC ĐÃ</h3>
                 <div className="ad-points">
                   <span className="points-value">Tích 20%</span>
-                  <div className="points-logo">S</div>
+                  <div className="points-logo">$</div>
                 </div>
                 <div className="ad-character">
                   <img className="character-icon" src="/logoPoints.png" alt="Logo Points" />
