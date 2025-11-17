@@ -18,6 +18,9 @@ import organizationRoutes from "./routes/organizer/organization.route";
 import venueRoutes from "./routes/venue.routes";
 import eventTypeRouter from "./routes/eventType.route";
 import eventRouter from "./routes/event.route";
+import provinceRoutes from "./routes/location/province.route";
+import districtRoutes from "./routes/location/district.route";
+import wardRoutes from "./routes/location/ward.route";
 import emailRouter from "./routes/email.route";
 
 const app = express();
@@ -30,7 +33,9 @@ app.use(cors({ origin: ENV.CLIENT_URL, credentials: true }));
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 20,
-  message: { error: "Too many authentication attempts, please try again later" },
+  message: {
+    error: "Too many authentication attempts, please try again later",
+  },
   standardHeaders: true,
   legacyHeaders: false,
 });
@@ -45,6 +50,9 @@ app.use("/api/admin/event-types", adminEventTypeRoutes);
 app.use("/api/organizer/organizations", organizationRoutes);
 app.use("/api/user", userProfileRoutes);
 app.use("/api/venues", venueRoutes);
+app.use("/api/provinces", provinceRoutes);
+app.use("/api/districts", districtRoutes);
+app.use("/api/wards", wardRoutes);
 app.use("/api/event-types", eventTypeRouter);
 app.use("/api/events", eventRouter);
 
