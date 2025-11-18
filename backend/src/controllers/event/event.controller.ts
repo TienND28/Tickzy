@@ -44,6 +44,10 @@ export const EventController = {
 
       const { data } = await validateInput(CreateEventDto, req.body);
 
+      if (data.ticketSaleStartDate && data.ticketSaleEndDate && new Date(data.ticketSaleEndDate) <= new Date(data.ticketSaleStartDate)) {
+        return res.status(400).json({ status: false, message: "ticketSaleEndDate must be after ticketSaleStartDate" });
+      }
+
       // Attach organizerId
       const saveAsDraft = Boolean((data as any).saveAsDraft);
       delete (data as any).saveAsDraft;
@@ -81,6 +85,10 @@ export const EventController = {
 
       if (data.startTime && data.endTime && new Date(data.endTime) <= new Date(data.startTime)) {
         return res.status(400).json({ status: false, message: "endTime must be after startTime" });
+      }
+
+      if (data.ticketSaleStartDate && data.ticketSaleEndDate && new Date(data.ticketSaleEndDate) <= new Date(data.ticketSaleStartDate)) {
+        return res.status(400).json({ status: false, message: "ticketSaleEndDate must be after ticketSaleStartDate" });
       }
 
       // Convert organizerId to ObjectId if present
