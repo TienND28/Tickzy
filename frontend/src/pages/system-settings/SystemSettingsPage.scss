@@ -1,0 +1,318 @@
+/* Final cleaned stylesheet for System Settings page */
+.system-settings-page {
+    /* Add extra top padding so fixed header won't overlap content. Adjust --header-height if your header height changes */
+    padding: calc(3rem + var(--header-height, 72px)) 1.5rem 4rem;
+    max-width: 1200px;
+    margin: 0 auto;
+
+    .settings-header {
+        margin-bottom: 1.6rem;
+
+        h1 {
+            margin: 0;
+            font-size: 1.6rem;
+            color: #111827;
+        }
+
+        .muted {
+            color: #6b7280;
+            margin-top: 0.25rem;
+            font-size: 0.95rem;
+        }
+    }
+
+    /* Stack cards vertically and center them so each card gets full width space */
+    .settings-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+        align-items: center;
+        width: 100%;
+    }
+
+    /* Card base */
+    .card {
+        background: #fff;
+        border: 1px solid #eef2ff;
+        border-radius: 12px;
+        padding: 1rem;
+        box-shadow: 0 6px 22px rgba(2, 6, 23, 0.04);
+        display: flex;
+        flex-direction: column;
+        transition: transform .12s ease, box-shadow .12s ease;
+        width: 100%;
+        max-width: 980px;
+
+        &:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 18px 40px rgba(2, 6, 23, 0.06);
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.6rem;
+
+            h3 {
+                margin: 0;
+                font-size: 1rem;
+                color: #0f172a;
+            }
+
+            .card-actions {
+                display: flex;
+                gap: 0.5rem;
+                align-items: center;
+            }
+        }
+
+        .card-body {
+            color: #374151;
+            font-size: 0.95rem;
+        }
+    }
+
+    .checkbox-row {
+        display: flex;
+        gap: 0.6rem;
+        flex-wrap: wrap;
+        margin-top: 0.6rem;
+    }
+
+    .checkbox-row label {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        font-size: 0.95rem;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+    }
+
+    .area-row {
+        display: flex;
+        gap: 0.6rem;
+        flex-wrap: wrap;
+    }
+
+    .form-control {
+        padding: 0.6rem;
+        border-radius: 8px;
+        border: 1px solid #eef2ff;
+        min-height: 40px;
+        height: 40px;
+        font-size: 0.95rem;
+    }
+
+    .area-row select {
+        background: #fff;
+        min-width: 0;
+    }
+
+    .address-detail {
+        margin-top: 0.6rem;
+        padding: 0.75rem;
+        width: 100%;
+        border-radius: 8px;
+        border: 1px solid #eef2ff;
+    }
+
+    /* Area card: match width of other cards so layout is balanced */
+    .area-card {
+        width: 100%;
+        max-width: 980px;
+    }
+
+    .area-card .card-body {
+        padding: 0.8rem;
+    }
+
+    .area-card header .card-actions .btn-primary {
+        padding: 0.45rem 0.7rem;
+        border-radius: 12px;
+        font-size: 0.85rem;
+    }
+
+    /* Balance the three selects inside the area row to look proportional */
+    .area-row {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .area-row select {
+        min-width: 0;
+    }
+
+    .area-row select:nth-of-type(1) {
+        flex: 0 0 40%;
+    }
+
+    .area-row select:nth-of-type(2) {
+        flex: 0 0 30%;
+    }
+
+    .area-row select:nth-of-type(3) {
+        flex: 0 0 30%;
+    }
+
+    @media (max-width: 640px) {
+
+        .area-row select:nth-of-type(1),
+        .area-row select:nth-of-type(2),
+        .area-row select:nth-of-type(3) {
+            flex: 1 1 100%;
+        }
+    }
+
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        background: rgba(0, 0, 0, 0.28);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 11000;
+        padding: 1rem;
+    }
+
+    .modal {
+        background: #fff;
+        border-radius: 10px;
+        padding: 1rem;
+        max-width: 520px;
+        width: 100%;
+        box-shadow: 0 18px 50px rgba(2, 6, 23, 0.18);
+    }
+
+    .qr-placeholder {
+        height: 140px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 6px;
+        border: 1px dashed #e6eefc;
+        color: #9ca3af;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: #fff;
+        border: none;
+        padding: 0.6rem 0.9rem;
+        border-radius: 12px;
+    }
+
+    .btn-ghost {
+        background: transparent;
+        border: 1px solid rgba(51, 65, 85, 0.06);
+        padding: 0.5rem 0.8rem;
+        border-radius: 8px;
+    }
+
+    .btn-danger {
+        background: linear-gradient(135deg, #ff7a7a, #ff4d4d);
+        color: #fff;
+        border: none;
+        padding: 0.5rem 0.8rem;
+        border-radius: 12px;
+    }
+
+    .btn-small {
+        padding: 0.38rem 0.65rem;
+        font-size: 0.82rem;
+        border-radius: 12px;
+    }
+
+    /* 2FA action buttons: pill style and spacing */
+    .twofa-actions {
+        display: flex;
+        gap: 0.6rem;
+        margin-top: 0.6rem;
+        flex-wrap: wrap;
+    }
+
+    .twofa-actions .btn-primary {
+        border-radius: 999px;
+        padding: 0.45rem 0.9rem;
+        box-shadow: 0 6px 18px rgba(102, 126, 234, 0.12);
+        font-weight: 600;
+        transition: transform .12s ease, box-shadow .12s ease;
+    }
+
+    .twofa-actions .btn-primary:hover,
+    .twofa-actions .btn-primary:focus {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 26px rgba(102, 126, 234, 0.14);
+        outline: none;
+    }
+
+    /* make small primary buttons pill-like */
+    .btn-primary.btn-small {
+        padding: 0.32rem 0.7rem;
+        border-radius: 999px;
+        font-size: 0.86rem;
+    }
+
+    /* Modal action buttons alignment and sizing */
+    .modal .modal-actions {
+        display: flex;
+        gap: 0.6rem;
+        justify-content: flex-end;
+        margin-top: 0.75rem;
+    }
+
+    .modal .modal-actions .btn-primary,
+    .modal .modal-actions .btn-ghost {
+        min-width: 88px;
+        border-radius: 8px;
+    }
+
+    .switch {
+        position: relative;
+        display: inline-block;
+        width: 46px;
+        height: 26px;
+    }
+
+    .switch input {
+        display: none;
+    }
+
+    .switch .slider {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        background: #e5e7eb;
+        border-radius: 999px;
+    }
+
+    .switch input:checked+.slider {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+    }
+
+    .switch .slider::before {
+        content: "";
+        position: absolute;
+        height: 20px;
+        width: 20px;
+        left: 3px;
+        top: 3px;
+        background: #fff;
+        border-radius: 50%;
+        transition: .18s;
+    }
+
+    .switch input:checked+.slider::before {
+        transform: translateX(20px);
+    }
+}

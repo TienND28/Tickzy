@@ -22,7 +22,7 @@ const EventsRoute: React.FC = () => {
   const userRole = (user as any)?.role;
   // Frontend và backend đều dùng 'attendee', không cần normalize
   const normalizedRole = userRole;
-  
+
   console.log('🔍 [EventsRoute] Role check:', { 
     isUser, 
     isOrganizer, 
@@ -30,19 +30,19 @@ const EventsRoute: React.FC = () => {
     normalizedRole
   });
   
+
   // QUAN TRỌNG: User role KHÔNG có quyền truy cập "Sự kiện của tôi"
   // Chỉ Organizer và Admin mới có quyền
   if (isUser) {
     console.log('🚫 [EventsRoute] User role detected - redirecting to dashboard (User cannot access events)');
     return <Navigate to="/dashboard" replace />;
   }
-  
   // Organizer và Admin có quyền truy cập
   if (isOrganizer || normalizedRole === 'organizer') {
     console.log('✅ [EventsRoute] Organizer role - showing events page');
     return <MyEventsPage />;
   }
-  
+
   // Fallback: nếu không phải User, cho phép truy cập (có thể là Admin)
   console.log('✅ [EventsRoute] Non-User role - showing events page');
   return <MyEventsPage />;

@@ -18,10 +18,10 @@ import DiscoverPage from "../pages/discover/DiscoverPage";
 import NewsPage from "../pages/news/NewsPage";
 import NewsDetailPage from "../pages/news/NewsDetailPage";
 import ContactPage from "../pages/contact/ContactPage";
-import SettingsPage from "../pages/settings/SettingsPage";
 import CreateEventPage from "../pages/createEvent/CreateEventPage";
 import UpgradePage from "../pages/upgrade/UpgradePage";
 import DebugEmailVerification from "../pages/debug/DebugEmailVerification";
+import SystemSettingsPage from "../pages/system-settings/SystemSettingsPage";
 
 
 const AppRoutes: React.FC = () => {
@@ -48,8 +48,8 @@ const AppRoutes: React.FC = () => {
           <Route path="news" element={<NewsPage />} />
           <Route path="news/:id" element={<NewsDetailPage />} />
           <Route path="contact" element={<ContactPage />} />
-          <Route path="settings" element={<SettingsPage />} />
           <Route path="create-event" element={<CreateEventPage />} />
+          <Route path="settings" element={<SystemSettingsPage />} />
           <Route path="debug/email-verification" element={<DebugEmailVerification />} />
         </Route>
         <Route path="/dashboard/*" element={<DashboardRouter />} />

@@ -39,15 +39,17 @@ const Sidebar: React.FC = () => {
     const userRole = (user as any)?.role;
     // Frontend và backend đều dùng 'attendee', không cần normalize
     const normalizedRole = userRole;
+
     
     console.log('🔍 [Sidebar] Role check:', { 
       isUser, 
       isOrganizer, 
+
       rawRole: userRole,
       normalizedRole,
       shouldHideEvents: isUser
     });
-    
+
     return allMenuItems.filter(item => {
       // QUAN TRỌNG: Ẩn "Sự kiện của tôi" CHỈ cho User role
       // Organizer PHẢI thấy "Sự kiện của tôi"
@@ -71,18 +73,19 @@ const Sidebar: React.FC = () => {
     e.preventDefault();
     e.stopPropagation();
     e.nativeEvent.stopImmediatePropagation();
-    
+
     console.log('🚪 [Sidebar] Logging out...', {
       role: user?.role,
       isOrganizer,
       isUser,
       timestamp: new Date().toISOString()
     });
-    
+
     // QUAN TRỌNG: Tạo một function logout độc lập, không phụ thuộc vào React
     const performLogout = () => {
       console.log('🔄 [Sidebar] Performing logout cleanup...');
       
+
       // Xóa tất cả localStorage liên quan đến auth
       const keysToRemove = [
         'auth_token',
@@ -93,7 +96,7 @@ const Sidebar: React.FC = () => {
         'google_login_popup_active',
         'google_login_popup_timestamp'
       ];
-      
+
       keysToRemove.forEach(key => {
         try {
           localStorage.removeItem(key);
@@ -102,7 +105,7 @@ const Sidebar: React.FC = () => {
           console.error(`❌ [Sidebar] Error removing ${key}:`, err);
         }
       });
-      
+
       // Xóa sessionStorage
       try {
         sessionStorage.removeItem('pending_google_email');
@@ -110,7 +113,7 @@ const Sidebar: React.FC = () => {
       } catch (err) {
         console.error('❌ [Sidebar] Error removing sessionStorage:', err);
       }
-      
+
       // Clear Redux state (dispatch logout)
       try {
         dispatch(logout());
@@ -118,11 +121,12 @@ const Sidebar: React.FC = () => {
       } catch (err) {
         console.error('❌ [Sidebar] Error dispatching logout:', err);
       }
+
       
       // QUAN TRỌNG: Dùng window.location.replace để redirect
       // Không dùng setTimeout vì có thể bị chặn bởi logic khác
       console.log('🔄 [Sidebar] Redirecting to homepage...');
-      
+
       // Đặt một flag trong sessionStorage để báo cho App.tsx biết đang logout
       // Để App.tsx không refresh profile trong quá trình logout
       try {
@@ -130,12 +134,12 @@ const Sidebar: React.FC = () => {
       } catch (err) {
         // Ignore
       }
-      
+
       // Dùng window.location.replace ngay lập tức
       // Không dùng setTimeout để tránh bị chặn
       window.location.replace("/");
     };
-    
+
     // Gọi performLogout ngay lập tức
     performLogout();
   };
@@ -184,23 +188,23 @@ const Sidebar: React.FC = () => {
       <nav className="sidebar-menu">
         {menuItems.map((item) => {
           let isActive = false;
-          
+
           // Kiểm tra xem có đang ở trang tạo sự kiện không
           const isCreateEventPage = location.pathname === "/dashboard/events/create";
-          
+
           if (item.path === "/dashboard") {
             // Chỉ active khi đúng path và không phải trang tạo sự kiện
             isActive = location.pathname === "/dashboard" && !isCreateEventPage;
           } else if (item.path === "/dashboard/events") {
             // Loại trừ trang tạo sự kiện khỏi active state
-            isActive = (location.pathname === item.path || 
-                      (location.pathname.startsWith(item.path + "/") && 
-                       !location.pathname.startsWith(item.path + "/create"))) && !isCreateEventPage;
+            isActive = (location.pathname === item.path ||
+              (location.pathname.startsWith(item.path + "/") &&
+                !location.pathname.startsWith(item.path + "/create"))) && !isCreateEventPage;
           } else {
             // Các menu item khác chỉ active khi đúng path và không phải trang tạo sự kiện
             isActive = (location.pathname === item.path || location.pathname.startsWith(item.path + "/")) && !isCreateEventPage;
           }
-          
+
           return (
             <Link
               key={item.path}
@@ -213,7 +217,7 @@ const Sidebar: React.FC = () => {
             </Link>
           );
         })}
-        
+
         {/* Tạo sự kiện button - chỉ active khi ở trang tạo sự kiện */}
         <Link
           to="/dashboard/events/create"
@@ -222,11 +226,13 @@ const Sidebar: React.FC = () => {
           <PlusCircle size={24} />
           {!isCollapsed && <span>Tạo sự kiện</span>}
         </Link>
-        
+
         {/* Logout Button */}
+
         <button 
           type="button"
           className="menu-item logout-btn" 
+
           onClick={handleLogout}
           onMouseDown={(e) => {
             // Prevent default ngay cả khi mousedown
