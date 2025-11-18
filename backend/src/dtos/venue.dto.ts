@@ -5,6 +5,7 @@ import {
   Length,
   IsNumber,
   ValidateNested,
+  IsMongoId,
 } from "class-validator";
 import { Type } from "class-transformer";
 
@@ -18,19 +19,16 @@ class CoordinatesDto {
 
 export class CreateVenueDto {
   @IsString()
-  @Length(2, 100)
-  country!: string;
+  @Length(2, 150)
+  name!: string;
 
-  @IsString()
-  @Length(2, 100)
+  @IsMongoId()
   province!: string;
 
-  @IsString()
-  @Length(2, 100)
+  @IsMongoId()
   district!: string;
 
-  @IsString()
-  @Length(2, 100)
+  @IsMongoId()
   ward!: string;
 
   @IsString()
