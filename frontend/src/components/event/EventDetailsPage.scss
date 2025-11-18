@@ -361,16 +361,17 @@
 // --- 6. TERMS PANEL ---
 .terms-panel {
   background: white;
-  padding: 2rem;
+  padding: 1.5rem 2rem; // ĐÃ SỬA: Giảm padding trên dưới từ 2rem xuống 1.5rem
   border-radius: 12px;
+  height: fit-content; // THÊM: Để khung tự co lại theo nội dung, không bị kéo dài
 
   .section-header {
-    margin-bottom: 2rem;
+    margin-bottom: 1rem; // ĐÃ SỬA: Giảm khoảng cách dưới tiêu đề từ 2rem xuống 1rem
 
     .section-title {
       font-size: 1.5rem;
       font-weight: 700;
-      margin-bottom: 0.5rem;
+      margin-bottom: 0.25rem; // ĐÃ SỬA: Giảm margin nhỏ lại chút
       color: #1a1a1a;
     }
 
@@ -379,7 +380,7 @@
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      margin-bottom: 0.25rem;
+      margin-bottom: 0.1rem; // ĐÃ SỬA: Giảm margin
       color: #1a1a1a;
     }
 
@@ -391,12 +392,12 @@
 
   .terms-content {
     .term-item {
-      margin-bottom: 2rem;
+      margin-bottom: 1.2rem; // ĐÃ SỬA: Giảm khoảng cách giữa các mục 1, 2, 3 (từ 2rem xuống 1.2rem)
 
       .term-number {
         font-size: 1.1rem;
         font-weight: 700;
-        margin-bottom: 1rem;
+        margin-bottom: 0.5rem; // ĐÃ SỬA: Giảm khoảng cách từ số mục xuống list (từ 1rem xuống 0.5rem)
         color: #1a1a1a;
       }
 
@@ -406,10 +407,10 @@
         margin: 0;
 
         li {
-          padding: 0.75rem 0;
+          padding: 0.5rem 0; // ĐÃ SỬA: Giảm độ dày từng dòng (từ 0.75rem xuống 0.5rem)
           border-bottom: 1px solid #e5e5e5;
           font-size: 0.95rem;
-          line-height: 1.7;
+          line-height: 1.5; // ĐÃ SỬA: Giảm line-height một chút cho gọn (từ 1.7 xuống 1.5)
           color: #333;
 
           &:last-child {
@@ -506,10 +507,11 @@
     margin: 0; 
     text-align: center;
     width: 100%;
+    animation: coinFloat 3s ease-in-out infinite;
 
     .character-icon {
       font-size: 6rem; 
-      filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.2));
+      filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.3)); 
       display: inline-block;
     }
 
@@ -518,6 +520,7 @@
         height: auto;
         display: block;
         margin: 0 auto;
+        filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.3));
     }
 
     .card-icon {
@@ -527,6 +530,7 @@
       left: 60%;
       transform: translate(-50%, -50%);
       filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.2));
+      animation: coinFloat 3s ease-in-out infinite reverse;      
     }
   }
 
@@ -559,5 +563,16 @@
     width: 100%;
     text-align: center;
     z-index: 1;
+  }
+}
+@keyframes coinFloat {
+  0% {
+    transform: translateY(0px); // Vị trí gốc
+  }
+  50% {
+    transform: translateY(-20px); // Bay lên 20px
+  }
+  100% {
+    transform: translateY(0px); // Rớt xuống lại
   }
 }
