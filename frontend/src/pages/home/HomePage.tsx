@@ -11,8 +11,8 @@ const HomePage: React.FC = () => {
   const { openLoginModal } = useLoginModal();
   const role = (user as any)?.role;
   const isAdmin = role === "admin";
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const [trendingSlide, setTrendingSlide] = useState(0);
+  const [currentSlide, setCurrentSlide] = useState(0); // Vẫn giữ cho carousel Sắp diễn ra
+  const [trendingSlide, setTrendingSlide] = useState(0); // Bỏ, không dùng
   const [forYouSlide, setForYouSlide] = useState(0);
   const [videoError, setVideoError] = useState<string | null>(null);
   const [videoLoaded, setVideoLoaded] = useState(false);
@@ -303,6 +303,46 @@ const HomePage: React.FC = () => {
     },
   ];
 
+  // *** ĐÃ SỬA LỖI LOGIC ***
+  // Discover by Category Data
+  const discoverCategories = [
+    {
+      id: "am-nhac",
+      name: "Âm nhạc",
+      icon: "🎵",
+      image: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&h=400&fit=crop",
+      eventCount: 120,
+    },
+    {
+      id: "the-thao",
+      name: "Thể thao",
+      icon: "⚽",
+      image: "https://images.unsplash.com/photo-1541250628373-818f97e6d4d2?w=600&h=400&fit=crop",
+      eventCount: 45,
+    },
+    {
+      id: "workshop",
+      name: "Workshop",
+      icon: "📚",
+      image: "https://images.unsplash.com/photo-1517048676732-d65bc937f952?w=600&h=400&fit=crop",
+      eventCount: 88,
+    },
+    {
+      id: "nghe-thuat",
+      name: "Triển lãm",
+      icon: "🎨",
+      image: "https://images.unsplash.com/photo-1531206715517-5c0ba140b2b8?w=600&h=400&fit=crop",
+      eventCount: 30,
+    },
+    {
+      id: "cong-nghe",
+      name: "Công nghệ",
+      icon: "💻",
+      image: "https://images.unsplash.com/photo-1518770660439-4636190af475?w=600&h=400&fit=crop",
+      eventCount: 50,
+    },
+  ];
+
   // Navigation functions with boundary checking
   const nextUpcomingSlide = () => {
     const maxSlide = Math.ceil(upcomingEvents.length / 3) - 1;
@@ -313,15 +353,8 @@ const HomePage: React.FC = () => {
     setCurrentSlide((prev) => (prev > 0 ? prev - 1 : prev));
   };
 
-  const nextTrendingSlide = () => {
-    const maxSlide = Math.ceil(hotEvents.length / 2) - 1;
-    setTrendingSlide((prev) => (prev < maxSlide ? prev + 1 : prev));
-  };
-
-  const prevTrendingSlide = () => {
-    setTrendingSlide((prev) => (prev > 0 ? prev - 1 : prev));
-  };
-
+  // Bỏ next/prev Trending
+  
   const nextVenueSlide = () => {
     const maxSlide = Math.ceil(experienceVenues.length / 2) - 1;
     setForYouSlide((prev) => (prev < maxSlide ? prev + 1 : prev));
@@ -336,10 +369,8 @@ const HomePage: React.FC = () => {
   const isUpcomingNextDisabled =
     currentSlide >= Math.ceil(upcomingEvents.length / 3) - 1;
 
-  const isTrendingPrevDisabled = trendingSlide === 0;
-  const isTrendingNextDisabled =
-    trendingSlide >= Math.ceil(hotEvents.length / 2) - 1;
-
+  // Bỏ isTrending...
+  
   const isVenuePrevDisabled = forYouSlide === 0;
   const isVenueNextDisabled =
     forYouSlide >= Math.ceil(experienceVenues.length / 2) - 1;
@@ -385,7 +416,7 @@ const HomePage: React.FC = () => {
         </div>
       )}
       
-      {/* Hero Section */}
+      {/* Hero Section (GIỮ NGUYÊN) */}
       <section className="hero-section">
         {/* Hero media: Local video */}
         <div className="hero-media">
@@ -500,7 +531,7 @@ const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* Upcoming Events Section */}
+      {/* Upcoming Events Section (GIỮ NGUYÊN) */}
       <section className="upcoming-events-section">
         <div className="container">
           <div className="section-header">
@@ -582,6 +613,7 @@ const HomePage: React.FC = () => {
               className="nav-btn nav-prev"
               onClick={prevUpcomingSlide}
               aria-label="Previous events"
+              disabled={isUpcomingPrevDisabled}
             >
               ‹
             </button>
@@ -589,6 +621,7 @@ const HomePage: React.FC = () => {
               className="nav-btn nav-next"
               onClick={nextUpcomingSlide}
               aria-label="Next events"
+              disabled={isUpcomingNextDisabled}
             >
               ›
             </button>
@@ -596,8 +629,8 @@ const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* Hot Trending Events Section */}
-      <section className="hot-events-section">
+      {/* ========= PHƯƠNG ÁN 3: LEADERBOARD ========= */}
+      <section className="leaderboard-section">
         <div className="container">
           <div className="section-header">
             <h2 className="section-title">
@@ -609,95 +642,50 @@ const HomePage: React.FC = () => {
             </p>
           </div>
 
-          <div className="hot-carousel">
-            <div
-              className="hot-track"
-              style={{ transform: `translateX(-${trendingSlide * 50}%)` }}
-            >
-              {hotEvents.map((event) => (
-                <div
-                  key={event.id}
-                  className="hot-card"
-                  onClick={() => navigate(`/event/${event.id}`)}
-                >
-                  <div className="rank-badge">
-                    <div className="rank-number">{event.rank}</div>
-                    <div className="rank-label">TOP</div>
-                  </div>
-
-                  <div
-                    className="hot-image"
-                    style={{ backgroundImage: `url(${event.image})` }}
-                  >
-                    <div className="hot-overlay"></div>
-                    <div className="stats-overlay">
-                      <div className="stat-item">
-                        <span className="stat-icon">👁️</span>
-                        <span>{event.viewCount.toLocaleString()}</span>
-                      </div>
-                      <div className="stat-item">
-                        <span className="stat-icon">🎫</span>
-                        <span>{event.soldPercentage}% đã bán</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="hot-content">
-                    <div className="event-category">{event.category}</div>
-                    <h3 className="event-title">{event.title}</h3>
-                    <p className="event-subtitle">{event.subtitle}</p>
-
-                    <div className="event-info">
-                      <div className="info-row">
-                        <span className="info-icon">📍</span>
-                        <span>{event.location}</span>
-                      </div>
-                      <div className="info-row">
-                        <span className="info-icon">📅</span>
-                        <span>{event.date}</span>
-                      </div>
-                      <div className="info-row price">
-                        <span className="info-icon">💰</span>
-                        <span>{event.price}</span>
-                      </div>
-                    </div>
-
-                    <div className="popularity-bar">
-                      <div
-                        className="popularity-fill"
-                        style={{ width: `${event.soldPercentage}%` }}
-                      ></div>
-                      <span className="popularity-text">Mức độ phổ biến</span>
-                    </div>
-
-                    <button className="hot-ticket-btn">
-                      <span>Mua vé hot</span>
-                      <span className="fire-icon">🔥</span>
-                    </button>
-                  </div>
+          {/* Bảng xếp hạng Mới */}
+          <div className="leaderboard-list">
+            {hotEvents.slice(0, 5).map((event, index) => ( // Chỉ lấy top 5
+              <div
+                key={event.id}
+                className="leaderboard-row"
+                onClick={() => navigate(`/event/${event.id}`)}
+              >
+                <div className="leaderboard-rank">
+                  {/* Thêm huy chương cho top 3 */}
+                  {index === 0 && <span className="rank-medal gold">🥇</span>}
+                  {index === 1 && <span className="rank-medal silver">🥈</span>}
+                  {index === 2 && <span className="rank-medal bronze">🥉</span>}
+                  {index > 2 && <span className="rank-number">{index + 1}</span>}
                 </div>
-              ))}
-            </div>
-
-            <button
-              className="nav-btn nav-prev"
-              onClick={prevTrendingSlide}
-              aria-label="Previous trending events"
-            >
-              ‹
-            </button>
-            <button
-              className="nav-btn nav-next"
-              onClick={nextTrendingSlide}
-              aria-label="Next trending events"
-            >
-              ›
-            </button>
+                
+                <div 
+                  className="leaderboard-image" 
+                  style={{ backgroundImage: `url(${event.image})` }}
+                ></div>
+                
+                <div className="leaderboard-details">
+                  <h3 className="leaderboard-title">{event.title}</h3>
+                  <p className="leaderboard-location">📍 {event.location}</p>
+                </div>
+                
+                <div className="leaderboard-stats">
+                  <span className="stat-views">👁️ {event.viewCount.toLocaleString()}</span>
+                  <span className="stat-sold">🎫 {event.soldPercentage}% đã bán</span>
+                </div>
+                
+                <button className="leaderboard-btn">
+                  <span>Mua vé</span>
+                  <span className="btn-arrow">→</span>
+                </button>
+              </div>
+            ))}
           </div>
         </div>
       </section>
+      {/* ========= HẾT PHƯƠNG ÁN 3 ========= */}
 
-      {/* Experience Venues Section */}
+
+      {/* Experience Venues Section (GIỮ NGUYÊN) */}
       <section className="venues-section">
         <div className="container">
           <div className="section-header">
@@ -763,6 +751,7 @@ const HomePage: React.FC = () => {
               className="nav-btn nav-prev"
               onClick={prevVenueSlide}
               aria-label="Previous venues"
+              disabled={isVenuePrevDisabled}
             >
               ‹
             </button>
@@ -770,6 +759,7 @@ const HomePage: React.FC = () => {
               className="nav-btn nav-next"
               onClick={nextVenueSlide}
               aria-label="Next venues"
+              disabled={isVenueNextDisabled}
             >
               ›
             </button>
@@ -777,7 +767,51 @@ const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* CTA Section */}
+      {/* Category Section (GIỮ NGUYÊN) */}
+      <section className="category-section">
+        <div className="container">
+          <div className="section-header">
+            <h2 className="section-title">
+              <span className="title-icon">🧭</span>
+              Khám phá theo danh mục
+            </h2>
+            <p className="section-subtitle">
+              Tìm kiếm sự kiện hoàn hảo theo sở thích của bạn
+            </p>
+          </div>
+
+          <div className="category-grid">
+            {discoverCategories.map((category) => (
+              <div
+                key={category.id}
+                className="category-card"
+                // *** ĐÃ SỬA LỖI LOGIC ***
+                onClick={() => navigate(`/discover?category=${category.id}`)}
+              >
+                <div
+                  className="category-image"
+                  style={{ backgroundImage: `url(${category.image})` }}
+                >
+                  <div className="category-overlay"></div>
+                  <div className="category-icon">{category.icon}</div>
+                  <h3 className="category-name">{category.name}</h3>
+                </div>
+                <div className="category-content">
+                  <p className="category-count">
+                    {category.eventCount}+ sự kiện đang chờ bạn
+                  </p>
+                  <div className="category-action">
+                    <span>Xem ngay</span>
+                    <span className="btn-arrow">→</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Section (GIỮ NGUYÊN) */}
       {!user && (
         <section className="cta-section">
           <div className="cta-content">

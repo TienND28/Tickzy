@@ -747,3 +747,198 @@
   }
 }
 
+// Tickets Table Styles
+.tickets-table-container {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  background-color: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  margin-top: 1.5rem;
+
+  .tickets-table {
+    width: 100%;
+    border-collapse: collapse;
+    background-color: #ffffff;
+
+    thead {
+      background-color: #f9fafb;
+
+      tr {
+        th {
+          padding: 14px 16px;
+          text-align: left;
+          font-size: 13px;
+          font-weight: 600;
+          color: #374151;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+          border-bottom: 2px solid #e5e7eb;
+          white-space: nowrap;
+
+          &:first-child {
+            padding-left: 20px;
+          }
+
+          &:last-child {
+            padding-right: 20px;
+            text-align: center;
+          }
+        }
+      }
+    }
+
+    tbody {
+      tr {
+        border-bottom: 1px solid #f3f4f6;
+        transition: background-color 0.2s;
+
+        &:hover {
+          background-color: #f9fafb;
+        }
+
+        &:last-child {
+          border-bottom: none;
+        }
+
+        td {
+          padding: 16px;
+          font-size: 14px;
+          color: #1f2937;
+          vertical-align: middle;
+
+          &:first-child {
+            padding-left: 20px;
+          }
+
+          &:last-child {
+            padding-right: 20px;
+          }
+
+          &.ticket-id {
+            font-weight: 600;
+            color: #667eea;
+            font-family: monospace;
+          }
+
+          &.event-name {
+            font-weight: 500;
+            max-width: 300px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+
+          &.ticket-type {
+            font-weight: 500;
+            color: #6b7280;
+          }
+
+          &.quantity {
+            text-align: center;
+            color: #6b7280;
+          }
+
+          &.total-price {
+            font-weight: 600;
+            color: #10b981;
+            text-align: right;
+          }
+
+          &.order-date {
+            color: #6b7280;
+          }
+
+          .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            white-space: nowrap;
+
+            &.success {
+              background-color: #d1fae5;
+              color: #065f46;
+            }
+
+            &.processing {
+              background-color: #fef3c7;
+              color: #92400e;
+            }
+
+            &.cancelled {
+              background-color: #fee2e2;
+              color: #991b1b;
+            }
+          }
+
+          &.actions {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+
+            .action-btn {
+              background: transparent;
+              border: 1px solid #e5e7eb;
+              border-radius: 6px;
+              padding: 6px;
+              cursor: pointer;
+              color: #6b7280;
+              transition: all 0.3s;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+
+              &:hover {
+                background-color: #f3f4f6;
+                border-color: #d1d5db;
+                color: #374151;
+
+                &.download {
+                  background-color: #dbeafe;
+                  border-color: #3b82f6;
+                  color: #3b82f6;
+                }
+
+                &.print {
+                  background-color: #fef3c7;
+                  border-color: #f59e0b;
+                  color: #f59e0b;
+                }
+              }
+
+              &:active {
+                transform: scale(0.95);
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+// Responsive for table
+@media (max-width: 768px) {
+  .tickets-table-container {
+    .tickets-table {
+      font-size: 12px;
+
+      thead tr th {
+        padding: 10px 8px;
+        font-size: 11px;
+      }
+
+      tbody tr td {
+        padding: 12px 8px;
+        font-size: 12px;
+
+        &.event-name {
+          max-width: 150px;
+        }
+      }
+    }
+  }
+}
