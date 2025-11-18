@@ -6,7 +6,7 @@ import type { Request, Response } from "express";
 export const MembershipController = {
   async create(req: Request, res: Response) {
     try {
-      const { data } = await validateInput(CreateMembershipDto, req);
+      const { data } = await validateInput(CreateMembershipDto, req.body);
 
       // 🔒 Optional: kiểm tra quyền người mời
       // TODO: Validate that only owner or manager can invite
@@ -42,7 +42,7 @@ export const MembershipController = {
 
   async update(req: Request, res: Response) {
     try {
-      const { data } = await validateInput(UpdateMembershipDto, req);
+      const { data } = await validateInput(UpdateMembershipDto, req.body);
 
       // 🔒 TODO: Validate role update rules
       // - Only owner can upgrade roles

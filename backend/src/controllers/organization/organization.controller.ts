@@ -11,7 +11,7 @@ import { Membership } from "../../models/membership.model";
 export const OrganizationController = {
   async create(req: Request, res: Response) {
     try {
-      const { data } = await validateInput(CreateOrganizationDto, req);
+      const { data } = await validateInput(CreateOrganizationDto, req.body);
       const userId = new mongoose.Types.ObjectId(req.user!._id);;
 
       // 🏗 Tạo org + owner membership (đã handle trong service)
@@ -84,7 +84,7 @@ export const OrganizationController = {
 
   async update(req: Request, res: Response) {
     try {
-      const { data } = await validateInput(UpdateOrganizationDto, req);
+      const { data } = await validateInput(UpdateOrganizationDto, req.body);
 
       // 🔒 TODO: Check that only the owner can update org info
       const updated = await OrganizationService.update(req.params.id, data);

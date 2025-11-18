@@ -42,30 +42,30 @@ export const EventController = {
         return res.status(403).json({ status: false, message: "Only admin or organizer can create events" });
       }
 
-      const { data } = await validateInput(CreateEventDto, req);
-
-      if (!data.venue && !data.customVenue) {
-        return res.status(400).json({ status: false, message: "Either venue or customVenue must be provided" });
-      }
-      if (new Date(data.endTime) <= new Date(data.startTime)) {
-        return res.status(400).json({ status: false, message: "endTime must be after startTime" });
-      }
+      const { data } = await validateInput(CreateEventDto, req.body);
 
       // Attach organizerId
+      const saveAsDraft = Boolean((data as any).saveAsDraft);
+      delete (data as any).saveAsDraft;
 
-
-  // Ensure organizerId is ObjectId for service, but keep as string for DTO
-  (data as any).organizerId = new Types.ObjectId(user._id);
+      // Ensure organizerId is ObjectId for service, but keep as string for DTO
+      (data as any).organizerId = new Types.ObjectId(user._id);
 
       // If organizer, create approval record
       if (user.role === "organizer") {
+        if (saveAsDraft) {
+          const draftEvent = await EventService.createDraft(data as any);
+          return res
+            .status(201)
+            .json({ status: true, message: "Event draft saved successfully", data: draftEvent });
+        }
         const approvalInfo = await EventService.createWithApproval(data as any, new Types.ObjectId(user._id));
         return res.status(201).json({ status: true, message: "Event created and pending admin approval", data: approvalInfo });
       }
 
-      // If admin, create event directly
-  const newEvent = await EventService.create(data as any);
-  return res.status(201).json({ status: true, message: "Event created successfully", data: newEvent });
+      (data as any).isPublished = true;
+      const newEvent = await EventService.create(data as any);
+      return res.status(201).json({ status: true, message: "Event created successfully", data: newEvent });
     } catch (err: any) {
       return res.status(400).json({
         status: false,
@@ -77,14 +77,10 @@ export const EventController = {
 
   async update(req: Request, res: Response) {
     try {
-      const { data } = await validateInput(UpdateEventDto, req);
+      const { data } = await validateInput(UpdateEventDto, req.body);
 
       if (data.startTime && data.endTime && new Date(data.endTime) <= new Date(data.startTime)) {
         return res.status(400).json({ status: false, message: "endTime must be after startTime" });
-      }
-
-      if (data.venue === undefined && data.customVenue === undefined) {
-        return res.status(400).json({ status: false, message: "Either venue or customVenue must be provided" });
       }
 
       // Convert organizerId to ObjectId if present
@@ -118,6 +114,30 @@ export const EventController = {
       return res.status(200).json({ status: true, message: "Search completed", data: results });
     } catch (err: any) {
       return res.status(400).json({ status: false, message: "Search failed", details: err.message });
+    }
+  },
+
+  async submitForApproval(req: Request, res: Response) {
+    try {
+      const user = req.user;
+      if (!user || user.role !== "organizer") {
+        return res.status(403).json({ status: false, message: "Only organizers can submit events for approval" });
+      }
+
+      const eventId = req.params.id;
+      const result = await EventService.submitForApproval(eventId, new Types.ObjectId(user._id));
+
+      return res.status(200).json({
+        status: true,
+        message: "Event submitted for admin approval",
+        data: result,
+      });
+    } catch (err: any) {
+      return res.status(400).json({
+        status: false,
+        message: "Failed to submit event for approval",
+        details: err.message,
+      });
     }
   },
 };

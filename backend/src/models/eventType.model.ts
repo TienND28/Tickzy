@@ -1,15 +1,16 @@
 import { Schema, model, Document } from "mongoose";
 
 export interface IEventType extends Document {
-  isActive: boolean;
   name: string;
   description?: string;
+  isActive?: boolean;
 }
 
 const EventTypeSchema = new Schema<IEventType>(
   {
     name: { type: String, required: true, trim: true },
     description: { type: String, trim: true },
+      isActive: { type: Boolean, default: true, index: true },
   },
   { timestamps: true }
 );
