@@ -1,0 +1,355 @@
+.revenue-dashboard {
+  background: #1a1a1a;
+  min-height: 100vh;
+  color: #fff;
+  padding: 2rem;
+
+  // Header
+  .dashboard-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+
+    .back-btn {
+      background: #2a2a2a;
+      border: 1px solid #444;
+      border-radius: 8px;
+      padding: 0.75rem;
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+
+      &:hover {
+        background: #333;
+        border-color: #555;
+      }
+    }
+
+    .dashboard-title {
+      flex: 1;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #fff;
+      margin: 0;
+    }
+
+    .change-showtime-btn {
+      background: #10b981;
+      color: #fff;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: background 0.2s;
+
+      &:hover {
+        background: #059669;
+      }
+    }
+  }
+
+  // Showtime Info
+  .showtime-info {
+    color: #aaa;
+    font-size: 0.95rem;
+    margin-bottom: 2rem;
+  }
+
+  // Overview Section
+  .overview-section {
+    margin-bottom: 2rem;
+
+    .overview-cards {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 2rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .overview-card {
+      background: #2a2a2a;
+      border-radius: 12px;
+      padding: 2rem;
+      border: 1px solid #444;
+
+      .card-title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #aaa;
+        margin: 0 0 1rem 0;
+      }
+
+      .card-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #fff;
+        margin-bottom: 0.5rem;
+      }
+
+      .card-total {
+        font-size: 0.9rem;
+        color: #aaa;
+        margin-bottom: 1.5rem;
+      }
+
+      .circular-progress {
+        position: relative;
+        width: 100px;
+        height: 100px;
+        margin: 0 auto;
+
+        .progress-ring {
+          transform: rotate(-90deg);
+        }
+
+        .progress-ring-circle {
+          transition: stroke-dashoffset 0.3s;
+        }
+
+        .progress-text {
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          transform: translate(-50%, -50%);
+          font-size: 1.2rem;
+          font-weight: 700;
+          color: #fff;
+        }
+      }
+    }
+
+    .overview-legend {
+      display: flex;
+      gap: 2rem;
+      margin-bottom: 1.5rem;
+
+      .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.9rem;
+        color: #aaa;
+
+        .legend-dot {
+          width: 12px;
+          height: 12px;
+          border-radius: 50%;
+
+          &.revenue {
+            background: #a855f7;
+          }
+
+          &.tickets {
+            background: #10b981;
+          }
+        }
+      }
+    }
+
+    .time-range-buttons {
+      display: flex;
+      gap: 1rem;
+
+      .time-btn {
+        background: #2a2a2a;
+        border: 1px solid #444;
+        border-radius: 8px;
+        padding: 0.75rem 1.5rem;
+        color: #aaa;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s;
+
+        &:hover {
+          background: #333;
+          border-color: #555;
+        }
+
+        &.active {
+          background: #10b981;
+          border-color: #10b981;
+          color: #fff;
+        }
+      }
+    }
+  }
+
+  // Graph Section
+  .graph-section {
+    background: #2a2a2a;
+    border-radius: 12px;
+    padding: 2rem;
+    margin-bottom: 2rem;
+    border: 1px solid #444;
+
+    .graph-container {
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+
+      .graph-y-axis {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+        min-width: 80px;
+
+        span {
+          font-size: 0.85rem;
+          color: #aaa;
+          writing-mode: vertical-rl;
+          text-orientation: mixed;
+        }
+
+        .axis-values {
+          display: flex;
+          flex-direction: column;
+          gap: 0.5rem;
+          font-size: 0.8rem;
+          color: #666;
+        }
+      }
+
+      .graph-content {
+        flex: 1;
+        position: relative;
+        height: 300px;
+
+        .graph-x-axis {
+          display: flex;
+          justify-content: space-between;
+          padding-top: 1rem;
+          font-size: 0.8rem;
+          color: #666;
+          border-top: 1px solid #444;
+        }
+
+        .graph-lines {
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 40px;
+
+          .graph-line {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            opacity: 0.8;
+
+            &.revenue-line {
+              background: #a855f7;
+            }
+
+            &.tickets-line {
+              background: #10b981;
+              top: 50%;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Details Section
+  .details-section {
+    background: #2a2a2a;
+    border-radius: 12px;
+    padding: 2rem;
+    border: 1px solid #444;
+
+    .details-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #fff;
+      margin: 0 0 0.5rem 0;
+    }
+
+    .details-subtitle {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #aaa;
+      margin: 0 0 1.5rem 0;
+    }
+
+    .details-table-container {
+      overflow-x: auto;
+    }
+
+    .details-table {
+      width: 100%;
+      border-collapse: collapse;
+
+      thead {
+        background: #1a1a1a;
+        border-bottom: 1px solid #444;
+
+        tr {
+          th {
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #aaa;
+            border-bottom: 1px solid #444;
+          }
+        }
+      }
+
+      tbody {
+        tr {
+          border-bottom: 1px solid #444;
+          transition: background 0.2s;
+
+          &:hover {
+            background: #333;
+          }
+
+          td {
+            padding: 1rem;
+            color: #fff;
+            font-size: 0.9rem;
+
+            .sales-ratio-container {
+              display: flex;
+              align-items: center;
+              gap: 1rem;
+
+              .sales-ratio-bar {
+                flex: 1;
+                height: 8px;
+                background: #1a1a1a;
+                border-radius: 4px;
+                overflow: hidden;
+
+                .sales-ratio-fill {
+                  height: 100%;
+                  background: #fbbf24;
+                  transition: width 0.3s;
+                }
+              }
+
+              .sales-ratio-text {
+                min-width: 40px;
+                text-align: right;
+                color: #fff;
+                font-weight: 500;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+

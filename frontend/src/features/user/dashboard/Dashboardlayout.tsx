@@ -1,0 +1,23 @@
+import React from "react";
+import Sidebar from "../sidebar/Sidebar";
+import Header from "../../../components/layout/home/header/Header";
+import "./Dashboardlayout.scss";
+
+interface DashboardLayoutProps {
+  children?: React.ReactNode;
+}
+
+const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
+  return (
+    <div className="dashboard-layout">
+      <Header />
+      <div className="dashboard-main-container">
+        <Sidebar />
+        <main className="dashboard-content">{children}</main>
+      </div>
+    </div>
+  );
+};
+
+export default DashboardLayout;
+

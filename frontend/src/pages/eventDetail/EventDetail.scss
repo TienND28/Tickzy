@@ -1,0 +1,91 @@
+.flex {
+  display: flex;
+  column-gap: 4px;
+}
+
+.flex-justify-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 70%;
+  margin: auto;
+  margin-bottom: 12px;
+}
+
+.border-bottom {
+  padding-bottom: 8px;
+  border-bottom: 1px solid white;
+}
+
+.primary-text {
+  color: #4b6bfb;
+}
+
+.event-infor-container {
+  max-width: 1280px;
+  margin: 0 auto;
+  margin-bottom: 12px;
+  .wrapper {
+    display: flex;
+    color: white;
+    padding: 32px 0px;
+  }
+}
+
+.event-infor-main {
+  padding: 30px;
+  background: linear-gradient(135deg, #4b6bfb 0%, #8b5cf6 100%);
+  border-top-left-radius: 16px;
+  border-bottom-left-radius: 16px;
+  .title {
+    color: white;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 20px;
+  }
+  .event-date {
+    margin-bottom: 16px;
+    font-size: 12px;
+  }
+}
+
+.event-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  border-top-right-radius: 16px;
+  border-bottom-right-radius: 16px;
+}
+
+.event-button {
+  width: 100%;
+  padding: 12px;
+  border-radius: 8px;
+  border-color: transparent;
+  margin-top: 12px;
+  cursor: pointer;
+  font-weight: bold;
+  font-size: 15px;
+  color: #4b6bfb;
+}
+
+.event-introduce {
+  background-color: rgb(255, 255, 255);
+  border-radius: 12px;
+  box-shadow: rgba(100, 100, 111, 0.2) 0px 7px 29px 0px;
+  padding: 12px;
+  .title {
+    padding: 0.75rem 0px;
+    border-bottom: 1px solid rgb(207, 207, 210);
+    margin-bottom: 12px;
+  }
+}
+
+.ticket-infor {
+  background: linear-gradient(135deg, #4b6bfb 0%, #8b5cf6 100%);
+  color: white;
+  margin-top: 20px;
+  border-radius: 12px;
+  padding: 12px;
+}

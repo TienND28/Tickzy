@@ -1,0 +1,126 @@
+// Global styles
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-y: scroll;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  position: relative;
+  
+  // Lock scroll when modal is open
+  &.modal-open {
+    overflow: hidden !important;
+    position: fixed !important;
+    width: 100% !important;
+    height: 100% !important;
+    touch-action: none !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior: contain !important;
+  }
+}
+
+#root {
+  position: relative;
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
+}
+
+// Custom Scrollbar - Ẩn mặc định, chỉ hiện khi scroll (màu trắng)
+html {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  
+  // Ẩn scrollbar mặc định
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 0px;
+  }
+  
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  
+  &::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 10px;
+    transition: background 0.3s ease, opacity 0.3s ease;
+    opacity: 0;
+  }
+  
+  // Hiện scrollbar màu trắng khi đang scroll
+  &.scrolling {
+    scrollbar-color: #ffffff transparent;
+    
+    &::-webkit-scrollbar-thumb {
+      background: #ffffff;
+      opacity: 1;
+      
+      &:hover {
+        background: #f0f0f0;
+      }
+    }
+  }
+}
+
+body {
+  // Ẩn scrollbar mặc định
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 0px;
+  }
+  
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  
+  &::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 10px;
+    transition: background 0.3s ease, opacity 0.3s ease;
+    opacity: 0;
+  }
+  
+  // Hiện scrollbar màu trắng khi đang scroll
+  &.scrolling {
+    scrollbar-color: #ffffff transparent;
+    
+    &::-webkit-scrollbar-thumb {
+      background: #ffffff;
+      opacity: 1;
+      
+      &:hover {
+        background: #f0f0f0;
+      }
+    }
+  }
+}
+
+// Selection
+::selection {
+  background: rgba(99, 102, 241, 0.3);
+  color: #1f2937;
+}
+
+::-moz-selection {
+  background: rgba(99, 102, 241, 0.3);
+  color: #1f2937;
+}
