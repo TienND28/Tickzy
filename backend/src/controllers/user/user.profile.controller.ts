@@ -65,7 +65,7 @@ export const UserProfileController = {
         });
       }
 
-      const { data } = await validateInput(UpdateProfileDto, req);
+      const { data } = await validateInput(UpdateProfileDto, req.body);
 
       if (data.birthday && typeof data.birthday === "string") {
         data.birthday = new Date(data.birthday);

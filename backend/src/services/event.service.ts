@@ -1,15 +1,103 @@
 
 import { Event, type IEvent } from "../models/event.model";
 import { EventApproval } from "../models/eventApproval.model";
+import { Types } from "mongoose";
+
+const isNonEmptyString = (value: unknown): boolean => typeof value === "string" && value.trim().length > 0;
+
+const hasVenueInfo = (data: Partial<IEvent>): boolean => {
+  if (data.venue) return true;
+  const custom = data.customVenue;
+  if (!custom) return false;
+
+  const requiredFields: Array<keyof NonNullable<IEvent["customVenue"]>> = [
+    "country",
+    "province",
+    "district",
+    "ward",
+    "street",
+  ];
+
+  return requiredFields.every((field) => isNonEmptyString((custom as any)?.[field]));
+};
+
+const validateEventTimingAndVenue = (
+  data: Partial<IEvent>,
+  options: { requireLocation?: boolean; requireDates?: boolean } = {}
+) => {
+  const { requireLocation = true, requireDates = true } = options;
+
+  if (requireLocation && !hasVenueInfo(data)) {
+    throw new Error("Either venue or a complete customVenue must be provided");
+  }
+
+  if (requireDates) {
+    if (!data.startTime || !data.endTime) {
+      throw new Error("startTime and endTime are required");
+    }
+  }
+
+  if (data.startTime && data.endTime) {
+    if (new Date(data.endTime) <= new Date(data.startTime)) {
+      throw new Error("endTime must be after startTime");
+    }
+  }
+};
+
+const validateTicketTypesForPublish = (ticketTypes?: IEvent["ticketTypes"]) => {
+  if (!ticketTypes || !Array.isArray(ticketTypes) || ticketTypes.length === 0) {
+    throw new Error("At least one ticket type is required");
+  }
+
+  ticketTypes.forEach((ticket, index) => {
+    if (!isNonEmptyString(ticket.name)) {
+      throw new Error(`Ticket type #${index + 1} must include a name`);
+    }
+    if (ticket.price === undefined || ticket.price === null) {
+      throw new Error(`Ticket type #${index + 1} must include a price`);
+    }
+    if (ticket.quantity === undefined || ticket.quantity === null) {
+      throw new Error(`Ticket type #${index + 1} must include a quantity`);
+    }
+  });
+};
+
+const assertEventReadyForPublish = (data: Partial<IEvent>) => {
+  if (!isNonEmptyString(data.name)) {
+    throw new Error("Event name is required");
+  }
+  if (!data.eventType) {
+    throw new Error("Event type is required");
+  }
+  if (!isNonEmptyString(data.coverImage)) {
+    throw new Error("Cover image is required");
+  }
+  if (!data.organizer || !isNonEmptyString((data.organizer as any)?.name) || !isNonEmptyString((data.organizer as any)?.logo)) {
+    throw new Error("Organizer name and logo are required");
+  }
+
+  validateEventTimingAndVenue(data, { requireLocation: true, requireDates: true });
+  validateTicketTypesForPublish(data.ticketTypes);
+};
 
 export const EventService = {
-  async createWithApproval(data: Partial<IEvent>, organizerId: any) {
+  async createDraft(data: Partial<IEvent>) {
+    if (!isNonEmptyString(data.name) && !isNonEmptyString((data as any)?.draftTitle)) {
+      throw new Error("Either name or draftTitle is required for a draft");
+    }
+    validateEventTimingAndVenue(data, { requireLocation: false, requireDates: false });
+    const event = new Event({ ...data, isPublished: false });
+    return event.save();
+  },
+
+  async createWithApproval(data: Partial<IEvent>, organizerId: Types.ObjectId) {
+    assertEventReadyForPublish(data);
     const event = new Event({ ...data, isPublished: false });
     await event.save();
     const approval = await EventApproval.create({
       eventId: event._id,
       organizerId: organizerId,
-      status: "pending"
+      status: "pending",
     });
     return { event, approval };
   },
@@ -22,17 +110,7 @@ export const EventService = {
   },
 
   async create(data: Partial<IEvent>) {
-    // Logic validation tại service
-    if (!data.venue && !data.customVenue) {
-      throw new Error("Either venue or customVenue must be provided");
-    }
-
-    if (data.startTime && data.endTime) {
-      if (new Date(data.endTime) <= new Date(data.startTime)) {
-        throw new Error("endTime must be after startTime");
-      }
-    }
-
+    assertEventReadyForPublish(data);
     const event = new Event(data);
     return event.save();
   },
@@ -67,5 +145,35 @@ export const EventService = {
     return Event.find({ isPublished: true, name: { $regex: escaped, $options: "i" } }).populate(
       "venue eventType organizer"
     );
+  },
+
+  async submitForApproval(eventId: string, organizerId: Types.ObjectId) {
+    const event = await Event.findById(eventId);
+    if (!event) {
+      throw new Error("Event not found");
+    }
+
+    if (!event.organizerId || !event.organizerId.equals(organizerId)) {
+      throw new Error("You are not allowed to submit this event");
+    }
+
+    if (event.isPublished) {
+      throw new Error("Event is already published");
+    }
+
+    const existingApproval = await EventApproval.findOne({ eventId: event._id, status: "pending" });
+    if (existingApproval) {
+      throw new Error("Event already pending admin approval");
+    }
+
+    assertEventReadyForPublish(event.toObject());
+
+    const approval = await EventApproval.create({
+      eventId: event._id,
+      organizerId,
+      status: "pending",
+    });
+
+    return { event, approval };
   },
 };

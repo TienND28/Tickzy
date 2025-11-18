@@ -24,6 +24,8 @@ router.post(
   EventController.create
 );
 
+router.post("/:id/submit-approval", EventController.submitForApproval);
+
 router.put(
   "/:id",
   cloudinaryUpload(

@@ -10,7 +10,7 @@ import { ENV } from "../../configs/env";
  *  ──────────────────────────────── */
 export const login = async (req: Request, res: Response) => {
   try {
-    const { data } = await validateInput(LoginDto, req);
+    const { data } = await validateInput(LoginDto, req.body);
     const user = await AuthService.loginWithEmail(
       data.email,
       data.password,
@@ -54,7 +54,7 @@ export const login = async (req: Request, res: Response) => {
  *  ──────────────────────────────── */
 export const register = async (req: Request, res: Response) => {
   try {
-    const { data } = await validateInput(RegisterDto, req);
+    const { data } = await validateInput(RegisterDto, req.body);
     const newUser = await AuthService.registerUser(data);
 
     let emailSent = false;
