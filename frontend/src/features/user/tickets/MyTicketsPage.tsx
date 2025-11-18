@@ -27,7 +27,7 @@ interface Ticket {
 
 const MyTicketsPage: React.FC = () => {
   const navigate = useNavigate();
-  const [statusFilter, setStatusFilter] = useState<string>("processing");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
   const [timeFilter, setTimeFilter] = useState<string>("upcoming");
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
@@ -105,6 +105,21 @@ const MyTicketsPage: React.FC = () => {
         endDate: "2025-04-05", // Chưa kết thúc
         hasReviewed: false,
         eventId: "EVT789", // ID sự kiện
+      },
+      {
+        id: "TK004",
+        eventName: "Concert Pop Music Festival 2025",
+        eventDate: "20/12/2025",
+        eventTime: "18:00",
+        location: "Sân vận động Quốc gia Mỹ Đình",
+        quantity: 2,
+        totalPrice: 1500000,
+        status: "success",
+        orderDate: "01/03/2025",
+        ticketType: "VIP",
+        endDate: "2025-12-20", // Sắp diễn ra - chưa kết thúc (ngày xa trong tương lai)
+        hasReviewed: false, // Chưa thể đánh giá vì chưa kết thúc
+        eventId: "EVT999", // ID sự kiện
       },
     ];
     setTickets(initialTickets);
@@ -209,10 +224,23 @@ const MyTicketsPage: React.FC = () => {
     navigate(`/dashboard/review/${eventId}`);
   };
 
-  // Filter tickets based on status
+  // Filter tickets based on status and time
   const filteredTickets = tickets.filter((ticket) => {
-    if (statusFilter === "all") return true;
-    return ticket.status === statusFilter;
+    // Filter by status
+    const statusMatch = statusFilter === "all" || ticket.status === statusFilter;
+    if (!statusMatch) return false;
+
+    // Filter by time (only apply when statusFilter is "all" or "success")
+    // Note: timeFilter chỉ hiển thị khi statusFilter là "all" hoặc "success"
+    if (statusFilter === "all" || statusFilter === "success") {
+      const eventEnded = isEventEnded(ticket.endDate);
+      if (timeFilter === "upcoming" && eventEnded) return false;
+      if (timeFilter === "finished" && !eventEnded) return false;
+    }
+    // Nếu statusFilter là "processing" hoặc "cancelled", không áp dụng timeFilter
+    // (timeFilter chỉ hiển thị khi statusFilter là "all" hoặc "success")
+
+    return true;
   });
 
   const hasTickets = filteredTickets.length > 0;
@@ -407,7 +435,13 @@ const MyTicketsPage: React.FC = () => {
               </div>
 
               <div className="ticket-card-footer">
-                {ticket.status !== "cancelled" && (
+                {/* Show cancel button if:
+                    - Status is "processing" (Đang xử lý) - LUÔN có thể hủy đơn
+                    - Status is "success" (Thành công) - chỉ có thể hủy khi sự kiện CHƯA kết thúc
+                    - Status is NOT "cancelled"
+                */}
+                {ticket.status !== "cancelled" && 
+                 (ticket.status === "processing" || !isEventEnded(ticket.endDate)) && (
                   <button 
                     className="ticket-action-btn cancel"
                     onClick={() => handleCancelClick(ticket)}
@@ -416,7 +450,12 @@ const MyTicketsPage: React.FC = () => {
                     Hủy đơn
                   </button>
                 )}
-                {/* Show review button if event ended and not reviewed */}
+                {/* Show review button only if:
+                    - Status is success
+                    - Event has ended (sau khi sự kiện kết thúc mới được đánh giá)
+                    - Not reviewed yet
+                    - Has eventId
+                */}
                 {ticket.status === "success" && 
                  isEventEnded(ticket.endDate) && 
                  !ticket.hasReviewed && 

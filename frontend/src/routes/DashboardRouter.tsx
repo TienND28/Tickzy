@@ -16,6 +16,24 @@ import TermsPage from '../features/organizer/terms/TermsPage';
 import RevenueDashboard from '../features/organizer/revenue/RevenueDashboard';
 import EventManagementPage from '../features/organizer/event-management/EventManagementPage';
 
+// Component to handle dashboard index route - redirect user to settings, organizer to overview
+const DashboardIndexRoute: React.FC = () => {
+  const { isUser, isOrganizer } = useRole();
+  
+  // Nếu là User/Attendee, redirect đến trang cài đặt tài khoản
+  if (isUser) {
+    return <Navigate to="/dashboard/settings" replace />;
+  }
+  
+  // Organizer hiển thị dashboard tổng quan
+  if (isOrganizer) {
+    return <DashboardPage />;
+  }
+  
+  // Fallback: hiển thị dashboard tổng quan cho các role khác
+  return <DashboardPage />;
+};
+
 // Component to handle events route - redirect User role to dashboard
 const EventsRoute: React.FC = () => {
   const { isUser, isOrganizer } = useRole();
@@ -66,13 +84,12 @@ const DashboardRouter: React.FC = () => {
   return (
     <Dashboardlayout>
       <Routes>
-        <Route index element={<DashboardPage />} />
+        <Route index element={<DashboardIndexRoute />} />
         <Route path="settings" element={<UserSettingsPage />} />
         <Route path="tickets" element={<MyTicketsPage />} />
         <Route path="subscription" element={<SubscriptionPage />} />
         <Route path="review" element={<EventReviewListPage />} />
         <Route path="review/:id" element={<EventReviewDetailPage />} />
-        <Route path="contact-admin" element={<div style={{ padding: '2rem' }}>Liên Lạc Với Admin</div>} />
         {/* Events routes - only accessible for Organizer, redirect User/Attendee to dashboard */}
         {/* Specific routes must come before the general 'events' route */}
         <Route path="events/create" element={<CreateEventForm />} />

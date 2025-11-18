@@ -2,6 +2,7 @@ import React from "react";
 import Sidebar from "../sidebar/Sidebar";
 import Header from "../../../components/layout/home/header/Header";
 import { useRole } from "../../../hooks/useRole";
+import AdminChatWidget from "../../../components/common/AdminChatWidget/AdminChatWidget";
 import "./Dashboardlayout.scss";
 
 interface DashboardLayoutProps {
@@ -18,6 +19,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
         <Sidebar />
         <main className="dashboard-content">{children}</main>
       </div>
+      <AdminChatWidget />
     </div>
   );
 };

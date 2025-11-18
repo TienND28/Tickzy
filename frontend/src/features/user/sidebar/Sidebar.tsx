@@ -11,9 +11,9 @@ import {
   LogOut,
   ChevronLeft,
   ChevronRight,
-  MessageCircle,
   PlusCircle,
   Star,
+  Home,
 } from "lucide-react";
 import "./Sidebar.scss";
 
@@ -27,12 +27,12 @@ const Sidebar: React.FC = () => {
   // Filter menu items based on role - hide "Sự kiện của tôi" and "Tổng quan" for User role, show for Organizer
   const menuItems = useMemo(() => {
     const allMenuItems = [
+      { label: "Trang chủ", icon: <Home size={24} />, path: "/", showForUser: true },
       { label: "Tổng quan", icon: <LayoutDashboard size={24} />, path: "/dashboard", hideForUser: true },
       { label: "Cài đặt tài khoản", icon: <Settings size={24} />, path: "/dashboard/settings" },
       { label: "Vé của tôi", icon: <Ticket size={24} />, path: "/dashboard/tickets" },
       { label: "Đánh giá sự kiện", icon: <Star size={24} />, path: "/dashboard/review" },
       { label: "Sự kiện của tôi", icon: <Calendar size={24} />, path: "/dashboard/events", hideForUser: true },
-      { label: "Liên Lạc Với Admin", icon: <MessageCircle size={24} />, path: "/dashboard/contact-admin" },
     ];
 
     const userRole = (user as any)?.role;
@@ -60,6 +60,17 @@ const Sidebar: React.FC = () => {
         console.log('✅ [Sidebar] Showing "Sự kiện của tôi" for Organizer/Admin');
         return true;
       }
+      
+      // QUAN TRỌNG: Chỉ hiển thị "Trang chủ" cho User role
+      if (item.showForUser) {
+        if (isUser) {
+          console.log('✅ [Sidebar] Showing "Trang chủ" for User role');
+          return true;
+        }
+        console.log('🚫 [Sidebar] Hiding "Trang chủ" for Organizer/Admin');
+        return false;
+      }
+      
       // Các menu items khác hiển thị cho tất cả
       return true;
     });
