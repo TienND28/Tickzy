@@ -19,6 +19,11 @@ class TicketTypeDto {
   @IsNumber() quantity!: number;
 }
 
+class CoordinatesDto {
+  @IsNumber() lat!: number;
+  @IsNumber() lng!: number;
+}
+
 // CustomVenue DTO
 class CustomVenueDto {
   @IsString() country!: string;
@@ -28,8 +33,10 @@ class CustomVenueDto {
   @IsString() street!: string;
   @IsOptional() @IsString() mapUrl?: string;
 
-  @IsOptional() @IsNumber() lat?: number;
-  @IsOptional() @IsNumber() lng?: number;
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => CoordinatesDto)
+  coordinates?: CoordinatesDto;
 }
 
 // Organizer DTO
@@ -74,6 +81,16 @@ export class CreateEventDto {
   endTime!: Date;
 
   @ValidateIf((o) => !o.saveAsDraft)
+  @IsDate()
+  @Type(() => Date)
+  ticketSaleStartDate!: Date;
+
+  @ValidateIf((o) => !o.saveAsDraft)
+  @IsDate()
+  @Type(() => Date)
+  ticketSaleEndDate!: Date;
+
+  @ValidateIf((o) => !o.saveAsDraft)
   @IsArray()
   @ArrayNotEmpty()
   @ValidateNested({ each: true })
@@ -103,6 +120,8 @@ export class UpdateEventDto {
   organizer?: OrganizerDto;
   @IsOptional() @IsDate() @Type(() => Date) startTime?: Date;
   @IsOptional() @IsDate() @Type(() => Date) endTime?: Date;
+  @IsOptional() @IsDate() @Type(() => Date) ticketSaleStartDate?: Date;
+  @IsOptional() @IsDate() @Type(() => Date) ticketSaleEndDate?: Date;
   @IsOptional()
   @IsArray()
   @ArrayNotEmpty()
