@@ -42,7 +42,11 @@ export const EventController = {
         return res.status(403).json({ status: false, message: "Only admin or organizer can create events" });
       }
 
-      const { data } = await validateInput(CreateEventDto, req);
+      const { data } = await validateInput(CreateEventDto, req.body);
+
+      if (data.ticketSaleStartDate && data.ticketSaleEndDate && new Date(data.ticketSaleEndDate) <= new Date(data.ticketSaleStartDate)) {
+        return res.status(400).json({ status: false, message: "ticketSaleEndDate must be after ticketSaleStartDate" });
+      }
 
       // Attach organizerId
       const saveAsDraft = Boolean((data as any).saveAsDraft);
@@ -77,10 +81,14 @@ export const EventController = {
 
   async update(req: Request, res: Response) {
     try {
-      const { data } = await validateInput(UpdateEventDto, req);
+      const { data } = await validateInput(UpdateEventDto, req.body);
 
       if (data.startTime && data.endTime && new Date(data.endTime) <= new Date(data.startTime)) {
         return res.status(400).json({ status: false, message: "endTime must be after startTime" });
+      }
+
+      if (data.ticketSaleStartDate && data.ticketSaleEndDate && new Date(data.ticketSaleEndDate) <= new Date(data.ticketSaleStartDate)) {
+        return res.status(400).json({ status: false, message: "ticketSaleEndDate must be after ticketSaleStartDate" });
       }
 
       // Convert organizerId to ObjectId if present

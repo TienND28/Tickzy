@@ -5,7 +5,7 @@ import { Types } from "mongoose";
 
 const isNonEmptyString = (value: unknown): boolean => typeof value === "string" && value.trim().length > 0;
 
-const hasVenueInfo = (data: Partial<IEvent>): boolean => {
+const hasVenueInfo = (data: Partial<IEvent>, requireCoordinates = false): boolean => {
   if (data.venue) return true;
   const custom = data.customVenue;
   if (!custom) return false;
@@ -18,16 +18,28 @@ const hasVenueInfo = (data: Partial<IEvent>): boolean => {
     "street",
   ];
 
-  return requiredFields.every((field) => isNonEmptyString((custom as any)?.[field]));
+  const hasBasics = requiredFields.every((field) => isNonEmptyString((custom as any)?.[field]));
+  if (!hasBasics) return false;
+
+  if (requireCoordinates) {
+    const coordinates = (custom as any)?.coordinates;
+    const lat = coordinates?.lat;
+    const lng = coordinates?.lng;
+    if (typeof lat !== "number" || typeof lng !== "number") {
+      return false;
+    }
+  }
+
+  return true;
 };
 
 const validateEventTimingAndVenue = (
   data: Partial<IEvent>,
-  options: { requireLocation?: boolean; requireDates?: boolean } = {}
+  options: { requireLocation?: boolean; requireDates?: boolean; requireCoordinates?: boolean } = {}
 ) => {
-  const { requireLocation = true, requireDates = true } = options;
+  const { requireLocation = true, requireDates = true, requireCoordinates = false } = options;
 
-  if (requireLocation && !hasVenueInfo(data)) {
+  if (requireLocation && !hasVenueInfo(data, requireCoordinates)) {
     throw new Error("Either venue or a complete customVenue must be provided");
   }
 
@@ -40,6 +52,12 @@ const validateEventTimingAndVenue = (
   if (data.startTime && data.endTime) {
     if (new Date(data.endTime) <= new Date(data.startTime)) {
       throw new Error("endTime must be after startTime");
+    }
+  }
+
+  if (data.ticketSaleStartDate && data.ticketSaleEndDate) {
+    if (new Date(data.ticketSaleEndDate) <= new Date(data.ticketSaleStartDate)) {
+      throw new Error("ticketSaleEndDate must be after ticketSaleStartDate");
     }
   }
 };
@@ -62,6 +80,23 @@ const validateTicketTypesForPublish = (ticketTypes?: IEvent["ticketTypes"]) => {
   });
 };
 
+const validateTicketSaleWindow = (data: Partial<IEvent>) => {
+  if (!data.ticketSaleStartDate || !data.ticketSaleEndDate) {
+    throw new Error("ticketSaleStartDate and ticketSaleEndDate are required");
+  }
+
+  const saleStart = new Date(data.ticketSaleStartDate);
+  const saleEnd = new Date(data.ticketSaleEndDate);
+
+  if (saleEnd <= saleStart) {
+    throw new Error("ticketSaleEndDate must be after ticketSaleStartDate");
+  }
+
+  if (data.startTime && saleEnd > new Date(data.startTime)) {
+    throw new Error("ticketSaleEndDate must be before event startTime");
+  }
+};
+
 const assertEventReadyForPublish = (data: Partial<IEvent>) => {
   if (!isNonEmptyString(data.name)) {
     throw new Error("Event name is required");
@@ -76,8 +111,9 @@ const assertEventReadyForPublish = (data: Partial<IEvent>) => {
     throw new Error("Organizer name and logo are required");
   }
 
-  validateEventTimingAndVenue(data, { requireLocation: true, requireDates: true });
+  validateEventTimingAndVenue(data, { requireLocation: true, requireDates: true, requireCoordinates: true });
   validateTicketTypesForPublish(data.ticketTypes);
+  validateTicketSaleWindow(data);
 };
 
 export const EventService = {
@@ -119,6 +155,12 @@ export const EventService = {
     if (data.startTime && data.endTime) {
       if (new Date(data.endTime) <= new Date(data.startTime)) {
         throw new Error("endTime must be after startTime");
+      }
+    }
+
+    if (data.ticketSaleStartDate && data.ticketSaleEndDate) {
+      if (new Date(data.ticketSaleEndDate) <= new Date(data.ticketSaleStartDate)) {
+        throw new Error("ticketSaleEndDate must be after ticketSaleStartDate");
       }
     }
 
