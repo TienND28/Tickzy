@@ -4,13 +4,14 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
 import { useNavigate } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../../hooks/reduxHooks";
-import { loginUser, loginWithMock, setCredentials } from "../authSlice";
-import { mockUsers } from "../../../mocks/users";
+import { loginUser, setCredentials } from "../authSlice";
 import GoogleLoginButton from "../../../components/googleLoginButton/GoogleLoginButton";
 import SuccessPopup from "../../../components/successPopup/SuccessPopup";
 import { useAuthModal } from "../../../contexts/LoginModalContext";
 import "./LoginPage.scss";
 import { Eye, EyeOff } from "lucide-react";
+
+const LOGO_URL = "/Logo.png"; 
 
 type FormData = {
   email: string;
@@ -25,8 +26,8 @@ interface LoginPageProps {
 
 const schema = yup
   .object({
-    email: yup.string().required("Bắt buộc"), // Bỏ email format validation
-    password: yup.string().min(6, "Tối thiểu 6 ký tự").required("Bắt buộc"),
+    email: yup.string().required("Vui lòng nhập email"),
+    password: yup.string().min(6, "Tối thiểu 6 ký tự").required("Vui lòng nhập mật khẩu"),
   })
   .required();
 
@@ -42,37 +43,10 @@ const LoginPage: React.FC<LoginPageProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
   const [successUser, setSuccessUser] = useState<any>(null);
-  const [showEmailVerifiedMessage, setShowEmailVerifiedMessage] =
-    useState(false);
+  const [showEmailVerifiedMessage, setShowEmailVerifiedMessage] = useState(false);
 
-  // Prevent scroll events on modal overlay
-  useEffect(() => {
-    const preventDefault = (e: Event) => {
-      e.preventDefault();
-      e.stopPropagation();
-      return false;
-    };
-
-    const modalOverlay = document.querySelector(".login-modal-overlay");
-    if (modalOverlay) {
-      modalOverlay.addEventListener("wheel", preventDefault, {
-        passive: false,
-      });
-      modalOverlay.addEventListener("touchmove", preventDefault, {
-        passive: false,
-      });
-      modalOverlay.addEventListener("scroll", preventDefault, {
-        passive: false,
-      });
-
-      return () => {
-        modalOverlay.removeEventListener("wheel", preventDefault);
-        modalOverlay.removeEventListener("touchmove", preventDefault);
-        modalOverlay.removeEventListener("scroll", preventDefault);
-      };
-    }
-  }, []);
-
+  // 💥 ĐÃ XÓA: useEffect chặn scroll vì logic đã được chuyển lên AuthModalContent/Context
+  
   const {
     register,
     handleSubmit,
@@ -85,151 +59,62 @@ const LoginPage: React.FC<LoginPageProps> = ({
     },
   });
 
-  // Set email value when prefillEmail changes (from email verification)
   useEffect(() => {
     if (prefillEmail) {
       setValue("email", prefillEmail);
       setShowEmailVerifiedMessage(true);
-      // Hide message after 5 seconds
-      setTimeout(() => {
-        setShowEmailVerifiedMessage(false);
-      }, 5000);
+      setTimeout(() => setShowEmailVerifiedMessage(false), 5000);
     }
   }, [prefillEmail, setValue]);
 
   const onSubmit = async (data: FormData) => {
     try {
-      let resultAction: any;
-
-      // LUÔN ưu tiên dùng API thật trước - để có token hợp lệ từ backend
-      // Mock data chỉ dùng khi API hoàn toàn không khả dụng (server down)
-      console.log("🔄 Attempting login with API first...");
-
-      try {
-        // Thử login bằng API thật trước
-        resultAction = await dispatch(loginUser(data));
-
-        if (loginUser.fulfilled.match(resultAction)) {
-          // API login thành công - có token thật từ backend
-          console.log(
-            "✅ API login successful - using real token from backend"
-          );
-          const user = resultAction.payload.user;
-          const token = resultAction.payload.token;
-
-          console.log("✅ Login successful for:", user.email);
-          console.log("✅ User role:", user.role);
-          console.log("✅ Token exists:", !!token);
-          console.log(
-            "✅ Token preview:",
-            token ? `${token.substring(0, 30)}...` : "NO TOKEN"
-          );
-          console.log("✅ Full user object:", JSON.stringify(user, null, 2));
-
-          // Verify token và user được lưu trong Redux state
-          console.log("✅ Redux state updated with token and user");
-
-          setSuccessUser(user);
-          setShowSuccessPopup(true);
-          return;
-        }
-
-        // API login failed - kiểm tra lỗi
-        const errorMessage = (resultAction.payload as string) || "";
-        console.warn("⚠️ API login failed:", errorMessage);
-
-        // Kiểm tra nếu là lỗi session limit
-        if (errorMessage.includes("active session")) {
-          console.warn(
-            "⚠️ Session limit reached. User needs to logout from other device/session."
-          );
-          // Error message đã được set trong Redux state, sẽ hiển thị trong UI
-          return; // Không fallback sang mock
-        }
-
-        // Chỉ fallback sang mock nếu là lỗi server (500+) hoặc network error
-        // KHÔNG fallback nếu là lỗi authentication (401/403) - user cần đăng ký/login đúng
-        if (
-          errorMessage.includes("network") ||
-          errorMessage.includes("timeout") ||
-          errorMessage.includes("ECONNREFUSED")
-        ) {
-          console.warn(
-            "⚠️ Network/server error - falling back to mock data for UI testing only"
-          );
-          console.warn(
-            "⚠️ NOTE: Mock token will NOT work with admin API - you need real token"
-          );
-
-          // Kiểm tra nếu là mock account
-          const mockUser = mockUsers.find(
-            (u) =>
-              u.email.toLowerCase() === data.email.toLowerCase() &&
-              u.password === data.password
-          );
-
-          if (mockUser) {
-            resultAction = await dispatch(loginWithMock(data));
-            if (loginWithMock.fulfilled.match(resultAction)) {
-              const user = resultAction.payload.user;
-              setSuccessUser(user);
-              setShowSuccessPopup(true);
-              console.warn(
-                "⚠️ Using mock login - Admin panel will NOT work with mock token!"
-              );
-              console.warn(
-                "⚠️ Please create admin account in database and login with real API"
-              );
-              return;
-            }
+      const resultAction = await dispatch(loginUser(data));
+      if (loginUser.fulfilled.match(resultAction)) {
+        const user = resultAction.payload.user;
+        console.log('✅ [LoginPage] Login successful, user:', user.email);
+        
+        // Kiểm tra pending ticket purchase ngay sau login thành công
+        const pendingTicket = sessionStorage.getItem('pending_ticket_purchase');
+        console.log('🎫 [LoginPage] Checking pending ticket after login:', pendingTicket);
+        
+        if (pendingTicket) {
+          try {
+            const ticketData = JSON.parse(pendingTicket);
+            console.log('🎫 [LoginPage] Found pending ticket, data:', ticketData);
+            
+            sessionStorage.removeItem('pending_ticket_purchase');
+            sessionStorage.removeItem('auth_return_url');
+            
+                            console.log('🚀 [LoginPage] Navigating to checkout immediately with ticket data');
+            console.log('🚀 [LoginPage] Navigate params:', { path: "/checkout", state: ticketData });
+            
+            // Navigate ngay lập tức đến checkout, đóng modal sau
+            navigate("/checkout", { 
+              state: ticketData,
+              replace: false // Đảm bảo có thể back
+            });
+            
+            console.log('✅ [LoginPage] Navigate command executed');
+            
+            // Đóng modal sau khi navigate
+            setTimeout(() => {
+              if (onSuccess) {
+                console.log('🔒 [LoginPage] Closing modal after navigate');
+                onSuccess();
+              }
+            }, 100);
+            return;
+          } catch (error) {
+            console.error('❌ [LoginPage] Error parsing pending ticket in onSubmit:', error);
           }
         }
-
-        // Nếu không phải network error, hiển thị lỗi từ API
-        console.error("❌ Login failed:", errorMessage);
-        // Error sẽ được hiển thị tự động qua auth.error trong Redux state
-      } catch (apiError: any) {
-        // Network error hoặc server down
-        console.error("❌ API login error:", apiError);
-
-        // Chỉ fallback nếu thực sự là network/server error
-        if (!apiError.response || apiError.response.status >= 500) {
-          console.warn(
-            "⚠️ Server error - falling back to mock data for UI testing only"
-          );
-
-          const mockUser = mockUsers.find(
-            (u) =>
-              u.email.toLowerCase() === data.email.toLowerCase() &&
-              u.password === data.password
-          );
-
-          if (mockUser) {
-            resultAction = await dispatch(loginWithMock(data));
-            if (loginWithMock.fulfilled.match(resultAction)) {
-              const user = resultAction.payload.user;
-              setSuccessUser(user);
-              setShowSuccessPopup(true);
-              console.warn("⚠️ Using mock login - Admin panel will NOT work!");
-              return;
-            }
-          }
-        } else {
-          // Nếu là lỗi authentication (400, 401, 403), error đã được set trong Redux state
-          console.error(
-            "❌ Authentication error:",
-            apiError.response?.data?.message || apiError.message
-          );
-        }
-      }
-
-      // Nếu đến đây mà chưa login thành công, error đã được set trong Redux state
-      if (
-        resultAction &&
-        (loginUser.rejected.match(resultAction) ||
-          loginWithMock.rejected.match(resultAction))
-      ) {
-        console.error("❌ Login failed:", resultAction.payload);
+        
+        // Không có pending ticket -> hiển thị success popup bình thường
+        console.log('📝 [LoginPage] No pending ticket, showing success popup');
+        setSuccessUser(user);
+        setShowSuccessPopup(true);
+        return;
       }
     } catch (err) {
       console.error("Login error:", err);
@@ -237,191 +122,209 @@ const LoginPage: React.FC<LoginPageProps> = ({
   };
 
   const handleSuccessClose = () => {
+    console.log('🎯 [LoginPage] handleSuccessClose called');
     setShowSuccessPopup(false);
-
-    if (onSuccess) {
-      onSuccess(); // Close modal
-    }
-
-    // Navigate after popup closes based on role
-    // Frontend và backend đều dùng 'attendee', không cần normalize
-    const role = successUser?.role;
     
+    // Kiểm tra xem có pending ticket purchase không TRƯỚC khi gọi onSuccess
+    const pendingTicket = sessionStorage.getItem('pending_ticket_purchase');
+    console.log('🎫 [LoginPage] Pending ticket data:', pendingTicket);
+    
+    if (pendingTicket) {
+      try {
+        const ticketData = JSON.parse(pendingTicket);
+        console.log('🎫 [LoginPage] Parsed ticket data:', ticketData);
+        
+        sessionStorage.removeItem('pending_ticket_purchase');
+        sessionStorage.removeItem('auth_return_url');
+        
+        // Gọi onSuccess để đóng modal trước khi navigate
+        if (onSuccess) onSuccess();
+        
+        console.log('🚀 [LoginPage] Navigating to checkout with ticket data');
+        // Chuyển đến trang checkout với thông tin vé đã lưu
+        setTimeout(() => navigate("/checkout", { state: ticketData }), 100);
+        return;
+      } catch (error) {
+        console.error('❌ [LoginPage] Error parsing pending ticket data:', error);
+      }
+    }
+    
+    // Không có pending ticket -> gọi onSuccess và redirect bình thường theo role
+    if (onSuccess) onSuccess();
+    
+    const role = successUser?.role;
+    console.log('👤 [LoginPage] No pending ticket, redirecting by role:', role);
     if (role === 'admin') {
       navigate("/admin/dashboard");
     } else {
-      // User và Organizer về homepage sau khi login
       navigate("/");
     }
   };
 
-  // Modal content
+  console.log('🎭 [LoginPage] Rendering LoginPage component');
+
   return (
-    <div
-      className="login-modal-overlay"
-      onWheel={(e) => e.preventDefault()}
-      onTouchMove={(e) => e.preventDefault()}
-      onScroll={(e) => e.preventDefault()}
-      style={{ touchAction: "none" }}
-    >
-      <div className="modal-content">
-        <button className="modal-close" onClick={onSuccess} type="button">
-          ×
-        </button>
-        <div className="login-page modal-mode">
-          <div className="login-container">
-            <div className="login-card modal-form-wrapper">
-              <div className="login-header">
-                <p className="subtitle">Đăng nhập</p>
-              </div>
+    <div className="login-modal-overlay">
+      <div className="modal-content transparent-ticket-mode">
+        {/* CỘT TRÁI: CUỐNG VÉ SỰ KIỆN (VIP PASS STYLE) */}
+        <div className="ticket-frame-left">
+            <div className="ticket-content">
+                <h3>Welcome<br/>Back</h3>
+                <p>Khám phá thế giới sự kiện</p>
+            </div>
+            {/* Mã vạch trang trí */}
+            <div className="ticket-barcode"></div>
+        </div>
 
-              {/* Success message after email verification */}
-              {showEmailVerifiedMessage && prefillEmail && (
-                <div
-                  className="email-verified-message"
-                  style={{
-                    padding: "12px",
-                    backgroundColor: "#d4edda",
-                    border: "1px solid #c3e6cb",
-                    borderRadius: "4px",
-                    marginBottom: "16px",
-                    color: "#155724",
-                    fontSize: "14px",
-                  }}
-                >
-                  ✅ Email <strong>{prefillEmail}</strong> đã được xác thực
-                  thành công! Vui lòng nhập mật khẩu để đăng nhập.
-                </div>
-              )}
+        {/* CỘT PHẢI: FORM TRẮNG */}
+        <div className="ticket-form-right">
+          <button className="modal-close" onClick={onSuccess} type="button">×</button>
+          
+          <div className="brand-logo">
+              <img src={LOGO_URL} alt="Tickzy" />
+          </div>
 
-              <form onSubmit={handleSubmit(onSubmit)} className="login-form">
-                <div className="form-group">
-                  <label htmlFor="email">Email</label>
-                  <div className="input-wrapper">
-                    <input
-                      id="email"
-                      {...register("email")}
-                      placeholder="Username hoặc user@gmail.com"
-                      className={errors.email ? "error" : ""}
-                    />
-                  </div>
-                  {errors.email && (
-                    <p className="error-message">{errors.email.message}</p>
-                  )}
+          <div className="login-wrapper">
+                <div className="login-header">
+                  <p className="subtitle">Đăng nhập</p>
                 </div>
 
-                <div className="form-group">
-                  <label htmlFor="password">Mật khẩu</label>
-                  <div className="input-wrapper password-wrapper">
-                    <input
-                      id="password"
-                      {...register("password")}
-                      type={showPassword ? "text" : "password"}
-                      placeholder="Nhập mật khẩu của bạn"
-                      className={errors.password ? "error" : ""}
-                    />
-                    <button
-                      type="button"
-                      className="toggle-password"
-                      onClick={() => setShowPassword(!showPassword)}
-                    >
-                      {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-                    </button>
-                  </div>
-                  {errors.password && (
-                    <p className="error-message">{errors.password.message}</p>
-                  )}
-                </div>
-
-                <div className="form-options">
-                  <label className="remember-me">
-                    <input type="checkbox" />
-                    <span>Ghi nhớ đăng nhập</span>
-                  </label>
-                  <button
-                    type="button"
-                    className="forgot-password"
-                    onClick={onSwitchToForgotPassword}
-                  >
-                    Quên mật khẩu?
-                  </button>
-                </div>
-
-                {auth.error && (
-                  <div className="alert-error">
-                    <span className="alert-icon">⚠️</span>
-                    {auth.error}
+                {showEmailVerifiedMessage && prefillEmail && (
+                  <div className="alert-success">
+                    Email <strong>{prefillEmail}</strong> đã xác thực!
                   </div>
                 )}
 
-                <button
-                  type="submit"
-                  className="btn-submit"
-                  disabled={auth.status === "loading"}
-                >
-                  {auth.status === "loading" ? (
-                    <>
-                      <span className="spinner"></span>
-                      Đang đăng nhập...
-                    </>
-                  ) : (
-                    <>
-                      <span>Đăng nhập</span>
-                      <span className="btn-icon">→</span>
-                    </>
+                <form onSubmit={handleSubmit(onSubmit)} className="login-form">
+                  <div className="form-group">
+                    <label htmlFor="email">EMAIL ADDRESS</label>
+                    <div className="input-wrapper">
+                      <input
+                        id="email"
+                        {...register("email")}
+                        placeholder="hello@reallygreatsite.com"
+                        className={errors.email ? "error" : ""}
+                      />
+                    </div>
+                    {errors.email && (
+                      <p className="error-message">{errors.email.message}</p>
+                    )}
+                  </div>
+
+                  <div className="form-group">
+                    <label htmlFor="password">PASSWORD</label>
+                    <div className="input-wrapper password-wrapper">
+                      <input
+                        id="password"
+                        {...register("password")}
+                        type={showPassword ? "text" : "password"}
+                        placeholder="••••••"
+                        className={errors.password ? "error" : ""}
+                      />
+                      <button
+                        type="button"
+                        className="toggle-password"
+                        onClick={() => setShowPassword(!showPassword)}
+                      >
+                        {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                      </button>
+                    </div>
+                    {errors.password && (
+                      <p className="error-message">{errors.password.message}</p>
+                    )}
+                  </div>
+
+                  <div className="form-options">
+                    <label className="remember-me">
+                      <input type="checkbox" />
+                      <span>I agree to the Terms & Conditions</span>
+                    </label>
+                    <button
+                      type="button"
+                      className="forgot-password"
+                      onClick={onSwitchToForgotPassword}
+                    >
+                      Forgot?
+                    </button>
+                  </div>
+
+                  {auth.error && (
+                    <div className="alert-error">⚠️ {auth.error}</div>
                   )}
-                </button>
 
-                <div className="divider">
-                  <span>Hoặc</span>
-                </div>
+                  <div className="action-buttons-group">
+                      <button
+                          type="button" 
+                          className="btn-secondary"
+                          onClick={onSwitchToRegister}
+                      >
+                          Sign Up
+                      </button>
+                      <button
+                          type="submit"
+                          className="btn-primary"
+                          disabled={auth.status === "loading"}
+                      >
+                          {auth.status === "loading" ? "..." : "Login"}
+                      </button>
+                  </div>
 
-                <div className="google-login-wrapper">
-                  <GoogleLoginButton
-                    onSuccess={({ token, user }) => {
-                      dispatch(setCredentials({ token, user }));
-                      setSuccessUser(user);
-                      setShowSuccessPopup(true);
-                    }}
-                    onError={(error) => {
-                      console.error("Google login error:", error);
-                      alert("Đăng nhập Google thất bại!");
-                    }}
-                  />
-                </div>
-              </form>
-
-              <div className="login-footer">
-                <p>
-                  Chưa có tài khoản?{" "}
-                  <button
-                    type="button"
-                    className="register-link"
-                    onClick={onSwitchToRegister}
-                  >
-                    Đăng ký ngay
-                  </button>
-                </p>
-              </div>
-            </div>
+                  <div className="google-login-wrapper">
+                    <GoogleLoginButton
+                      onSuccess={({ token, user }) => {
+                        dispatch(setCredentials({ token, user }));
+                        console.log('✅ [LoginPage] Google login successful, user:', user.email);
+                        
+                        // Kiểm tra pending ticket purchase ngay sau Google login thành công
+                        const pendingTicket = sessionStorage.getItem('pending_ticket_purchase');
+                        console.log('🎫 [LoginPage] Checking pending ticket after Google login:', pendingTicket);
+                        
+                        if (pendingTicket) {
+                          try {
+                            const ticketData = JSON.parse(pendingTicket);
+                            console.log('🎫 [LoginPage] Found pending ticket from Google login, data:', ticketData);
+                            
+                            sessionStorage.removeItem('pending_ticket_purchase');
+                            sessionStorage.removeItem('auth_return_url');
+                            
+                            console.log('🚀 [LoginPage] Navigating to checkout from Google login with ticket data');
+                            // Navigate ngay lập tức đến checkout
+                            navigate("/checkout", { state: ticketData });
+                            
+                            // Đóng modal sau khi navigate
+                            setTimeout(() => {
+                              if (onSuccess) onSuccess();
+                            }, 100);
+                            return;
+                          } catch (error) {
+                            console.error('❌ [LoginPage] Error parsing pending ticket in Google login:', error);
+                          }
+                        }
+                        
+                        // Không có pending ticket -> hiển thị success popup bình thường
+                        console.log('📝 [LoginPage] No pending ticket from Google login, showing success popup');
+                        setSuccessUser(user);
+                        setShowSuccessPopup(true);
+                      }}
+                      onError={(error) => {
+                        console.error("Google login error:", error);
+                        // Không hiển thị alert khi user tự cancel
+                        if (error.message !== 'USER_CANCELLED') {
+                          alert("Đăng nhập Google thất bại!");
+                        }
+                      }}
+                    />
+                  </div>
+                </form>
           </div>
 
-          {/* Success Popup */}
           <SuccessPopup
-            isOpen={showSuccessPopup}
-            onClose={handleSuccessClose}
-            title={
-              successUser?.role === "admin"
-                ? "Đăng nhập admin thành công!"
-                : "Đăng nhập thành công!"
-            }
-            message={
-              successUser?.role === "admin"
-                ? "Bạn được chuyển đến Dashboard"
-                : "Chào mừng bạn quay trở lại EventHub"
-            }
-            autoCloseMs={2000}
-            user={successUser}
+              isOpen={showSuccessPopup}
+              onClose={handleSuccessClose}
+              title="Thành công!"
+              message={successUser?.role === "admin" ? "Đến Dashboard..." : "Chào mừng trở lại!"}
+              autoCloseMs={1500}
+              user={successUser}
           />
         </div>
       </div>

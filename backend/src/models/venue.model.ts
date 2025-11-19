@@ -1,34 +1,43 @@
-import { Schema, model, Document } from "mongoose";
+import { Schema, model, Document, Types } from "mongoose";
 
 export interface IVenue extends Document {
-  country: string;
-  province: string;
-  district: string;
-  ward: string;
+  name: string;
+  province: Types.ObjectId;
+  district: Types.ObjectId;
+  ward: Types.ObjectId;
   street: string;
   mapUrl?: string;
   coordinates?: {
     lat: number;
     lng: number;
   };
+  deleted: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
 
 const VenueSchema = new Schema<IVenue>(
   {
-    country: { type: String, required: true, trim: true },
-    province: { type: String, required: true, trim: true },
-    district: { type: String, required: true, trim: true },
-    ward: { type: String, required: true, trim: true },
+    name: { type: String, required: true, trim: true },
+
+    province: { type: Schema.Types.ObjectId, ref: "Province", required: true },
+    district: { type: Schema.Types.ObjectId, ref: "District", required: true },
+    ward: { type: Schema.Types.ObjectId, ref: "Ward", required: true },
+
     street: { type: String, required: true, trim: true },
-    mapUrl: { type: String },
+
+    mapUrl: { type: String, trim: true },
+
     coordinates: {
       lat: { type: Number },
       lng: { type: Number },
     },
+
+    deleted: { type: Boolean, default: false },
   },
   { timestamps: true }
 );
+
+VenueSchema.index({ deleted: 1 });
 
 export const Venue = model<IVenue>("Venue", VenueSchema);

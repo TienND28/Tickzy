@@ -4,12 +4,14 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
 import { useNavigate } from "react-router-dom";
 import { useAppDispatch } from "../../../hooks/reduxHooks";
-import { registerUser, setCredentials } from "../authSlice";
+import { registerUser } from "../authSlice";
 import { authAPI } from "../../../configs/api.config";
-import { checkEmailExists, registerWithCredentials, registerWithMockData } from "../../../services/authService";
-import { mockUsers } from "../../../mocks/users";
+import { checkEmailExists } from "../../../services/authService";
 import SuccessPopup from "../../../components/successPopup/SuccessPopup";
 import "./Register.scss";
+// Thêm biểu tượng nếu cần (nhưng không dùng trong LoginPage nên không thêm ở đây)
+
+const LOGO_URL = "/Logo.png"; 
 
 const isValidEmail = (email: string): boolean => {
   // Kiểm tra format cơ bản: phải có @ và dấu chấm
@@ -406,8 +408,7 @@ const RegisterPage: React.FC<RegisterPageProps> = ({
       const resultAction: any = await dispatch(registerUser({
         name: data.name,
         email: data.email,
-        password: data.password,
-        useMock: false // Luôn dùng API thật, không dùng mock
+        password: data.password
       }));
       
       if (registerUser.fulfilled.match(resultAction)) {
@@ -506,237 +507,290 @@ const RegisterPage: React.FC<RegisterPageProps> = ({
       onScroll={(e) => e.preventDefault()}
       style={{ touchAction: 'none' }}
     >
-      <div className="modal-content">
-        <button
-          className="modal-close"
-          onClick={onSuccess}
-          type="button"
-        >
-          ×
-        </button>
-        <div className="register-page modal-mode">
-          <div className="register-card modal-form-wrapper">
-            <h2>Đăng ký tài khoản</h2>
-
-            {/* Custom Alert */}
-            {customAlert.show && (
-              <div className={`custom-alert alert-${customAlert.type}`}>
-                <span className="alert-message">{customAlert.message}</span>
-                <button
-                  className="alert-close"
-                  onClick={() => setCustomAlert({ show: false, message: '', type: 'info' })}
-                >
-                  ×
-                </button>
-              </div>
-            )}
-
-            {/* Info message about email verification */}
-            <div className="info-message" style={{ 
-              padding: '12px', 
-              backgroundColor: '#e3f2fd', 
-              borderRadius: '4px', 
-              marginBottom: '16px',
-              fontSize: '14px',
-              color: '#1976d2'
-            }}>
-              ℹ️ Sau khi đăng ký, bạn sẽ nhận được email xác thực. Vui lòng kiểm tra hộp thư và click vào link để kích hoạt tài khoản.
+      {/* ⚠️ Áp dụng lớp CSS 'transparent-ticket-mode' cho form đăng ký */}
+      <div className="modal-content transparent-ticket-mode">
+      
+        {/* --- CỘT TRÁI: CUỐNG VÉ SỰ KIỆN (VIP PASS STYLE) --- */}
+        <div className="ticket-frame-left">
+            <div className="ticket-content">
+                {/* Nội dung tương tự như LoginPage, có thể điều chỉnh cho phù hợp với Register */}
+                <h3>Tham<br/>Gia Ngay</h3>
+                <p>Khám phá thế giới sự kiện</p>
             </div>
+            {/* Mã vạch trang trí */}
+            <div className="ticket-barcode"></div>
+        </div>
 
+        {/* --- CỘT PHẢI: FORM TRẮNG --- */}
+        <div className="ticket-form-right">
+          
+          {/* Nút Đóng */}
+          <button className="modal-close" onClick={onSuccess} type="button">×</button>
+          
+          {/* Logo Brand */}
+          <div className="brand-logo">
+              <img src={LOGO_URL} alt="Logo" />
+          </div>
 
-            <form onSubmit={handleSubmit(onSubmit as any)}>
-              {/* Name Field */}
-              <div className="form-group">
-                <label>Họ và tên</label>
-                <input
-                  {...register("name")}
-                  placeholder="Nhập họ và tên"
-                />
-                {errors.name && <p className="err">{errors.name.message}</p>}
-                {!errors.name && validationErrors.name && nameValue && (
-                  <div className="realtime-error">
-                    ⚠️ {validationErrors.name}
+          <div className="login-wrapper"> {/* Sử dụng lại lớp login-wrapper */}
+                <div className="login-header">
+                  <p className="subtitle">Đăng ký tài khoản</p> {/* Thay h2 bằng p.subtitle */}
+                </div>
+
+                {/* Custom Alert (Sử dụng các lớp CSS của LoginPage cho alert-success/alert-error) */}
+                {customAlert.show && (
+                  <div className={`alert-${customAlert.type === 'error' ? 'error' : 'success'}`}> 
+                    <span className="alert-message">{customAlert.message}</span>
                   </div>
                 )}
-              </div>
-
-              {/* Email Field with conflict detection */}
-              <div className="form-group">
-                <label>Email</label>
-                <input
-                  {...register("email")}
-                  placeholder="Nhập email"
-                  type="email"
-                />
-                {errors.email && <p className="err">{errors.email.message}</p>}
-                {!errors.email && validationErrors.email && emailValue && (
-                  <div className="realtime-error">
-                    ⚠️ {validationErrors.email}
-                  </div>
+                
+                {/* Info message about email verification (Đã ẩn vì dùng Custom Alert) */}
+                {/* <div className="info-message">...</div> */}
+                
+                {/* Demo OTP Notice */}
+                {isOTPSent && demoOTP && (
+                    <div className="demo-otp-notice">
+                        🔑 Mã OTP (Demo): <code>{demoOTP}</code>
+                    </div>
                 )}
-                {emailConflict && (
-                  <div className="email-conflict-warning">
-                    ⚠️ {emailConflict}
-                  </div>
-                )}
-              </div>
 
-              {/* Password Fields */}
-              <div className="form-group">
-                <label>Mật khẩu</label>
-                <input
-                  {...register("password")}
-                  type="password"
-                  placeholder="Nhập mật khẩu"
-                />
-                {errors.password && <p className="err">{errors.password.message}</p>}
-                {!errors.password && validationErrors.password && passwordValue && (
-                  <div className="realtime-error">
-                    ⚠️ {validationErrors.password}
-                  </div>
-                )}
-              </div>
 
-              <div className="form-group">
-                <label>Xác nhận mật khẩu</label>
-                <input
-                  {...register("confirmPassword")}
-                  type="password"
-                  placeholder="Nhập lại mật khẩu"
-                />
-                {errors.confirmPassword && <p className="err">{errors.confirmPassword.message}</p>}
-                {!errors.confirmPassword && validationErrors.confirmPassword && confirmPasswordValue && (
-                  <div className="realtime-error">
-                    ⚠️ {validationErrors.confirmPassword}
-                  </div>
-                )}
-              </div>
-
-              {/* Send OTP Button - Only show if OTP not sent yet */}
-              {!isOTPSent && (
-                <button
-                  type="button"
-                  onClick={handleSendOTP}
-                  className={`otp-btn ${isLoading ? 'loading' : ''}`}
-                  disabled={
-                    isLoading ||
-                    !nameValue ||
-                    !emailValue ||
-                    // KHÔNG block dựa trên emailConflict - chỉ hiển thị warning, backend sẽ validate
-                    // Chỉ block khi có validation errors thực sự
-                    !passwordValue ||
-                    !confirmPasswordValue ||
-                    !!validationErrors.name ||
-                    !!validationErrors.email ||
-                    !!validationErrors.password ||
-                    !!validationErrors.confirmPassword ||
-                    !!errors.name ||
-                    !!errors.email ||
-                    !!errors.password ||
-                    !!errors.confirmPassword
-                  }
-                >
-                  {isLoading ? (
-                    <>
-                      <div className="spinner"></div>
-                      Đang gửi...
-                    </>
-                  ) : (
-                    nameValue && emailValue && passwordValue && confirmPasswordValue &&
-                      !emailConflict &&
-                      !validationErrors.name && !validationErrors.email &&
-                      !validationErrors.password && !validationErrors.confirmPassword &&
-                      !errors.name && !errors.email && !errors.password && !errors.confirmPassword
-                      ? '📤 Gửi mã OTP xác thực'
-                      : '📤 Gửi mã OTP xác thực'
-                  )}
-                </button>
-              )}
-
-              {/* OTP Field - Only show after OTP is sent */}
-              {isOTPSent && (
-                <div className="otp-section">
+                <form onSubmit={handleSubmit(onSubmit as any)} className="login-form"> {/* Sử dụng lại lớp login-form */}
+                  
+                  {/* Name Field */}
                   <div className="form-group">
-                    <label>Mã OTP xác thực</label>
-                    <input
-                      {...register("otp")}
-                      placeholder="000000"
-                      maxLength={6}
-                      className="otp-input"
-                    />
-                    {errors.otp && <p className="err">{errors.otp.message}</p>}
-                  </div>
-
-                  <div className="countdown-info">
-                    {countdown > 0 ? (
-                      <span className="countdown-text">
-                        Mã sẽ hết hạn sau: <strong>{Math.floor(countdown / 60)}:{(countdown % 60).toString().padStart(2, '0')}</strong>
-                      </span>
-                    ) : (
-                      <span className="expired-text">Mã OTP đã hết hạn</span>
+                    <label htmlFor="name">HỌ VÀ TÊN</label> {/* Dùng uppercase như LoginPage */}
+                    <div className="input-wrapper">
+                      <input
+                        id="name"
+                        {...register("name")}
+                        placeholder="Nhập họ và tên"
+                        className={errors.name || validationErrors.name ? "error" : ""}
+                      />
+                    </div>
+                    {/* Hiển thị lỗi đồng bộ với LoginPage: .error-message */}
+                    {errors.name && <p className="error-message">{errors.name.message}</p>}
+                    {!errors.name && validationErrors.name && nameValue && (
+                      <div className="error-message realtime-error">
+                        ⚠️ {validationErrors.name}
+                      </div>
                     )}
                   </div>
 
-                  <div className="resend-section">
+                  {/* Email Field with conflict detection */}
+                  <div className="form-group">
+                    <label htmlFor="email">EMAIL ADDRESS</label>
+                    <div className="input-wrapper">
+                      <input
+                        id="email"
+                        {...register("email")}
+                        placeholder="hello@reallygreatsite.com"
+                        type="email"
+                        className={errors.email || validationErrors.email || emailConflict ? "error" : ""}
+                      />
+                    </div>
+                    {errors.email && <p className="error-message">{errors.email.message}</p>}
+                    {!errors.email && validationErrors.email && emailValue && (
+                      <div className="error-message realtime-error">
+                        ⚠️ {validationErrors.email}
+                      </div>
+                    )}
+                    {emailConflict && (
+                      <div className="alert-error email-conflict-warning"> {/* Áp dụng alert-error */}
+                        ⚠️ {emailConflict}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Password Fields */}
+                  <div className="form-group">
+                    <label htmlFor="password">MẬT KHẨU</label>
+                    <div className="input-wrapper password-wrapper">
+                      <input
+                        id="password"
+                        {...register("password")}
+                        type="password"
+                        placeholder="••••••"
+                        className={errors.password || validationErrors.password ? "error" : ""}
+                      />
+                      {/* Thêm nút toggle password như LoginPage nếu cần (bạn đã bỏ qua ở đây) */}
+                    </div>
+                    {errors.password && <p className="error-message">{errors.password.message}</p>}
+                    {!errors.password && validationErrors.password && passwordValue && (
+                      <div className="error-message realtime-error">
+                        ⚠️ {validationErrors.password}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="form-group">
+                    <label htmlFor="confirmPassword">XÁC NHẬN MẬT KHẨU</label>
+                    <div className="input-wrapper password-wrapper">
+                      <input
+                        id="confirmPassword"
+                        {...register("confirmPassword")}
+                        type="password"
+                        placeholder="••••••"
+                        className={errors.confirmPassword || validationErrors.confirmPassword ? "error" : ""}
+                      />
+                      {/* Thêm nút toggle password như LoginPage nếu cần (bạn đã bỏ qua ở đây) */}
+                    </div>
+                    {errors.confirmPassword && <p className="error-message">{errors.confirmPassword.message}</p>}
+                    {!errors.confirmPassword && validationErrors.confirmPassword && confirmPasswordValue && (
+                      <div className="error-message realtime-error">
+                        ⚠️ {validationErrors.confirmPassword}
+                      </div>
+                    )}
+                  </div>
+                  
+                  {/* --- Nút Gửi OTP/Hoàn tất Đăng ký --- */}
+                  <div className="action-buttons-group" style={{ flexDirection: 'column', gap: '8px' }}>
+                    
+                    {/* Send OTP Button - Chỉ hiển thị khi OTP chưa gửi */}
+                    {!isOTPSent && (
+                      <button
+                        type="button"
+                        onClick={handleSendOTP}
+                        className={`btn-primary otp-btn ${isLoading ? 'loading' : ''}`} // Sử dụng btn-primary (màu chính)
+                        // Logic disabled giữ nguyên
+                        disabled={
+                          isLoading ||
+                          !nameValue || !emailValue || !passwordValue || !confirmPasswordValue ||
+                          !!validationErrors.name || !!validationErrors.email ||
+                          !!validationErrors.password || !!validationErrors.confirmPassword ||
+                          !!errors.name || !!errors.email || !!errors.password || !!errors.confirmPassword
+                        }
+                      >
+                        {isLoading ? (
+                          <>
+                            <div className="spinner"></div>
+                            Đang gửi...
+                          </>
+                        ) : (
+                          '📤 Gửi mã xác thực'
+                        )}
+                      </button>
+                    )}
+                  
+                    {/* OTP Field - Chỉ hiển thị sau khi OTP đã gửi */}
+                    {isOTPSent && (
+                      <div className="otp-section">
+                          <div className="form-group" style={{ marginBottom: 0 }}>
+                            <label htmlFor="otp">MÃ OTP XÁC THỰC</label>
+                            <div className="input-wrapper">
+                              <input
+                                id="otp"
+                                {...register("otp")}
+                                placeholder="000000"
+                                maxLength={6}
+                                className="otp-input"
+                              />
+                            </div>
+                            {errors.otp && <p className="error-message">{errors.otp.message}</p>}
+                          </div>
+
+                          <div className="countdown-info">
+                            {countdown > 0 ? (
+                              <span className="countdown-text">
+                                Mã xác thực sẽ hết hạn sau: <strong>{Math.floor(countdown / 60)}:{(countdown % 60).toString().padStart(2, '0')}</strong>
+                              </span>
+                            ) : (
+                              <span className="expired-text">Mã xác thực đã hết hạn</span>
+                            )}
+                          </div>
+
+                          <div className="resend-section">
+                            <button
+                              type="button"
+                              className={`forgot-password ${countdown > 0 ? 'disabled' : ''}`} // Dùng lại class forgot-password của LoginPage để tạo nút link
+                              onClick={handleResendOTP}
+                              disabled={countdown > 0 || isLoading}
+                            >
+                              Gửi lại mã xác thực
+                            </button>
+                          </div>
+                      </div>
+                    )}
+
+                    {/* Submit Button - Chỉ hiển thị sau khi OTP đã gửi */}
+                    {isOTPSent && (
+                      <button 
+                        type="submit" 
+                        className="btn-secondary" // Sử dụng btn-secondary (màu đen) cho hành động chính
+                        disabled={isLoading}
+                      >
+                        {isLoading ? "Đang xử lý..." : "Tạo tài khoản"}
+                      </button>
+                    )}
+                    
+                    {/* Nút Chuyển sang Đăng nhập - Luôn hiển thị (Dùng btn-primary cho hành động phụ) */}
                     <button
-                      type="button"
-                      className={`resend-btn ${countdown > 0 ? 'disabled' : ''}`}
-                      onClick={handleResendOTP}
-                      disabled={countdown > 0 || isLoading}
+                        type="button"
+                        className="btn-primary" 
+                        onClick={onSwitchToLogin}
                     >
-                      Gửi lại mã OTP
+                        Bạn đã có tài khoản? Đăng nhập ngay
                     </button>
                   </div>
-                </div>
-              )}
 
-              {/* Submit Button - Only show after OTP is sent */}
-              {isOTPSent && (
-                <button type="submit" disabled={isLoading}>
-                  {isLoading ? "Đang xử lý..." : "Hoàn tất đăng ký"}
-                </button>
-              )}
-            </form>
-
-            <div className="form-footer">
-              <p>Đã có tài khoản?
-                <button
-                  type="button"
-                  className="login-link"
-                  onClick={onSwitchToLogin}
-                >
-                  Đăng nhập ngay
-                </button>
-              </p>
-            </div>
+                  {/* Google Login (Tạm thời không dùng trong Register)
+                  <div className="google-login-wrapper">...</div>
+                  */}
+                </form>
           </div>
+
+          <SuccessPopup
+            isOpen={showSuccessPopup}
+            onClose={() => {
+              setShowSuccessPopup(false);
+              
+              // Kiểm tra xem có pending ticket purchase không TRƯỚC khi gọi onSuccess
+              const pendingTicket = sessionStorage.getItem('pending_ticket_purchase');
+              console.log('🎫 [RegisterPage] Pending ticket data:', pendingTicket);
+              
+              if (pendingTicket) {
+                try {
+                  const ticketData = JSON.parse(pendingTicket);
+                  console.log('🎫 [RegisterPage] Parsed ticket data:', ticketData);
+                  
+                  sessionStorage.removeItem('pending_ticket_purchase');
+                  sessionStorage.removeItem('auth_return_url');
+                  
+                  // Gọi onSuccess để đóng modal trước khi navigate
+                  if (onSuccess) {
+                    onSuccess();
+                  }
+                  
+                  console.log('🚀 [RegisterPage] Navigating to checkout with ticket data');
+                  // Chuyển đến trang checkout với thông tin vé đã lưu
+                  setTimeout(() => navigate("/checkout", { state: ticketData }), 100);
+                  return;
+                } catch (error) {
+                  console.error('❌ [RegisterPage] Error parsing pending ticket data:', error);
+                }
+              }
+              
+              // Không có pending ticket -> gọi onSuccess và redirect bình thường theo role  
+              if (onSuccess) {
+                onSuccess();
+              }
+              
+              const role = successUser?.role;
+              console.log('👤 [RegisterPage] No pending ticket, redirecting by role:', role);
+              
+              if (role === 'admin') {
+                navigate("/admin/dashboard");
+              } else {
+                navigate("/");
+              }
+            }}
+            title="Tạo tài khoản thành công!"
+            message="Chào mừng bạn đến với Tickzy"
+            autoCloseMs={2000}
+            user={successUser}
+          />
         </div>
       </div>
-
-      {/* Success Popup */}
-      <SuccessPopup
-        isOpen={showSuccessPopup}
-        onClose={() => {
-          setShowSuccessPopup(false);
-          if (onSuccess) {
-            onSuccess();
-          }
-          // Navigate based on role
-          // Frontend và backend đều dùng 'attendee', không cần normalize
-          const role = successUser?.role;
-          
-          if (role === 'admin') {
-            navigate("/admin/dashboard");
-          } else {
-            // User và Organizer về homepage sau khi đăng ký
-            navigate("/");
-          }
-        }}
-        title="Đăng ký thành công!"
-        message="Chào mừng bạn đến với EventHub"
-        autoCloseMs={2000}
-        user={successUser}
-      />
     </div>
   );
 };
