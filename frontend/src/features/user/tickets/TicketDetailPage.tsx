@@ -1,9 +1,9 @@
 import React from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { MapPin, Mail, Phone } from "lucide-react";
-import "./TicketDetail.scss";
+import "./TicketDetailPage.scss";
 
-const TicketDetailsPage: React.FC = () => {
+const TicketDetailPage: React.FC = () => {
   const { id } = useParams();
   const navigate = useNavigate();
 
@@ -130,7 +130,7 @@ const TicketDetailsPage: React.FC = () => {
 
           {ticket.location === "Trung tâm Hội nghị Quốc gia" && (
             <iframe
-              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3723.527367880023!2d105.78944557465089!3d21.007042280621706!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3135abaf93b266ed%3A0x68f6f99e538bde31!2zVHJ1bmcgdMOibSBI4buVaSBOZ2jhu4cgUXXhuq1jIEdpYSBUcmFuZyBExqFuZw!5e0!3m2!1svi!2s!4v1731219800000!5m2!1svi!2s"
+              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3723.527367880023!2d105.78944557465089!3d21.007042280621706!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3135abaf93b266ed%3A0x68f6f99e538bde31!2zVHJ1bmcgdMOibSBI4buVaIBOZ2jhu4cgUXXhuq1jIEdpYSBUcmFuZyBExqFuZw!5e0!3m2!1svi!2s!4v1731219800000!5m2!1svi!2s"
               width="100%"
               height="250"
               style={{ border: 0 }}
@@ -201,4 +201,5 @@ const TicketDetailsPage: React.FC = () => {
   );
 };
 
-export default TicketDetailsPage;
+export default TicketDetailPage;
+

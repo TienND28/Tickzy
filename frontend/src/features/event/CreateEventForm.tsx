@@ -3403,8 +3403,9 @@ export default function CreateEventForm() {
       
       if (editingEventId) {
         // If editing, call handleViewEventDetails to update localStorage
-        setLoading(false);
+        // Keep loading true while processing
         await handleViewEventDetails();
+        setLoading(false);
         return; // handleViewEventDetails will handle navigation and modal
       }
       
@@ -5153,7 +5154,7 @@ export default function CreateEventForm() {
               onClick={handleSubmit}
               disabled={loading}
             >
-              {loading ? 'Đang tạo...' : 'Tạo sự kiện'}
+              {loading ? 'Đang xử lý' : 'Tạo sự kiện'}
             </button>
           )}
         </div>
