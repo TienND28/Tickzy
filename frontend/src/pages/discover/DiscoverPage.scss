@@ -121,7 +121,7 @@ $hot-gradient: linear-gradient(135deg, #ff6b35 0%, #ff8c42 100%);
   .search-and-filter-container {
     position: relative;
     z-index: 20; 
-    margin-top: -50px; 
+    margin-top: -30px; 
     margin-bottom: 4rem;
     display: flex;
     flex-direction: column;
@@ -134,8 +134,8 @@ $hot-gradient: linear-gradient(135deg, #ff6b35 0%, #ff8c42 100%);
 
     .fusion-search-box {
       background: $white;
-      padding: 7px 11px; 
-      border-radius: 11px;
+      padding: 0px 12px; 
+      border-radius: 12px;
       display: flex;
       align-items: center;
       max-width: 780px; 
