@@ -63,6 +63,16 @@ export class CreateEventDto {
   @Type(() => Date)
   endTime!: Date;
 
+  @IsOptional()
+  @IsDate()
+  @Type(() => Date)
+  saleStartTime?: Date;
+
+  @IsOptional()
+  @IsDate()
+  @Type(() => Date)
+  saleEndTime?: Date;
+
   @IsArray()
   @ArrayNotEmpty()
   @ValidateNested({ each: true })
@@ -90,6 +100,8 @@ export class UpdateEventDto {
   organizer?: OrganizerDto;
   @IsOptional() @IsDate() @Type(() => Date) startTime?: Date;
   @IsOptional() @IsDate() @Type(() => Date) endTime?: Date;
+  @IsOptional() @IsDate() @Type(() => Date) saleStartTime?: Date;
+  @IsOptional() @IsDate() @Type(() => Date) saleEndTime?: Date;
   @IsOptional()
   @IsArray()
   @ArrayNotEmpty()

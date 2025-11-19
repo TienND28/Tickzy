@@ -24,6 +24,8 @@ export interface IEvent extends Document {
   organizerId: Types.ObjectId; // NEW: reference to User (organizer)
   startTime: Date;
   endTime: Date;
+  saleStartTime?: Date;
+  saleEndTime?: Date;
   ticketTypes: Array<{
     name: string;
     price: number;
@@ -66,6 +68,8 @@ const EventSchema = new Schema<IEvent>(
   organizerId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
   startTime: { type: Date, required: true },
   endTime: { type: Date, required: true },
+  saleStartTime: { type: Date },
+  saleEndTime: { type: Date },
   ticketTypes: [
       {
         name: { type: String, required: true },
