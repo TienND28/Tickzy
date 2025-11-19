@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
-import { Calendar as CalendarIcon, Calendar, Clock, MapPin, Edit, Trash2, Eye, Settings, X } from "lucide-react";
+import { Calendar as CalendarIcon, Calendar, Clock, MapPin, Edit, Trash2, Eye, Settings, X, AlertTriangle } from "lucide-react";
 import { FiMoon, FiSun } from "react-icons/fi";
 import EventCalendar from "./components/EventCalendar";
+import CreateEventForm from "../../event/CreateEventForm";
 import "./MyEventsPage.scss";
 
 // Type assertion for React 19 compatibility
@@ -22,16 +23,37 @@ interface Event {
   description: string;
   price: number;
   attendees: number;
+  updatedAt?: string; // Optional: timestamp when event was last updated
 }
 
 const MyEventsPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [statusFilter, setStatusFilter] = useState<string>("upcoming");
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
+  const [deleteModal, setDeleteModal] = useState<{
+    isOpen: boolean;
+    eventId: string | null;
+    eventTitle: string;
+    eventType: 'draft' | 'pending';
+  }>({
+    isOpen: false,
+    eventId: null,
+    eventTitle: '',
+    eventType: 'draft',
+  });
+  const [editModal, setEditModal] = useState<{
+    isOpen: boolean;
+    eventId: string | null;
+    isDraft: boolean; // Distinguish between editing draft vs pending event
+  }>({
+    isOpen: false,
+    eventId: null,
+    isDraft: false,
+  });
 
   // Load events from localStorage on mount
   const loadEventsFromStorage = (): Event[] => {
@@ -56,7 +78,21 @@ const MyEventsPage: React.FC = () => {
   };
 
   // Mock data cho sự kiện - load from localStorage
-  const [mockEvents, setMockEvents] = useState<Event[]>(loadEventsFromStorage());
+  const [mockEvents, setMockEvents] = useState<Event[]>(() => {
+    const loaded = loadEventsFromStorage();
+    // Remove duplicate drafts (keep only the latest one per unique ID)
+    const uniqueEvents = loaded.reduce((acc: Event[], event: Event) => {
+      const existingIndex = acc.findIndex(e => e.id === event.id);
+      if (existingIndex === -1) {
+        acc.push(event);
+      } else {
+        // If duplicate found, keep the one with latest updatedAt or keep the first one
+        acc[existingIndex] = event;
+      }
+      return acc;
+    }, []);
+    return uniqueEvents;
+  });
 
   // Save to localStorage whenever mockEvents changes
   useEffect(() => {
@@ -82,6 +118,57 @@ const MyEventsPage: React.FC = () => {
     });
 
     return () => observer.disconnect();
+  }, []);
+
+  // Reload events from localStorage when component mounts or when returning to page
+  useEffect(() => {
+    const reloadEvents = () => {
+      const loaded = loadEventsFromStorage();
+      // Remove duplicate drafts (keep only the latest one per unique ID)
+      const uniqueEvents = loaded.reduce((acc: Event[], event: Event) => {
+        const existingIndex = acc.findIndex(e => e.id === event.id);
+        if (existingIndex === -1) {
+          acc.push(event);
+        } else {
+          // If duplicate found, keep the one with latest updatedAt
+          const existing = acc[existingIndex];
+          const current = event;
+          const currentUpdatedAt = (current as any).updatedAt;
+          const existingUpdatedAt = (existing as any).updatedAt;
+          if (currentUpdatedAt && existingUpdatedAt) {
+            if (currentUpdatedAt > existingUpdatedAt) {
+              acc[existingIndex] = current;
+            }
+          } else {
+            acc[existingIndex] = current;
+          }
+        }
+        return acc;
+      }, []);
+      setMockEvents(uniqueEvents);
+    };
+
+    // Reload on mount
+    reloadEvents();
+
+    // Reload when page becomes visible (user returns to tab)
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        reloadEvents();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    // Reload when window gains focus
+    const handleFocus = () => {
+      reloadEvents();
+    };
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', handleFocus);
+    };
   }, []);
 
   // Check for new event from location state and status from query params
@@ -113,6 +200,32 @@ const MyEventsPage: React.FC = () => {
     }
   }, [location.state, searchParams]);
 
+  // Reload events when status filter changes (to ensure fresh data)
+  useEffect(() => {
+    const loaded = loadEventsFromStorage();
+    // Remove duplicate drafts
+    const uniqueEvents = loaded.reduce((acc: Event[], event: Event) => {
+      const existingIndex = acc.findIndex(e => e.id === event.id);
+      if (existingIndex === -1) {
+        acc.push(event);
+      } else {
+        const existing = acc[existingIndex];
+        const current = event;
+        const currentUpdatedAt = (current as any).updatedAt;
+        const existingUpdatedAt = (existing as any).updatedAt;
+        if (currentUpdatedAt && existingUpdatedAt) {
+          if (currentUpdatedAt > existingUpdatedAt) {
+            acc[existingIndex] = current;
+          }
+        } else {
+          acc[existingIndex] = current;
+        }
+      }
+      return acc;
+    }, []);
+    setMockEvents(uniqueEvents);
+  }, [statusFilter]);
+
   const statusFilters = [
     { id: "upcoming", label: "Sắp tới" },
     { id: "past", label: "Đã kết thúc" },
@@ -140,12 +253,23 @@ const MyEventsPage: React.FC = () => {
 
   // Filter events based on status
   const filteredEvents = mockEvents.filter((event) => {
+    // Ensure status matches exactly
     return event.status === statusFilter;
+  }).sort((a, b) => {
+    // Sort by updatedAt (newest first) if available
+    const aUpdatedAt = (a as any).updatedAt;
+    const bUpdatedAt = (b as any).updatedAt;
+    if (aUpdatedAt && bUpdatedAt) {
+      return new Date(bUpdatedAt).getTime() - new Date(aUpdatedAt).getTime();
+    }
+    return 0;
   });
 
   const hasEvents = filteredEvents.length > 0;
 
   const handleCreateEvent = () => {
+    // Reload events before navigating to ensure fresh data
+    setMockEvents(loadEventsFromStorage());
     navigate("/dashboard/events/create");
   };
 
@@ -165,36 +289,106 @@ const MyEventsPage: React.FC = () => {
   const handleManageEvent = (eventId: string) => {
     const event = mockEvents.find(e => e.id === eventId);
     if (event?.status === 'draft') {
-      // Navigate to create form with draft ID
-      navigate(`/dashboard/events/create?draftId=${eventId}`);
+      // Open edit modal for draft
+      setEditModal({
+        isOpen: true,
+        eventId: eventId,
+        isDraft: true,
+      });
     } else {
       navigate(`/dashboard/events/${eventId}/manage`);
     }
   };
 
   const handleDeleteDraft = (eventId: string) => {
-    if (window.confirm('Bạn có chắc chắn muốn xóa bản nháp này?')) {
-      setMockEvents(prev => {
-        const updated = prev.filter(e => e.id !== eventId);
-        saveEventsToStorage(updated);
-        return updated;
+    const event = mockEvents.find(e => e.id === eventId);
+    if (event) {
+      setDeleteModal({
+        isOpen: true,
+        eventId: eventId,
+        eventTitle: event.title,
+        eventType: 'draft',
       });
     }
   };
 
   const handleEditPendingEvent = (eventId: string) => {
-    // Navigate to create form with event ID to edit
-    navigate(`/dashboard/events/create?editId=${eventId}`);
+    // Open edit modal instead of navigating
+    setEditModal({
+      isOpen: true,
+      eventId: eventId,
+      isDraft: false,
+    });
+  };
+
+  const handleCloseEditModal = () => {
+    setEditModal({
+      isOpen: false,
+      eventId: null,
+      isDraft: false,
+    });
+    // Reload events to get updated data and remove duplicates
+    setTimeout(() => {
+      const loaded = loadEventsFromStorage();
+      const uniqueEvents = loaded.reduce((acc: Event[], event: Event) => {
+        const existingIndex = acc.findIndex(e => e.id === event.id);
+        if (existingIndex === -1) {
+          acc.push(event);
+        } else {
+          // Keep the latest version based on updatedAt
+          const existing = acc[existingIndex];
+          const current = event;
+          const currentUpdatedAt = (current as any).updatedAt;
+          const existingUpdatedAt = (existing as any).updatedAt;
+          if (currentUpdatedAt && existingUpdatedAt) {
+            if (currentUpdatedAt > existingUpdatedAt) {
+              acc[existingIndex] = current;
+            }
+          } else {
+            acc[existingIndex] = current;
+          }
+        }
+        return acc;
+      }, []);
+      setMockEvents(uniqueEvents);
+    }, 100); // Small delay to ensure localStorage is updated
   };
 
   const handleDeletePendingEvent = (eventId: string) => {
-    if (window.confirm('Bạn có chắc chắn muốn xóa sự kiện đang chờ duyệt này?')) {
+    const event = mockEvents.find(e => e.id === eventId);
+    if (event) {
+      setDeleteModal({
+        isOpen: true,
+        eventId: eventId,
+        eventTitle: event.title,
+        eventType: 'pending',
+      });
+    }
+  };
+
+  const handleConfirmDelete = () => {
+    if (deleteModal.eventId) {
       setMockEvents(prev => {
-        const updated = prev.filter(e => e.id !== eventId);
+        const updated = prev.filter(e => e.id !== deleteModal.eventId);
         saveEventsToStorage(updated);
         return updated;
       });
+      setDeleteModal({
+        isOpen: false,
+        eventId: null,
+        eventTitle: '',
+        eventType: 'draft',
+      });
     }
+  };
+
+  const handleCancelDelete = () => {
+    setDeleteModal({
+      isOpen: false,
+      eventId: null,
+      eventTitle: '',
+      eventType: 'draft',
+    });
   };
 
   return (
@@ -246,7 +440,13 @@ const MyEventsPage: React.FC = () => {
           <button
             key={filter.id}
             className={`status-filter-btn ${statusFilter === filter.id ? "active" : ""}`}
-            onClick={() => setStatusFilter(filter.id)}
+            onClick={() => {
+              setStatusFilter(filter.id);
+              // Update URL query params
+              const newSearchParams = new URLSearchParams(searchParams);
+              newSearchParams.set('status', filter.id);
+              setSearchParams(newSearchParams);
+            }}
           >
             {filter.label}
           </button>
@@ -373,6 +573,9 @@ const MyEventsPage: React.FC = () => {
                 )}
                 {event.status === "past" && (
                   <>
+                    <button className="event-action-btn edit" onClick={() => handleEditPendingEvent(event.id)}>
+                      Sửa
+                    </button>
                     <button className="event-action-btn manage" onClick={() => handleManageEvent(event.id)}>
                       <Settings size={16} />
                       Quản lý
@@ -555,8 +758,125 @@ const MyEventsPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Delete Confirmation Modal */}
+      {deleteModal.isOpen && (
+        <div 
+          className="delete-modal-overlay"
+          onClick={handleCancelDelete}
+        >
+          <div 
+            className="delete-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="delete-modal-content">
+              {/* Icon */}
+              <div className="delete-modal-icon">
+                <AlertTriangle size={48} />
+              </div>
+              
+              {/* Title */}
+              <h2 className="delete-modal-title">Xác nhận xóa</h2>
+              
+              {/* Message */}
+              <p className="delete-modal-message">
+                {deleteModal.eventType === 'draft' 
+                  ? `Bạn có chắc chắn muốn xóa bản nháp "${deleteModal.eventTitle}" không?`
+                  : `Bạn có chắc chắn muốn xóa sự kiện đang chờ duyệt "${deleteModal.eventTitle}" không?`
+                }
+              </p>
+              <p className="delete-modal-warning">
+                Hành động này không thể hoàn tác.
+              </p>
+              
+              {/* Action Buttons */}
+              <div className="delete-modal-actions">
+                <button
+                  type="button"
+                  className="delete-modal-btn cancel-btn"
+                  onClick={handleCancelDelete}
+                >
+                  Hủy
+                </button>
+                <button
+                  type="button"
+                  className="delete-modal-btn confirm-btn"
+                  onClick={handleConfirmDelete}
+                >
+                  <Trash2 size={18} />
+                  Xóa
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Event Modal */}
+      {editModal.isOpen && editModal.eventId && (
+        <div className="edit-event-modal-overlay">
+          <div className="edit-event-modal">
+            <div className="edit-event-modal-header">
+              <h2 className="edit-event-modal-title">
+                {editModal.isDraft ? 'Chỉnh sửa bản nháp' : 'Chỉnh sửa sự kiện'}
+              </h2>
+              <button
+                type="button"
+                className="edit-event-modal-close"
+                onClick={handleCloseEditModal}
+              >
+                <X size={24} />
+              </button>
+            </div>
+            <div className="edit-event-modal-content">
+              <EditEventFormWrapper 
+                eventId={editModal.eventId}
+                isDraft={editModal.isDraft}
+                onClose={handleCloseEditModal}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
+};
+
+// Wrapper component to handle editId/draftId for CreateEventForm
+const EditEventFormWrapper: React.FC<{ eventId: string; isDraft: boolean; onClose: () => void }> = ({ eventId, isDraft, onClose }) => {
+  const location = useLocation();
+  const [key, setKey] = useState(0); // Force re-render when eventId changes
+  
+  useEffect(() => {
+    // Set editId or draftId in URL search params so CreateEventForm can load the event
+    const searchParams = new URLSearchParams(window.location.search);
+    if (isDraft) {
+      searchParams.set('draftId', eventId);
+    } else {
+      searchParams.set('editId', eventId);
+    }
+    window.history.replaceState({}, '', `${location.pathname}?${searchParams.toString()}`);
+    
+    // Set callback for CreateEventForm to close modal after save
+    (window as any).__editModalClose = onClose;
+    
+    // Force re-render to ensure form loads data
+    setKey(prev => prev + 1);
+    
+    return () => {
+      // Clean up on unmount
+      const newSearchParams = new URLSearchParams(window.location.search);
+      if (isDraft) {
+        newSearchParams.delete('draftId');
+      } else {
+        newSearchParams.delete('editId');
+      }
+      window.history.replaceState({}, '', location.pathname);
+      delete (window as any).__editModalClose;
+    };
+  }, [eventId, isDraft, location.pathname, onClose]);
+
+  return <CreateEventForm key={key} />;
 };
 
 export default MyEventsPage;

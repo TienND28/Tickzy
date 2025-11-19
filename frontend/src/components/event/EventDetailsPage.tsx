@@ -1,5 +1,7 @@
 import React from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { useAppSelector } from "../../hooks/reduxHooks";
+import { useAuthModal } from "../../contexts/LoginModalContext";
 import "./EventDetailsPage.scss";
 
 // Mock data for different events
@@ -307,6 +309,8 @@ const defaultEventData = {
 const EventDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const user = useAppSelector((state) => state.auth.user);
+  const { openLoginModal } = useAuthModal();
 
   const eventData = eventDetailsData[id || ""] || defaultEventData;
 
@@ -339,7 +343,48 @@ const EventDetailsPage: React.FC = () => {
                 </div>
               </div>
 
-              <button className="buy-ticket-btn" onClick={() => console.log("Buy ticket")}>
+              <button 
+                className="buy-ticket-btn" 
+                onClick={() => {
+                  // Tạo thông tin vé để lưu
+                  const ticketInfo = {
+                    eventInfo: {
+                      id: id || "",
+                      title: eventData.title,
+                      date: eventData.date,
+                      location: eventData.location,
+                      address: eventData.address,
+                      poster: eventData.poster
+                    },
+                    ticketInfo: {
+                      type: "VÉ TIÊU CHUẨN",
+                      price: typeof eventData.price === "string" 
+                        ? parseInt(eventData.price.replace(/\./g, "").replace(/[^\d]/g, "")) || 300000
+                        : eventData.price || 300000,
+                      quantity: 1
+                    }
+                  };
+
+                  console.log('🎫 [EventDetailsPage] Buy ticket clicked, user:', !!user);
+                  console.log('🎫 [EventDetailsPage] Ticket info:', ticketInfo);
+                  
+                  if (user) {
+                    // Đã login -> Chuyển thẳng đến trang thanh toán
+                    console.log('✅ [EventDetailsPage] User logged in, navigating to checkout');
+                    navigate("/checkout", { state: ticketInfo });
+                  } else {
+                    // Chưa login -> Lưu thông tin vé và mở login modal
+                    console.log('🔒 [EventDetailsPage] User not logged in, saving ticket and opening modal');
+                    sessionStorage.setItem('pending_ticket_purchase', JSON.stringify(ticketInfo));
+                    sessionStorage.setItem('auth_return_url', '/checkout');
+                    console.log('💾 [EventDetailsPage] Saved to sessionStorage:', {
+                      pendingTicket: sessionStorage.getItem('pending_ticket_purchase'),
+                      returnUrl: sessionStorage.getItem('auth_return_url')
+                    });
+                    openLoginModal();
+                  }
+                }}
+              >
                 Mua vé ngay
               </button>
             </div>
@@ -422,14 +467,13 @@ const EventDetailsPage: React.FC = () => {
                 <h3 className="ad-title">MUA VÉ THẢ GA<br />+ TÍCH ĐIỂM CỰC ĐÃ</h3>
                 <div className="ad-points">
                   <span className="points-value">Tích 20%</span>
-                  <div className="points-logo">S</div>
+                  <div className="points-logo">$</div>
                 </div>
                 <div className="ad-character">
-                  <div className="character-icon">🐶</div>
-                  <div className="card-icon">💳</div>
+                  <img className="character-icon" src="/logoPoints.png" alt="Logo Points" />
                 </div>
                 <button className="ad-button">SĂN VÉ NGAY</button>
-                <p className="ad-disclaimer">Chương trình áp dụng cho các vé do chính Ticketbox phát hành</p>
+                <p className="ad-disclaimer">Chương trình áp dụng cho các vé do chính Tickzy phát hành</p>
               </div>
             </div>
           </div>

@@ -6,6 +6,7 @@ import Dashboardlayout from '../features/user/dashboard/Dashboardlayout';
 import DashboardPage from '../pages/userDashboard/UserDashboardPage';
 import UserSettingsPage from '../features/user/settings/UserSettingsPage';
 import MyTicketsPage from '../features/user/tickets/MyTicketsPage';
+import TicketDetailsPage from '../pages/ticketDetail/TicketDetail';
 import SubscriptionPage from '../features/user/subscription/SubscriptionPage';
 import EventReviewListPage from '../features/user/review/EventReviewListPage';
 import EventReviewDetailPage from '../features/user/review/EventReviewDetailPage';
@@ -15,6 +16,8 @@ import ReportsPage from '../features/organizer/reports/ReportsPage';
 import TermsPage from '../features/organizer/terms/TermsPage';
 import RevenueDashboard from '../features/organizer/revenue/RevenueDashboard';
 import EventManagementPage from '../features/organizer/event-management/EventManagementPage';
+// import ReviewPage from '../features/user/review/ReviewPage'; // File doesn't exist
+import ContactAdminPage from '../features/user/contact-Admin/ContactAdmin';
 
 // Component to handle dashboard index route - redirect user to settings, organizer to overview
 const DashboardIndexRoute: React.FC = () => {

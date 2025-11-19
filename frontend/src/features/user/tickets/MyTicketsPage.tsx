@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { Ticket as TicketIcon, Calendar, Clock, MapPin, X, Eye, XCircle, CheckCircle2, Loader2, Star } from "lucide-react";
+import { useNavigate, useLocation } from "react-router-dom";
+import { Ticket as TicketIcon, Calendar, Clock, MapPin, X, Eye, XCircle, CheckCircle2, Loader2, Star, Download, Printer } from "lucide-react";
 import "./MyTicketsPage.scss";
 
 // Try to import QRCode, fallback to null if not installed
@@ -32,6 +32,7 @@ interface Ticket {
 
 const MyTicketsPage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [timeFilter, setTimeFilter] = useState<string>("upcoming");
   const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
@@ -40,72 +41,98 @@ const MyTicketsPage: React.FC = () => {
   const [ticketToCancel, setTicketToCancel] = useState<Ticket | null>(null);
   const [tickets, setTickets] = useState<Ticket[]>([]);
 
-  // Initialize tickets state
+  // Nhận filter từ navigation state
   useEffect(() => {
-    // Mock data cho vé đang xử lý
-    const initialTickets: Ticket[] = [
-      {
-        id: "TK001",
-        eventName: "Lễ hội âm nhạc Hà Nội 2025",
-        eventDate: "15/03/2025",
-        eventTime: "19:00",
-        location: "Nhà hát lớn Hà Nội",
-        quantity: 2,
-        totalPrice: 800000,
-        status: "success",
-        orderDate: "10/02/2025",
-        ticketType: "VIP",
-        endDate: "2025-03-15", // Đã kết thúc
-        hasReviewed: false, // Chưa đánh giá
-        eventId: "EVT123", // ID sự kiện
-      },
-      {
-        id: "TK002",
-        eventName: "Workshop Marketing Digital",
-        eventDate: "22/02/2025",
-        eventTime: "14:00",
-        location: "Trung tâm Hội nghị Quốc gia",
-        quantity: 1,
-        totalPrice: 500000,
-        status: "success",
-        orderDate: "12/02/2025",
-        ticketType: "Standard",
-        endDate: "2025-02-22", // Đã kết thúc
-        hasReviewed: true, // Đã đánh giá
-        eventId: "EVT456", // ID sự kiện
-      },
-      {
-        id: "TK003",
-        eventName: "Cuộc thi Startup Innovation",
-        eventDate: "05/04/2025",
-        eventTime: "09:00",
-        location: "Khu công nghệ cao Hòa Lạc",
-        quantity: 3,
-        totalPrice: 1200000,
-        status: "processing",
-        orderDate: "15/02/2025",
-        ticketType: "Premium",
-        endDate: "2025-04-05", // Chưa kết thúc
-        hasReviewed: false,
-        eventId: "EVT789", // ID sự kiện
-      },
-      {
-        id: "TK004",
-        eventName: "Concert Pop Music Festival 2025",
-        eventDate: "20/12/2025",
-        eventTime: "18:00",
-        location: "Sân vận động Quốc gia Mỹ Đình",
-        quantity: 2,
-        totalPrice: 1500000,
-        status: "success",
-        orderDate: "01/03/2025",
-        ticketType: "VIP",
-        endDate: "2025-12-20", // Sắp diễn ra - chưa kết thúc (ngày xa trong tương lai)
-        hasReviewed: false, // Chưa thể đánh giá vì chưa kết thúc
-        eventId: "EVT999", // ID sự kiện
-      },
-    ];
+    if (location.state?.filter) {
+      setStatusFilter(location.state.filter);
+    }
+  }, [location.state]);
+
+  // Lấy vé từ localStorage hoặc dùng mock data
+  const getTicketsFromStorage = (): Ticket[] => {
+    const ticketsStr = localStorage.getItem("user_tickets");
+    if (ticketsStr) {
+      try {
+        const tickets = JSON.parse(ticketsStr);
+        return tickets;
+      } catch (e) {
+        console.error("Error parsing tickets from localStorage:", e);
+        return [];
+      }
+    }
+    return [];
+  };
+
+  // Mock data mặc định (chỉ dùng khi chưa có vé trong localStorage)
+  const defaultMockTickets: Ticket[] = [
+    {
+      id: "TK001",
+      eventName: "Lễ hội âm nhạc Hà Nội 2025",
+      eventDate: "15/03/2025",
+      eventTime: "19:00",
+      location: "Nhà hát lớn Hà Nội",
+      quantity: 2,
+      totalPrice: 800000,
+      status: "success",
+      orderDate: "10/02/2025",
+      ticketType: "VIP",
+      endDate: "2025-03-15", // Đã kết thúc
+      hasReviewed: false, // Chưa đánh giá
+      eventId: "EVT123", // ID sự kiện
+    },
+    {
+      id: "TK002",
+      eventName: "Workshop Marketing Digital",
+      eventDate: "22/02/2025",
+      eventTime: "14:00",
+      location: "Trung tâm Hội nghị Quốc gia",
+      quantity: 1,
+      totalPrice: 500000,
+      status: "success",
+      orderDate: "12/02/2025",
+      ticketType: "Standard",
+      endDate: "2025-02-22", // Đã kết thúc
+      hasReviewed: true, // Đã đánh giá
+      eventId: "EVT456", // ID sự kiện
+    },
+    {
+      id: "TK003",
+      eventName: "Cuộc thi Startup Innovation",
+      eventDate: "05/04/2025",
+      eventTime: "09:00",
+      location: "Khu công nghệ cao Hòa Lạc",
+      quantity: 3,
+      totalPrice: 1200000,
+      status: "processing",
+      orderDate: "15/02/2025",
+      ticketType: "Premium",
+      endDate: "2025-04-05", // Chưa kết thúc
+      hasReviewed: false,
+      eventId: "EVT789", // ID sự kiện
+    },
+    {
+      id: "TK004",
+      eventName: "Concert Pop Music Festival 2025",
+      eventDate: "20/12/2025",
+      eventTime: "18:00",
+      location: "Sân vận động Quốc gia Mỹ Đình",
+      quantity: 2,
+      totalPrice: 1500000,
+      status: "success",
+      orderDate: "01/03/2025",
+      ticketType: "VIP",
+      endDate: "2025-12-20", // Sắp diễn ra - chưa kết thúc (ngày xa trong tương lai)
+      hasReviewed: false, // Chưa thể đánh giá vì chưa kết thúc
+      eventId: "EVT999", // ID sự kiện
+    },
+  ];
+
+  // Initialize tickets state - ưu tiên localStorage, fallback to mock data
+  useEffect(() => {
+    const storageTickets = getTicketsFromStorage();
+    const initialTickets = storageTickets.length > 0 ? storageTickets : defaultMockTickets;
     setTickets(initialTickets);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleViewDetails = (ticket: Ticket) => {
@@ -226,7 +253,11 @@ const MyTicketsPage: React.FC = () => {
     return true;
   });
 
+  // Lấy vé cho bảng (khi ở mục "Đang xử lý") - chỉ lấy vé processing
+  const tableTickets = tickets.filter(t => t.status === "processing");
+
   const hasTickets = filteredTickets.length > 0;
+  const hasTableTickets = tableTickets.length > 0;
 
   return (
     <div className="my-tickets-page">
@@ -274,8 +305,134 @@ const MyTicketsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Tickets List */}
-      {hasTickets && (
+      {/* Tickets Table - Hiển thị bảng khi ở mục "Đang xử lý" */}
+      {statusFilter === "processing" && (
+        <>
+          {hasTableTickets ? (
+            <div className="tickets-table-container">
+              <table className="tickets-table">
+                <thead>
+                  <tr>
+                    <th>Mã vé</th>
+                    <th>Tên sự kiện</th>
+                    <th>Loại vé</th>
+                    <th>Số lượng</th>
+                    <th>Tổng tiền</th>
+                    <th>Ngày đặt</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {tableTickets.map((ticket) => (
+                    <tr key={ticket.id}>
+                      <td className="ticket-id">{ticket.id}</td>
+                      <td className="event-name">{ticket.eventName}</td>
+                      <td className="ticket-type">{ticket.ticketType}</td>
+                      <td className="quantity">{ticket.quantity} vé</td>
+                      <td className="total-price">
+                        {ticket.totalPrice.toLocaleString("vi-VN")} ₫
+                      </td>
+                      <td className="order-date">{ticket.orderDate}</td>
+                      <td>
+                        <span className={`status-badge ${ticket.status}`}>
+                          {ticket.status === "success"
+                            ? "Thành công"
+                            : ticket.status === "processing"
+                            ? "Đang xử lý"
+                            : "Đã hủy"}
+                        </span>
+                      </td>
+                      <td className="actions">
+                        <button className="action-btn download" title="Tải vé">
+                          <Download size={16} />
+                        </button>
+                        <button className="action-btn print" title="In vé">
+                          <Printer size={16} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="empty-state">
+              <div className="empty-state-illustration">
+                <svg
+                  width="300"
+                  height="300"
+                  viewBox="0 0 300 300"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <defs>
+                    <linearGradient id="sunsetGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#FF6B35" />
+                      <stop offset="50%" stopColor="#FF8C61" />
+                      <stop offset="70%" stopColor="#FFB99D" />
+                      <stop offset="100%" stopColor="#FFE4CC" />
+                    </linearGradient>
+                    <linearGradient id="sunGradient" x1="0.5" y1="0" x2="0.5" y2="1">
+                      <stop offset="0%" stopColor="#FFD700" />
+                      <stop offset="100%" stopColor="#FFA500" />
+                    </linearGradient>
+                    <filter id="glow">
+                      <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+                      <feMerge>
+                        <feMergeNode in="coloredBlur"/>
+                        <feMergeNode in="SourceGraphic"/>
+                      </feMerge>
+                    </filter>
+                  </defs>
+                  <circle cx="150" cy="150" r="150" fill="url(#sunsetGradient)" />
+                  <circle cx="150" cy="210" r="50" fill="url(#sunGradient)" filter="url(#glow)" opacity="0.9" />
+                  <ellipse cx="150" cy="240" rx="50" ry="18" fill="#FFA500" opacity="0.5" />
+                  <g transform="translate(150, 120)">
+                    <rect x="-35" y="-20" width="70" height="40" rx="6" fill="#FFFFFF" opacity="0.95" />
+                    <rect x="-35" y="-20" width="70" height="40" rx="6" fill="none" stroke="#667eea" strokeWidth="2" />
+                    <line x1="0" y1="-20" x2="0" y2="20" stroke="#667eea" strokeWidth="2" strokeDasharray="4 4" />
+                    <circle cx="-20" cy="0" r="6" fill="#667eea" />
+                    <rect x="-10" y="-8" width="25" height="3" rx="1.5" fill="#764ba2" />
+                    <rect x="-10" y="-2" width="20" height="2" rx="1" fill="#c4b5fd" />
+                    <rect x="-10" y="2" width="15" height="2" rx="1" fill="#c4b5fd" />
+                    <rect x="10" y="-8" width="18" height="18" rx="2" fill="#f3f4f6" />
+                    <rect x="12" y="-6" width="3" height="3" fill="#667eea" />
+                    <rect x="17" y="-6" width="2" height="2" fill="#764ba2" />
+                    <rect x="21" y="-6" width="3" height="3" fill="#667eea" />
+                    <rect x="12" y="-2" width="2" height="2" fill="#764ba2" />
+                    <rect x="16" y="-2" width="4" height="4" fill="#667eea" />
+                    <rect x="22" y="-2" width="2" height="2" fill="#764ba2" />
+                    <rect x="12" y="2" width="3" height="3" fill="#667eea" />
+                    <rect x="17" y="2" width="2" height="2" fill="#764ba2" />
+                    <rect x="21" y="2" width="3" height="3" fill="#667eea" />
+                    <rect x="12" y="6" width="2" height="2" fill="#764ba2" />
+                    <rect x="16" y="6" width="4" height="4" fill="#667eea" />
+                    <rect x="22" y="6" width="2" height="2" fill="#764ba2" />
+                    <rect x="12" y="10" width="3" height="3" fill="#667eea" />
+                    <rect x="17" y="10" width="2" height="2" fill="#764ba2" />
+                    <rect x="21" y="10" width="3" height="3" fill="#667eea" />
+                  </g>
+                  <circle cx="80" cy="100" r="4" fill="#FFFFFF" opacity="0.6" />
+                  <circle cx="220" cy="90" r="3" fill="#FFFFFF" opacity="0.5" />
+                  <circle cx="90" cy="250" r="5" fill="#FFFFFF" opacity="0.4" />
+                  <circle cx="210" cy="260" r="3.5" fill="#FFFFFF" opacity="0.5" />
+                  <circle cx="260" cy="150" r="4" fill="#FFFFFF" opacity="0.45" />
+                  <path d="M0 250 Q75 245 150 250 T300 250 L300 300 L0 300 Z" fill="#FFB99D" opacity="0.3" />
+                  <path d="M0 260 Q75 255 150 260 T300 260 L300 300 L0 300 Z" fill="#FF8C61" opacity="0.2" />
+                </svg>
+              </div>
+              <p className="empty-state-message">Bạn chưa có vé nào</p>
+              <button className="buy-tickets-btn" onClick={handleBuyTickets}>
+                Mua vé ngay
+              </button>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Tickets List - Hiển thị card cho các mục khác */}
+      {statusFilter !== "processing" && hasTickets && (
         <div className="tickets-list">
           {filteredTickets.map((ticket) => {
             const statusInfo = getStatusInfo(ticket.status);
@@ -447,8 +604,8 @@ const MyTicketsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Empty State */}
-      {!hasTickets && (
+      {/* Empty State - Hiển thị khi không có vé nào cả (trừ mục "Đang xử lý" vì đã có empty state riêng) */}
+      {statusFilter !== "processing" && tickets.length === 0 && (
         <div className="empty-state">
         <div className="empty-state-illustration">
           <svg
