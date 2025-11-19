@@ -328,6 +328,15 @@ const Header: React.FC = () => {
                       >
                         <span>Cài đặt</span>
                       </div>
+                      <div
+                        className="dropdown-item"
+                        onClick={() => {
+                          navigate("/wallet");
+                          setIsAvatarMenuOpen(false);
+                        }}
+                      >
+                        <span>Ví</span>
+                      </div>
                       <div className="dropdown-divider"></div>
                       <div
                         className="dropdown-item logout-item"

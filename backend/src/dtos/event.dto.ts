@@ -1,4 +1,3 @@
-import { IsDefined } from "class-validator";
 import {
   IsString,
   IsOptional,
@@ -8,6 +7,8 @@ import {
   IsArray,
   ArrayNotEmpty,
   IsNumber,
+  IsBoolean,
+  ValidateIf,
 } from "class-validator";
 import { Type } from "class-transformer";
 
@@ -16,6 +17,11 @@ class TicketTypeDto {
   @IsString() name!: string;
   @IsNumber() price!: number;
   @IsNumber() quantity!: number;
+}
+
+class CoordinatesDto {
+  @IsNumber() lat!: number;
+  @IsNumber() lng!: number;
 }
 
 // CustomVenue DTO
@@ -27,8 +33,10 @@ class CustomVenueDto {
   @IsString() street!: string;
   @IsOptional() @IsString() mapUrl?: string;
 
-  @IsOptional() @IsNumber() lat?: number;
-  @IsOptional() @IsNumber() lng?: number;
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => CoordinatesDto)
+  coordinates?: CoordinatesDto;
 }
 
 // Organizer DTO
@@ -38,7 +46,9 @@ class OrganizerDto {
   @IsOptional() @IsString() description?: string;
 }
 export class CreateEventDto {
-  @IsString() name!: string;
+  @ValidateIf((o) => !o.saveAsDraft)
+  @IsString()
+  name!: string;
   @IsOptional() @IsString() description?: string;
 
   @IsOptional() @IsMongoId() venue?: string;
@@ -47,22 +57,40 @@ export class CreateEventDto {
   @Type(() => CustomVenueDto)
   customVenue?: CustomVenueDto;
 
-  @IsMongoId() eventType!: string;
+  @ValidateIf((o) => !o.saveAsDraft)
+  @IsMongoId()
+  eventType!: string;
   @IsOptional() @IsString() eventImage?: string;
-  @IsString() coverImage!: string;
+  @ValidateIf((o) => !o.saveAsDraft)
+  @IsString()
+  coverImage!: string;
 
+  @ValidateIf((o) => !o.saveAsDraft)
   @ValidateNested()
   @Type(() => OrganizerDto)
   organizer!: OrganizerDto;
 
+  @ValidateIf((o) => !o.saveAsDraft)
   @IsDate()
   @Type(() => Date)
   startTime!: Date;
 
+  @ValidateIf((o) => !o.saveAsDraft)
   @IsDate()
   @Type(() => Date)
   endTime!: Date;
 
+  @ValidateIf((o) => !o.saveAsDraft)
+  @IsDate()
+  @Type(() => Date)
+  ticketSaleStartDate!: Date;
+
+  @ValidateIf((o) => !o.saveAsDraft)
+  @IsDate()
+  @Type(() => Date)
+  ticketSaleEndDate!: Date;
+
+  @ValidateIf((o) => !o.saveAsDraft)
   @IsArray()
   @ArrayNotEmpty()
   @ValidateNested({ each: true })
@@ -70,6 +98,8 @@ export class CreateEventDto {
   ticketTypes!: TicketTypeDto[];
 
   @IsOptional() @IsMongoId() organizerId?: string;
+  @IsOptional() @IsBoolean() saveAsDraft?: boolean;
+  @IsOptional() @IsString() draftTitle?: string;
 }
 
 // UpdateEvent DTO
@@ -90,6 +120,8 @@ export class UpdateEventDto {
   organizer?: OrganizerDto;
   @IsOptional() @IsDate() @Type(() => Date) startTime?: Date;
   @IsOptional() @IsDate() @Type(() => Date) endTime?: Date;
+  @IsOptional() @IsDate() @Type(() => Date) ticketSaleStartDate?: Date;
+  @IsOptional() @IsDate() @Type(() => Date) ticketSaleEndDate?: Date;
   @IsOptional()
   @IsArray()
   @ArrayNotEmpty()
@@ -98,4 +130,5 @@ export class UpdateEventDto {
   ticketTypes?: TicketTypeDto[];
 
   @IsOptional() @IsMongoId() organizerId?: string;
+  @IsOptional() @IsString() draftTitle?: string;
 }
