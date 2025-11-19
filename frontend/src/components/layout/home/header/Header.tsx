@@ -49,6 +49,27 @@ const Header: React.FC = () => {
     };
   }, [isAvatarMenuOpen]);
 
+  // --- HÀM MỚI: Xử lý logic tìm kiếm thông minh ---
+  const handleSearchAction = () => {
+    const trimmedQuery = searchQuery.trim();
+    if (!trimmedQuery) return;
+
+    const lowerCaseQuery = trimmedQuery.toLowerCase();
+
+    // Logic điều hướng tùy theo từ khóa
+    if (lowerCaseQuery === 'trang chủ' || lowerCaseQuery === 'home' || lowerCaseQuery === 'homepage'|| lowerCaseQuery === 'Sự kiện sắp diễn ra' || lowerCaseQuery === 'Top sự kiện đang hot' || lowerCaseQuery === 'sự kiện nổi bật') {
+      navigate('/');
+    } 
+    else if (lowerCaseQuery === 'sự kiện' || lowerCaseQuery === 'khám phá' || lowerCaseQuery === 'events' || lowerCaseQuery === 'discover') {
+      navigate('/discover');
+    } 
+    else {
+      // Mặc định: Tìm kiếm tại trang Discover
+      navigate(`/discover?search=${encodeURIComponent(trimmedQuery)}`);
+    }
+  };
+  // ------------------------------------------------
+
   const handleLogout = (e: React.MouseEvent) => {
     // QUAN TRỌNG: Prevent default và stop propagation NGAY LẬP TỨC
     e.preventDefault();
@@ -156,9 +177,12 @@ const Header: React.FC = () => {
             Liên hệ
           </Link>
 
-          {/* Search Bar */}
+          {/* Search Bar - ĐÃ CẬP NHẬT */}
           <div className="search-container">
-            <button className="search-icon">
+            <button 
+              className="search-icon"
+              onClick={handleSearchAction} // Cập nhật sự kiện click
+            >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <circle cx="11" cy="11" r="8" />
                 <path d="m21 21-4.35-4.35" />
@@ -170,8 +194,8 @@ const Header: React.FC = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && searchQuery.trim()) {
-                  navigate(`/events?search=${encodeURIComponent(searchQuery)}`);
+                if (e.key === "Enter") {
+                  handleSearchAction(); // Cập nhật sự kiện Enter
                 }
               }}
               className="search-input"
@@ -197,6 +221,8 @@ const Header: React.FC = () => {
                     const transcript = event.results[0][0].transcript;
                     setSearchQuery(transcript);
                     setIsListening(false);
+                    // Tự động tìm kiếm sau khi nói xong (nếu muốn)
+                    // handleSearchAction(); 
                   };
 
                   recognition.onerror = (event: any) => {
