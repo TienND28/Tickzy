@@ -375,125 +375,14 @@
     gap: 1.5rem;
     margin-top: 2rem;
 
-    .ticket-card {
-      background: #ffffff;
-      border-radius: clamp(20px, 2vw, 24px);
-      box-shadow: 
-        0 8px 32px rgba(102, 126, 234, 0.12),
-        0 2px 8px rgba(0, 0, 0, 0.08),
-        inset 0 1px 0 rgba(255, 255, 255, 0.9);
-      overflow: hidden;
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+    .ticket-item {
       width: 100%;
       max-width: 100%;
       min-width: 0;
-      position: relative;
-
-      &::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 3px;
-        background: linear-gradient(90deg, #6A5AF9 0%, #8E78FF 50%, #FF8BD3 100%);
-        opacity: 0;
-        transition: opacity 0.3s ease;
-      }
-
-      &:hover {
-        transform: translateY(-6px);
-        box-shadow: 
-          0 12px 40px rgba(102, 126, 234, 0.2),
-          0 4px 12px rgba(0, 0, 0, 0.1),
-          inset 0 1px 0 rgba(255, 255, 255, 0.95);
-
-        &::before {
-          opacity: 1;
-        }
-      }
-
-      .ticket-card-header {
         display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: clamp(1rem, 1.25vw, 1.25rem) clamp(1.25rem, 1.5vw, 1.5rem);
-        background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
-        border-bottom: 1px solid rgba(102, 126, 234, 0.1);
-        flex-wrap: wrap;
-        gap: 0.5rem;
-
-        .ticket-status {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.5rem;
-          padding: 0.4rem 0.9rem;
-          border-radius: 100px;
-          font-size: 0.85rem;
-          font-weight: 700;
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-          transition: all 0.2s ease;
-
-          .status-icon {
-            flex-shrink: 0;
-          }
-
-          .status-text {
-            font-size: 0.85rem;
-            font-weight: 700;
-          }
-
-          &.status-badge-processing {
-            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
-            color: #92400e;
-            border: 1px solid rgba(245, 158, 11, 0.3);
-
-            .status-icon {
-              color: #f59e0b;
-              animation: spin 2s linear infinite;
-            }
-
-            @keyframes spin {
-              from { transform: rotate(0deg); }
-              to { transform: rotate(360deg); }
-            }
-          }
-
-          &.status-badge-success {
-            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
-            color: #065f46;
-            border: 1px solid rgba(16, 185, 129, 0.3);
-
-            .status-icon {
-              color: #10b981;
-            }
-          }
-
-          &.status-badge-cancelled {
-            background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
-            color: #991b1b;
-            border: 1px solid rgba(239, 68, 68, 0.3);
-
-            .status-icon {
-              color: #ef4444;
-            }
-          }
-        }
-
-        .ticket-id {
-          font-size: 0.85rem;
-          color: #6b7280;
-          font-weight: 500;
-          font-family: 'Courier New', monospace;
-        }
-      }
-
-      .ticket-card-body {
-        padding: clamp(1rem, 1.5vw, 1.5rem);
-        width: 100%;
-        max-width: 100%;
-        overflow-x: hidden;
+      flex-direction: column;
+      gap: 0.25rem;
+      margin-bottom: 1.5rem;
 
         // Classic Ticket Design - White background with scalloped edges
         .ticket-visual {
@@ -502,8 +391,7 @@
           border-radius: 6px;
           overflow: visible;
           box-shadow: 
-            0 4px 12px rgba(0, 0, 0, 0.1),
-            0 0 0 1px rgba(0, 0, 0, 0.05);
+            0 4px 12px rgba(0, 0, 0, 0.1);
           position: relative;
           min-height: 160px;
           margin: 8px 0; // Space for scalloped edges
@@ -579,7 +467,7 @@
             position: relative;
             z-index: 1;
 
-              .ticket-content {
+            .ticket-content {
               flex: 1;
               color: #1a1a1a;
               display: flex;
@@ -592,16 +480,61 @@
                 gap: 0.4rem;
                 margin-bottom: 0.5rem;
 
-                .logo-icon {
-                  color: #4a4a4a;
-                  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.1));
-                }
-
-                .logo-brand {
+                .ticket-status {
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 0.5rem;
+                  padding: 0.4rem 0.9rem;
+                  border-radius: 100px;
                   font-size: 0.85rem;
-                  font-weight: 600;
-                  letter-spacing: 0.3px;
-                  color: #2a2a2a;
+                  font-weight: 700;
+                  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+                  transition: all 0.2s ease;
+
+                  .status-icon {
+                    flex-shrink: 0;
+                  }
+
+                  .status-text {
+                    font-size: 0.85rem;
+                    font-weight: 700;
+                  }
+
+                  &.status-badge-processing {
+                    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+                    color: #92400e;
+                    border: 1px solid rgba(245, 158, 11, 0.3);
+
+                    .status-icon {
+                      color: #f59e0b;
+                      animation: spin 2s linear infinite;
+                    }
+
+                    @keyframes spin {
+                      from { transform: rotate(0deg); }
+                      to { transform: rotate(360deg); }
+                    }
+                  }
+
+                  &.status-badge-success {
+                    background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+                    color: #065f46;
+                    border: 1px solid rgba(16, 185, 129, 0.3);
+
+                    .status-icon {
+                      color: #10b981;
+                    }
+                  }
+
+                  &.status-badge-cancelled {
+                    background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+                    color: #991b1b;
+                    border: 1px solid rgba(239, 68, 68, 0.3);
+
+                    .status-icon {
+                      color: #ef4444;
+                    }
+                  }
                 }
               }
 
@@ -723,8 +656,8 @@
               position: relative;
               width: 16px;
               display: flex;
-              align-items: center;
-              justify-content: center;
+            align-items: center;
+            justify-content: center;
 
               .perforation-dots {
                 width: 100%;
@@ -738,20 +671,20 @@
               }
 
               // Vertical dotted perforated line between sections (left side of stub)
-              &::before {
-                content: '';
-                position: absolute;
+            &::before {
+              content: '';
+              position: absolute;
                 left: -8px;
                 top: 0;
                 bottom: 0;
                 width: 2px;
-                background: repeating-linear-gradient(
-                  to bottom,
-                  transparent,
-                  transparent 2px,
-                  rgba(0, 0, 0, 0.4) 2px,
-                  rgba(0, 0, 0, 0.4) 4px
-                );
+              background: radial-gradient(
+                circle at center,
+                  rgba(0, 0, 0, 0.4) 1px,
+                  transparent 1px
+              );
+                background-size: 2px 4px;
+                background-repeat: repeat-y;
                 z-index: 5;
               }
             }
@@ -764,25 +697,24 @@
               justify-content: center;
               gap: 0.5rem;
 
-              .ticket-qr {
-                position: relative;
+            .ticket-qr {
+              position: relative;
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                transition: transform 0.3s ease;
 
-                &:hover {
-                  transform: scale(1.03);
+                // Style for QRCode component from library
+                canvas,
+                svg {
+                  width: 130px !important;
+                  height: 130px !important;
+                  display: block;
                 }
 
+                // Fallback SVG styling
                 svg {
-                  width: 100px;
-                  height: 100px;
-                  border-radius: 8px;
-                  box-shadow: 
-                    0 2px 8px rgba(0, 0, 0, 0.1),
-                    0 0 0 1px rgba(0, 0, 0, 0.05);
-                  transition: all 0.3s ease;
+                  width: 130px;
+                  height: 130px;
                 }
               }
             }
@@ -797,7 +729,6 @@
         gap: clamp(0.5rem, 0.75vw, 0.75rem);
         padding: clamp(0.75rem, 1vw, 1rem) clamp(1.25rem, 1.5vw, 1.5rem);
         background: rgba(249, 250, 251, 0.5);
-        border-top: 1px solid rgba(102, 126, 234, 0.1);
         flex-wrap: wrap;
 
         .ticket-action-btn {
@@ -1271,7 +1202,6 @@
       &:active {
         transform: translateY(0);
         box-shadow: 0 3px 15px rgba(102, 126, 234, 0.25);
-      }
     }
   }
 }
@@ -1323,45 +1253,34 @@
       .tickets-list {
         gap: 1.25rem;
 
-        .ticket-card {
-          .ticket-card-header {
-            padding: 1rem 1.25rem;
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 0.75rem;
-          }
-
-          .ticket-card-body {
-            padding: 1.25rem;
-
+        .ticket-item {
             .ticket-visual {
               flex-direction: column;
 
-              .ticket-stub-left {
-                flex: 0 0 auto;
-                width: 100%;
-                padding: 1rem;
+            .ticket-stub-right {
+              flex: 0 0 auto;
+              width: 100%;
+              padding: 1rem;
 
                 .ticket-perforation {
                   display: none;
                 }
 
-                .stub-content {
-                  .ticket-qr svg {
-                    width: 70px;
-                    height: 70px;
-                  }
+              .stub-content {
+                .ticket-qr svg {
+                  width: 70px;
+                  height: 70px;
                 }
               }
+            }
 
-              .ticket-main-right {
+            .ticket-main-left {
                 width: 100%;
-                padding: 1.25rem;
+              padding: 1.25rem;
 
-                .ticket-content {
-                  .event-name-small {
-                    font-size: 1rem;
-                  }
+              .ticket-content {
+                .event-name-small {
+                  font-size: 1rem;
                 }
               }
             }

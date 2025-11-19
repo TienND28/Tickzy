@@ -3,6 +3,14 @@ import { useNavigate } from "react-router-dom";
 import { Ticket as TicketIcon, Calendar, Clock, MapPin, X, Eye, XCircle, CheckCircle2, Loader2, Star } from "lucide-react";
 import "./MyTicketsPage.scss";
 
+// Try to import QRCode, fallback to null if not installed
+let QRCode: any = null;
+try {
+  QRCode = require("qrcode.react").QRCode;
+} catch (e) {
+  console.warn("qrcode.react not installed. Please run: npm install qrcode.react");
+}
+
 // Type assertion for React 19 compatibility
 const IconTicket = TicketIcon as React.ComponentType<{ className?: string; size?: number }>;
 
@@ -273,23 +281,16 @@ const MyTicketsPage: React.FC = () => {
             const statusInfo = getStatusInfo(ticket.status);
             const StatusIcon = statusInfo.icon;
             return (
-            <div key={ticket.id} className="ticket-card">
-              <div className="ticket-card-header">
-                <div className={`ticket-status ${statusInfo.badgeClass}`}>
-                  <StatusIcon size={16} className="status-icon" />
-                  <span className="status-text">{statusInfo.label}</span>
-                </div>
-                <div className="ticket-id">Mã vé: {ticket.id}</div>
-              </div>
-
-              <div className="ticket-card-body">
-                {/* Classic Ticket Design - Main content left, Stub right with barcode */}
-                <div className="ticket-visual">
+            <div key={ticket.id} className="ticket-item">
+              {/* Classic Ticket Design - Main content left, Stub right with barcode */}
+              <div className="ticket-visual">
                   <div className="ticket-main-left">
                     <div className="ticket-content">
                       <div className="ticket-logo">
-                        <IconTicket size={18} className="logo-icon" />
-                        <span className="logo-brand">Tickzy</span>
+                        <div className={`ticket-status ${statusInfo.badgeClass}`}>
+                          <StatusIcon size={16} className="status-icon" />
+                          <span className="status-text">{statusInfo.label}</span>
+                        </div>
                       </div>
                       <h3 className="event-name-small">{ticket.eventName}</h3>
                       <div className="ticket-details-grid">
@@ -342,51 +343,61 @@ const MyTicketsPage: React.FC = () => {
                     </div>
                     <div className="stub-content">
                       <div className="ticket-qr">
-                        <svg width="100" height="100" viewBox="0 0 100 100" fill="none">
-                          <rect width="100" height="100" fill="#ffffff" rx="8"/>
-                          {/* QR Code pattern */}
-                          <rect x="10" y="10" width="10" height="10" fill="#1a1a1a"/>
-                          <rect x="25" y="10" width="5" height="5" fill="#1a1a1a"/>
-                          <rect x="35" y="10" width="10" height="10" fill="#1a1a1a"/>
-                          <rect x="10" y="25" width="5" height="5" fill="#1a1a1a"/>
-                          <rect x="20" y="25" width="10" height="10" fill="#1a1a1a"/>
-                          <rect x="35" y="25" width="5" height="5" fill="#1a1a1a"/>
-                          <rect x="10" y="35" width="10" height="10" fill="#1a1a1a"/>
-                          <rect x="25" y="35" width="5" height="5" fill="#1a1a1a"/>
-                          <rect x="35" y="35" width="10" height="10" fill="#1a1a1a"/>
-                          <rect x="50" y="10" width="5" height="5" fill="#1a1a1a"/>
-                          <rect x="60" y="10" width="10" height="10" fill="#1a1a1a"/>
-                          <rect x="75" y="10" width="5" height="5" fill="#1a1a1a"/>
-                          <rect x="50" y="25" width="10" height="10" fill="#1a1a1a"/>
-                          <rect x="65" y="25" width="5" height="5" fill="#1a1a1a"/>
-                          <rect x="75" y="25" width="5" height="5" fill="#1a1a1a"/>
-                          <rect x="50" y="35" width="5" height="5" fill="#1a1a1a"/>
-                          <rect x="60" y="35" width="10" height="10" fill="#1a1a1a"/>
-                          <rect x="75" y="35" width="5" height="5" fill="#1a1a1a"/>
-                          <rect x="10" y="50" width="5" height="5" fill="#1a1a1a"/>
-                          <rect x="20" y="50" width="10" height="10" fill="#1a1a1a"/>
-                          <rect x="35" y="50" width="5" height="5" fill="#1a1a1a"/>
-                          <rect x="10" y="65" width="10" height="10" fill="#1a1a1a"/>
-                          <rect x="25" y="65" width="5" height="5" fill="#1a1a1a"/>
-                          <rect x="35" y="65" width="10" height="10" fill="#1a1a1a"/>
-                          <rect x="10" y="75" width="5" height="5" fill="#1a1a1a"/>
-                          <rect x="20" y="75" width="10" height="10" fill="#1a1a1a"/>
-                          <rect x="35" y="75" width="5" height="5" fill="#1a1a1a"/>
-                          <rect x="50" y="50" width="10" height="10" fill="#1a1a1a"/>
-                          <rect x="65" y="50" width="5" height="5" fill="#1a1a1a"/>
-                          <rect x="75" y="50" width="5" height="5" fill="#1a1a1a"/>
-                          <rect x="50" y="65" width="5" height="5" fill="#1a1a1a"/>
-                          <rect x="60" y="65" width="10" height="10" fill="#1a1a1a"/>
-                          <rect x="75" y="65" width="5" height="5" fill="#1a1a1a"/>
-                          <rect x="50" y="75" width="10" height="10" fill="#1a1a1a"/>
-                          <rect x="65" y="75" width="5" height="5" fill="#1a1a1a"/>
-                          <rect x="75" y="75" width="5" height="5" fill="#1a1a1a"/>
-                        </svg>
+                        {QRCode ? (
+                          <QRCode
+                            value={`${window.location.origin}/verify?ticket=${ticket.id}`}
+                            size={130}
+                            level="H"
+                            includeMargin={false}
+                            bgColor="transparent"
+                            fgColor="#1a1a1a"
+                          />
+                        ) : (
+                          // Fallback SVG if QRCode library not installed
+                          <svg width="130" height="130" viewBox="0 0 100 100" fill="none">
+                            {/* QR Code pattern */}
+                            <rect x="10" y="10" width="10" height="10" fill="#1a1a1a"/>
+                            <rect x="25" y="10" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="35" y="10" width="10" height="10" fill="#1a1a1a"/>
+                            <rect x="10" y="25" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="20" y="25" width="10" height="10" fill="#1a1a1a"/>
+                            <rect x="35" y="25" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="10" y="35" width="10" height="10" fill="#1a1a1a"/>
+                            <rect x="25" y="35" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="35" y="35" width="10" height="10" fill="#1a1a1a"/>
+                            <rect x="50" y="10" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="60" y="10" width="10" height="10" fill="#1a1a1a"/>
+                            <rect x="75" y="10" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="50" y="25" width="10" height="10" fill="#1a1a1a"/>
+                            <rect x="65" y="25" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="75" y="25" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="50" y="35" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="60" y="35" width="10" height="10" fill="#1a1a1a"/>
+                            <rect x="75" y="35" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="10" y="50" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="20" y="50" width="10" height="10" fill="#1a1a1a"/>
+                            <rect x="35" y="50" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="10" y="65" width="10" height="10" fill="#1a1a1a"/>
+                            <rect x="25" y="65" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="35" y="65" width="10" height="10" fill="#1a1a1a"/>
+                            <rect x="10" y="75" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="20" y="75" width="10" height="10" fill="#1a1a1a"/>
+                            <rect x="35" y="75" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="50" y="50" width="10" height="10" fill="#1a1a1a"/>
+                            <rect x="65" y="50" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="75" y="50" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="50" y="65" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="60" y="65" width="10" height="10" fill="#1a1a1a"/>
+                            <rect x="75" y="65" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="50" y="75" width="10" height="10" fill="#1a1a1a"/>
+                            <rect x="65" y="75" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="75" y="75" width="5" height="5" fill="#1a1a1a"/>
+                          </svg>
+                        )}
                       </div>
                     </div>
                   </div>
                 </div>
-              </div>
 
               <div className="ticket-card-footer">
                 {/* Show cancel button if:
