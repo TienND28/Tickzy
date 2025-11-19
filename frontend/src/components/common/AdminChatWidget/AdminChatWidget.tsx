@@ -18,6 +18,38 @@ interface Message {
   imageUrl?: string;
 }
 
+interface GifItem {
+  url: string;
+  tags: string[];
+}
+
+// GIF database với tags để search - mỗi GIF có nội dung và tags khác nhau
+const GIF_DATABASE: GifItem[] = [
+  { url: "https://media.giphy.com/media/3o7aCTPPm4OHfRLSH6/giphy.gif", tags: ["hi", "hello", "greeting", "wave"] },
+  { url: "https://media.giphy.com/media/l0MYC0LajbaPoEADu/giphy.gif", tags: ["hey", "greeting", "hello", "there"] },
+  { url: "https://media.giphy.com/media/3o7abldb0nBfZ9s3yE/giphy.gif", tags: ["happy", "excited", "celebration", "joy"] },
+  { url: "https://media.giphy.com/media/l0HlBO7eyXzSZkJri/giphy.gif", tags: ["thank", "thanks", "grateful", "appreciate"] },
+  { url: "https://media.giphy.com/media/26u4cqiYI30juCOGY/giphy.gif", tags: ["love", "heart", "like", "romance"] },
+  { url: "https://media.giphy.com/media/3o7aCPqHOFzX5zLhzy/giphy.gif", tags: ["yes", "ok", "thumbs up", "agree", "okay"] },
+  { url: "https://media.giphy.com/media/26BRuo6sLetdllPAQ/giphy.gif", tags: ["no", "nope", "disagree", "negative"] },
+  { url: "https://media.giphy.com/media/3oKIPnAiaMCws8nOsE/giphy.gif", tags: ["goodbye", "bye", "see you", "farewell"] },
+  { url: "https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif", tags: ["sorry", "apologize", "oops", "my bad"] },
+  { url: "https://media.giphy.com/media/l0HlO3H9XCiQgJvS0/giphy.gif", tags: ["congrats", "congratulations", "well done", "success"] },
+  { url: "https://media.giphy.com/media/26BRv0ThflVHCGYwM/giphy.gif", tags: ["laugh", "funny", "haha", "lol"] },
+  { url: "https://media.giphy.com/media/3o7aD2saal8txnedRK/giphy.gif", tags: ["sleep", "tired", "bedtime", "zzz"] },
+  { url: "https://media.giphy.com/media/l0HlNQ03J5JxX6lva/giphy.gif", tags: ["work", "busy", "working", "office"] },
+  { url: "https://media.giphy.com/media/l0MYC6FjuhMCrydrS/giphy.gif", tags: ["coffee", "morning", "wake up", "caffeine"] },
+  { url: "https://media.giphy.com/media/l0HlQyvMf3HckyhNK/giphy.gif", tags: ["food", "eat", "yummy", "hungry", "delicious"] },
+  { url: "https://media.giphy.com/media/3o7aCSPqXE5C6T8tBC/giphy.gif", tags: ["party", "celebrate", "fun", "dance"] },
+  { url: "https://media.giphy.com/media/l0HlQ5jZ7vB2lZdKE/giphy.gif", tags: ["dance", "music", "dancing", "move", "groove"] },
+  { url: "https://media.giphy.com/media/l0MYNfRLQ8KWyTg0E/giphy.gif", tags: ["cry", "sad", "tears", "upset"] },
+  { url: "https://media.giphy.com/media/l0HlSH6RkY0PQyTu8/giphy.gif", tags: ["angry", "mad", "upset", "furious"] },
+  { url: "https://media.giphy.com/media/3o7aD3ijN2jDOuUxvG/giphy.gif", tags: ["surprised", "wow", "shock", "amazed"] },
+  { url: "https://media.giphy.com/media/l0MYBe7kOShJh0KfK/giphy.gif", tags: ["thinking", "hmm", "ponder", "consider"] },
+  { url: "https://media.giphy.com/media/l0HlQt5F2MhV8FHP2/giphy.gif", tags: ["clap", "applause", "bravo", "cheer"] },
+  { url: "https://media.giphy.com/media/l0HlQwGP3xLJhR9XW/giphy.gif", tags: ["fire", "awesome", "amazing", "lit", "hot"] },
+];
+
 const AdminChatWidget: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [message, setMessage] = useState("");
@@ -178,28 +210,20 @@ const AdminChatWidget: React.FC = () => {
     "🎯", "🎮", "🎲", "🃏", "🀄", "🎴", "🎨", "🖼️", "🎭", "🎪",
   ];
 
-  const gifs = [
-    "https://media.giphy.com/media/3o7aCTPPm4OHfRLSH6/giphy.gif",
-    "https://media.giphy.com/media/l0MYC0LajbaPoEADu/giphy.gif",
-    "https://media.giphy.com/media/3o7abldb0nBfZ9s3yE/giphy.gif",
-    "https://media.giphy.com/media/l0HlBO7eyXzSZkJri/giphy.gif",
-    "https://media.giphy.com/media/26u4cqiYI30juCOGY/giphy.gif",
-    "https://media.giphy.com/media/3o7aCPqHOFzX5zLhzy/giphy.gif",
-    "https://media.giphy.com/media/26BRuo6sLetdllPAQ/giphy.gif",
-    "https://media.giphy.com/media/3o7aCTPPm4OHfRLSH6/giphy.gif",
-    "https://media.giphy.com/media/l0MYC0LajbaPoEADu/giphy.gif",
-    "https://media.giphy.com/media/3o7abldb0nBfZ9s3yE/giphy.gif",
-    "https://media.giphy.com/media/l0HlBO7eyXzSZkJri/giphy.gif",
-    "https://media.giphy.com/media/26u4cqiYI30juCOGY/giphy.gif",
-    "https://media.giphy.com/media/3o7aCPqHOFzX5zLhzy/giphy.gif",
-    "https://media.giphy.com/media/26BRuo6sLetdllPAQ/giphy.gif",
-    "https://media.giphy.com/media/3o7aCTPPm4OHfRLSH6/giphy.gif",
-    "https://media.giphy.com/media/l0MYC0LajbaPoEADu/giphy.gif",
-    "https://media.giphy.com/media/3o7abldb0nBfZ9s3yE/giphy.gif",
-    "https://media.giphy.com/media/l0HlBO7eyXzSZkJri/giphy.gif",
-    "https://media.giphy.com/media/26u4cqiYI30juCOGY/giphy.gif",
-    "https://media.giphy.com/media/3o7aCPqHOFzX5zLhzy/giphy.gif",
-  ];
+  // Filter GIFs theo search query
+  const filteredGifs = React.useMemo(() => {
+    if (!gifSearch.trim()) {
+      return GIF_DATABASE.slice(0, 12); // Hiển thị 12 GIF đầu tiên khi không search
+    }
+    
+    const searchLower = gifSearch.toLowerCase().trim();
+    const matched = GIF_DATABASE.filter(gif => 
+      gif.tags.some(tag => tag.toLowerCase().includes(searchLower))
+    );
+    
+    // Nếu không tìm thấy, hiển thị tất cả
+    return matched.length > 0 ? matched : GIF_DATABASE.slice(0, 12);
+  }, [gifSearch]);
 
   const formatTime = (date: Date) => {
     const now = currentTime;
@@ -325,18 +349,31 @@ const AdminChatWidget: React.FC = () => {
                 />
               </div>
               <div className="gif-picker-grid">
-                {gifs.map((gif, index) => (
+                {filteredGifs.map((gif, index) => (
                   <div
-                    key={index}
+                    key={`${gif.url}-${index}`}
                     className="gif-item"
                     onClick={() => {
-                      setMessage((prev) => prev + ` [GIF ${index + 1}]`);
+                      const newMessage: Message = {
+                        id: Date.now().toString(),
+                        text: message || "",
+                        sender: "user",
+                        timestamp: new Date(),
+                        imageUrl: gif.url,
+                      };
+                      setMessages((prev) => [...prev, newMessage]);
+                      setMessage("");
                       setShowGifPicker(false);
                     }}
                   >
-                    <img src={gif} alt={`GIF ${index + 1}`} />
+                    <img src={gif.url} alt={`GIF ${gif.tags.join(", ")}`} />
                   </div>
                 ))}
+                {filteredGifs.length === 0 && (
+                  <div className="gif-empty-state">
+                    Không tìm thấy GIF nào
+                  </div>
+                )}
               </div>
             </div>
           )}

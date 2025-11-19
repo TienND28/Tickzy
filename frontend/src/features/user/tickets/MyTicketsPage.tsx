@@ -1,12 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Ticket as TicketIcon, Calendar, Clock, MapPin, X, Eye, XCircle, CheckCircle2, Loader2, Star } from "lucide-react";
-import { FiMoon, FiSun } from "react-icons/fi";
 import "./MyTicketsPage.scss";
 
 // Type assertion for React 19 compatibility
-const IconMoon = FiMoon as React.ComponentType<{ className?: string }>;
-const IconSun = FiSun as React.ComponentType<{ className?: string }>;
 const IconTicket = TicketIcon as React.ComponentType<{ className?: string; size?: number }>;
 
 interface Ticket {
@@ -29,33 +26,11 @@ const MyTicketsPage: React.FC = () => {
   const navigate = useNavigate();
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [timeFilter, setTimeFilter] = useState<string>("upcoming");
-  const [isDarkMode, setIsDarkMode] = useState(false);
   const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [ticketToCancel, setTicketToCancel] = useState<Ticket | null>(null);
   const [tickets, setTickets] = useState<Ticket[]>([]);
-
-  // Check for dark mode and sync with document
-  useEffect(() => {
-    const checkDarkMode = () => {
-      const theme = document.documentElement.getAttribute('data-theme');
-      const isDark = theme === 'dark';
-      setIsDarkMode(isDark);
-    };
-
-    // Check initial theme
-    checkDarkMode();
-
-    // Listen for theme changes from other components
-    const observer = new MutationObserver(checkDarkMode);
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-theme']
-    });
-
-    return () => observer.disconnect();
-  }, []);
 
   // Initialize tickets state
   useEffect(() => {
@@ -261,25 +236,6 @@ const MyTicketsPage: React.FC = () => {
             </p>
           </div>
         </div>
-
-        {/* RIGHT SIDE: Action Buttons */}
-        <div className="header-actions">
-          <button 
-            type="button" 
-            className="header-action-btn"
-            title={isDarkMode ? "Chế độ sáng" : "Chế độ tối"}
-            onClick={() => {
-              setIsDarkMode(!isDarkMode);
-              document.documentElement.setAttribute('data-theme', !isDarkMode ? 'dark' : 'light');
-            }}
-          >
-            {isDarkMode ? (
-              <IconSun className="action-icon" />
-            ) : (
-              <IconMoon className="action-icon" />
-            )}
-          </button>
-        </div>
       </div>
 
       {/* Status Filters */}
@@ -327,15 +283,12 @@ const MyTicketsPage: React.FC = () => {
               </div>
 
               <div className="ticket-card-body">
-                {/* Movie Ticket Design - All info on ticket */}
+                {/* Classic Ticket Design - Main content left, Stub right with barcode */}
                 <div className="ticket-visual">
-                  <div className="ticket-left">
-                    <div className="ticket-perforation">
-                      <div className="perforation-dots"></div>
-                    </div>
+                  <div className="ticket-main-left">
                     <div className="ticket-content">
                       <div className="ticket-logo">
-                        <IconTicket size={20} className="logo-icon" />
+                        <IconTicket size={18} className="logo-icon" />
                         <span className="logo-brand">Tickzy</span>
                       </div>
                       <h3 className="event-name-small">{ticket.eventName}</h3>
@@ -361,6 +314,7 @@ const MyTicketsPage: React.FC = () => {
                           </div>
                           <span className="detail-value location">{ticket.location}</span>
                         </div>
+
                       </div>
                       <div className="ticket-meta-info">
                         <div className="meta-row">
@@ -382,53 +336,53 @@ const MyTicketsPage: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                  <div className="ticket-right">
-                    <div className="ticket-stub">
+                  <div className="ticket-stub-right">
+                    <div className="ticket-perforation">
+                      <div className="perforation-dots"></div>
+                    </div>
+                    <div className="stub-content">
                       <div className="ticket-qr">
-                        <svg width="120" height="120" viewBox="0 0 100 100" fill="none">
-                          <rect width="100" height="100" fill="#f3f4f6" rx="6"/>
+                        <svg width="100" height="100" viewBox="0 0 100 100" fill="none">
+                          <rect width="100" height="100" fill="#ffffff" rx="8"/>
                           {/* QR Code pattern */}
-                          <rect x="10" y="10" width="10" height="10" fill="#667eea"/>
-                          <rect x="25" y="10" width="5" height="5" fill="#764ba2"/>
-                          <rect x="35" y="10" width="10" height="10" fill="#667eea"/>
-                          <rect x="10" y="25" width="5" height="5" fill="#764ba2"/>
-                          <rect x="20" y="25" width="10" height="10" fill="#667eea"/>
-                          <rect x="35" y="25" width="5" height="5" fill="#764ba2"/>
-                          <rect x="10" y="35" width="10" height="10" fill="#667eea"/>
-                          <rect x="25" y="35" width="5" height="5" fill="#764ba2"/>
-                          <rect x="35" y="35" width="10" height="10" fill="#667eea"/>
-                          <rect x="50" y="10" width="5" height="5" fill="#667eea"/>
-                          <rect x="60" y="10" width="10" height="10" fill="#764ba2"/>
-                          <rect x="75" y="10" width="5" height="5" fill="#667eea"/>
-                          <rect x="50" y="25" width="10" height="10" fill="#764ba2"/>
-                          <rect x="65" y="25" width="5" height="5" fill="#667eea"/>
-                          <rect x="75" y="25" width="5" height="5" fill="#764ba2"/>
-                          <rect x="50" y="35" width="5" height="5" fill="#667eea"/>
-                          <rect x="60" y="35" width="10" height="10" fill="#764ba2"/>
-                          <rect x="75" y="35" width="5" height="5" fill="#667eea"/>
-                          <rect x="10" y="50" width="5" height="5" fill="#667eea"/>
-                          <rect x="20" y="50" width="10" height="10" fill="#764ba2"/>
-                          <rect x="35" y="50" width="5" height="5" fill="#667eea"/>
-                          <rect x="10" y="65" width="10" height="10" fill="#764ba2"/>
-                          <rect x="25" y="65" width="5" height="5" fill="#667eea"/>
-                          <rect x="35" y="65" width="10" height="10" fill="#764ba2"/>
-                          <rect x="10" y="75" width="5" height="5" fill="#667eea"/>
-                          <rect x="20" y="75" width="10" height="10" fill="#764ba2"/>
-                          <rect x="35" y="75" width="5" height="5" fill="#667eea"/>
-                          <rect x="50" y="50" width="10" height="10" fill="#764ba2"/>
-                          <rect x="65" y="50" width="5" height="5" fill="#667eea"/>
-                          <rect x="75" y="50" width="5" height="5" fill="#764ba2"/>
-                          <rect x="50" y="65" width="5" height="5" fill="#667eea"/>
-                          <rect x="60" y="65" width="10" height="10" fill="#764ba2"/>
-                          <rect x="75" y="65" width="5" height="5" fill="#667eea"/>
-                          <rect x="50" y="75" width="10" height="10" fill="#764ba2"/>
-                          <rect x="65" y="75" width="5" height="5" fill="#667eea"/>
-                          <rect x="75" y="75" width="5" height="5" fill="#667eea"/>
+                          <rect x="10" y="10" width="10" height="10" fill="#1a1a1a"/>
+                          <rect x="25" y="10" width="5" height="5" fill="#1a1a1a"/>
+                          <rect x="35" y="10" width="10" height="10" fill="#1a1a1a"/>
+                          <rect x="10" y="25" width="5" height="5" fill="#1a1a1a"/>
+                          <rect x="20" y="25" width="10" height="10" fill="#1a1a1a"/>
+                          <rect x="35" y="25" width="5" height="5" fill="#1a1a1a"/>
+                          <rect x="10" y="35" width="10" height="10" fill="#1a1a1a"/>
+                          <rect x="25" y="35" width="5" height="5" fill="#1a1a1a"/>
+                          <rect x="35" y="35" width="10" height="10" fill="#1a1a1a"/>
+                          <rect x="50" y="10" width="5" height="5" fill="#1a1a1a"/>
+                          <rect x="60" y="10" width="10" height="10" fill="#1a1a1a"/>
+                          <rect x="75" y="10" width="5" height="5" fill="#1a1a1a"/>
+                          <rect x="50" y="25" width="10" height="10" fill="#1a1a1a"/>
+                          <rect x="65" y="25" width="5" height="5" fill="#1a1a1a"/>
+                          <rect x="75" y="25" width="5" height="5" fill="#1a1a1a"/>
+                          <rect x="50" y="35" width="5" height="5" fill="#1a1a1a"/>
+                          <rect x="60" y="35" width="10" height="10" fill="#1a1a1a"/>
+                          <rect x="75" y="35" width="5" height="5" fill="#1a1a1a"/>
+                          <rect x="10" y="50" width="5" height="5" fill="#1a1a1a"/>
+                          <rect x="20" y="50" width="10" height="10" fill="#1a1a1a"/>
+                          <rect x="35" y="50" width="5" height="5" fill="#1a1a1a"/>
+                          <rect x="10" y="65" width="10" height="10" fill="#1a1a1a"/>
+                          <rect x="25" y="65" width="5" height="5" fill="#1a1a1a"/>
+                          <rect x="35" y="65" width="10" height="10" fill="#1a1a1a"/>
+                          <rect x="10" y="75" width="5" height="5" fill="#1a1a1a"/>
+                          <rect x="20" y="75" width="10" height="10" fill="#1a1a1a"/>
+                          <rect x="35" y="75" width="5" height="5" fill="#1a1a1a"/>
+                          <rect x="50" y="50" width="10" height="10" fill="#1a1a1a"/>
+                          <rect x="65" y="50" width="5" height="5" fill="#1a1a1a"/>
+                          <rect x="75" y="50" width="5" height="5" fill="#1a1a1a"/>
+                          <rect x="50" y="65" width="5" height="5" fill="#1a1a1a"/>
+                          <rect x="60" y="65" width="10" height="10" fill="#1a1a1a"/>
+                          <rect x="75" y="65" width="5" height="5" fill="#1a1a1a"/>
+                          <rect x="50" y="75" width="10" height="10" fill="#1a1a1a"/>
+                          <rect x="65" y="75" width="5" height="5" fill="#1a1a1a"/>
+                          <rect x="75" y="75" width="5" height="5" fill="#1a1a1a"/>
                         </svg>
                       </div>
-                      <div className="ticket-number">{ticket.id}</div>
-                      <div className="qr-label">QR CODE</div>
-                      <div className="scan-hint">Scan me</div>
                     </div>
                   </div>
                 </div>
@@ -747,4 +701,5 @@ const MyTicketsPage: React.FC = () => {
 };
 
 export default MyTicketsPage;
+
 
