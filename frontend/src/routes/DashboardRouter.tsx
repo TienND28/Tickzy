@@ -3,10 +3,10 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAppSelector } from '../hooks/reduxHooks';
 import { useRole } from '../hooks/useRole';
 import Dashboardlayout from '../features/user/dashboard/Dashboardlayout';
-import DashboardPage from '../pages/userDashboard/UserDashboardPage';
+import DashboardPage from '../features/user/dashboard/UserDashboardPage';
 import UserSettingsPage from '../features/user/settings/UserSettingsPage';
 import MyTicketsPage from '../features/user/tickets/MyTicketsPage';
-import TicketDetailsPage from '../pages/ticketDetail/TicketDetail';
+import TicketDetailPage from '../features/user/tickets/TicketDetailPage';
 import SubscriptionPage from '../features/user/subscription/SubscriptionPage';
 import EventReviewListPage from '../features/user/review/EventReviewListPage';
 import EventReviewDetailPage from '../features/user/review/EventReviewDetailPage';
@@ -17,7 +17,7 @@ import TermsPage from '../features/organizer/terms/TermsPage';
 import RevenueDashboard from '../features/organizer/revenue/RevenueDashboard';
 import EventManagementPage from '../features/organizer/event-management/EventManagementPage';
 // import ReviewPage from '../features/user/review/ReviewPage'; // File doesn't exist
-import ContactAdminPage from '../features/user/contact-Admin/ContactAdmin';
+import ContactAdminPage from '../features/user/support/ContactAdminPage';
 
 // Component to handle dashboard index route - redirect user to settings, organizer to overview
 const DashboardIndexRoute: React.FC = () => {
@@ -90,7 +90,9 @@ const DashboardRouter: React.FC = () => {
         <Route index element={<DashboardIndexRoute />} />
         <Route path="settings" element={<UserSettingsPage />} />
         <Route path="tickets" element={<MyTicketsPage />} />
+        <Route path="tickets/:id" element={<TicketDetailPage />} />
         <Route path="subscription" element={<SubscriptionPage />} />
+        <Route path="support" element={<ContactAdminPage />} />
         <Route path="review" element={<EventReviewListPage />} />
         <Route path="review/:id" element={<EventReviewDetailPage />} />
         {/* Events routes - only accessible for Organizer, redirect User/Attendee to dashboard */}

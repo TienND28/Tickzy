@@ -3,7 +3,7 @@ import { DollarSign, Calendar, Ticket, Star, LayoutDashboard } from "lucide-reac
 import { FiMoon, FiSun } from "react-icons/fi";
 import Highcharts from "highcharts";
 import HighchartsReact from "highcharts-react-official";
-import "./UserDashboard.scss";
+import "./UserDashboardPage.scss";
 
 // Type assertion for React 19 compatibility
 const IconMoon = FiMoon as React.ComponentType<{ className?: string }>;
@@ -520,3 +520,4 @@ const DashboardPage: React.FC = () => {
 };
 
 export default DashboardPage;
+

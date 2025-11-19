@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import {
   X,
   Paperclip,
@@ -8,14 +8,15 @@ import {
   MessageCircle,
   ChevronDown,
 } from "lucide-react";
-import "./AdminChatWidget.scss";
+import "./AdminChat.scss";
 
 interface Message {
-  id: string;
+  id: string | number;
   text: string;
   sender: "user" | "admin";
-  timestamp: Date;
+  timestamp: Date | string;
   imageUrl?: string;
+  time?: string; // For fullPage mode
 }
 
 interface GifItem {
@@ -23,7 +24,12 @@ interface GifItem {
   tags: string[];
 }
 
-// GIF database với tags để search - mỗi GIF có nội dung và tags khác nhau
+interface AdminChatProps {
+  mode?: "fullPage" | "widget";
+  initialMessages?: Message[];
+}
+
+// GIF database với tags để search
 const GIF_DATABASE: GifItem[] = [
   { url: "https://media.giphy.com/media/3o7aCTPPm4OHfRLSH6/giphy.gif", tags: ["hi", "hello", "greeting", "wave"] },
   { url: "https://media.giphy.com/media/l0MYC0LajbaPoEADu/giphy.gif", tags: ["hey", "greeting", "hello", "there"] },
@@ -50,17 +56,30 @@ const GIF_DATABASE: GifItem[] = [
   { url: "https://media.giphy.com/media/l0HlQwGP3xLJhR9XW/giphy.gif", tags: ["fire", "awesome", "amazing", "lit", "hot"] },
 ];
 
-const AdminChatWidget: React.FC = () => {
-  const [isOpen, setIsOpen] = useState(false);
+const AdminChat: React.FC<AdminChatProps> = ({ 
+  mode = "widget",
+  initialMessages 
+}) => {
+  const [isOpen, setIsOpen] = useState(mode === "fullPage");
   const [message, setMessage] = useState("");
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: "1",
-      text: "Hey! 👋\n\nFor the quickest support, Please ask your full question here. ✨\n\nYou'll be answered instantly by Tickzy, your virtual customer support sidekick, here to lend a hand.\n\n*If you'd rather chat with a real human, just say the word. As we're in busy season, you might have to wait around 5 minutes for a teammate reply.*",
-      sender: "admin",
-      timestamp: new Date(),
-    },
-  ]);
+  const [messages, setMessages] = useState<Message[]>(
+    initialMessages || (mode === "widget" ? [
+      {
+        id: "1",
+        text: "Hey! 👋\n\nFor the quickest support, Please ask your full question here. ✨\n\nYou'll be answered instantly by Tickzy, your virtual customer support sidekick, here to lend a hand.\n\n*If you'd rather chat with a real human, just say the word. As we're in busy season, you might have to wait around 5 minutes for a teammate reply.*",
+        sender: "admin",
+        timestamp: new Date(),
+      },
+    ] : [
+      {
+        id: 1,
+        sender: "admin",
+        text: "Xin chào! Tôi có thể giúp gì cho bạn?",
+        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        timestamp: new Date(),
+      },
+    ])
+  );
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [showGifPicker, setShowGifPicker] = useState(false);
   const [gifSearch, setGifSearch] = useState("");
@@ -83,13 +102,11 @@ const AdminChatWidget: React.FC = () => {
     }
   }, [messages, isOpen]);
 
-  // Cập nhật thời gian thực để hiển thị chính xác
   useEffect(() => {
     setCurrentTime(new Date());
     const interval = setInterval(() => {
       setCurrentTime(new Date());
-    }, 30000); // Cập nhật mỗi 30 giây
-
+    }, 30000);
     return () => clearInterval(interval);
   }, []);
 
@@ -97,7 +114,6 @@ const AdminChatWidget: React.FC = () => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as HTMLElement;
       
-      // Kiểm tra emoji picker
       if (
         showEmojiPicker &&
         emojiPickerRef.current &&
@@ -107,7 +123,6 @@ const AdminChatWidget: React.FC = () => {
         setShowEmojiPicker(false);
       }
       
-      // Kiểm tra GIF picker
       if (
         showGifPicker &&
         gifPickerRef.current &&
@@ -134,12 +149,16 @@ const AdminChatWidget: React.FC = () => {
     }
 
     const imageUrl = URL.createObjectURL(file);
+    const now = mode === "fullPage" 
+      ? new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      : new Date();
 
     const newMessage: Message = {
-      id: Date.now().toString(),
+      id: Date.now(),
       text: message || '',
       sender: "user",
       timestamp: new Date(),
+      ...(mode === "fullPage" && { time: typeof now === "string" ? now : now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }),
       imageUrl: imageUrl,
     };
 
@@ -152,10 +171,13 @@ const AdminChatWidget: React.FC = () => {
 
     setTimeout(() => {
       const adminResponse: Message = {
-        id: (Date.now() + 1).toString(),
-        text: "Cảm ơn bạn đã gửi ảnh! Tôi sẽ xem xét và phản hồi sớm nhất có thể. 😊",
+        id: Date.now() + 1,
+        text: mode === "fullPage" 
+          ? "Cảm ơn bạn đã gửi ảnh! Tôi sẽ xem xét và phản hồi sớm nhất có thể. 😊"
+          : "Cảm ơn bạn đã gửi ảnh! Tôi sẽ xem xét và phản hồi sớm nhất có thể. 😊",
         sender: "admin",
         timestamp: new Date(),
+        ...(mode === "fullPage" && { time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }),
       };
       setMessages((prev) => [...prev, adminResponse]);
     }, 1000);
@@ -164,11 +186,16 @@ const AdminChatWidget: React.FC = () => {
   const handleSendMessage = () => {
     if (!message.trim()) return;
 
+    const now = mode === "fullPage" 
+      ? new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      : new Date();
+
     const newMessage: Message = {
-      id: Date.now().toString(),
+      id: Date.now(),
       text: message.trim(),
       sender: "user",
       timestamp: new Date(),
+      ...(mode === "fullPage" && { time: typeof now === "string" ? now : now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }),
     };
 
     setMessages((prev) => [...prev, newMessage]);
@@ -179,16 +206,19 @@ const AdminChatWidget: React.FC = () => {
 
     setTimeout(() => {
       const adminResponse: Message = {
-        id: (Date.now() + 1).toString(),
-        text: "Cảm ơn bạn đã liên hệ! Tôi sẽ hỗ trợ bạn ngay. 😊",
+        id: Date.now() + 1,
+        text: mode === "fullPage"
+          ? "Cảm ơn, chúng tôi sẽ trả lời sớm!"
+          : "Cảm ơn bạn đã liên hệ! Tôi sẽ hỗ trợ bạn ngay. 😊",
         sender: "admin",
         timestamp: new Date(),
+        ...(mode === "fullPage" && { time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }),
       };
       setMessages((prev) => [...prev, adminResponse]);
-    }, 1000);
+    }, mode === "fullPage" ? 900 : 1000);
   };
 
-  const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSendMessage();
@@ -210,10 +240,9 @@ const AdminChatWidget: React.FC = () => {
     "🎯", "🎮", "🎲", "🃏", "🀄", "🎴", "🎨", "🖼️", "🎭", "🎪",
   ];
 
-  // Filter GIFs theo search query
   const filteredGifs = React.useMemo(() => {
     if (!gifSearch.trim()) {
-      return GIF_DATABASE.slice(0, 12); // Hiển thị 12 GIF đầu tiên khi không search
+      return GIF_DATABASE.slice(0, 12);
     }
     
     const searchLower = gifSearch.toLowerCase().trim();
@@ -221,19 +250,19 @@ const AdminChatWidget: React.FC = () => {
       gif.tags.some(tag => tag.toLowerCase().includes(searchLower))
     );
     
-    // Nếu không tìm thấy, hiển thị tất cả
     return matched.length > 0 ? matched : GIF_DATABASE.slice(0, 12);
   }, [gifSearch]);
 
-  const formatTime = (date: Date) => {
-    const now = currentTime;
-    const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-    
-    if (diffInSeconds < 0) {
-      return "Just now";
+  const formatTime = (date: Date | string) => {
+    if (mode === "fullPage") {
+      return typeof date === "string" ? date : date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     }
+
+    const dateObj = typeof date === "string" ? new Date(date) : date;
+    const now = currentTime;
+    const diffInSeconds = Math.floor((now.getTime() - dateObj.getTime()) / 1000);
     
-    if (diffInSeconds < 60) {
+    if (diffInSeconds < 0 || diffInSeconds < 60) {
       return "Just now";
     }
     
@@ -246,9 +275,98 @@ const AdminChatWidget: React.FC = () => {
     return `${diffInHours}h`;
   };
 
+  // FullPage mode rendering
+  if (mode === "fullPage") {
+    return (
+      <div className="admin-chat admin-chat-fullpage">
+        <div className="chat-header">
+          <div className="chat-header-info">
+            <div className="chat-header-avatar">A</div>
+            <div className="chat-header-text">
+              <div className="chat-header-name">Admin Support</div>
+              <div className="chat-header-subtitle">
+                <span className="chat-status-dot"></span>
+                Online
+              </div>
+            </div>
+          </div>
+          <div className="chat-header-actions">
+            <button className="chat-header-action" title="Search">🔍</button>
+            <button className="chat-header-action" title="More">⋯</button>
+          </div>
+        </div>
+
+        <div className="chat-messages">
+          {messages.map((msg) => (
+            <div
+              key={msg.id}
+              className={`chat-message ${msg.sender === "user" ? "user-message" : "admin-message"}`}
+            >
+              {msg.sender === "admin" && <div className="chat-msg-avatar">A</div>}
+              <div className={`message-bubble ${msg.sender === "user" ? "user-bubble" : "admin-bubble"}`}>
+                {msg.imageUrl && (
+                  <div className="message-image">
+                    <img src={msg.imageUrl} alt="Uploaded" />
+                  </div>
+                )}
+                {msg.text && msg.text.trim() && (
+                  <div className="message-text">{msg.text}</div>
+                )}
+                <div className="message-meta">{msg.time || formatTime(msg.timestamp)}</div>
+              </div>
+              {msg.sender === "user" && <div className="chat-spacer" />}
+            </div>
+          ))}
+          <div ref={messagesEndRef} />
+        </div>
+
+        <div className="chat-input-container">
+          <button className="chat-input-icon" onClick={() => setShowEmojiPicker(!showEmojiPicker)}>😊</button>
+          <textarea
+            className="chat-input"
+            placeholder="Nhập tin nhắn... (Shift+Enter xuống dòng, Enter gửi)"
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            onKeyDown={handleKeyPress}
+            rows={1}
+          />
+          <button className="chat-send-button" onClick={handleSendMessage}>
+            Gửi
+          </button>
+        </div>
+
+        {showEmojiPicker && (
+          <div className="emoji-picker" ref={emojiPickerRef}>
+            <div className="emoji-picker-search">
+              <Search size={18} />
+              <input type="text" placeholder="Search emoji..." />
+            </div>
+            <div className="emoji-picker-section">
+              <div className="emoji-section-title">FREQUENTLY USED</div>
+              <div className="emoji-grid">
+                {emojis.map((emoji, index) => (
+                  <button
+                    key={index}
+                    className="emoji-item"
+                    onClick={() => {
+                      setMessage((prev) => prev + emoji);
+                      setShowEmojiPicker(false);
+                    }}
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Widget mode rendering
   return (
     <>
-      {/* Chat Widget Button - Logo ở góc dưới bên phải */}
       {!isOpen && (
         <button
           className="admin-chat-widget-button"
@@ -261,13 +379,8 @@ const AdminChatWidget: React.FC = () => {
         </button>
       )}
 
-      {/* Chat Window */}
       {isOpen && (
-        <div
-          className="admin-chat-widget"
-          ref={chatContainerRef}
-        >
-          {/* Header */}
+        <div className="admin-chat admin-chat-widget" ref={chatContainerRef}>
           <div className="chat-header">
             <div className="chat-header-info">
               <div className="chat-header-avatar">
@@ -291,7 +404,6 @@ const AdminChatWidget: React.FC = () => {
                 </div>
               </div>
             </div>
-
             <div className="chat-header-actions">
               <button
                 className="chat-header-action"
@@ -303,7 +415,6 @@ const AdminChatWidget: React.FC = () => {
             </div>
           </div>
 
-          {/* Messages Area */}
           <div className="chat-messages">
             {messages.map((msg) => (
               <div
@@ -321,13 +432,9 @@ const AdminChatWidget: React.FC = () => {
                   )}
                   <div className="message-meta">
                     {msg.sender === "admin" ? (
-                      <>
-                        Tickzy • {formatTime(msg.timestamp)}
-                      </>
+                      <>Tickzy • {formatTime(msg.timestamp)}</>
                     ) : (
-                      <>
-                        You • {formatTime(msg.timestamp)}
-                      </>
+                      <>You • {formatTime(msg.timestamp)}</>
                     )}
                   </div>
                 </div>
@@ -336,7 +443,6 @@ const AdminChatWidget: React.FC = () => {
             <div ref={messagesEndRef} />
           </div>
 
-          {/* GIF Picker */}
           {showGifPicker && (
             <div className="gif-picker" ref={gifPickerRef}>
               <div className="gif-picker-search">
@@ -355,7 +461,7 @@ const AdminChatWidget: React.FC = () => {
                     className="gif-item"
                     onClick={() => {
                       const newMessage: Message = {
-                        id: Date.now().toString(),
+                        id: Date.now(),
                         text: message || "",
                         sender: "user",
                         timestamp: new Date(),
@@ -370,23 +476,17 @@ const AdminChatWidget: React.FC = () => {
                   </div>
                 ))}
                 {filteredGifs.length === 0 && (
-                  <div className="gif-empty-state">
-                    Không tìm thấy GIF nào
-                  </div>
+                  <div className="gif-empty-state">Không tìm thấy GIF nào</div>
                 )}
               </div>
             </div>
           )}
 
-          {/* Emoji Picker */}
           {showEmojiPicker && (
             <div className="emoji-picker" ref={emojiPickerRef}>
               <div className="emoji-picker-search">
                 <Search size={18} />
-                <input
-                  type="text"
-                  placeholder="Search emoji..."
-                />
+                <input type="text" placeholder="Search emoji..." />
               </div>
               <div className="emoji-picker-section">
                 <div className="emoji-section-title">FREQUENTLY USED</div>
@@ -408,7 +508,6 @@ const AdminChatWidget: React.FC = () => {
             </div>
           )}
 
-          {/* Input Area */}
           <div className="chat-input-container">
             <div className="chat-input-wrapper">
               <input
@@ -474,7 +573,6 @@ const AdminChatWidget: React.FC = () => {
         </div>
       )}
 
-      {/* Minimize Button - Nút tắt chat ở góc dưới */}
       {isOpen && (
         <button
           className="admin-chat-minimize-button"
@@ -488,5 +586,5 @@ const AdminChatWidget: React.FC = () => {
   );
 };
 
-export default AdminChatWidget;
+export default AdminChat;
 
