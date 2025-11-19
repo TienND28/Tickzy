@@ -32,6 +32,12 @@ const RoleBasedRedirect: React.FC = () => {
       normalizedRole
     });
 
+    // Không redirect checkout page
+    if (currentPath.startsWith('/checkout')) {
+      console.log('✅ [RoleBasedRedirect] Checkout page - no redirect');
+      return;
+    }
+
     // Cho phép User và Organizer truy cập homepage tự do
     // Chỉ redirect admin từ homepage (HomePage đã tự xử lý)
     if (currentPath === '/' || currentPath === '/home') {

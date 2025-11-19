@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAppDispatch } from '../hooks/reduxHooks';
 import { setCredentials } from '../features/auth/authSlice';
@@ -17,6 +17,30 @@ const GoogleCallbackPage: React.FC = () => {
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
   const [successUser, setSuccessUser] = useState<any>(null);
   const [pendingEmail, setPendingEmail] = useState('');
+
+  // Helper function để xử lý redirect sau login thành công
+  const handleSuccessfulLogin = useCallback((user: any) => {
+    // Kiểm tra xem có pending ticket purchase không
+    const pendingTicket = sessionStorage.getItem('pending_ticket_purchase');
+    if (pendingTicket) {
+      try {
+        const ticketData = JSON.parse(pendingTicket);
+        sessionStorage.removeItem('pending_ticket_purchase');
+        sessionStorage.removeItem('auth_return_url');
+        
+        // Chuyển đến trang checkout với thông tin vé đã lưu
+        navigate("/checkout", { state: ticketData, replace: true });
+        return;
+      } catch (error) {
+        console.error('Error parsing pending ticket data:', error);
+      }
+    }
+    
+    // Không có pending ticket -> redirect bình thường
+    const returnUrl = sessionStorage.getItem('auth_return_url') || '/';
+    sessionStorage.removeItem('auth_return_url');
+    navigate(returnUrl, { replace: true });
+  }, [navigate]);
 
   useEffect(() => {
     const handleGoogleCallback = async () => {
@@ -72,48 +96,65 @@ const GoogleCallbackPage: React.FC = () => {
           
           // Xác định thông báo lỗi phù hợp
           let errorMsg = 'Đăng nhập thất bại';
-          let shouldShowModal = true;
+          let shouldShowModal = false;
           
           // Nếu user cancel (access_denied hoặc user_cancelled)
           if (error === 'access_denied' || error === 'user_cancelled') {
             console.log('User cancelled Google login');
             errorMsg = 'Bạn đã hủy đăng nhập bằng Google';
-            shouldShowModal = true;
+            shouldShowModal = true; // Mở login modal khi user cancel
           } else {
-            // Các error khác
+            // Các error khác (thực sự có lỗi)
             errorMsg = `Đăng nhập thất bại: ${error}`;
             shouldShowModal = true;
           }
           
-          setStatus('error');
-          setErrorMessage(errorMsg);
+          // Không set error status cho user cancel để không hiển thị trang error
+          if (error !== 'access_denied' && error !== 'user_cancelled') {
+            setStatus('error');
+            setErrorMessage(errorMsg);
+          }
           
           // Xử lý popup mode (nếu đang ở trong popup)
           if (window.opener && !window.opener.closed) {
-            try {
-              window.opener.postMessage({
-                type: 'GOOGLE_LOGIN_ERROR',
-                error: errorMsg,
-                shouldOpenLogin: shouldShowModal
-              }, '*');
-              console.log('✅ Sent error message to parent window');
-            } catch (err) {
-              console.error('Error sending message:', err);
+            // Nếu user cancel, gửi message để parent biết user đã cancel
+            if (error === 'access_denied' || error === 'user_cancelled') {
+              console.log('User cancelled - sending cancel message to parent');
+              try {
+                window.opener.postMessage({
+                  type: 'GOOGLE_LOGIN_CANCELLED',
+                  error: errorMsg
+                }, '*');
+              } catch (err) {
+                console.error('Error sending cancel message:', err);
+              }
+              setTimeout(() => window.close(), 100);
+            } else {
+              // Chỉ gửi message cho các lỗi thực sự
+              try {
+                window.opener.postMessage({
+                  type: 'GOOGLE_LOGIN_ERROR',
+                  error: errorMsg,
+                  shouldOpenLogin: shouldShowModal
+                }, '*');
+                console.log('✅ Sent error message to parent window');
+              } catch (err) {
+                console.error('Error sending message:', err);
+              }
+              
+              // Đóng popup sau khi gửi message
+              setTimeout(() => {
+                window.close();
+              }, 300);
             }
-            
-            // Đóng popup sau khi gửi message
-            setTimeout(() => {
-              window.close();
-            }, 300);
           } else {
-            // Nếu không phải popup, lấy returnUrl và redirect về trang parent
-            const returnUrl = sessionStorage.getItem('auth_return_url') || '/';
+            // User cancel: về trang chủ và mở login modal
             sessionStorage.removeItem('auth_return_url');
-            
-            if (shouldShowModal) {
-              openLoginModal();
-            }
-            setTimeout(() => navigate(returnUrl), 500);
+            setTimeout(() => {
+              navigate('/', { replace: true });
+              // Mở login modal sau khi đã về trang chủ
+              setTimeout(() => openLoginModal(), 200);
+            }, 100);
           }
           return;
         }
@@ -257,21 +298,13 @@ const GoogleCallbackPage: React.FC = () => {
                 console.warn('⚠️ [GoogleCallback] BroadcastChannel not available:', error);
               }
               
-              // Redirect về homepage ngay lập tức, không hiển thị trang thành công
-              const returnUrl = sessionStorage.getItem('auth_return_url') || '/';
-              sessionStorage.removeItem('auth_return_url');
-              
-              console.log('✅ [GoogleCallback] Redirecting to homepage immediately:', returnUrl);
-              navigate(returnUrl, { replace: true });
+              // Redirect với logic xử lý pending ticket
+              console.log('✅ [GoogleCallback] New tab from email - redirecting with pending ticket check');
+              handleSuccessfulLogin(user);
             } else {
-              // Same tab - lấy returnUrl và redirect về trang parent ngay
-              const returnUrl = sessionStorage.getItem('auth_return_url') || '/';
-              sessionStorage.removeItem('auth_return_url');
-              
-              console.log('✅ [GoogleCallback] Same tab mode - redirecting to parent page:', returnUrl);
-              
-              // Redirect về trang parent ngay lập tức
-              navigate(returnUrl, { replace: true });
+              // Same tab - redirect với logic xử lý pending ticket  
+              console.log('✅ [GoogleCallback] Same tab mode - redirecting with pending ticket check');
+              handleSuccessfulLogin(user);
             }
             return;
           } catch (parseError) {
@@ -316,7 +349,7 @@ const GoogleCallbackPage: React.FC = () => {
         console.log('Calling backend with code:', code);
 
         try {
-          const response = await axiosClient.get(`/auth/google/callback?code=${code}&state=${state || ''}`);
+          const response = await axiosClient.get(`/api/auth/google/callback?code=${code}&state=${state || ''}`);
           
           console.log('Backend response:', response.data);
 
@@ -453,18 +486,21 @@ const GoogleCallbackPage: React.FC = () => {
             window.close();
           }, 300);
         } else {
-          // Lấy returnUrl và redirect về trang parent
+          // Lỗi thực sự: về trang chủ và mở login modal  
           const returnUrl = sessionStorage.getItem('auth_return_url') || '/';
           sessionStorage.removeItem('auth_return_url');
           
-          openLoginModal();
-          setTimeout(() => navigate(returnUrl), 300);
+          setTimeout(() => {
+            navigate(returnUrl, { replace: true });
+            // Mở login modal để user thử lại
+            setTimeout(() => openLoginModal(), 200);
+          }, 100);
         }
       }
     };
 
     handleGoogleCallback();
-  }, [searchParams, navigate, dispatch, openLoginModal]);
+  }, [searchParams, navigate, dispatch, openLoginModal, handleSuccessfulLogin]);
 
   // If this page is opened as a popup (window.opener exists) we avoid rendering the large
   // inline card UI — the popup will send a postMessage to the opener and close itself.
@@ -554,7 +590,28 @@ const GoogleCallbackPage: React.FC = () => {
                 <div style={{ fontSize: '48px', color: '#f44336', marginBottom: '20px' }}>✗</div>
                 <p style={{ color: '#f44336', fontSize: '18px', fontWeight: 'bold' }}>Đăng nhập thất bại!</p>
                 <p style={{ color: '#666', fontSize: '14px', marginBottom: '20px' }}>{errorMessage}</p>
-                <p style={{ color: '#999', fontSize: '12px' }}>Đang chuyển về trang đăng nhập...</p>
+                {errorMessage.includes('hủy đăng nhập') ? (
+                  <>
+                    <button
+                      onClick={() => navigate('/', { replace: true })}
+                      style={{
+                        background: '#2196f3',
+                        color: 'white',
+                        border: 'none',
+                        padding: '10px 20px',
+                        borderRadius: '5px',
+                        cursor: 'pointer',
+                        fontSize: '14px',
+                        marginBottom: '10px'
+                      }}
+                    >
+                      Về trang chủ
+                    </button>
+                    <p style={{ color: '#999', fontSize: '12px' }}>Hoặc tab này sẽ tự động đóng trong giây lát...</p>
+                  </>
+                ) : (
+                  <p style={{ color: '#999', fontSize: '12px' }}>Đang chuyển về trang đăng nhập...</p>
+                )}
               </>
             )}
           </div>
