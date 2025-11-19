@@ -484,6 +484,12 @@ export const initiateGoogleLogin = (): Promise<AuthResponse> => {
         popup?.close();
         window.removeEventListener('message', handleMessage);
         reject(new Error(event.data.error));
+      } else if (event.data.type === 'GOOGLE_LOGIN_CANCELLED') {
+        console.log('ℹ️ User cancelled Google login');
+        popup?.close();
+        window.removeEventListener('message', handleMessage);
+        // Reject với error đặc biệt để có thể handle khác với error thật
+        reject(new Error('USER_CANCELLED'));
       }
     };
 

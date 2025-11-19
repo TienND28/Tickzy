@@ -1,5 +1,7 @@
 import React from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { useAppSelector } from "../../hooks/reduxHooks";
+import { useAuthModal } from "../../contexts/LoginModalContext";
 import "./EventDetailsPage.scss";
 
 // Mock data for different events
@@ -307,6 +309,8 @@ const defaultEventData = {
 const EventDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const user = useAppSelector((state) => state.auth.user);
+  const { openLoginModal } = useAuthModal();
 
   const eventData = eventDetailsData[id || ""] || defaultEventData;
 
@@ -341,8 +345,9 @@ const EventDetailsPage: React.FC = () => {
 
               <button 
                 className="buy-ticket-btn" 
-                onClick={() => navigate("/checkout", {
-                  state: {
+                onClick={() => {
+                  // Tạo thông tin vé để lưu
+                  const ticketInfo = {
                     eventInfo: {
                       id: id || "",
                       title: eventData.title,
@@ -358,8 +363,27 @@ const EventDetailsPage: React.FC = () => {
                         : eventData.price || 300000,
                       quantity: 1
                     }
+                  };
+
+                  console.log('🎫 [EventDetailsPage] Buy ticket clicked, user:', !!user);
+                  console.log('🎫 [EventDetailsPage] Ticket info:', ticketInfo);
+                  
+                  if (user) {
+                    // Đã login -> Chuyển thẳng đến trang thanh toán
+                    console.log('✅ [EventDetailsPage] User logged in, navigating to checkout');
+                    navigate("/checkout", { state: ticketInfo });
+                  } else {
+                    // Chưa login -> Lưu thông tin vé và mở login modal
+                    console.log('🔒 [EventDetailsPage] User not logged in, saving ticket and opening modal');
+                    sessionStorage.setItem('pending_ticket_purchase', JSON.stringify(ticketInfo));
+                    sessionStorage.setItem('auth_return_url', '/checkout');
+                    console.log('💾 [EventDetailsPage] Saved to sessionStorage:', {
+                      pendingTicket: sessionStorage.getItem('pending_ticket_purchase'),
+                      returnUrl: sessionStorage.getItem('auth_return_url')
+                    });
+                    openLoginModal();
                   }
-                })}
+                }}
               >
                 Mua vé ngay
               </button>

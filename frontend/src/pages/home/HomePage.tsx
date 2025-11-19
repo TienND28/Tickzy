@@ -600,7 +600,47 @@ const HomePage: React.FC = () => {
                       </div>
                     </div>
 
-                    <button className="buy-ticket-btn">
+                    <button 
+                      className="buy-ticket-btn"
+                      onClick={(e) => {
+                        e.stopPropagation(); // Ngăn event bubbling lên div cha
+                        
+                        // Tạo thông tin vé để lưu
+                        const ticketInfo = {
+                          eventInfo: {
+                            id: event.id,
+                            title: event.title,
+                            date: event.date,
+                            location: event.location,
+                            address: event.location, // HomePage không có address riêng
+                            poster: event.image
+                          },
+                          ticketInfo: {
+                            type: "VÉ TIÊU CHUẨN",
+                            price: typeof event.price === "string" 
+                              ? parseInt(event.price.replace(/\./g, "").replace(/[^\d]/g, "")) || 300000
+                              : 300000,
+                            quantity: 1
+                          }
+                        };
+
+                        if (user) {
+                          // Đã login -> Chuyển thẳng đến trang thanh toán
+                          navigate("/checkout", { state: ticketInfo });
+                        } else {
+                          // Chưa login -> Lưu thông tin vé và mở login modal
+                          console.log('💾 [HomePage] Saving ticket to sessionStorage:', ticketInfo);
+                          sessionStorage.setItem('pending_ticket_purchase', JSON.stringify(ticketInfo));
+                          sessionStorage.setItem('auth_return_url', '/checkout');
+                          
+                          // Verify data was saved
+                          const saved = sessionStorage.getItem('pending_ticket_purchase');
+                          console.log('✅ [HomePage] Verified saved data:', saved);
+                          
+                          openLoginModal();
+                        }
+                      }}
+                    >
                       <span>Mua vé ngay</span>
                       <span className="btn-arrow">→</span>
                     </button>

@@ -34,6 +34,18 @@ const CheckoutPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const user = useAppSelector((state) => state.auth.user);
 
+  // Debug: Log khi CheckoutPage được mount
+  useEffect(() => {
+    console.log('🏁 [CheckoutPage] Component mounted!');
+    console.log('🏁 [CheckoutPage] Location:', location.pathname);
+    console.log('🏁 [CheckoutPage] User:', user?.email);
+    console.log('🏁 [CheckoutPage] Params ID:', id);
+    
+    return () => {
+      console.log('🏁 [CheckoutPage] Component unmounting');
+    };
+  }, []);
+
   // State từ location state hoặc params
   const [eventInfo, setEventInfo] = useState<EventInfo | null>(null);
   const [ticketInfo, setTicketInfo] = useState<TicketInfo>({
@@ -81,8 +93,11 @@ const CheckoutPage: React.FC = () => {
   };
 
   useEffect(() => {
+    console.log('🎫 [CheckoutPage] useEffect triggered, location state:', location.state);
+    
     // Lấy thông tin sự kiện từ location state hoặc params
     if (location.state?.eventInfo) {
+      console.log('✅ [CheckoutPage] Found eventInfo in location state:', location.state.eventInfo);
       setEventInfo(location.state.eventInfo);
     } else if (id && mockEventData[id]) {
       setEventInfo(mockEventData[id]);
@@ -99,10 +114,12 @@ const CheckoutPage: React.FC = () => {
 
     // Lấy thông tin vé từ location state
     if (location.state?.ticketInfo) {
+      console.log('🎟️ [CheckoutPage] Found ticketInfo in location state:', location.state.ticketInfo);
       const incomingTicketInfo = location.state.ticketInfo;
       // Kiểm tra xem loại vé có trong danh sách có sẵn không
       const ticketTypeExists = availableTicketTypes.some(t => t.name === incomingTicketInfo.type);
       if (ticketTypeExists) {
+        console.log('✅ [CheckoutPage] Ticket type exists, setting ticket info');
         setTicketInfo(incomingTicketInfo);
       } else {
         // Nếu không có, sử dụng loại vé đầu tiên trong danh sách
