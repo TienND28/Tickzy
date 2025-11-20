@@ -394,7 +394,7 @@
       }
 
       &:not(.clickable) {
-        cursor: not-allowed;
+        cursor: default;
         opacity: 0.6;
       }
     }
@@ -519,7 +519,7 @@
     .image-upload-box {
       position: relative;
       border: 2px dashed #ddd;
-      border-radius: 8px;
+      border-radius: 10px;
       background: #f8f9fa;
       overflow: hidden;
       width: 100%;
@@ -829,7 +829,7 @@
 
       &:disabled {
         opacity: 0.5;
-        cursor: not-allowed;
+        cursor: default;
       }
 
       svg {
@@ -1346,7 +1346,7 @@
 
       &:disabled {
         opacity: 0.5;
-        cursor: not-allowed;
+        cursor: default;
       }
     }
   }
@@ -1850,6 +1850,15 @@
             gap: 1.5rem;
             position: relative;
             overflow: visible;
+            margin-bottom: 1.5rem;
+
+            &:first-of-type {
+              margin-bottom: 2rem;
+            }
+
+            &:last-of-type {
+              margin-bottom: 0;
+            }
           }
 
           .date-time-field {
@@ -1875,6 +1884,8 @@
                 width: 100%;
                 font-size: 0.95rem;
                 transition: all 0.2s;
+                position: relative;
+                z-index: 1; // Ensure input has lower z-index than picker
                 
                 &:focus,
                 &.focused {
@@ -2130,7 +2141,7 @@
           &:disabled {
             background: #e5e7eb;
             color: #9ca3af;
-            cursor: not-allowed;
+            cursor: default;
             opacity: 0.6;
           }
 
@@ -2169,7 +2180,7 @@
         &:disabled {
           background: #e5e7eb;
           color: #9ca3af;
-          cursor: not-allowed;
+          cursor: default;
           opacity: 0.6;
         }
 
@@ -2420,7 +2431,7 @@
         &:disabled {
           background: #e5e7eb;
           color: #9ca3af;
-          cursor: not-allowed;
+          cursor: default;
           opacity: 0.6;
         }
       }
@@ -2773,7 +2784,7 @@
 
                         &.disabled {
                           color: #d1d5db !important;
-                          cursor: not-allowed !important;
+                          cursor: default !important;
                           opacity: 0.3 !important;
                           background: #f9fafb !important;
                           pointer-events: none !important;
@@ -2924,7 +2935,7 @@
                     align-items: center;
                     justify-content: center;
                     cursor: pointer;
-                    color: #333;
+                    color: #000; // Màu đen cho ngày có thể chọn
                     font-size: 0.85rem;
                     min-height: 36px;
                     min-width: 36px;
@@ -2957,32 +2968,32 @@
 
                     &.past-date {
                       // Màu xám rõ ràng cho các ngày đã qua - luôn override các style khác
-                      color: #6b7280 !important;
-                      opacity: 0.6 !important;
+                      color: #9ca3af !important; // Màu xám cho ngày không thể chọn
+                      opacity: 1 !important;
                       background: transparent !important;
                       font-weight: normal !important;
-                      cursor: not-allowed !important;
+                      cursor: default !important;
                       
                       // Override selected nếu có
                       &.selected {
-                        color: #6b7280 !important;
+                        color: #9ca3af !important; // Màu xám cho ngày không thể chọn
                         background: transparent !important;
                         border-color: transparent !important;
-                        opacity: 0.6 !important;
+                        opacity: 1 !important;
                       }
                       
                       // Áp dụng cho tất cả past-date
                       &:not(.selected) {
-                        cursor: not-allowed !important;
-                        color: #6b7280 !important;
-                        opacity: 0.6 !important;
+                        cursor: default !important;
+                        color: #9ca3af !important; // Màu xám cho ngày không thể chọn
+                        opacity: 1 !important;
                         background: transparent !important;
                       }
                       
                       // Đảm bảo màu xám ngay cả khi hover
                       &:hover {
-                        color: #6b7280 !important;
-                        opacity: 0.6 !important;
+                        color: #9ca3af !important; // Màu xám cho ngày không thể chọn
+                        opacity: 1 !important;
                         background: transparent !important;
                       }
                       
@@ -3000,10 +3011,10 @@
                       
                       // Override today nếu có
                       &.today.past-date {
-                        color: #6b7280 !important;
+                        color: #9ca3af !important; // Màu xám cho ngày không thể chọn
                         background: transparent !important;
                         border-color: transparent !important;
-                        opacity: 0.6 !important;
+                        opacity: 1 !important;
                       }
                     }
 
@@ -3015,10 +3026,10 @@
                       
                       // Không áp dụng nếu là past-date
                       &.past-date {
-                        color: #6b7280 !important;
+                        color: #9ca3af !important; // Màu xám cho ngày không thể chọn
                         background: transparent !important;
                         border-color: transparent !important;
-                        opacity: 0.6 !important;
+                        opacity: 1 !important;
                       }
                     }
 
@@ -3031,28 +3042,28 @@
                       
                       // Không áp dụng nếu là past-date
                       &.past-date {
-                        color: #6b7280 !important;
+                        color: #9ca3af !important; // Màu xám cho ngày không thể chọn
                         background: transparent !important;
                         border-color: transparent !important;
-                        opacity: 0.6 !important;
+                        opacity: 1 !important;
                       }
                     }
 
                     &.disabled {
-                      color: #d1d5db !important;
-                      cursor: not-allowed !important;
-                      opacity: 0.3 !important;
-                      background: #f9fafb !important;
+                      color: #9ca3af !important; // Màu xám cho ngày không thể chọn
+                      cursor: default !important;
+                      opacity: 1 !important;
+                      background: transparent !important;
                       pointer-events: none !important;
                       position: relative;
-                      filter: grayscale(100%) brightness(0.8) !important;
+                      filter: none !important;
                       border-color: transparent !important;
                       font-weight: normal !important;
                       
                       // Override today styles when disabled
                       &.today {
-                        background: #f9fafb !important;
-                        color: #d1d5db !important;
+                        background: transparent !important;
+                        color: #9ca3af !important; // Màu xám cho ngày không thể chọn
                         border-color: transparent !important;
                       }
                       
@@ -3072,9 +3083,9 @@
                     
                     // Kết hợp other-month và disabled
                     &.other-month.disabled {
-                      opacity: 0.25 !important;
-                      color: #d1d5db !important;
-                      filter: grayscale(100%) brightness(0.75) !important;
+                      opacity: 0.7 !important;
+                      color: #9ca3af !important; // Màu xám cho ngày không thể chọn
+                      filter: none !important;
                     }
                     
                     // Disabled trong tháng hiện tại (không phải other-month)
@@ -3202,7 +3213,7 @@
 
                 &:disabled {
                   opacity: 0.5;
-                  cursor: not-allowed;
+                  cursor: default;
                 }
               }
             }
@@ -3242,7 +3253,7 @@
       &:disabled {
         background: #444;
         color: #888;
-        cursor: not-allowed;
+        cursor: default;
         opacity: 0.6;
       }
     }
@@ -3396,6 +3407,9 @@
         font-weight: 500;
         margin-bottom: 0.5rem;
         display: block;
+        white-space: nowrap;
+        min-height: 1.5rem;
+        line-height: 1.5rem;
 
         .required {
           color: #ef4444;
@@ -3438,11 +3452,30 @@
           
           .price-input-group {
             display: flex;
-            gap: 1rem;
-            align-items: flex-end;
+            flex-direction: column;
+            gap: 0.75rem;
 
-            .price-input {
-              flex: 0 0 200px;
+            .price-input-wrapper {
+              display: flex;
+              align-items: center;
+              position: relative;
+              width: 100%;
+
+              .price-input {
+                flex: 1;
+                width: 100%;
+                padding-right: 4.5rem;
+                min-width: 0;
+              }
+
+              .currency-suffix {
+                position: absolute;
+                right: 1rem;
+                color: #6b7280;
+                font-size: 0.95rem;
+                pointer-events: none;
+                white-space: nowrap;
+              }
             }
 
             .checkbox-label {
@@ -3519,6 +3552,32 @@
         margin-bottom: 1.25rem;
         align-items: start;
 
+        // Đảm bảo các form-field trong form-row không có margin-bottom thừa
+        .form-field {
+          margin-bottom: 0;
+          width: 100%;
+          min-width: 0;
+
+          &.price-field {
+            margin-bottom: 0;
+            width: 100%;
+          }
+        }
+
+        // Tên loại vé, Giá vé và Tổng số lượng vé - 3 cột cân đối
+        &.three-columns-row {
+          grid-template-columns: repeat(3, 1fr);
+          align-items: start;
+          gap: 1.25rem;
+        }
+
+        // Giá vé và Tổng số lượng vé - 2 columns bằng nhau và dài ra
+        &.price-quantity-row {
+          grid-template-columns: 1fr 1fr;
+          align-items: start;
+          gap: 1.25rem;
+        }
+
         // Giá vé và Miễn phí - 1 column (price-field takes full width)
         &:first-of-type {
           grid-template-columns: 1fr;
@@ -3532,6 +3591,13 @@
         // Thời gian bán vé - 2 columns
         &.date-time-row {
           grid-template-columns: repeat(2, 1fr);
+        }
+
+        // Mô tả và Hình ảnh - mô tả chiếm phần lớn không gian
+        &.description-image-row {
+          grid-template-columns: 10fr 200px;
+          margin-bottom: 0;
+          align-items: start;
         }
 
         // Thông tin vé và Hình ảnh - 2 columns
@@ -3825,7 +3891,7 @@
         &:disabled {
           background: #e5e7eb;
           color: #9ca3af;
-          cursor: not-allowed;
+          cursor: default;
           opacity: 0.6;
         }
       }
@@ -4231,7 +4297,7 @@
 
           &.disabled {
             color: #888;
-            cursor: not-allowed;
+            cursor: default;
           }
         }
       }
@@ -4363,7 +4429,7 @@
       &:disabled {
         background: #444;
         color: #888;
-        cursor: not-allowed;
+        cursor: default;
         opacity: 0.6;
       }
     }
@@ -4722,7 +4788,7 @@
 
                         &.disabled {
                           color: #d1d5db !important;
-                          cursor: not-allowed !important;
+                          cursor: default !important;
                           opacity: 0.3 !important;
                           background: #f9fafb !important;
                           pointer-events: none !important;
@@ -4869,7 +4935,7 @@
                     align-items: center;
                     justify-content: center;
                     cursor: pointer;
-                    color: #333;
+                    color: #000; // Màu đen cho ngày có thể chọn
                     font-size: 0.85rem;
                     min-height: 36px;
                     min-width: 36px;
@@ -4902,32 +4968,32 @@
 
                     &.past-date {
                       // Màu xám rõ ràng cho các ngày đã qua - luôn override các style khác
-                      color: #6b7280 !important;
-                      opacity: 0.6 !important;
+                      color: #9ca3af !important; // Màu xám cho ngày không thể chọn
+                      opacity: 1 !important;
                       background: transparent !important;
                       font-weight: normal !important;
-                      cursor: not-allowed !important;
+                      cursor: default !important;
                       
                       // Override selected nếu có
                       &.selected {
-                        color: #6b7280 !important;
+                        color: #9ca3af !important; // Màu xám cho ngày không thể chọn
                         background: transparent !important;
                         border-color: transparent !important;
-                        opacity: 0.6 !important;
+                        opacity: 1 !important;
                       }
                       
                       // Áp dụng cho tất cả past-date
                       &:not(.selected) {
-                        cursor: not-allowed !important;
-                        color: #6b7280 !important;
-                        opacity: 0.6 !important;
+                        cursor: default !important;
+                        color: #9ca3af !important; // Màu xám cho ngày không thể chọn
+                        opacity: 1 !important;
                         background: transparent !important;
                       }
                       
                       // Đảm bảo màu xám ngay cả khi hover
                       &:hover {
-                        color: #6b7280 !important;
-                        opacity: 0.6 !important;
+                        color: #9ca3af !important; // Màu xám cho ngày không thể chọn
+                        opacity: 1 !important;
                         background: transparent !important;
                       }
                       
@@ -4945,10 +5011,10 @@
                       
                       // Override today nếu có
                       &.today.past-date {
-                        color: #6b7280 !important;
+                        color: #9ca3af !important; // Màu xám cho ngày không thể chọn
                         background: transparent !important;
                         border-color: transparent !important;
-                        opacity: 0.6 !important;
+                        opacity: 1 !important;
                       }
                     }
 
@@ -4960,10 +5026,10 @@
                       
                       // Không áp dụng nếu là past-date
                       &.past-date {
-                        color: #6b7280 !important;
+                        color: #9ca3af !important; // Màu xám cho ngày không thể chọn
                         background: transparent !important;
                         border-color: transparent !important;
-                        opacity: 0.6 !important;
+                        opacity: 1 !important;
                       }
                     }
 
@@ -4976,28 +5042,28 @@
                       
                       // Không áp dụng nếu là past-date
                       &.past-date {
-                        color: #6b7280 !important;
+                        color: #9ca3af !important; // Màu xám cho ngày không thể chọn
                         background: transparent !important;
                         border-color: transparent !important;
-                        opacity: 0.6 !important;
+                        opacity: 1 !important;
                       }
                     }
 
                     &.disabled {
-                      color: #d1d5db !important;
-                      cursor: not-allowed !important;
-                      opacity: 0.3 !important;
-                      background: #f9fafb !important;
+                      color: #9ca3af !important; // Màu xám cho ngày không thể chọn
+                      cursor: default !important;
+                      opacity: 1 !important;
+                      background: transparent !important;
                       pointer-events: none !important;
                       position: relative;
-                      filter: grayscale(100%) brightness(0.8) !important;
+                      filter: none !important;
                       border-color: transparent !important;
                       font-weight: normal !important;
                       
                       // Override today styles when disabled
                       &.today {
-                        background: #f9fafb !important;
-                        color: #d1d5db !important;
+                        background: transparent !important;
+                        color: #9ca3af !important; // Màu xám cho ngày không thể chọn
                         border-color: transparent !important;
                       }
                       
@@ -5017,9 +5083,9 @@
                     
                     // Kết hợp other-month và disabled
                     &.other-month.disabled {
-                      opacity: 0.25 !important;
-                      color: #d1d5db !important;
-                      filter: grayscale(100%) brightness(0.75) !important;
+                      opacity: 0.7 !important;
+                      color: #9ca3af !important; // Màu xám cho ngày không thể chọn
+                      filter: none !important;
                     }
                     
                     // Disabled trong tháng hiện tại (không phải other-month)
@@ -5147,7 +5213,7 @@
 
                 &:disabled {
                   opacity: 0.5;
-                  cursor: not-allowed;
+                  cursor: default;
                 }
               }
             }
@@ -5187,7 +5253,7 @@
       &:disabled {
         background: #444;
         color: #888;
-        cursor: not-allowed;
+        cursor: default;
         opacity: 0.6;
       }
     }
@@ -5341,6 +5407,9 @@
         font-weight: 500;
         margin-bottom: 0.5rem;
         display: block;
+        white-space: nowrap;
+        min-height: 1.5rem;
+        line-height: 1.5rem;
 
         .required {
           color: #ef4444;
@@ -5383,11 +5452,30 @@
           
           .price-input-group {
             display: flex;
-            gap: 1rem;
-            align-items: flex-end;
+            flex-direction: column;
+            gap: 0.75rem;
 
-            .price-input {
-              flex: 0 0 200px;
+            .price-input-wrapper {
+              display: flex;
+              align-items: center;
+              position: relative;
+              width: 100%;
+
+              .price-input {
+                flex: 1;
+                width: 100%;
+                padding-right: 4.5rem;
+                min-width: 0;
+              }
+
+              .currency-suffix {
+                position: absolute;
+                right: 1rem;
+                color: #6b7280;
+                font-size: 0.95rem;
+                pointer-events: none;
+                white-space: nowrap;
+              }
             }
 
             .checkbox-label {
@@ -5464,6 +5552,32 @@
         margin-bottom: 1.25rem;
         align-items: start;
 
+        // Đảm bảo các form-field trong form-row không có margin-bottom thừa
+        .form-field {
+          margin-bottom: 0;
+          width: 100%;
+          min-width: 0;
+
+          &.price-field {
+            margin-bottom: 0;
+            width: 100%;
+          }
+        }
+
+        // Tên loại vé, Giá vé và Tổng số lượng vé - 3 cột cân đối
+        &.three-columns-row {
+          grid-template-columns: repeat(3, 1fr);
+          align-items: start;
+          gap: 1.25rem;
+        }
+
+        // Giá vé và Tổng số lượng vé - 2 columns bằng nhau và dài ra
+        &.price-quantity-row {
+          grid-template-columns: 1fr 1fr;
+          align-items: start;
+          gap: 1.25rem;
+        }
+
         // Giá vé và Miễn phí - 1 column (price-field takes full width)
         &:first-of-type {
           grid-template-columns: 1fr;
@@ -5477,6 +5591,13 @@
         // Thời gian bán vé - 2 columns
         &.date-time-row {
           grid-template-columns: repeat(2, 1fr);
+        }
+
+        // Mô tả và Hình ảnh - mô tả chiếm phần lớn không gian
+        &.description-image-row {
+          grid-template-columns: 3fr 200px;
+          margin-bottom: 0;
+          align-items: start;
         }
 
         // Thông tin vé và Hình ảnh - 2 columns
@@ -5717,8 +5838,88 @@
     .modal-footer {
       padding: 1.5rem 2rem;
       border-top: 1px solid #e5e7eb;
-      display: flex;
-      justify-content: center;
+
+      .modal-footer-actions {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        align-items: center;
+
+        .btn-add-more {
+          background: #ffffff;
+          border: 2px solid #10b981;
+          color: #10b981;
+          padding: 0.75rem 1.75rem;
+          border-radius: 8px;
+          font-size: 0.95rem;
+          font-weight: 600;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 0.5rem;
+          transition: all 0.2s;
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+
+          svg {
+            transition: transform 0.2s;
+          }
+
+          &:hover {
+            background: #10b981;
+            color: #ffffff;
+            border-color: #10b981;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+            transform: translateY(-1px);
+
+            svg {
+              transform: scale(1.1);
+            }
+          }
+
+          &:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 6px rgba(16, 185, 129, 0.2);
+          }
+
+          span {
+            white-space: nowrap;
+          }
+        }
+
+        .btn-save {
+          background: #10b981;
+          border: none;
+          color: #fff;
+          padding: 0.75rem 2rem;
+          border-radius: 8px;
+          font-size: 0.95rem;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s;
+          min-width: 120px;
+          box-shadow: 0 2px 4px rgba(16, 185, 129, 0.2);
+
+          &:hover:not(:disabled) {
+            background: #059669;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+            transform: translateY(-1px);
+          }
+
+          &:active:not(:disabled) {
+            transform: translateY(0);
+            box-shadow: 0 2px 6px rgba(16, 185, 129, 0.2);
+          }
+
+          &:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+            opacity: 0.6;
+            box-shadow: none;
+            transform: none;
+          }
+        }
+      }
 
       .btn-save {
         background: #10b981;
@@ -5734,6 +5935,116 @@
 
         &:hover {
           background: #059669;
+        }
+      }
+    }
+
+    .created-tickets-list {
+      margin-top: 1.5rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid #e5e7eb;
+
+      .created-tickets-header {
+        margin-bottom: 1rem;
+
+        h4 {
+          color: #374151;
+          font-size: 0.95rem;
+          font-weight: 600;
+          margin: 0;
+        }
+      }
+
+      .created-tickets-items {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        max-height: 200px;
+        overflow-y: auto;
+
+        .created-ticket-item {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 0.75rem 1rem;
+          background: #f9fafb;
+          border: 1px solid #e5e7eb;
+          border-radius: 6px;
+          cursor: pointer;
+          transition: all 0.2s;
+
+          &:hover {
+            background: #f0f9ff;
+            border-color: #10b981;
+            box-shadow: 0 2px 8px rgba(16, 185, 129, 0.1);
+            transform: translateY(-1px);
+          }
+
+          &:active {
+            transform: translateY(0);
+            box-shadow: 0 1px 4px rgba(16, 185, 129, 0.1);
+          }
+
+          &.editing {
+            background: #ecfdf5;
+            border-color: #10b981;
+            border-width: 2px;
+            box-shadow: 0 2px 8px rgba(16, 185, 129, 0.15);
+          }
+
+          .created-ticket-info {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex: 1;
+            min-width: 0;
+
+            svg {
+              color: #6b7280;
+              flex-shrink: 0;
+            }
+
+            .created-ticket-name {
+              color: #1f2937;
+              font-weight: 500;
+              font-size: 0.9rem;
+              flex-shrink: 0;
+            }
+
+            .created-ticket-price {
+              color: #10b981;
+              font-weight: 600;
+              font-size: 0.9rem;
+              margin-left: 0.5rem;
+              flex-shrink: 0;
+            }
+
+            .created-ticket-quantity {
+              color: #6b7280;
+              font-size: 0.85rem;
+              flex-shrink: 0;
+            }
+          }
+
+          .remove-created-ticket-btn {
+            background: transparent;
+            border: none;
+            color: #ef4444;
+            cursor: pointer;
+            padding: 0.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 4px;
+            transition: background 0.2s;
+            flex-shrink: 0;
+
+            &:hover {
+              background: rgba(239, 68, 68, 0.1);
+            }
+          }
         }
       }
     }
@@ -5770,7 +6081,7 @@
         &:disabled {
           background: #e5e7eb;
           color: #9ca3af;
-          cursor: not-allowed;
+          cursor: default;
           opacity: 0.6;
         }
       }
@@ -6314,9 +6625,11 @@
     padding: 0.75rem !important;
     border-radius: 8px !important; // Rounded corners for main container
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3) !important;
-    z-index: 10000 !important;
+    z-index: 99999 !important;
     margin: 0 !important;
     overflow: visible !important;
+    pointer-events: auto !important; // Ensure picker is clickable
+    isolation: isolate !important; // Create new stacking context
 
     .picker-content-wrapper {
       display: flex !important;
@@ -6421,30 +6734,43 @@
             justify-content: center !important;
             border: 1px solid transparent !important;
             transition: all 0.2s !important;
+            cursor: pointer !important; // Default cursor for selectable days
 
             &.selected {
               background: #fff !important; // White background
-              color: #333 !important; // Dark text
+              color: #000 !important; // Màu đen cho ngày được chọn
               border: 2px solid #10b981 !important; // Green border for selected
               font-weight: 600 !important;
+              cursor: pointer !important;
             }
 
             &.other-month {
               color: #ccc !important; // Light gray for other months
               background: #fff !important; // Still white background
+              cursor: pointer !important;
             }
 
-            &:not(.empty):not(.disabled):not(.selected) {
-              color: #333 !important; // Dark gray for current month
+            &:not(.empty):not(.disabled):not(.selected):not(.past-date) {
+              color: #000 !important; // Màu đen cho ngày có thể chọn
               background: #fff !important; // White background
+              cursor: pointer !important;
             }
 
             &:not(.empty):not(.disabled):hover {
               background: #f0f0f0 !important; // Light gray on hover
+              cursor: pointer !important;
+            }
+
+            &.disabled,
+            &.past-date {
+              cursor: default !important; // Default cursor for disabled days
+              color: #9ca3af !important; // Màu xám cho ngày không thể chọn
+              opacity: 1 !important;
             }
 
             &.empty {
               background: transparent !important;
+              cursor: default !important;
             }
           }
         }
@@ -6890,6 +7216,150 @@
 
     .save-draft-message {
       font-size: 0.85rem;
+    }
+  }
+
+  // Compact styles for ticket modal
+  .ticket-modal {
+    &.has-compact-content {
+      max-width: 950px;
+
+      .modal-header {
+        padding: 1rem 1.25rem;
+
+        .modal-header-content {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 0.5rem;
+
+          .modal-header-icon {
+            color: #1f2937;
+            display: block;
+          }
+
+          h3 {
+            font-size: 1rem;
+            margin: 0;
+          }
+        }
+
+        h3 {
+          font-size: 1rem;
+        }
+      }
+
+      .modal-footer {
+        padding: 1rem 1.25rem;
+
+        .btn-save {
+          padding: 0.625rem 2rem;
+          font-size: 0.875rem;
+        }
+      }
+    }
+  }
+
+  .ticket-modal .modal-content.ticket-modal-compact {
+    padding: 1rem 1.25rem;
+
+    .form-label {
+      margin-bottom: 0.35rem;
+      font-size: 0.875rem;
+      line-height: 1.25rem;
+    }
+
+    .form-input {
+      padding: 0.5rem 0.75rem;
+      font-size: 0.875rem;
+    }
+
+    .form-field {
+      margin-bottom: 0.875rem;
+
+      &.price-field {
+        margin-bottom: 0.875rem;
+        
+        .price-input-group {
+          flex-direction: row;
+          align-items: center;
+          gap: 0.875rem;
+        }
+      }
+    }
+
+    .form-row.ticket-row {
+      gap: 0.875rem;
+      margin-bottom: 0.875rem;
+
+      &.price-quantity-row {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .form-field {
+        margin-bottom: 0.875rem;
+
+        &.price-field {
+          .price-input-group {
+            flex-direction: column;
+            gap: 0.5rem;
+          }
+        }
+
+        &.quantity-field {
+          flex: 1;
+        }
+
+        &.description-field {
+          margin-bottom: 0.875rem;
+        }
+
+        &.image-field {
+          margin-bottom: 0.875rem;
+        }
+      }
+    }
+
+    .input-with-counter .char-counter,
+    .textarea-with-counter .char-counter {
+      font-size: 0.75rem;
+    }
+
+    .error-message {
+      font-size: 0.75rem;
+      margin-top: 0.2rem;
+    }
+
+    .image-field {
+      margin-bottom: 0.875rem;
+      
+      .ticket-image-upload {
+        width: 180px;
+        height: 180px;
+        min-width: 180px;
+        min-height: 180px;
+        max-width: 180px;
+        max-height: 180px;
+      }
+    }
+  }
+
+  // Style for modal header content with icon
+  .ticket-modal .modal-header .modal-header-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+
+    .modal-header-icon {
+      color: #1f2937;
+      display: block;
+    }
+
+    h3 {
+      margin: 0;
     }
   }
 
