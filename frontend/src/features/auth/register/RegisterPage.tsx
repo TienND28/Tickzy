@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
@@ -71,6 +71,7 @@ const RegisterPage: React.FC<RegisterPageProps> = ({
   onSwitchToLogin
 }) => {
   const dispatch = useAppDispatch();
+  const emailCheckIdRef = useRef(0);
   
   const [isLoading, setIsLoading] = useState(false);
   const [emailConflict, setEmailConflict] = useState<string | null>(null);
@@ -102,6 +103,9 @@ const RegisterPage: React.FC<RegisterPageProps> = ({
   const passwordValue = watch('password');
   const confirmPasswordValue = watch('confirmPassword');
   const nameValue = watch('name');
+  const emailFormatErrorMessage =
+    errors.email?.message ||
+    (validationErrors.email && emailValue ? validationErrors.email : undefined);
 
   // Custom Alert Function
   const showAlert = (message: string, type: 'success' | 'error' | 'warning' | 'info' = 'info') => {
@@ -114,45 +118,58 @@ const RegisterPage: React.FC<RegisterPageProps> = ({
   // Check email conflict when email changes
   // LƯU Ý: Chỉ hiển thị warning, không block submit form. Backend sẽ validate khi register.
   useEffect(() => {
+    const emailToCheck = (emailValue || "").trim();
+    if (!emailToCheck) {
+      setEmailConflict(null);
+      return;
+    }
+
+    if (!isValidEmail(emailToCheck)) {
+      setEmailConflict(null);
+      return;
+    }
+
+    const currentRequestId = ++emailCheckIdRef.current;
+
     const checkEmail = async () => {
-      if (!emailValue) {
-        setEmailConflict(null);
-        return;
-      }
+        try {
+        const emailCheck = await checkEmailExists(emailToCheck);
 
-      if (!isValidEmail(emailValue)) {
-        // Không check DB nếu email chưa hợp lệ
-        setEmailConflict(null);
-        return;
-      }
+        const latestEmail = (getValues("email") || "").trim();
+        const latestValid = latestEmail && isValidEmail(latestEmail);
+        if (
+          emailCheckIdRef.current !== currentRequestId ||
+          latestEmail !== emailToCheck ||
+          !latestValid
+        ) {
+          return;
+        }
 
-      try {
-        // Dùng API thật để check email (không dùng mock authAPI)
-        const emailCheck = await checkEmailExists(emailValue);
-
-        if (emailCheck.exists) {
-          if (emailCheck.hasGoogleId && !emailCheck.hasPassword) {
-            // Case 1: Email đã đăng ký bằng Google → Hiển thị warning
-            setEmailConflict('Email này đã được đăng ký bằng tài khoản Google. Vui lòng đăng nhập bằng Google hoặc sử dụng email khác.');
-          } else if (emailCheck.hasPassword) {
-            // Email đã đăng ký bằng password → Hiển thị warning
-            setEmailConflict('Email này đã được đăng ký. Vui lòng đăng nhập hoặc sử dụng email khác.');
+          if (emailCheck.exists) {
+            if (emailCheck.hasGoogleId && !emailCheck.hasPassword) {
+            setEmailConflict(
+              "Email này đã được đăng ký bằng tài khoản Google. Vui lòng đăng nhập bằng Google hoặc sử dụng email khác."
+            );
+            } else if (emailCheck.hasPassword) {
+            setEmailConflict(
+              "Email này đã được đăng ký. Vui lòng đăng nhập hoặc sử dụng email khác."
+            );
           } else {
-            // Email đã tồn tại nhưng không rõ loại → Chỉ hiển thị warning, không block
-            setEmailConflict('Email này có thể đã được sử dụng. Vui lòng kiểm tra lại.');
+            setEmailConflict("Email này có thể đã được sử dụng. Vui lòng kiểm tra lại.");
           }
         } else {
           setEmailConflict(null);
         }
       } catch (error) {
-        // Nếu check fail, không set conflict (để backend validate)
         setEmailConflict(null);
       }
     };
 
     const debounceTimer = setTimeout(checkEmail, 500);
-    return () => clearTimeout(debounceTimer);
-  }, [emailValue]);
+    return () => {
+      clearTimeout(debounceTimer);
+    };
+  }, [emailValue, getValues]);
 
   // Real-time form validation
   useEffect(() => {
@@ -389,14 +406,13 @@ const RegisterPage: React.FC<RegisterPageProps> = ({
                         className={errors.email || validationErrors.email || emailConflict ? "error" : ""}
                       />
                     </div>
-                    {errors.email && <p className="error-message">{errors.email.message}</p>}
-                    {!errors.email && validationErrors.email && emailValue && (
-                      <div className="error-message realtime-error">
-                        ⚠️ {validationErrors.email}
+                    {emailFormatErrorMessage && (
+                      <div className={`error-message ${errors.email ? "" : "realtime-error"}`}>
+                        {errors.email ? emailFormatErrorMessage : `⚠️ ${emailFormatErrorMessage}`}
                       </div>
                     )}
-                    {emailConflict && (
-                      <div className="alert-error email-conflict-warning"> {/* Áp dụng alert-error */}
+                    {!emailFormatErrorMessage && emailConflict && (
+                      <div className="alert-error email-conflict-warning">
                         ⚠️ {emailConflict}
                       </div>
                     )}

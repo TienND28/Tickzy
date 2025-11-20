@@ -176,21 +176,14 @@ export const checkEmailExists = async (email: string): Promise<EmailCheckRespons
         };
       }
       
-      // Các error khác từ backend (email not verified, deactivated, etc.)
-      // Nếu có error message nhưng không phải "Account does not exist" → email tồn tại
-      if (statusCode === 400 && errorMessage) {
-        console.log('✅ [checkEmailExists] Email exists (other error from backend)');
-        return {
-          exists: true,
-          hasPassword: false, // Không chắc, nhưng email tồn tại
-          hasGoogleId: false
-        };
-      }
-      
-      // Mặc định: email tồn tại (để an toàn, chặn register)
-      console.log('⚠️ [checkEmailExists] Unknown error, assuming email exists (safe default)');
+      // Các lỗi khác (ví dụ: email chưa verify, user bị khoá, request invalid, v.v.)
+      // Không chắc chắn email tồn tại → cho phép tiếp tục và để backend register validate
+      console.log('ℹ️ [checkEmailExists] Unknown login error, treating as non-existent email.', {
+        status: statusCode,
+        message: errorMessage
+      });
       return {
-        exists: true,
+        exists: false,
         hasPassword: false,
         hasGoogleId: false
       };

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
 import adminService, { AdminUser } from '../../../services/adminService';
@@ -15,6 +15,8 @@ interface User {
   lastActive: string;
 }
 
+const PAGE_SIZE = 10;
+
 const UserManagement: React.FC = () => {
   const { t } = useTranslation();
   const [users, setUsers] = useState<User[]>([]);
@@ -28,6 +30,27 @@ const UserManagement: React.FC = () => {
   const [form, setForm] = useState({
     name: '', email: '', role: 'attendee' as User['role'], status: 'active' as User['status'], avatar: ''
   });
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [paginationInfo, setPaginationInfo] = useState({
+    total: 0,
+    totalPages: 1,
+  });
+  const pageStart = paginationInfo.total === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
+  const pageEnd = paginationInfo.total === 0 ? 0 : Math.min(paginationInfo.total, currentPage * PAGE_SIZE);
+  const totalPages = Math.max(1, paginationInfo.totalPages || 1);
+
+  const goToPreviousPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage((prev) => prev - 1);
+    }
+  };
+
+  const goToNextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage((prev) => prev + 1);
+    }
+  };
 
   const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -111,8 +134,7 @@ const UserManagement: React.FC = () => {
   // Removed notifyForm state as it's no longer needed
 
   // Load users from API (LUÔN dùng API thực)
-  useEffect(() => {
-    const loadUsers = async () => {
+  const loadUsers = useCallback(async (pageToFetch: number = 1) => {
       // Kiểm tra token trước khi gọi API
       const token = localStorage.getItem('auth_token');
       if (!token) {
@@ -128,11 +150,14 @@ const UserManagement: React.FC = () => {
         
         // LUÔN dùng API thực từ backend
         // Frontend và backend đều dùng 'attendee', không cần map
-        const backendRoleFilter = roleFilter;
+        let backendRoleFilter = roleFilter;
+        if (backendRoleFilter === 'user') {
+          backendRoleFilter = 'attendee';
+        }
         
         const response = await adminService.getAllUsers({
-          page: 1,
-          limit: 100,
+          page: pageToFetch,
+          limit: PAGE_SIZE,
           search: searchTerm || undefined,
           role: backendRoleFilter !== 'all' ? backendRoleFilter : undefined,
           status: statusFilter !== 'all' ? statusFilter : undefined,
@@ -175,6 +200,30 @@ const UserManagement: React.FC = () => {
         console.log('✅ Successfully mapped users, total:', mappedUsers.length);
         console.log('📋 Users list:', mappedUsers.map(u => ({ email: u.email, name: u.name, role: u.role })));
         setUsers(mappedUsers);
+        const apiPagination = response.pagination || {
+          page: pageToFetch,
+          limit: PAGE_SIZE,
+          total: mappedUsers.length,
+          totalPages: Math.max(1, Math.ceil(mappedUsers.length / PAGE_SIZE)),
+        };
+        const computedTotal = apiPagination.total ?? mappedUsers.length;
+        const limitForCalc = apiPagination.limit ?? PAGE_SIZE;
+        const normalizedTotalPages =
+          apiPagination.totalPages ??
+          Math.max(
+            1,
+            Math.ceil(
+              (apiPagination.total ?? mappedUsers.length) /
+                (limitForCalc || 1)
+            )
+          );
+        setPaginationInfo({
+          total: computedTotal,
+          totalPages: normalizedTotalPages,
+        });
+        if (pageToFetch > normalizedTotalPages) {
+          setCurrentPage(normalizedTotalPages);
+        }
       } catch (error: any) {
         console.error('❌ Error loading users from API:', error);
         console.error('❌ Error details:', {
@@ -228,10 +277,19 @@ const UserManagement: React.FC = () => {
         
         alert(errorMessage);
       }
-    };
+  }, [roleFilter, searchTerm, statusFilter]);
     
-    loadUsers();
+  useEffect(() => {
+    loadUsers(currentPage);
+  }, [loadUsers, currentPage]);
+
+  useEffect(() => {
+    setCurrentPage(1);
   }, [searchTerm, statusFilter, roleFilter]);
+
+  useEffect(() => {
+    setSelectedUsers([]);
+  }, [users]);
 
   const filteredUsers = users.filter(user => {
     const matchesSearch = user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -295,20 +353,7 @@ const UserManagement: React.FC = () => {
       
       console.log('✅ [UserManagement] User status updated successfully');
       
-      // Reload users after update - Frontend và backend đều dùng 'attendee'
-      const backendRoleFilter = roleFilter;
-      
-      const response = await adminService.getAllUsers({
-        page: 1,
-        limit: 100,
-        search: searchTerm || undefined,
-        role: backendRoleFilter !== 'all' ? backendRoleFilter : undefined,
-        status: statusFilter !== 'all' ? statusFilter : undefined,
-        includeInactive: true,
-      });
-      
-      const mappedUsers: User[] = response.users.map(mapAdminUserToUser);
-      setUsers(mappedUsers);
+      await loadUsers(currentPage);
       
       // Show success message
       const actionText = newIsActive ? 'đã được mở khóa' : 'đã bị chặn';
@@ -328,43 +373,22 @@ const UserManagement: React.FC = () => {
   };
 
   const handleDeleteUsers = async () => {
-    // ⚠️ LƯU Ý: Backend hiện tại chỉ hỗ trợ soft delete (deactivate), không xóa khỏi DB
     if (!window.confirm(
-      `⚠️ LƯU Ý: Hành động này chỉ VÔ HIỆU HÓA (chặn) ${selectedUsers.length} tài khoản đã chọn.\n\n` +
-      `Users sẽ bị chặn và không thể đăng nhập, nhưng dữ liệu vẫn còn trong database.\n\n` +
-      `Bạn có chắc muốn tiếp tục?`
+      `⚠️ Hành động này sẽ XÓA VĨNH VIỄN ${selectedUsers.length} tài khoản đã chọn.\n\n` +
+      `Dữ liệu sẽ bị loại bỏ khỏi hệ thống và không thể khôi phục.\n\n` +
+      `Bạn có chắc chắn muốn tiếp tục?`
     )) {
       return;
     }
     
     try {
-      console.log('⚠️ [UserManagement] Deactivating users (soft delete):', selectedUsers);
-      console.log('ℹ️ [UserManagement] NOTE: Backend chỉ hỗ trợ soft delete, không xóa khỏi DB');
+      console.log('⚠️ [UserManagement] Permanently deleting users:', selectedUsers);
+      await Promise.all(selectedUsers.map(id => adminService.deleteUserPermanently(id)));
       
-      // Deactivate all selected users (soft delete - chỉ set isActive: false)
-      await Promise.all(selectedUsers.map(id => adminService.deactivateUser(id)));
+      console.log('✅ [UserManagement] All selected users permanently removed');
       
-      console.log('✅ [UserManagement] All users deactivated successfully (still in DB)');
-      
-      // Reload users after deletion - sử dụng cùng logic mapping như trong useEffect
-      // Map role filter: frontend uses 'user' but backend uses 'attendee'
-      let backendRoleFilter = roleFilter;
-      if (roleFilter === 'user') {
-        backendRoleFilter = 'attendee';
-      }
-      
-      const response = await adminService.getAllUsers({
-        page: 1,
-        limit: 100,
-        search: searchTerm || undefined,
-        role: backendRoleFilter !== 'all' ? backendRoleFilter : undefined,
-        status: statusFilter !== 'all' ? statusFilter : undefined,
-        includeInactive: true,
-      });
-      
-      const mappedUsers: User[] = response.users.map(mapAdminUserToUser);
       const deletedCount = selectedUsers.length;
-      setUsers(mappedUsers);
+      await loadUsers(currentPage);
       setSelectedUsers([]);
       
       // Show success message
@@ -436,24 +460,7 @@ const UserManagement: React.FC = () => {
         });
       }
       
-      // Reload users after save - sử dụng cùng logic mapping như trong useEffect
-      // Map role filter: frontend uses 'user' but backend uses 'attendee'
-      let backendRoleFilter = roleFilter;
-      if (roleFilter === 'user') {
-        backendRoleFilter = 'attendee';
-      }
-      
-      const response = await adminService.getAllUsers({
-        page: 1,
-        limit: 100,
-        search: searchTerm || undefined,
-        role: backendRoleFilter !== 'all' ? backendRoleFilter : undefined,
-        status: statusFilter !== 'all' ? statusFilter : undefined,
-        includeInactive: true,
-      });
-      
-      const mappedUsers: User[] = response.users.map(mapAdminUserToUser);
-      setUsers(mappedUsers);
+      await loadUsers(currentPage);
       setShowAddModal(false);
     } catch (error: any) {
       console.error('❌ [UserManagement] Error saving user:', error);
@@ -469,42 +476,22 @@ const UserManagement: React.FC = () => {
     const user = users.find(u => u.id === id);
     const userName = user?.name || user?.email || 'user này';
     
-    // ⚠️ LƯU Ý: Backend hiện tại chỉ hỗ trợ soft delete (deactivate), không xóa khỏi DB
-    // Để xóa vĩnh viễn, backend cần thêm hard delete endpoint
     if (!window.confirm(
-      `⚠️ LƯU Ý: Hành động này chỉ VÔ HIỆU HÓA (chặn) tài khoản ${userName}.\n\n` +
-      `User sẽ bị chặn và không thể đăng nhập, nhưng dữ liệu vẫn còn trong database.\n\n` +
-      `Bạn có chắc muốn tiếp tục?`
+      `⚠️ Hành động này sẽ XÓA VĨNH VIỄN tài khoản ${userName}.\n\n` +
+      `Dữ liệu sẽ bị loại bỏ khỏi hệ thống và không thể khôi phục.\n\n` +
+      `Bạn có chắc chắn muốn tiếp tục?`
     )) {
       return;
     }
     
     try {
-      console.log('⚠️ [UserManagement] Deactivating user (soft delete):', id, userName);
-      console.log('ℹ️ [UserManagement] NOTE: Backend chỉ hỗ trợ soft delete, không xóa khỏi DB');
+      console.log('⚠️ [UserManagement] Permanently deleting user:', id, userName);
       
-      await adminService.deactivateUser(id);
+      await adminService.deleteUserPermanently(id);
       
-      console.log('✅ [UserManagement] User deactivated successfully (still in DB)');
+      console.log('✅ [UserManagement] User permanently deleted');
       
-      // Reload users after deletion - sử dụng cùng logic mapping như trong useEffect
-      // Map role filter: frontend uses 'user' but backend uses 'attendee'
-      let backendRoleFilter = roleFilter;
-      if (roleFilter === 'user') {
-        backendRoleFilter = 'attendee';
-      }
-      
-      const response = await adminService.getAllUsers({
-        page: 1,
-        limit: 100,
-        search: searchTerm || undefined,
-        role: backendRoleFilter !== 'all' ? backendRoleFilter : undefined,
-        status: statusFilter !== 'all' ? statusFilter : undefined,
-        includeInactive: true,
-      });
-      
-      const mappedUsers: User[] = response.users.map(mapAdminUserToUser);
-      setUsers(mappedUsers);
+      await loadUsers(currentPage);
       
       // Show success message
       console.log(`✅ User ${userName} deleted successfully`);
@@ -543,6 +530,7 @@ const UserManagement: React.FC = () => {
     <div className="user-management">
       <AdminPageHeader 
         title={t('user.management')}
+        showBackButton={false}
         rightContent={
           <button 
             className="btn btn-primary"
@@ -740,6 +728,32 @@ const UserManagement: React.FC = () => {
           ))}
         </div>
       </div>
+
+      {paginationInfo.total > 0 && (
+        <div className="pagination-controls">
+          <button
+            className="pagination-btn"
+            onClick={goToPreviousPage}
+            disabled={currentPage === 1}
+          >
+            ← Trước
+          </button>
+          <div className="pagination-info">
+            <span>Trang {currentPage} / {totalPages}</span>
+            <span className="divider">•</span>
+            <span>
+              Hiển thị {pageStart}-{pageEnd} / {paginationInfo.total} người dùng
+            </span>
+          </div>
+          <button
+            className="pagination-btn"
+            onClick={goToNextPage}
+            disabled={currentPage === totalPages}
+          >
+            Tiếp →
+          </button>
+        </div>
+      )}
 
       {filteredUsers.length === 0 && (
         <div className="empty-state">

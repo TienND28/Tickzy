@@ -17,6 +17,7 @@ const HomePage: React.FC = () => {
   const [videoError, setVideoError] = useState<string | null>(null);
   const [videoLoaded, setVideoLoaded] = useState(false);
   const [showVerificationNotification, setShowVerificationNotification] = useState(false);
+  const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
 
   // Handle auto-login after email verification
   useEffect(() => {
@@ -39,29 +40,17 @@ const HomePage: React.FC = () => {
     }
     
     if (emailVerified === 'true' && !user) {
-      console.log('✅ [HomePage] Email verified - prompting user to login');
-      const verifiedEmail = sessionStorage.getItem('verified_email') || undefined;
-
+      console.log('✅ [HomePage] Email verified - prompting user to login manually');
+      const savedEmail = sessionStorage.getItem('verified_email');
+      if (savedEmail) {
+        setVerifiedEmail(savedEmail);
+      }
       setShowVerificationNotification(true);
-
-      setTimeout(() => {
-        console.log('🚪 [HomePage] Opening login modal after verification');
-        openLoginModal(verifiedEmail);
-      }, 1500);
-
+      
       setTimeout(() => {
         setShowVerificationNotification(false);
-      }, 8000);
-    } else if (emailVerified === 'true' && autoLogin === 'true' && !user) {
-      console.log('✅ [HomePage] Legacy auto-login flow detected');
-      const verifiedEmail = sessionStorage.getItem('verified_email');
-      setShowVerificationNotification(true);
-      setTimeout(() => {
-        openLoginModal(verifiedEmail || undefined);
-      }, 1500);
-      setTimeout(() => {
-        setShowVerificationNotification(false);
-      }, 8000);
+        setVerifiedEmail(null);
+      }, 10000);
     } else if (emailVerified === 'true' && user) {
       console.log('✅ [HomePage] Email verified and user is already logged in (auto-login successful)');
       
@@ -69,6 +58,7 @@ const HomePage: React.FC = () => {
       setShowVerificationNotification(true);
       setTimeout(() => {
         setShowVerificationNotification(false);
+        setVerifiedEmail(null);
       }, 5000);
     } else if (emailVerified === 'true' || autoLogin === 'true') {
       console.log('⚠️ [HomePage] URL params detected but conditions not met:', {
@@ -413,8 +403,34 @@ const HomePage: React.FC = () => {
                 Email đã được xác thực thành công!
               </div>
               <div style={{ fontSize: '14px', color: '#0f5132' }}>
-                {!user ? 'Đang mở cửa sổ đăng nhập cho bạn...' : 'Bạn đã được tự động đăng nhập! Chào mừng bạn trở lại!'}
+                {!user
+                  ? 'Vui lòng quay lại màn hình và tự đăng nhập để tiếp tục sử dụng.'
+                  : 'Bạn đã được tự động đăng nhập! Chào mừng bạn trở lại!'}
               </div>
+              {!user && (
+                <button
+                  style={{
+                    marginTop: '8px',
+                    background: '#0f5132',
+                    color: '#fff',
+                    border: 'none',
+                    padding: '6px 12px',
+                    borderRadius: '6px',
+                    cursor: 'pointer',
+                    fontSize: '14px',
+                  }}
+                  onClick={() => openLoginModal(verifiedEmail || undefined)}
+                >
+                  Đăng nhập ngay
+                </button>
+              )}
+              {verifiedEmail && !user && (
+                <div
+                  style={{ marginTop: '6px', fontSize: '12px', color: '#065f46' }}
+                >
+                  Email đã xác thực: <strong>{verifiedEmail}</strong>
+                </div>
+              )}
             </div>
           </div>
         </div>
