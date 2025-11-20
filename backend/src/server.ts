@@ -4,8 +4,10 @@ import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import rateLimit from "express-rate-limit";
+import { createServer } from "http";
 import { connectDB } from "./configs/db";
 import { ENV } from "./configs/env";
+import { initSocketIO } from "./configs/socket";
 
 // Routers
 import authRouter from "./routes/auth.route";
@@ -22,8 +24,13 @@ import provinceRoutes from "./routes/location/province.route";
 import districtRoutes from "./routes/location/district.route";
 import wardRoutes from "./routes/location/ward.route";
 import emailRouter from "./routes/email.route";
+import chatRouter from "./routes/chat.routes";
 
 const app = express();
+const httpServer = createServer(app);
+
+// Initialize Socket.IO
+initSocketIO(httpServer);
 
 app.use(helmet());
 app.use(express.json());
@@ -42,6 +49,7 @@ const authLimiter = rateLimit({
 
 app.use("/api/auth", authLimiter, authRouter);
 app.use("/api/email", emailRouter);
+app.use("/api/chat", chatRouter);
 
 app.use("/api/admin/users", adminUserRoutes);
 app.use("/api/admin/organizations", adminOrganizationRoutes);
@@ -64,7 +72,7 @@ const PORT = ENV.PORT || 8000;
 
 connectDB()
   .then(() => {
-    app.listen(PORT, () => {
+    httpServer.listen(PORT, () => {
       console.log("Server running on port:" + PORT);
       console.log("Environment:", ENV.NODE_ENV);
       console.log("Client URL:", ENV.CLIENT_URL);
