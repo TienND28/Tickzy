@@ -277,6 +277,68 @@ export const getAdminEvents = async (params?: {
 };
 
 /**
+ * Admin tạo event mới - ✅ BACKEND CÓ SẴN
+ * POST /api/events (admin có quyền tạo event, sẽ tự động publish)
+ */
+export const createAdminEvent = async (eventData: any): Promise<any> => {
+  try {
+    console.log('📤 [eventService] Creating admin event:', eventData);
+    const response = await axiosClient.post('/api/events', eventData);
+    const data = response.data as any;
+    
+    console.log('📥 [eventService] Event created:', data);
+    return data.data || data.event || data;
+  } catch (error: any) {
+    console.error('❌ [eventService] Create admin event error:', error);
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        error.response?.data?.details ||
+                        'Không thể tạo sự kiện';
+    throw new Error(errorMessage);
+  }
+};
+
+/**
+ * Admin cập nhật event - ✅ BACKEND CÓ SẴN
+ * PUT /api/events/:id
+ */
+export const updateAdminEvent = async (eventId: string, eventData: any): Promise<any> => {
+  try {
+    console.log('📤 [eventService] Updating admin event:', eventId, eventData);
+    const response = await axiosClient.put(`/api/events/${eventId}`, eventData);
+    const data = response.data as any;
+    
+    console.log('📥 [eventService] Event updated:', data);
+    return data.data || data.event || data;
+  } catch (error: any) {
+    console.error('❌ [eventService] Update admin event error:', error);
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        error.response?.data?.details ||
+                        'Không thể cập nhật sự kiện';
+    throw new Error(errorMessage);
+  }
+};
+
+/**
+ * Admin xóa event - ✅ BACKEND CÓ SẴN
+ * DELETE /api/events/:id
+ */
+export const deleteAdminEvent = async (eventId: string): Promise<void> => {
+  try {
+    console.log('📤 [eventService] Deleting admin event:', eventId);
+    await axiosClient.delete(`/api/events/${eventId}`);
+    console.log('✅ [eventService] Event deleted successfully');
+  } catch (error: any) {
+    console.error('❌ [eventService] Delete admin event error:', error);
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể xóa sự kiện';
+    throw new Error(errorMessage);
+  }
+};
+
+/**
  * Admin phê duyệt event - ✅ BACKEND CÓ SẴN
  * POST /api/admin/events/:id/approve
  * 

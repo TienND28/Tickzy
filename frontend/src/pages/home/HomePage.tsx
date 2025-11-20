@@ -38,23 +38,27 @@ const HomePage: React.FC = () => {
       setSearchParams(newParams, { replace: true });
     }
     
-    if (emailVerified === 'true' && autoLogin === 'true' && !user) {
-      console.log('✅ [HomePage] Email verified, but auto-login failed or no saved password - opening login modal');
-      
-      // Lấy email từ sessionStorage (đã được lưu trong EmailVerificationPage)
-      const verifiedEmail = sessionStorage.getItem('verified_email');
-      console.log('📧 [HomePage] Verified email from sessionStorage:', verifiedEmail);
-      
-      // Show verification notification
+    if (emailVerified === 'true' && !user) {
+      console.log('✅ [HomePage] Email verified - prompting user to login');
+      const verifiedEmail = sessionStorage.getItem('verified_email') || undefined;
+
       setShowVerificationNotification(true);
-      
-      // Auto-open login modal với email đã verify sau khi hiển thị notification
+
       setTimeout(() => {
-        console.log('🚪 [HomePage] Opening login modal with email:', verifiedEmail);
+        console.log('🚪 [HomePage] Opening login modal after verification');
+        openLoginModal(verifiedEmail);
+      }, 1500);
+
+      setTimeout(() => {
+        setShowVerificationNotification(false);
+      }, 8000);
+    } else if (emailVerified === 'true' && autoLogin === 'true' && !user) {
+      console.log('✅ [HomePage] Legacy auto-login flow detected');
+      const verifiedEmail = sessionStorage.getItem('verified_email');
+      setShowVerificationNotification(true);
+      setTimeout(() => {
         openLoginModal(verifiedEmail || undefined);
-      }, 1500); // Giảm delay vì user đã biết cần login
-      
-      // Hide notification after 8 seconds
+      }, 1500);
       setTimeout(() => {
         setShowVerificationNotification(false);
       }, 8000);
