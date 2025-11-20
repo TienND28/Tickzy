@@ -1,0 +1,119 @@
+/**
+ * Review Service
+ * Handles API calls for event reviews
+ */
+
+import axiosClient from '../api/axiosClient';
+import { EventData, ReviewFormData } from '../features/user/review/EventReviewDetailPage';
+
+// Mock data for development
+const MOCK_EVENTS: Record<string, EventData> = {
+  EVT123: {
+    id: 'EVT123',
+    title: 'Lễ hội âm thanh Hà Nội 2025',
+    date: '2025-03-15',
+    venue: 'Nhà hát lớn Hà Nội',
+    cover: 'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=1200&h=600&fit=crop',
+    organizer: {
+      name: 'Công ty Tổ chức Sự kiện ABC',
+      logo: 'https://images.unsplash.com/photo-1560179707-f14e90ef3623?w=200&h=200&fit=crop',
+    },
+  },
+  EVT456: {
+    id: 'EVT456',
+    title: 'Workshop Công nghệ 2025',
+    date: '2025-04-20',
+    venue: 'Trung tâm Hội nghị Quốc gia',
+    cover: 'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?w=1200&h=600&fit=crop',
+    organizer: {
+      name: 'Tech Events Vietnam',
+      logo: 'https://images.unsplash.com/photo-1551434678-e076c223a692?w=200&h=200&fit=crop',
+    },
+  },
+};
+
+/**
+ * Get event by ID
+ * In production, this should call: GET /api/events/:id
+ */
+export const getEventById = async (eventId: string): Promise<EventData> => {
+  // Check if we're using mock data
+  const USE_MOCK = process.env.REACT_APP_USE_MOCK_API === 'true' || !process.env.REACT_APP_API_URL;
+
+  if (USE_MOCK) {
+    // Simulate API delay
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
+    const event = MOCK_EVENTS[eventId];
+    if (!event) {
+      throw new Error('Event not found');
+    }
+    return event;
+  }
+
+  try {
+    const response = await axiosClient.get(`/api/events/${eventId}`);
+    const data = response.data as any;
+    return data.data || data.event || data;
+  } catch (error: any) {
+    console.error('Error fetching event:', error);
+    throw new Error(error.response?.data?.message || 'Failed to fetch event');
+  }
+};
+
+/**
+ * Submit event review
+ * In production, this should call: POST /api/events/:id/reviews (multipart/form-data)
+ */
+export const submitEventReview = async (
+  eventId: string,
+  reviewData: ReviewFormData
+): Promise<any> => {
+  // Check if we're using mock data
+  const USE_MOCK = process.env.REACT_APP_USE_MOCK_API === 'true' || !process.env.REACT_APP_API_URL;
+
+  if (USE_MOCK) {
+    // Simulate API delay
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+
+    // Mock response
+    return {
+      id: `R${Date.now()}`,
+      eventId,
+      tags: reviewData.tags || [],
+      text: reviewData.text || '',
+      media: (reviewData.media || []).map((_, i) => `https://example.com/media/${i}.jpg`),
+      anonymous: reviewData.anonymous,
+      createdAt: new Date().toISOString(),
+    };
+  }
+
+  try {
+    // Create FormData for multipart upload
+    const formData = new FormData();
+    formData.append('tags', JSON.stringify(reviewData.tags || []));
+    if (reviewData.text) {
+      formData.append('text', reviewData.text);
+    }
+    formData.append('anonymous', reviewData.anonymous.toString());
+
+    // Append media files
+    if (reviewData.media) {
+      reviewData.media.forEach((file, index) => {
+        formData.append(`media`, file);
+      });
+    }
+
+    const response = await axiosClient.post(`/api/events/${eventId}/reviews`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+
+    return response.data;
+  } catch (error: any) {
+    console.error('Error submitting review:', error);
+    throw new Error(error.response?.data?.message || 'Failed to submit review');
+  }
+};
+

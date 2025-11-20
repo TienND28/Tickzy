@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import ReactDOM from 'react-dom';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { 
   Calendar, 
@@ -89,6 +90,7 @@ const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange, label,
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedTime, setSelectedTime] = useState({ hour: 0, minute: 0 });
   const pickerRef = useRef<HTMLDivElement>(null);
+  const portalPickerRef = useRef<HTMLDivElement>(null); // Ref for portal element
   const inputRef = useRef<HTMLInputElement>(null);
   const hourColumnRef = useRef<HTMLDivElement>(null);
   const minuteColumnRef = useRef<HTMLDivElement>(null);
@@ -158,13 +160,23 @@ const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange, label,
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (pickerRef.current && !pickerRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      const isClickInsidePicker = portalPickerRef.current?.contains(target) || pickerRef.current?.contains(target);
+      const isClickOnInput = inputRef.current?.contains(target);
+      
+      if (!isClickInsidePicker && !isClickOnInput) {
         setShowPicker(false);
       }
     };
+    
+    if (showPicker) {
+      // Use a small delay to ensure portal is mounted
+      setTimeout(() => {
     document.addEventListener('mousedown', handleClickOutside);
+      }, 0);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+    }
+  }, [showPicker]);
 
   useEffect(() => {
     const updatePickerPosition = () => {
@@ -181,11 +193,13 @@ const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange, label,
         // Calculate left position
         left = rect.left;
         
+        // Always show picker below the input with enough spacing to avoid overlap
+        // Add extra space (16px) to ensure input doesn't cover picker
+        top = rect.bottom + 16;
+        
         // If there's not enough space below, show above the input
-        if (spaceBelow < pickerHeight && spaceAbove > spaceBelow) {
-          top = rect.top - pickerHeight - 8;
-        } else {
-          top = rect.bottom + 8;
+        if (spaceBelow < pickerHeight + 16 && spaceAbove > spaceBelow) {
+          top = rect.top - pickerHeight - 16;
         }
         
         // Ensure picker doesn't go off screen
@@ -193,6 +207,16 @@ const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange, label,
         if (left < 8) left = 8;
         if (left + 400 > window.innerWidth) {
           left = window.innerWidth - 400 - 8;
+        }
+        
+        // Ensure picker bottom doesn't go off screen
+        const actualPickerHeight = portalPickerRef.current?.offsetHeight || pickerRef.current?.offsetHeight || pickerHeight;
+        if (top + actualPickerHeight > viewportHeight - 8) {
+          top = viewportHeight - actualPickerHeight - 8;
+          // If still not enough space, show above input
+          if (top < rect.top - actualPickerHeight - 16) {
+            top = rect.top - actualPickerHeight - 16;
+          }
         }
         
         setPickerPosition({
@@ -246,8 +270,8 @@ const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange, label,
   };
 
   const handleDateSelect = (date: Date) => {
-    // Check if date is disabled
-    if (isDisabled(date)) {
+    // Check if date is disabled (only check the day, not time)
+    if (isDateDisabled(date)) {
       return;
     }
     
@@ -395,10 +419,43 @@ const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange, label,
     // Check if date is before today
     return dateOnly < todayOnly;
   };
+  // Check if a date (day only) is disabled - used for calendar day selection
+  const isDateDisabled = (date: Date | null) => {
+    if (!date) return false;
+    
+    const dateOnly = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    
+    // Check minDate - only compare dates, not time
+    if (minDate) {
+      const minDateOnly = new Date(minDate.getFullYear(), minDate.getMonth(), minDate.getDate());
+      if (dateOnly < minDateOnly) {
+        return true;
+      }
+    } else if (!allowPastDates) {
+      // If no minDate and allowPastDates is false, disable dates in the past
+      const today = new Date();
+      const todayOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      if (dateOnly < todayOnly) {
+        return true;
+      }
+    }
+    
+    // Check maxDate - only compare dates, not time
+    if (maxDate) {
+      const maxDateOnly = new Date(maxDate.getFullYear(), maxDate.getMonth(), maxDate.getDate());
+      if (dateOnly > maxDateOnly) {
+        return true;
+      }
+    }
+    
+    return false;
+  };
+
+  // Check if a specific date/time is disabled - used for time validation
   const isDisabled = (date: Date | null) => {
     if (!date) return false;
     
-    // Check minDate first (if provided, use it as the minimum)
+    // Check minDate - compare both date and time
     if (minDate) {
       const dateTime = date.getTime();
       const minDateTime = minDate.getTime();
@@ -416,11 +473,17 @@ const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange, label,
         return true;
       }
       
-      // For today, allow selecting the date - we'll validate the time separately
-      // Don't disable the entire day based on time
+      // For today, check if time is in the past
+      if (dateOnly.getTime() === todayOnly.getTime()) {
+        const dateTime = date.getTime();
+        const todayTime = today.getTime();
+        if (dateTime < todayTime) {
+          return true;
+        }
+      }
     }
     
-    // Check maxDate
+    // Check maxDate - compare both date and time
     if (maxDate) {
       const dateTime = date.getTime();
       const maxDateTime = maxDate.getTime();
@@ -531,14 +594,18 @@ const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange, label,
           className="calendar-icon-inside" 
           onClick={() => setShowPicker(!showPicker)}
         />
-        {showPicker && (
+        {showPicker && typeof document !== 'undefined' && document.body && ReactDOM.createPortal(
           <div 
+            ref={portalPickerRef}
             className="date-time-picker"
             style={{
               position: 'fixed',
               top: `${pickerPosition.top}px`,
               left: `${pickerPosition.left}px`,
+              zIndex: 99999,
+              pointerEvents: 'auto',
             }}
+            onClick={(e) => e.stopPropagation()}
           >
             <div className="picker-content-wrapper">
               <div className="calendar-container">
@@ -576,8 +643,8 @@ const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange, label,
                       return (
                         <div
                           key={index}
-                          className={`calendar-day ${isOtherMonth ? 'other-month' : ''} ${isToday(date) ? 'today' : ''} ${isSelected(date) ? 'selected' : ''} ${isDisabled(date) ? 'disabled' : ''} ${isPastDate(date) ? 'past-date' : ''}`}
-                          onClick={() => !isDisabled(date) && handleDateSelect(date)}
+                          className={`calendar-day ${isOtherMonth ? 'other-month' : ''} ${isToday(date) ? 'today' : ''} ${isSelected(date) ? 'selected' : ''} ${isDateDisabled(date) ? 'disabled' : ''} ${isPastDate(date) ? 'past-date' : ''}`}
+                          onClick={() => !isDateDisabled(date) && handleDateSelect(date)}
                         >
                           {date ? date.getDate() : ''}
                         </div>
@@ -621,7 +688,8 @@ const DateTimePicker: React.FC<DateTimePickerProps> = ({ value, onChange, label,
                 OK
               </button>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
       </div>
       {error && <span className="error-message">{error}</span>}
@@ -893,50 +961,44 @@ interface TicketModalProps {
   onClose: () => void;
   ticket: TicketType | null;
   onSave: (ticket: TicketType) => void;
-  eventStartTime?: string; // Thời gian bắt đầu sự kiện để validate
-  eventEndTime?: string; // Thời gian kết thúc sự kiện để validate
 }
 
-const TicketModal: React.FC<TicketModalProps> = ({ isOpen, onClose, ticket, onSave, eventStartTime, eventEndTime }) => {
+const TicketModal: React.FC<TicketModalProps> = ({ isOpen, onClose, ticket, onSave }) => {
   const [formData, setFormData] = useState<TicketType>({
     name: '',
     price: 0,
     quantity: 10,
-    minOrderQuantity: 1,
-    maxOrderQuantity: 10,
     description: '',
     image: null,
     isFree: false,
-    saleStartTime: '',
-    saleEndTime: '',
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [createdTickets, setCreatedTickets] = useState<TicketType[]>([]);
+  const [editingCreatedTicketIndex, setEditingCreatedTicketIndex] = useState<number | null>(null);
 
   useEffect(() => {
     if (ticket) {
       setFormData({ 
         ...ticket,
-        minOrderQuantity: ticket.minOrderQuantity || 1,
-        maxOrderQuantity: ticket.maxOrderQuantity || 10,
         quantity: ticket.quantity || 10,
-        saleStartTime: ticket.saleStartTime || '',
-        saleEndTime: ticket.saleEndTime || '',
       });
     } else {
       setFormData({
         name: '',
         price: 0,
         quantity: 10,
-        minOrderQuantity: 1,
-        maxOrderQuantity: 10,
         description: '',
         image: null,
         isFree: false,
-        saleStartTime: '',
-        saleEndTime: '',
       });
     }
     setErrors({});
+    
+    // Reset created tickets when modal opens/closes
+    if (!isOpen) {
+      setCreatedTickets([]);
+      setEditingCreatedTicketIndex(null);
+    }
   }, [ticket, isOpen]);
 
   const handleChange = (field: keyof TicketType, value: any) => {
@@ -950,48 +1012,100 @@ const TicketModal: React.FC<TicketModalProps> = ({ isOpen, onClose, ticket, onSa
     handleChange('image', file);
   };
 
-  const handleSubmit = () => {
+  const handleAddTicket = () => {
     const newErrors: Record<string, string> = {};
     if (!formData.name.trim()) newErrors.name = 'Vui lòng nhập tên vé';
     const priceNum = typeof formData.price === 'string' ? parseFloat(formData.price) || 0 : formData.price;
     if (!formData.isFree && priceNum <= 0) newErrors.price = 'Giá vé phải lớn hơn 0';
     const quantityNum = typeof formData.quantity === 'string' ? parseInt(String(formData.quantity), 10) || 0 : formData.quantity;
     if (quantityNum <= 0) newErrors.quantity = 'Số lượng phải lớn hơn 0';
-    
-    // Validate ticket sale dates
-    if (!formData.saleStartTime) {
-      newErrors.saleStartTime = 'Vui lòng chọn thời gian bắt đầu bán vé';
-    }
-    
-    if (!formData.saleEndTime) {
-      newErrors.saleEndTime = 'Vui lòng chọn thời gian kết thúc bán vé';
-    }
-    
-    // Validate sale times logic
-    if (formData.saleStartTime && formData.saleEndTime) {
-      const saleStart = new Date(formData.saleStartTime);
-      const saleEnd = new Date(formData.saleEndTime);
-      
-      // Thời gian bắt đầu bán vé phải nhỏ hơn thời gian kết thúc bán vé
-      if (saleEnd <= saleStart) {
-        newErrors.saleEndTime = 'Thời gian bắt đầu bán vé phải nhỏ hơn thời gian kết thúc bán vé';
-      }
-      
-      // Thời gian kết thúc bán vé phải diễn ra trước hoặc bằng thời gian bắt đầu sự kiện
-      if (eventStartTime) {
-        const eventStart = new Date(eventStartTime);
-        if (saleEnd > eventStart) {
-          newErrors.saleEndTime = 'Thời gian kết thúc bán vé phải diễn ra trước hoặc bằng thời gian bắt đầu sự kiện';
-        }
-      }
-    }
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
       return;
     }
 
-    onSave(formData);
+    // If editing a created ticket, update it instead of adding new
+    if (editingCreatedTicketIndex !== null) {
+      const updatedTicket = { ...formData, id: createdTickets[editingCreatedTicketIndex].id || Date.now().toString() };
+      setCreatedTickets(prev => prev.map((t, i) => i === editingCreatedTicketIndex ? updatedTicket : t));
+      setEditingCreatedTicketIndex(null);
+    } else {
+      // Add ticket to created list
+      const newTicket = { ...formData, id: Date.now().toString() };
+      setCreatedTickets(prev => [...prev, newTicket]);
+    }
+
+    // Reset form
+    setFormData({
+      name: '',
+      price: 0,
+      quantity: 10,
+      description: '',
+      image: null,
+      isFree: false,
+    });
+    setErrors({});
+  };
+
+  const handleRemoveCreatedTicket = (index: number) => {
+    setCreatedTickets(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const handleEditCreatedTicket = (index: number) => {
+    const ticketToEdit = createdTickets[index];
+    if (ticketToEdit) {
+      // Load ticket data into form
+      setFormData({
+        ...ticketToEdit,
+        quantity: ticketToEdit.quantity || 10,
+      });
+      // Set editing state for created ticket
+      setEditingCreatedTicketIndex(index);
+      // Scroll to top of modal to show form
+      const modalContent = document.querySelector('.ticket-modal .modal-content');
+      if (modalContent) {
+        modalContent.scrollTop = 0;
+      }
+    }
+  };
+
+  const handleSave = () => {
+    // Validate current form data
+    const newErrors: Record<string, string> = {};
+    if (!formData.name.trim()) newErrors.name = 'Vui lòng nhập tên vé';
+    const priceNum = typeof formData.price === 'string' ? parseFloat(formData.price) || 0 : formData.price;
+    if (!formData.isFree && priceNum <= 0) newErrors.price = 'Giá vé phải lớn hơn 0';
+    const quantityNum = typeof formData.quantity === 'string' ? parseInt(String(formData.quantity), 10) || 0 : formData.quantity;
+    if (quantityNum <= 0) newErrors.quantity = 'Số lượng phải lớn hơn 0';
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      return;
+    }
+
+    // Save current ticket if form is filled
+    if (formData.name.trim()) {
+      const currentTicket = { ...formData, id: Date.now().toString() };
+      onSave(currentTicket);
+    }
+
+    // Save all created tickets
+    createdTickets.forEach(ticket => {
+      onSave(ticket);
+    });
+    
+    // Close modal and reset
+    setCreatedTickets([]);
+    setFormData({
+      name: '',
+      price: 0,
+      quantity: 10,
+      description: '',
+      image: null,
+      isFree: false,
+    });
+    setErrors({});
     onClose();
   };
 
@@ -999,94 +1113,98 @@ const TicketModal: React.FC<TicketModalProps> = ({ isOpen, onClose, ticket, onSa
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="ticket-modal" onClick={(e) => e.stopPropagation()}>
+      <div className="ticket-modal has-compact-content" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h3>Tạo loại vé mới</h3>
+          <div className="modal-header-content">
+            <Ticket size={24} className="modal-header-icon" />
+            <h3>Tạo loại vé mới</h3>
+          </div>
           <button type="button" className="close-btn" onClick={onClose}>
             <X size={20} />
           </button>
         </div>
-        <div className="modal-content">
-          {/* Tên vé - Full width */}
-          <div className="form-field">
-            <label className="form-label">Tên vé <span className="required">*</span></label>
-            <div className="input-with-counter">
-              <input
-                type="text"
-                className={`form-input ${errors.name ? 'error' : ''}`}
-                value={formData.name}
-                onChange={(e) => handleChange('name', e.target.value)}
-                placeholder="Tên vé"
-                maxLength={50}
-              />
-              <span className="char-counter">{formData.name.length}/50</span>
-            </div>
-            {errors.name && <span className="error-message">{errors.name}</span>}
-          </div>
-
-          {/* Giá vé và Miễn phí - Horizontal */}
-          <div className="form-row">
-            <div className="form-field price-field">
-              <label className="form-label">Giá vé <span className="required">*</span></label>
-              <div className="price-input-group">
+        <div className="modal-content ticket-modal-compact">
+          {/* Tên vé */}
+            <div className="form-field">
+              <label className="form-label">
+              Tên vé <span className="required">*</span>
+              </label>
+              <div className="input-with-counter">
                 <input
-                  type="number"
-                  className={`form-input price-input ${errors.price ? 'error' : ''}`}
-                  value={formData.price || ''}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    // Remove leading zeros but allow single 0
-                    if (value === '') {
-                      handleChange('price', '');
-                    } else if (value === '0') {
-                      handleChange('price', 0);
-                    } else {
-                      // Remove leading zeros from numbers like "00123" -> "123"
-                      const cleanedValue = value.replace(/^0+(?=\d)/, '');
-                      const numValue = parseFloat(cleanedValue);
-                      handleChange('price', isNaN(numValue) ? '' : numValue);
-                    }
-                  }}
-                  onBlur={(e) => {
-                    const value = e.target.value;
-                    if (value === '' || value === '0') {
-                      handleChange('price', 0);
-                    }
-                  }}
-                  placeholder="0"
-                  disabled={formData.isFree}
-                  min="0"
+                  type="text"
+                  className={`form-input ${errors.name ? 'error' : ''}`}
+                  value={formData.name}
+                  onChange={(e) => handleChange('name', e.target.value)}
+                placeholder="Tên vé"
+                  maxLength={50}
                 />
+                <span className="char-counter">{formData.name.length}/50</span>
+              </div>
+              {errors.name && <span className="error-message">{errors.name}</span>}
+            </div>
+
+          {/* Giá vé và Tổng số lượng vé */}
+          <div className="form-row ticket-row price-quantity-row">
+            <div className="form-field price-field">
+              <label className="form-label">
+                Giá vé <span className="required">*</span>
+              </label>
+              <div className="price-input-group">
+                <div className="price-input-wrapper">
+                  <input
+                    type="number"
+                    className={`form-input price-input ${errors.price ? 'error' : ''}`}
+                    value={formData.price || ''}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      if (value === '') {
+                        handleChange('price', '');
+                      } else if (value === '0') {
+                        handleChange('price', 0);
+                      } else {
+                        const cleanedValue = value.replace(/^0+(?=\d)/, '');
+                        const numValue = parseFloat(cleanedValue);
+                        handleChange('price', isNaN(numValue) ? '' : numValue);
+                      }
+                    }}
+                    onBlur={(e) => {
+                      const value = e.target.value;
+                      if (value === '' || value === '0') {
+                        handleChange('price', 0);
+                      }
+                    }}
+                    placeholder="0"
+                    disabled={formData.isFree}
+                    min="0"
+                  />
+                  <span className="currency-suffix">VNĐ</span>
+                </div>
                 <label className="checkbox-label">
                   <input
                     type="checkbox"
                     checked={formData.isFree}
                     onChange={(e) => handleChange('isFree', e.target.checked)}
                   />
-                  Miễn phí
+                  <span>Miễn phí</span>
                 </label>
               </div>
               {errors.price && <span className="error-message">{errors.price}</span>}
             </div>
-          </div>
-          
-          {/* Tổng số lượng, Min, Max - Horizontal 3 columns */}
-          <div className="form-row">
-            <div className="form-field">
-              <label className="form-label">Tổng số lượng vé <span className="required">*</span></label>
+            <div className="form-field quantity-field">
+              <label className="form-label">
+                Tổng số lượng vé <span className="required">*</span>
+              </label>
               <input
                 type="number"
                 className={`form-input ${errors.quantity ? 'error' : ''}`}
                 value={formData.quantity || ''}
                 onChange={(e) => {
                   const value = e.target.value;
-                  // Remove leading zeros but allow single 0
                   if (value === '') {
                     handleChange('quantity', '');
                   } else if (value === '0') {
                     handleChange('quantity', 0);
                   } else {
-                    // Remove leading zeros from numbers like "00123" -> "123"
                     const cleanedValue = value.replace(/^0+(?=\d)/, '');
                     const numValue = parseInt(cleanedValue || '0', 10);
                     handleChange('quantity', isNaN(numValue) ? '' : numValue);
@@ -1103,174 +1221,26 @@ const TicketModal: React.FC<TicketModalProps> = ({ isOpen, onClose, ticket, onSa
               />
               {errors.quantity && <span className="error-message">{errors.quantity}</span>}
             </div>
-            <div className="form-field">
-              <label className="form-label">Số vé tối thiểu trong một đơn hàng <span className="required">*</span></label>
-              <input
-                type="number"
-                className={`form-input ${errors.minOrderQuantity ? 'error' : ''}`}
-                value={formData.minOrderQuantity || ''}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  // Remove leading zeros but allow single 0
-                  if (value === '') {
-                    handleChange('minOrderQuantity', '');
-                  } else if (value === '0') {
-                    handleChange('minOrderQuantity', 0);
-                  } else {
-                    // Remove leading zeros from numbers like "00123" -> "123"
-                    const cleanedValue = value.replace(/^0+(?=\d)/, '');
-                    const numValue = parseInt(cleanedValue || '0', 10);
-                    handleChange('minOrderQuantity', isNaN(numValue) ? '' : numValue);
-                  }
-                }}
-                onBlur={(e) => {
-                  const value = e.target.value;
-                  if (value === '' || value === '0') {
-                    handleChange('minOrderQuantity', 0);
-                  }
-                }}
-                placeholder="1"
-                min="0"
-              />
-              {errors.minOrderQuantity && <span className="error-message">{errors.minOrderQuantity}</span>}
-            </div>
-            <div className="form-field">
-              <label className="form-label">Số vé tối đa trong một đơn hàng <span className="required">*</span></label>
-              <input
-                type="number"
-                className={`form-input ${errors.maxOrderQuantity ? 'error' : ''}`}
-                value={formData.maxOrderQuantity || ''}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  // Remove leading zeros but allow single 0
-                  if (value === '') {
-                    handleChange('maxOrderQuantity', '');
-                  } else if (value === '0') {
-                    handleChange('maxOrderQuantity', 0);
-                  } else {
-                    // Remove leading zeros from numbers like "00123" -> "123"
-                    const cleanedValue = value.replace(/^0+(?=\d)/, '');
-                    const numValue = parseInt(cleanedValue || '0', 10);
-                    handleChange('maxOrderQuantity', isNaN(numValue) ? '' : numValue);
-                  }
-                }}
-                onBlur={(e) => {
-                  const value = e.target.value;
-                  if (value === '' || value === '0') {
-                    handleChange('maxOrderQuantity', 0);
-                  }
-                }}
-                placeholder="10"
-                min="0"
-              />
-              {errors.maxOrderQuantity && <span className="error-message">{errors.maxOrderQuantity}</span>}
-            </div>
           </div>
 
-          {/* Ticket Sale Dates - Horizontal */}
-          <div className="form-row date-time-row">
-            <div className="form-field">
-              <DateTimePicker
-                value={formData.saleStartTime || ''}
-                onChange={(value) => {
-                  handleChange('saleStartTime', value);
-                  // Clear errors if validation passes
-                  if (value && formData.saleEndTime) {
-                    const saleStart = new Date(value);
-                    const saleEnd = new Date(formData.saleEndTime);
-                    // Check if saleEnd > saleStart
-                    if (saleEnd > saleStart) {
-                      // Check if saleEnd <= eventStartTime
-                      if (eventStartTime) {
-                        const eventStart = new Date(eventStartTime);
-                        if (saleEnd <= eventStart) {
-                          setErrors(prev => ({ ...prev, saleStartTime: '', saleEndTime: '' }));
-                        } else {
-                          setErrors(prev => ({ ...prev, saleStartTime: '' }));
-                        }
-                      } else {
-                        setErrors(prev => ({ ...prev, saleStartTime: '' }));
-                      }
-                    } else {
-                      setErrors(prev => ({ ...prev, saleStartTime: '' }));
-                    }
-                  } else if (value) {
-                    setErrors(prev => ({ ...prev, saleStartTime: '' }));
-                  }
-                }}
-                label="Thời gian bắt đầu bán vé *"
-                error={errors.saleStartTime}
-                allowPastDates={true}
-              />
-            </div>
-            <div className="form-field">
-              <DateTimePicker
-                value={formData.saleEndTime || ''}
-                onChange={(value) => {
-                  handleChange('saleEndTime', value);
-                  // Validate saleEndTime logic
-                  if (formData.saleStartTime && value) {
-                    const saleStart = new Date(formData.saleStartTime);
-                    const saleEnd = new Date(value);
-                    
-                    // Thời gian bắt đầu bán vé phải nhỏ hơn thời gian kết thúc bán vé
-                    if (saleEnd <= saleStart) {
-                      setErrors(prev => ({ 
-                        ...prev, 
-                        saleEndTime: 'Thời gian bắt đầu bán vé phải nhỏ hơn thời gian kết thúc bán vé' 
-                      }));
-                      return;
-                    }
-                    
-                    // Thời gian kết thúc bán vé phải diễn ra trước hoặc bằng thời gian bắt đầu sự kiện
-                    if (eventStartTime) {
-                      const eventStart = new Date(eventStartTime);
-                      if (saleEnd > eventStart) {
-                        setErrors(prev => ({ 
-                          ...prev, 
-                          saleEndTime: 'Thời gian kết thúc bán vé phải diễn ra trước hoặc bằng thời gian bắt đầu sự kiện' 
-                        }));
-                        return;
-                      }
-                    }
-                    
-                    // Clear error if validation passes
-                    setErrors(prev => ({ ...prev, saleEndTime: '' }));
-                  } else if (value) {
-                    setErrors(prev => ({ ...prev, saleEndTime: '' }));
-                  }
-                }}
-                label="Thời gian kết thúc bán vé *"
-                error={errors.saleEndTime}
-                minDate={formData.saleStartTime ? (() => {
-                  // Set minDate to saleStartTime + 1 minute to ensure saleEndTime is after saleStartTime
-                  const minDate = new Date(formData.saleStartTime);
-                  minDate.setMinutes(minDate.getMinutes() + 1);
-                  return minDate;
-                })() : undefined}
-                maxDate={eventStartTime ? new Date(eventStartTime) : undefined}
-                allowPastDates={true}
-              />
-            </div>
-          </div>
-          
-          {/* Thông tin vé và Hình ảnh vé - Horizontal */}
-          <div className="form-row">
+          {/* Thông tin vé */}
             <div className="form-field description-field">
-              <label className="form-label">Thông tin vé</label>
+            <label className="form-label">Thông tin vé</label>
               <div className="textarea-with-counter">
                 <textarea
                   className={`form-input ${errors.description ? 'error' : ''}`}
                   value={formData.description || ''}
                   onChange={(e) => handleChange('description', e.target.value)}
-                  placeholder="Description"
-                  rows={6}
+                placeholder="Description"
+                rows={4}
                   maxLength={1000}
                 />
                 <span className="char-counter">{formData.description?.length || 0}/1000</span>
               </div>
               {errors.description && <span className="error-message">{errors.description}</span>}
             </div>
+
+          {/* Hình ảnh vé */}
             <div className="form-field image-field">
               <label className="form-label">Hình ảnh vé</label>
               <div className="ticket-image-upload">
@@ -1282,7 +1252,7 @@ const TicketModal: React.FC<TicketModalProps> = ({ isOpen, onClose, ticket, onSa
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (file) {
-                      if (file.size > 1024 * 1024) { // 1MB
+                      if (file.size > 1024 * 1024) {
                         alert('Kích thước file không được vượt quá 1MB');
                         return;
                       }
@@ -1294,31 +1264,86 @@ const TicketModal: React.FC<TicketModalProps> = ({ isOpen, onClose, ticket, onSa
                   <div className="ticket-image-preview">
                     <img
                       src={formData.image instanceof File ? URL.createObjectURL(formData.image) : formData.image}
-                      alt="Ticket"
+                      alt="Ticket preview"
                     />
                     <button
                       type="button"
                       className="remove-image-btn"
                       onClick={() => handleImageChange(null)}
+                      title="Xóa ảnh"
                     >
-                      <X size={14} />
+                      <X size={16} />
                     </button>
                   </div>
                 ) : (
                   <label htmlFor="ticket-image-input" className="ticket-image-placeholder">
-                    <Upload size={24} />
-                    <span>Thêm</span>
-                    <span style={{ fontSize: '0.75rem', color: '#999' }}>1MB</span>
+                  <Upload size={24} />
+                  <span className="upload-text">Thêm</span>
+                  <span className="upload-hint">1MB</span>
                   </label>
                 )}
               </div>
             </div>
+
+          {/* Danh sách vé đã tạo */}
+          {createdTickets.length > 0 && (
+            <div className="created-tickets-list">
+              <div className="created-tickets-header">
+                <h4>Các vé đã tạo ({createdTickets.length})</h4>
           </div>
+              <div className="created-tickets-items">
+                {createdTickets.map((ticket, index) => (
+                  <div 
+                    key={ticket.id || index} 
+                    className={`created-ticket-item ${editingCreatedTicketIndex === index ? 'editing' : ''}`}
+                    onClick={() => handleEditCreatedTicket(index)}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <div className="created-ticket-info">
+                      <Ticket size={16} />
+                      <span className="created-ticket-name">{ticket.name}</span>
+                      <span className="created-ticket-price">
+                        {ticket.isFree ? 'Miễn phí' : `${Number(ticket.price).toLocaleString('vi-VN')} VNĐ`}
+                      </span>
+                      <span className="created-ticket-quantity">
+                        • {ticket.quantity} vé
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="remove-created-ticket-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRemoveCreatedTicket(index);
+                      }}
+                      title="Xóa vé"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
         <div className="modal-footer">
-          <button type="button" className="btn-save" onClick={handleSubmit}>
-            Lưu
+          <div className="modal-footer-actions">
+            <button 
+              type="button" 
+              className="btn-add-more" 
+              onClick={handleAddTicket}
+            >
+              <Plus size={18} />
+              <span>Tạo thêm vé</span>
+            </button>
+            <button 
+              type="button" 
+              className="btn-save" 
+              onClick={handleSave}
+            >
+              Lưu {createdTickets.length > 0 && `(${createdTickets.length})`}
           </button>
+          </div>
         </div>
       </div>
     </div>
@@ -1589,6 +1614,8 @@ interface EventFormData {
   };
   startTime: string; // Legacy, kept for backward compatibility
   endTime: string; // Legacy
+  saleStartTime: string; // Thời gian bắt đầu bán vé
+  saleEndTime: string; // Thời gian kết thúc bán vé
   eventDates: EventDate[]; // New: support multiple dates
   coverImage: File | null;
   eventImage: File | null;
@@ -1674,6 +1701,8 @@ export default function CreateEventForm() {
     },
     startTime: '',
     endTime: '',
+    saleStartTime: '',
+    saleEndTime: '',
     eventDates: [],
     coverImage: null,
     eventImage: null,
@@ -1853,6 +1882,8 @@ export default function CreateEventForm() {
               },
               startTime: loadedFormData.startTime || '',
               endTime: loadedFormData.endTime || '',
+              saleStartTime: loadedFormData.saleStartTime || '',
+              saleEndTime: loadedFormData.saleEndTime || '',
               eventDates: loadedFormData.eventDates || [],
               coverImage: loadedFormData.coverImage || null,
               eventImage: loadedFormData.eventImage || null,
@@ -2013,6 +2044,8 @@ export default function CreateEventForm() {
             },
             startTime: loadedFormData.startTime || '',
             endTime: loadedFormData.endTime || '',
+            saleStartTime: loadedFormData.saleStartTime || '',
+            saleEndTime: loadedFormData.saleEndTime || '',
             eventDates: loadedFormData.eventDates || [],
             coverImage: loadedFormData.coverImage || null,
             eventImage: loadedFormData.eventImage || null,
@@ -2473,10 +2506,15 @@ export default function CreateEventForm() {
       if (field === 'startTime' && value && newFormData.endTime) {
         const startDate = new Date(value);
         const endDate = new Date(newFormData.endTime);
+        const timeDiff = endDate.getTime() - startDate.getTime();
+        const minutesDiff = timeDiff / (1000 * 60); // Convert to minutes
+        
         if (endDate <= startDate) {
           // Clear endTime if it's invalid
           newFormData.endTime = '';
           setErrors(prev => ({ ...prev, endTime: 'Thời gian kết thúc phải sau thời gian bắt đầu' }));
+        } else if (minutesDiff < 30) {
+          setErrors(prev => ({ ...prev, endTime: 'Thời gian kết thúc phải cách thời gian bắt đầu ít nhất 30 phút' }));
         } else {
           setErrors(prev => ({ ...prev, endTime: '' }));
         }
@@ -2486,10 +2524,89 @@ export default function CreateEventForm() {
       if (field === 'endTime' && value && newFormData.startTime) {
         const startDate = new Date(newFormData.startTime);
         const endDate = new Date(value);
+        const timeDiff = endDate.getTime() - startDate.getTime();
+        const minutesDiff = timeDiff / (1000 * 60); // Convert to minutes
+        
         if (endDate <= startDate) {
           setErrors(prev => ({ ...prev, endTime: 'Thời gian kết thúc phải sau thời gian bắt đầu' }));
+        } else if (minutesDiff < 30) {
+          setErrors(prev => ({ ...prev, endTime: 'Thời gian kết thúc phải cách thời gian bắt đầu ít nhất 30 phút' }));
         } else {
           setErrors(prev => ({ ...prev, endTime: '' }));
+        }
+      }
+
+      // Validate saleStartTime when it changes
+      if (field === 'saleStartTime' && value) {
+        const saleStartDate = new Date(value);
+        const now = new Date();
+        
+        // Allow from current time (can sell now)
+        if (saleStartDate < now) {
+          setErrors(prev => ({ ...prev, saleStartTime: 'Thời gian bắt đầu bán vé phải từ hiện tại trở đi' }));
+        } else if (newFormData.endTime) {
+          const eventEndDate = new Date(newFormData.endTime);
+          if (saleStartDate >= eventEndDate) {
+            setErrors(prev => ({ ...prev, saleStartTime: 'Thời gian bắt đầu bán vé phải nhỏ hơn thời gian sự kiện kết thúc' }));
+          } else {
+            setErrors(prev => ({ ...prev, saleStartTime: '' }));
+            // If saleEndTime exists and becomes invalid, clear it
+            if (newFormData.saleEndTime) {
+              const saleEndDate = new Date(newFormData.saleEndTime);
+              if (saleEndDate <= saleStartDate || saleEndDate >= eventEndDate) {
+                newFormData.saleEndTime = '';
+                setErrors(prev => ({ ...prev, saleEndTime: '' }));
+              }
+            }
+          }
+        } else {
+          setErrors(prev => ({ ...prev, saleStartTime: '' }));
+        }
+      }
+      
+      // When endTime changes, validate sale times
+      if (field === 'endTime' && value) {
+        const eventEndDate = new Date(value);
+        // Validate saleStartTime
+        if (newFormData.saleStartTime) {
+          const saleStartDate = new Date(newFormData.saleStartTime);
+          if (saleStartDate >= eventEndDate) {
+            setErrors(prev => ({ ...prev, saleStartTime: 'Thời gian bắt đầu bán vé phải nhỏ hơn thời gian sự kiện kết thúc' }));
+          } else {
+            setErrors(prev => ({ ...prev, saleStartTime: '' }));
+          }
+        }
+        // Validate saleEndTime
+        if (newFormData.saleEndTime) {
+          const saleEndDate = new Date(newFormData.saleEndTime);
+          if (saleEndDate >= eventEndDate) {
+            setErrors(prev => ({ ...prev, saleEndTime: 'Hạn cuối bán vé phải nhỏ hơn thời gian sự kiện kết thúc' }));
+          } else {
+            setErrors(prev => ({ ...prev, saleEndTime: '' }));
+          }
+        }
+      }
+
+      // Validate saleEndTime when it changes
+      if (field === 'saleEndTime' && value) {
+        if (newFormData.saleStartTime) {
+          const saleStartDate = new Date(newFormData.saleStartTime);
+          const saleEndDate = new Date(value);
+          
+          if (saleEndDate <= saleStartDate) {
+            setErrors(prev => ({ ...prev, saleEndTime: 'Thời gian kết thúc bán vé phải sau thời gian bắt đầu bán vé' }));
+          } else if (newFormData.endTime) {
+            const eventEndDate = new Date(newFormData.endTime);
+            if (saleEndDate >= eventEndDate) {
+              setErrors(prev => ({ ...prev, saleEndTime: 'Hạn cuối bán vé phải nhỏ hơn thời gian sự kiện kết thúc' }));
+            } else {
+              setErrors(prev => ({ ...prev, saleEndTime: '' }));
+            }
+          } else {
+            setErrors(prev => ({ ...prev, saleEndTime: '' }));
+          }
+        } else {
+          setErrors(prev => ({ ...prev, saleEndTime: 'Vui lòng chọn thời gian bắt đầu bán vé trước' }));
         }
       }
 
@@ -2613,12 +2730,16 @@ export default function CreateEventForm() {
   };
 
   const handleAddTicket = () => {
+    // Clear event date index to ensure we're adding to global ticketTypes
+    (window as any).__currentEventDateIndex = undefined;
     setEditingTicket(null);
     setEditingTicketIndex(null);
     setTicketModalOpen(true);
   };
 
   const handleEditTicket = (index: number) => {
+    // Clear event date index to ensure we're editing global ticket
+    (window as any).__currentEventDateIndex = undefined;
     setEditingTicket(formData.ticketTypes[index]);
     setEditingTicketIndex(index);
     setTicketModalOpen(true);
@@ -2662,12 +2783,14 @@ export default function CreateEventForm() {
         }));
       }
     } else {
-      // Save to global ticketTypes (legacy)
-      if (editingTicketIndex !== null) {
+      // Save to global ticketTypes
+      if (editingTicketIndex !== null && editingTicketIndex >= 0) {
         // Update existing ticket
         setFormData(prev => ({
           ...prev,
-          ticketTypes: prev.ticketTypes.map((t, i) => i === editingTicketIndex ? ticket : t),
+          ticketTypes: prev.ticketTypes.map((t, i) => 
+            i === editingTicketIndex ? { ...ticket, id: t.id || Date.now().toString() } : t
+          ),
         }));
       } else {
         // Add new ticket
@@ -2693,10 +2816,33 @@ export default function CreateEventForm() {
   };
 
   const handleRemoveTicket = (index: number) => {
-    setFormData(prev => ({
+    // Clear editing state if removing the ticket being edited
+    if (editingTicketIndex === index) {
+      setEditingTicket(null);
+      setEditingTicketIndex(null);
+      setTicketModalOpen(false);
+    } else if (editingTicketIndex !== null && editingTicketIndex > index) {
+      // Adjust editing index if removing a ticket before the one being edited
+      setEditingTicketIndex(editingTicketIndex - 1);
+    }
+    
+    setFormData(prev => {
+      const newTicketTypes = prev.ticketTypes.filter((_, i) => i !== index);
+      
+      // Clear errors related to ticket types if list becomes empty
+      if (prev.ticketTypes.length === 1) {
+        setErrors(prevErrors => {
+          const newErrors = { ...prevErrors };
+          delete newErrors.ticketTypes;
+          return newErrors;
+        });
+      }
+      
+      return {
       ...prev,
-      ticketTypes: prev.ticketTypes.filter((_, i) => i !== index),
-    }));
+        ticketTypes: newTicketTypes,
+      };
+    });
   };
 
   // Event Date handlers
@@ -2892,8 +3038,51 @@ export default function CreateEventForm() {
         } else if (formData.startTime) {
           const startDate = new Date(formData.startTime);
           const endDate = new Date(formData.endTime);
+          const timeDiff = endDate.getTime() - startDate.getTime();
+          const minutesDiff = timeDiff / (1000 * 60); // Convert to minutes
+          
           if (endDate <= startDate) {
             newErrors.endTime = 'Thời gian bắt đầu sự kiện phải nhỏ hơn thời gian kết thúc sự kiện';
+          } else if (minutesDiff < 30) {
+            newErrors.endTime = 'Thời gian kết thúc phải cách thời gian bắt đầu ít nhất 30 phút';
+          }
+        }
+        
+        // Validate saleStartTime
+        if (formData.saleStartTime) {
+          const saleStartDate = new Date(formData.saleStartTime);
+          const now = new Date();
+          
+          // Allow from current time (can sell now)
+          if (saleStartDate < now) {
+            newErrors.saleStartTime = 'Thời gian bắt đầu bán vé phải từ hiện tại trở đi';
+          }
+          
+          // Validate saleStartTime is before event endTime
+          if (formData.endTime) {
+            const eventEndDate = new Date(formData.endTime);
+            if (saleStartDate >= eventEndDate) {
+              newErrors.saleStartTime = 'Thời gian bắt đầu bán vé phải nhỏ hơn thời gian sự kiện kết thúc';
+            }
+          }
+        }
+        
+        // Validate saleEndTime
+        if (formData.saleEndTime) {
+          if (formData.saleStartTime) {
+            const saleStartDate = new Date(formData.saleStartTime);
+            const saleEndDate = new Date(formData.saleEndTime);
+            
+            if (saleEndDate <= saleStartDate) {
+              newErrors.saleEndTime = 'Thời gian kết thúc bán vé phải sau thời gian bắt đầu bán vé';
+            } else if (formData.endTime) {
+              const eventEndDate = new Date(formData.endTime);
+              if (saleEndDate >= eventEndDate) {
+                newErrors.saleEndTime = 'Hạn cuối bán vé phải nhỏ hơn thời gian sự kiện kết thúc';
+              }
+            }
+          } else {
+            newErrors.saleEndTime = 'Vui lòng chọn thời gian bắt đầu bán vé trước';
           }
         }
         
@@ -2915,58 +3104,6 @@ export default function CreateEventForm() {
             const ticketQuantityNum = typeof ticket.quantity === 'string' ? parseInt(String(ticket.quantity), 10) : ticket.quantity;
             if (isNaN(ticketQuantityNum) || ticketQuantityNum <= 0 || !Number.isInteger(ticketQuantityNum)) {
               newErrors[`ticketTypes.${index}.quantity`] = 'Số lượng phải là số nguyên dương';
-            }
-            
-            // Validate min/max order quantity if provided
-            if (ticket.minOrderQuantity !== undefined && ticket.minOrderQuantity !== '') {
-              const minOrderNum = typeof ticket.minOrderQuantity === 'string' ? parseInt(String(ticket.minOrderQuantity), 10) : ticket.minOrderQuantity;
-              if (isNaN(minOrderNum) || minOrderNum <= 0 || !Number.isInteger(minOrderNum)) {
-                newErrors[`ticketTypes.${index}.minOrderQuantity`] = 'Số lượng tối thiểu phải là số nguyên dương';
-              } else if (minOrderNum > ticketQuantityNum) {
-                newErrors[`ticketTypes.${index}.minOrderQuantity`] = 'Số lượng tối thiểu không được lớn hơn tổng số lượng';
-              }
-            }
-            
-            if (ticket.maxOrderQuantity !== undefined && ticket.maxOrderQuantity !== '') {
-              const maxOrderNum = typeof ticket.maxOrderQuantity === 'string' ? parseInt(String(ticket.maxOrderQuantity), 10) : ticket.maxOrderQuantity;
-              if (isNaN(maxOrderNum) || maxOrderNum <= 0 || !Number.isInteger(maxOrderNum)) {
-                newErrors[`ticketTypes.${index}.maxOrderQuantity`] = 'Số lượng tối đa phải là số nguyên dương';
-              } else if (ticket.minOrderQuantity !== undefined && ticket.minOrderQuantity !== '') {
-                const minOrderNum = typeof ticket.minOrderQuantity === 'string' ? parseInt(String(ticket.minOrderQuantity), 10) : ticket.minOrderQuantity;
-                if (maxOrderNum < minOrderNum) {
-                  newErrors[`ticketTypes.${index}.maxOrderQuantity`] = 'Số lượng tối đa phải lớn hơn hoặc bằng số lượng tối thiểu';
-                }
-              } else if (maxOrderNum > ticketQuantityNum) {
-                newErrors[`ticketTypes.${index}.maxOrderQuantity`] = 'Số lượng tối đa không được lớn hơn tổng số lượng';
-              }
-            }
-            
-            // Validate ticket sale times
-            if (!ticket.saleStartTime) {
-              newErrors[`ticketTypes.${index}.saleStartTime`] = 'Vui lòng chọn thời gian bắt đầu bán vé';
-            }
-            
-            if (!ticket.saleEndTime) {
-              newErrors[`ticketTypes.${index}.saleEndTime`] = 'Vui lòng chọn thời gian kết thúc bán vé';
-            }
-            
-            // Validate sale times logic
-            if (ticket.saleStartTime && ticket.saleEndTime) {
-              const saleStart = new Date(ticket.saleStartTime);
-              const saleEnd = new Date(ticket.saleEndTime);
-              
-              // Thời gian bắt đầu bán vé phải nhỏ hơn thời gian kết thúc bán vé
-              if (saleEnd <= saleStart) {
-                newErrors[`ticketTypes.${index}.saleEndTime`] = 'Thời gian bắt đầu bán vé phải nhỏ hơn thời gian kết thúc bán vé';
-              }
-              
-              // Thời gian kết thúc bán vé phải diễn ra trước hoặc bằng thời gian bắt đầu sự kiện
-              if (formData.startTime) {
-                const eventStart = new Date(formData.startTime);
-                if (saleEnd > eventStart) {
-                  newErrors[`ticketTypes.${index}.saleEndTime`] = 'Thời gian kết thúc bán vé phải diễn ra trước hoặc bằng thời gian bắt đầu sự kiện';
-                }
-              }
             }
           });
         }
@@ -3197,6 +3334,14 @@ export default function CreateEventForm() {
         submitData.append('endTime', new Date(formData.endTime).toISOString());
       }
       
+      // Sale times
+      if (formData.saleStartTime) {
+        submitData.append('saleStartTime', new Date(formData.saleStartTime).toISOString());
+      }
+      if (formData.saleEndTime) {
+        submitData.append('saleEndTime', new Date(formData.saleEndTime).toISOString());
+      }
+      
       // Images - coverImage is required
       // Handle both File objects and base64 strings
       if (formData.coverImage) {
@@ -3258,8 +3403,9 @@ export default function CreateEventForm() {
       
       if (editingEventId) {
         // If editing, call handleViewEventDetails to update localStorage
-        setLoading(false);
+        // Keep loading true while processing
         await handleViewEventDetails();
+        setLoading(false);
         return; // handleViewEventDetails will handle navigation and modal
       }
       
@@ -3554,6 +3700,8 @@ export default function CreateEventForm() {
       },
       startTime: '',
       endTime: '',
+      saleStartTime: '',
+      saleEndTime: '',
       eventDates: [],
       coverImage: null,
       eventImage: null,
@@ -4413,12 +4561,18 @@ export default function CreateEventForm() {
                             <DateTimePicker
                               value={formData.endTime}
                               onChange={(value) => {
-                                // Validate that endTime is after startTime
+                                // Validate that endTime is after startTime and at least 30 minutes apart
                                 if (formData.startTime && value) {
                                   const startDate = new Date(formData.startTime);
                                   const endDate = new Date(value);
+                                  const timeDiff = endDate.getTime() - startDate.getTime();
+                                  const minutesDiff = timeDiff / (1000 * 60); // Convert to minutes
+                                  
                                   if (endDate <= startDate) {
                                     setErrors(prev => ({ ...prev, endTime: 'Thời gian kết thúc phải sau thời gian bắt đầu' }));
+                                    return;
+                                  } else if (minutesDiff < 30) {
+                                    setErrors(prev => ({ ...prev, endTime: 'Thời gian kết thúc phải cách thời gian bắt đầu ít nhất 30 phút' }));
                                     return;
                                   }
                                 }
@@ -4427,10 +4581,74 @@ export default function CreateEventForm() {
                               label="Thời gian kết thúc"
                               error={errors.endTime}
                               minDate={formData.startTime ? (() => {
-                                // Set minDate to startTime + 1 minute to ensure endTime is after startTime
+                                // Set minDate to startTime + 30 minutes to ensure endTime is at least 30 minutes after startTime
                                 const minDate = new Date(formData.startTime);
+                                minDate.setMinutes(minDate.getMinutes() + 30);
+                                return minDate;
+                              })() : undefined}
+                            />
+                          </div>
+                          
+                          {/* Thời gian bán vé */}
+                          <div className="date-time-row">
+                            <DateTimePicker
+                              value={formData.saleStartTime}
+                              onChange={(value) => {
+                                handleInputChange('saleStartTime', value);
+                                // If saleEndTime exists and becomes invalid, clear it
+                                if (formData.saleEndTime && value) {
+                                  const saleStartDate = new Date(value);
+                                  const saleEndDate = new Date(formData.saleEndTime);
+                                  if (saleEndDate <= saleStartDate) {
+                                    handleInputChange('saleEndTime', '');
+                                    setErrors(prev => ({ ...prev, saleEndTime: '' }));
+                                  }
+                                }
+                              }}
+                              label="Thời gian bắt đầu bán vé"
+                              error={errors.saleStartTime}
+                              minDate={new Date()}
+                              maxDate={formData.endTime ? (() => {
+                                const maxDate = new Date(formData.endTime);
+                                maxDate.setMinutes(maxDate.getMinutes() - 1); // Allow up to 1 minute before event end
+                                return maxDate;
+                              })() : undefined}
+                            />
+                            <DateTimePicker
+                              value={formData.saleEndTime}
+                              onChange={(value) => {
+                                // Validate that saleEndTime is after saleStartTime
+                                if (formData.saleStartTime && value) {
+                                  const startDate = new Date(formData.saleStartTime);
+                                  const endDate = new Date(value);
+                                  
+                                  if (endDate <= startDate) {
+                                    setErrors(prev => ({ ...prev, saleEndTime: 'Thời gian kết thúc bán vé phải sau thời gian bắt đầu bán vé' }));
+                                    return;
+                                  }
+                                  
+                                  // Validate that saleEndTime is before event endTime
+                                  if (formData.endTime) {
+                                    const eventEndDate = new Date(formData.endTime);
+                                    if (endDate >= eventEndDate) {
+                                      setErrors(prev => ({ ...prev, saleEndTime: 'Hạn cuối bán vé phải nhỏ hơn thời gian sự kiện kết thúc' }));
+                                      return;
+                                    }
+                                  }
+                                }
+                                handleInputChange('saleEndTime', value);
+                              }}
+                              label="Thời gian kết thúc bán vé"
+                              error={errors.saleEndTime}
+                              minDate={formData.saleStartTime ? (() => {
+                                const minDate = new Date(formData.saleStartTime);
                                 minDate.setMinutes(minDate.getMinutes() + 1);
                                 return minDate;
+                              })() : new Date()}
+                              maxDate={formData.endTime ? (() => {
+                                const maxDate = new Date(formData.endTime);
+                                maxDate.setMinutes(maxDate.getMinutes() - 1); // Allow up to 1 minute before event end
+                                return maxDate;
                               })() : undefined}
                             />
                           </div>
@@ -4451,11 +4669,14 @@ export default function CreateEventForm() {
                           <Ticket size={18} />
                           <span className="ticket-type-name">{ticket.name}</span>
                         </div>
-                        <div className="ticket-type-actions">
+                        <div className="ticket-type-actions" onClick={(e) => e.stopPropagation()}>
                           <button
                             type="button"
                             className="ticket-edit-btn"
-                            onClick={() => {
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              // Clear event date index to ensure we're editing global ticket
+                              (window as any).__currentEventDateIndex = undefined;
                               setEditingTicket(ticket);
                               setEditingTicketIndex(index);
                               setTicketModalOpen(true);
@@ -4466,7 +4687,10 @@ export default function CreateEventForm() {
                           <button
                             type="button"
                             className="ticket-delete-btn"
-                            onClick={() => handleRemoveTicket(index)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleRemoveTicket(index);
+                            }}
                           >
                             <Trash2 size={16} />
                           </button>
@@ -4885,7 +5109,10 @@ export default function CreateEventForm() {
                         <button
                           type="button"
                           className="ticket-actions-btn"
-                          onClick={() => handleRemoveTicket(index)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleRemoveTicket(index);
+                          }}
                         >
                           <Trash2 size={16} />
                         </button>
@@ -4927,34 +5154,12 @@ export default function CreateEventForm() {
               onClick={handleSubmit}
               disabled={loading}
             >
-              {loading ? 'Đang tạo...' : 'Tạo sự kiện'}
+              {loading ? 'Đang xử lý' : 'Tạo sự kiện'}
             </button>
           )}
         </div>
       </div>
 
-      {/* Ticket Modal */}
-      <TicketModal
-        isOpen={ticketModalOpen}
-        onClose={() => {
-          setTicketModalOpen(false);
-          setEditingTicket(null);
-          setEditingTicketIndex(null);
-          (window as any).__currentEventDateIndex = undefined;
-        }}
-        ticket={editingTicket}
-        onSave={handleSaveTicket}
-        eventStartTime={
-          (window as any).__currentEventDateIndex !== undefined && formData.eventDates[(window as any).__currentEventDateIndex]
-            ? formData.eventDates[(window as any).__currentEventDateIndex].startTime
-            : formData.startTime
-        }
-        eventEndTime={
-          (window as any).__currentEventDateIndex !== undefined && formData.eventDates[(window as any).__currentEventDateIndex]
-            ? formData.eventDates[(window as any).__currentEventDateIndex].endTime
-            : formData.endTime
-        }
-      />
 
       {/* Showtime Modal */}
       <ShowtimeModal
@@ -4983,6 +5188,19 @@ export default function CreateEventForm() {
           setShowtimeModalOpen(false);
           handleAddTicket();
         }}
+      />
+
+      {/* Ticket Modal */}
+      <TicketModal
+        isOpen={ticketModalOpen}
+        onClose={() => {
+          setTicketModalOpen(false);
+          setEditingTicket(null);
+          setEditingTicketIndex(null);
+          (window as any).__currentEventDateIndex = undefined;
+        }}
+        ticket={editingTicket}
+        onSave={handleSaveTicket}
       />
 
       {/* Image Position Modal */}

@@ -7,21 +7,26 @@ const DiscoverPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   
   const initialCategory = searchParams.get('category') || 'all';
+  // State cho Category (Loại sự kiện)
   const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory);
+  // State cho Tab (Đang diễn ra, Sắp tới...)
   const [activeTab, setActiveTab] = useState<'all' | 'ongoing' | 'upcoming' | 'trending'>('all');
-  const [searchTerm, setSearchTerm] = useState('');
+  
+  // State cho địa điểm
+  const [selectedLocation, setSelectedLocation] = useState('all');
 
+  // Dữ liệu danh mục dùng cho Dropdown
   const categories = [
-    { id: 'all', name: 'Tất cả', icon: '🌟' },
-    { id: 'hoi-nghi', name: 'Hội nghị', icon: '🎤' },
-    { id: 'workshop', name: 'Workshop', icon: '💡' },
-    { id: 'am-nhac', name: 'Âm nhạc', icon: '🎵' },
-    { id: 'the-thao', name: 'Thể thao', icon: '⚽' },
-    { id: 'nghe-thuat', name: 'Nghệ thuật', icon: '🎨' },
-    { id: 'cong-nghe', name: 'Công nghệ', icon: '💻' },
+    { id: 'all', name: 'Tất cả' },
+    { id: 'hoi-nghi', name: 'Hội nghị' },
+    { id: 'workshop', name: 'Workshop' },
+    { id: 'am-nhac', name: 'Âm nhạc' },
+    { id: 'the-thao', name: 'Thể thao' },
+    { id: 'nghe-thuat', name: 'Nghệ thuật' },
+    { id: 'cong-nghe', name: 'Công nghệ' },
   ];
 
-  // === DATA GỐC ĐẦY ĐỦ ===
+  // === DATA GỐC ĐẦY ĐỦ (GIỮ NGUYÊN) ===
   const ongoingEvents = [
     {
       id: 101,
@@ -274,6 +279,7 @@ const DiscoverPage: React.FC = () => {
   const getFilteredEvents = () => {
     let events: any[] = [];
     
+    // 1. Lọc theo Tab
     if (activeTab === 'ongoing') {
       events = ongoingEvents.map(e => ({ ...e, type: 'ongoing' as const }));
     } else if (activeTab === 'upcoming') {
@@ -284,16 +290,17 @@ const DiscoverPage: React.FC = () => {
       events = allDiscoverEvents;
     }
     
+    // 2. Lọc theo Category
     if (selectedCategory !== 'all') {
       events = events.filter(event => event.categoryId === selectedCategory);
     }
 
-    if (searchTerm) {
-        const lowerTerm = searchTerm.toLowerCase();
-        events = events.filter(event => 
-            event.title.toLowerCase().includes(lowerTerm) || 
-            event.location.toLowerCase().includes(lowerTerm)
-        );
+    // 3. Lọc theo Location
+    if (selectedLocation !== 'all') {
+        events = events.filter(event => {
+            const searchLoc = selectedLocation === 'Hồ Chí Minh' ? 'TP.HCM' : selectedLocation;
+            return event.location.includes(searchLoc);
+        });
     }
     
     return events;
@@ -322,39 +329,38 @@ const DiscoverPage: React.FC = () => {
       <div className="search-and-filter-container container">
         <div className="fusion-search-box">
             <div className="search-field">
-                <label>Tên sự kiện</label>
-                <input 
-                    type="text" 
-                    placeholder="Tìm kiếm sự kiện..." 
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                />
+                <label>Loại sự kiện</label>
+                <select 
+                    value={selectedCategory}
+                    onChange={(e) => handleCategoryChange(e.target.value)}
+                >
+                    <option value="all">Tất cả sự kiện</option>
+                    {categories.filter(c => c.id !== 'all').map(c => (
+                        <option key={c.id} value={c.id}>{c.name}</option>
+                    ))}
+                </select>
             </div>
             <div className="divider"></div>
             <div className="search-field">
                 <label>Địa điểm</label>
-                <select>
-                    <option>Tất cả địa điểm</option>
-                    <option>Hồ Chí Minh</option>
-                    <option>Hà Nội</option>
-                    <option>Đà Nẵng</option>
+                <select 
+                    value={selectedLocation}
+                    onChange={(e) => setSelectedLocation(e.target.value)}
+                >
+                    <option value="all">Tất cả địa điểm</option>
+                    <option value="Hồ Chí Minh">Hồ Chí Minh</option>
+                    <option value="Hà Nội">Hà Nội</option>
+                    <option value="Đà Nẵng">Đà Nẵng</option>
                 </select>
             </div>
-            <button className="search-btn">Tìm kiếm</button>
+            <button className="search-btn" onClick={() => {
+                const element = document.querySelector('.discover-events-grid');
+                if(element) element.scrollIntoView({ behavior: 'smooth' });
+            }}>
+                Tìm kiếm
+            </button>
         </div>
-
-        <div className="floating-categories">
-            {categories.map((category) => (
-                <div 
-                    key={category.id}
-                    className={`cat-card ${selectedCategory === category.id ? 'active' : ''}`}
-                    onClick={() => handleCategoryChange(category.id)}
-                >
-                    <div className="cat-icon">{category.icon}</div>
-                    <div className="cat-name">{category.name}</div>
-                </div>
-            ))}
-        </div>
+        {/* ĐÃ XOÁ PHẦN FLOATING CATEGORIES Ở ĐÂY */}
       </div>
 
       <div className="container">
@@ -437,7 +443,7 @@ const DiscoverPage: React.FC = () => {
         {filteredEvents.length === 0 && (
           <div className="no-events">
             <div className="no-events-icon">🔍</div>
-            <p className="no-events-text">Không tìm thấy sự kiện nào phù hợp</p>
+            <p className="no-events-text">Không tìm thấy sự kiện nào phù hợp với tiêu chí lọc</p>
           </div>
         )}
       </div>
