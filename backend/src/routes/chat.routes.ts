@@ -7,7 +7,6 @@ const router = Router();
 router.use(protectRoute);
 
 // Conversations
-router.post("/conversations", ChatController.createConversation);
 router.post("/conversations/support", ChatController.createSupportConversation);
 router.get("/conversations", ChatController.getConversations);
 

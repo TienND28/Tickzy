@@ -1,37 +1,14 @@
 import type { Request, Response } from "express";
 import { ChatService } from "../services/chat.service";
-import { Types } from "mongoose";
 import { validateInput } from "../utils/validation/validateInput";
 import { IdDto } from "../dtos/id.dto";
 
 export const ChatController = {
-  async createConversation(req: Request, res: Response) {
-    try {
-      const userId = (req as any).user.id;
-
-      const { id: memberId } = (await validateInput(IdDto, req.body)).data;
-
-      const conversation = await ChatService.createConversation(
-        userId,
-        memberId
-      );
-
-      return res.status(200).json(conversation);
-    } catch (err: any) {
-      console.error("[ChatController][createConversation] Error:", err);
-
-      if (err.message.includes("Validation failed"))
-        return res.status(400).json({ message: err.message });
-
-      return res.status(500).json({ message: err.message });
-    }
-  },
-
   async createSupportConversation(req: Request, res: Response) {
     try {
       const userId = (req as any).user.id;
 
-      const conversation = await ChatService.createSupportConversation(
+      const conversation = await ChatService.getOrCreateSupportConversation(
         userId
       );
 

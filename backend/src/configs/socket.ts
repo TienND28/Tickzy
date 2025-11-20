@@ -13,9 +13,6 @@ export function initSocketIO(httpServer: HttpServer) {
     },
   });
 
-  // ─────────────────────────────
-  // 🔐 AUTH MIDDLEWARE (Clean)
-  // ─────────────────────────────
   io.use(async (socket, next) => {
     try {
       const token = socket.handshake.headers.cookie
@@ -38,9 +35,6 @@ export function initSocketIO(httpServer: HttpServer) {
     }
   });
 
-  // ─────────────────────────────
-  // 📌 CONNECTION
-  // ─────────────────────────────
   io.on("connection", (socket: Socket) => {
     const user = (socket as any).user;
     if (!user) return socket.disconnect();
@@ -48,15 +42,12 @@ export function initSocketIO(httpServer: HttpServer) {
     const userId = user._id.toString();
     socket.join(userId);
 
-    // ─────────────────────────────
-    // 📌 CREATE OR GET CONVERSATION
-    // ─────────────────────────────
-    socket.on("create_conversation", async ({ memberId }, cb) => {
+    socket.on("create_conversation", async ({ userId }, cb) => {
       try {
-        if (!memberId)
-          return cb?.({ status: "error", message: "memberId required" });
+        if (!userId)
+          return cb?.({ status: "error", message: "userId required" });
 
-        const conv = await ChatService.createConversation(userId, memberId);
+        const conv = await ChatService.getOrCreateSupportConversation(userId);
 
         cb?.({ status: "ok", conversation: conv });
       } catch {
@@ -64,9 +55,6 @@ export function initSocketIO(httpServer: HttpServer) {
       }
     });
 
-    // ─────────────────────────────
-    // 📌 SEND MESSAGE
-    // ─────────────────────────────
     socket.on("send_message", async (data, cb) => {
       try {
         const { conversationId, text } = data;
@@ -107,9 +95,6 @@ export function initSocketIO(httpServer: HttpServer) {
       }
     });
 
-    // ─────────────────────────────
-    // ✍️ TYPING
-    // ─────────────────────────────
     socket.on("typing", async ({ conversationId }) => {
       try {
         const conv = await ChatService.getConversationById(conversationId);
