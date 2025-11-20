@@ -309,7 +309,7 @@ const Header: React.FC = () => {
                           setIsAvatarMenuOpen(false);
                         }}
                       >
-                        <span>Ví</span>
+                        <span>Ví của tôi</span>
                       </div>
                       <div className="dropdown-divider"></div>
                       <div

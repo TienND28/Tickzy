@@ -2,12 +2,9 @@ import React, { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
-import { useNavigate } from "react-router-dom";
 import { useAppDispatch } from "../../../hooks/reduxHooks";
 import { registerUser } from "../authSlice";
-import { authAPI } from "../../../configs/api.config";
 import { checkEmailExists } from "../../../services/authService";
-import SuccessPopup from "../../../components/successPopup/SuccessPopup";
 import "./Register.scss";
 // Thêm biểu tượng nếu cần (nhưng không dùng trong LoginPage nên không thêm ở đây)
 
@@ -47,7 +44,6 @@ type RegisterForm = {
   email: string;
   password: string;
   confirmPassword: string;
-  otp?: string;
 };
 
 const schema = yup.object({
@@ -63,7 +59,6 @@ const schema = yup.object({
     .string()
     .oneOf([yup.ref("password")], "Mật khẩu không khớp")
     .required("Bắt buộc"),
-  otp: yup.string().optional()
 });
 
 interface RegisterPageProps {
@@ -76,16 +71,9 @@ const RegisterPage: React.FC<RegisterPageProps> = ({
   onSwitchToLogin
 }) => {
   const dispatch = useAppDispatch();
-  const navigate = useNavigate();
   
-  // OTP States
-  const [isOTPSent, setIsOTPSent] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [countdown, setCountdown] = useState(0);
-  const [demoOTP, setDemoOTP] = useState('');
   const [emailConflict, setEmailConflict] = useState<string | null>(null);
-  const [showSuccessPopup, setShowSuccessPopup] = useState(false);
-  const [successUser, setSuccessUser] = useState<any>(null);
 
   // Custom Alert State
   const [customAlert, setCustomAlert] = useState<{
@@ -123,42 +111,41 @@ const RegisterPage: React.FC<RegisterPageProps> = ({
     }, 4000);
   };
 
-  // Countdown effect
-  useEffect(() => {
-    if (countdown > 0) {
-      const timer = setTimeout(() => setCountdown(countdown - 1), 1000);
-      return () => clearTimeout(timer);
-    }
-  }, [countdown]);
-
   // Check email conflict when email changes
   // LƯU Ý: Chỉ hiển thị warning, không block submit form. Backend sẽ validate khi register.
   useEffect(() => {
     const checkEmail = async () => {
-      if (emailValue && emailValue.includes('@')) {
-        try {
-          // Dùng API thật để check email (không dùng mock authAPI)
-          const emailCheck = await checkEmailExists(emailValue);
+      if (!emailValue) {
+        setEmailConflict(null);
+        return;
+      }
 
-          if (emailCheck.exists) {
-            if (emailCheck.hasGoogleId && !emailCheck.hasPassword) {
-              // Case 1: Email đã đăng ký bằng Google → Hiển thị warning
-              setEmailConflict('Email này đã được đăng ký bằng tài khoản Google. Vui lòng đăng nhập bằng Google hoặc sử dụng email khác.');
-            } else if (emailCheck.hasPassword) {
-              // Email đã đăng ký bằng password → Hiển thị warning
-              setEmailConflict('Email này đã được đăng ký. Vui lòng đăng nhập hoặc sử dụng email khác.');
-            } else {
-              // Email đã tồn tại nhưng không rõ loại → Chỉ hiển thị warning, không block
-              setEmailConflict('Email này có thể đã được sử dụng. Vui lòng kiểm tra lại.');
-            }
+      if (!isValidEmail(emailValue)) {
+        // Không check DB nếu email chưa hợp lệ
+        setEmailConflict(null);
+        return;
+      }
+
+      try {
+        // Dùng API thật để check email (không dùng mock authAPI)
+        const emailCheck = await checkEmailExists(emailValue);
+
+        if (emailCheck.exists) {
+          if (emailCheck.hasGoogleId && !emailCheck.hasPassword) {
+            // Case 1: Email đã đăng ký bằng Google → Hiển thị warning
+            setEmailConflict('Email này đã được đăng ký bằng tài khoản Google. Vui lòng đăng nhập bằng Google hoặc sử dụng email khác.');
+          } else if (emailCheck.hasPassword) {
+            // Email đã đăng ký bằng password → Hiển thị warning
+            setEmailConflict('Email này đã được đăng ký. Vui lòng đăng nhập hoặc sử dụng email khác.');
           } else {
-            setEmailConflict(null);
+            // Email đã tồn tại nhưng không rõ loại → Chỉ hiển thị warning, không block
+            setEmailConflict('Email này có thể đã được sử dụng. Vui lòng kiểm tra lại.');
           }
-        } catch (error) {
-          // Nếu check fail, không set conflict (để backend validate)
+        } else {
           setEmailConflict(null);
         }
-      } else {
+      } catch (error) {
+        // Nếu check fail, không set conflict (để backend validate)
         setEmailConflict(null);
       }
     };
@@ -210,106 +197,6 @@ const RegisterPage: React.FC<RegisterPageProps> = ({
     setValidationErrors(newErrors);
   }, [nameValue, emailValue, passwordValue, confirmPasswordValue]);
 
-  // Send OTP for registration
-  const handleSendOTP = async () => {
-    const formData = getValues();
-
-    // Validate email trước tiên
-    if (!formData.email) {
-      showAlert('Vui lòng nhập email', 'error');
-      return;
-    }
-
-    // Kiểm tra format email
-    if (errors.email || validationErrors.email || !isValidEmail(formData.email)) {
-      showAlert('Email không hợp lệ. Vui lòng kiểm tra lại định dạng email.', 'error');
-      return;
-    }
-
-    // Kiểm tra email đã tồn tại chưa TRƯỚC KHI gửi OTP
-    // LƯU Ý: Chỉ block khi CHẮC CHẮN email đã tồn tại (có password hoặc Google)
-    // Nếu không chắc chắn, cho phép tiếp tục và để backend validate
-    setIsLoading(true);
-    try {
-      const emailCheck = await checkEmailExists(formData.email);
-
-      // Chỉ block khi CHẮC CHẮN email đã tồn tại (có password hoặc Google)
-      // Tránh false positive khi có lỗi network hoặc lỗi không xác định
-      if (emailCheck.exists && (emailCheck.hasPassword || emailCheck.hasGoogleId)) {
-        if (emailCheck.hasGoogleId && !emailCheck.hasPassword) {
-          // CASE 1: Email đã đăng ký bằng Google → CHẶN register
-          showAlert(
-            'Email này đã được đăng ký bằng tài khoản Google. Vui lòng đăng nhập bằng Google hoặc sử dụng email khác.',
-            'error'
-          );
-          setIsLoading(false);
-          return;
-        } else if (emailCheck.hasPassword) {
-          // Email đã đăng ký bằng password → CHẶN register
-          showAlert(
-            'Email này đã được đăng ký. Vui lòng đăng nhập hoặc sử dụng email khác.',
-            'error'
-          );
-          setIsLoading(false);
-          return;
-        }
-      }
-      // Nếu không chắc chắn (exists nhưng không có hasPassword/hasGoogleId), cho phép tiếp tục
-      // Backend sẽ validate khi register
-
-    } catch (error) {
-      console.error('Error checking email:', error);
-      // Nếu check fail, vẫn cho phép tiếp tục (backend sẽ validate khi register)
-      console.warn('⚠️ Email check failed, backend will validate during registration');
-    }
-
-    if (!formData.name || errors.name || validationErrors.name) {
-      showAlert('Vui lòng nhập họ và tên hợp lệ', 'error');
-      setIsLoading(false);
-      return;
-    }
-
-    if (!formData.password || errors.password || validationErrors.password) {
-      showAlert('Vui lòng nhập mật khẩu hợp lệ (tối thiểu 6 ký tự)', 'error');
-      setIsLoading(false);
-      return;
-    }
-
-    if (!formData.confirmPassword || errors.confirmPassword || validationErrors.confirmPassword) {
-      showAlert('Vui lòng nhập xác nhận mật khẩu hợp lệ', 'error');
-      setIsLoading(false);
-      return;
-    }
-
-    if (formData.password !== formData.confirmPassword) {
-      showAlert('Mật khẩu và xác nhận mật khẩu không khớp', 'error');
-      setIsLoading(false);
-      return;
-    }
-
-    try {
-      const response = await authAPI.sendRegistrationOTP(formData.email);
-
-      if (response.success) {
-        setIsOTPSent(true);
-        setDemoOTP(response.demoOTP || '');
-        setCountdown(300); // 5 minutes
-        console.log('🔑 Demo OTP:', response.demoOTP);
-        showAlert('Mã OTP đã được gửi đến email của bạn!', 'success');
-      }
-    } catch (error: any) {
-      console.error('Error sending OTP:', error);
-      showAlert(error.message || 'Lỗi khi gửi OTP', 'error');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // Resend OTP
-  const handleResendOTP = async () => {
-    if (countdown > 0) return;
-    await handleSendOTP();
-  };
 
   const onSubmit = async (data: RegisterForm) => {
     // Validation check for password confirmation
@@ -318,53 +205,6 @@ const RegisterPage: React.FC<RegisterPageProps> = ({
       return;
     }
 
-    if (!isOTPSent) {
-      // Kiểm tra email conflict trước khi gửi OTP
-      // LƯU Ý: Chỉ block khi CHẮC CHẮN email đã tồn tại (có password hoặc Google)
-      setIsLoading(true);
-      try {
-        const emailCheck = await checkEmailExists(data.email);
-
-        // Chỉ block khi CHẮC CHẮN email đã tồn tại (có password hoặc Google)
-        if (emailCheck.exists && (emailCheck.hasPassword || emailCheck.hasGoogleId)) {
-          if (emailCheck.hasGoogleId && !emailCheck.hasPassword) {
-            // CASE 1: Email đã đăng ký bằng Google → CHẶN register
-            showAlert(
-              'Email này đã được đăng ký bằng tài khoản Google. Vui lòng đăng nhập bằng Google hoặc sử dụng email khác.',
-              'error'
-            );
-            setIsLoading(false);
-            return;
-          } else if (emailCheck.hasPassword) {
-            // Email đã đăng ký bằng password → CHẶN register
-            showAlert(
-              'Email này đã được đăng ký. Vui lòng đăng nhập hoặc sử dụng email khác.',
-              'error'
-            );
-            setIsLoading(false);
-            return;
-          }
-        }
-        // Nếu không chắc chắn, cho phép tiếp tục (nhưng vẫn cần gửi OTP trước)
-
-        // Email chưa tồn tại hoặc không chắc chắn, tiếp tục gửi OTP
-        showAlert('Vui lòng gửi và xác thực mã OTP trước', 'warning');
-        setIsLoading(false);
-        return;
-
-      } catch (error) {
-        console.error('Error checking email:', error);
-        // Nếu check fail, vẫn cho phép tiếp tục (backend sẽ validate khi register)
-        showAlert('Vui lòng gửi và xác thực mã OTP trước', 'warning');
-        setIsLoading(false);
-        return;
-      }
-    }
-
-    if (!data.otp || data.otp.length !== 6) {
-      showAlert('Vui lòng nhập mã OTP 6 chữ số', 'error');
-      return;
-    }
     setIsLoading(true);
 
     try {
@@ -372,6 +212,12 @@ const RegisterPage: React.FC<RegisterPageProps> = ({
       // LƯU Ý: Chỉ block khi CHẮC CHẮN email đã tồn tại (có password hoặc Google)
       // Nếu không chắc chắn, cho phép tiếp tục và để backend validate
       console.log('🔍 [RegisterPage] Final email check before registration:', data.email);
+
+      if (!isValidEmail(data.email)) {
+        showAlert('Email không hợp lệ. Vui lòng kiểm tra lại.', 'error');
+        setIsLoading(false);
+        return;
+      }
 
       try {
         const finalEmailCheck = await checkEmailExists(data.email);
@@ -412,56 +258,18 @@ const RegisterPage: React.FC<RegisterPageProps> = ({
       }));
       
       if (registerUser.fulfilled.match(resultAction)) {
-        const user = resultAction.payload.user;
-        const token = resultAction.payload.token;
-        
-        // Backend không trả về token khi register (cần verify email trước)
-        if (!token) {
-          // Lưu password tạm thời vào sessionStorage để tự động login sau khi verify email
-          // Key: pending_login_password_${email} - sẽ được xóa sau khi login thành công
-          const passwordKey = `pending_login_password_${data.email.toLowerCase()}`;
-          sessionStorage.setItem(passwordKey, data.password);
-          console.log('💾 [RegisterPage] Saved password temporarily for auto-login after email verification');
-          
-          // Lưu email vào sessionStorage để EmailVerificationPage có thể sử dụng
-          sessionStorage.setItem('pending_verification_email', data.email);
-          
-          // Hiển thị thông báo chi tiết về việc verify email
-          showAlert(
-            "✅ Đăng ký thành công! Chúng tôi đã gửi email xác thực đến " + data.email + ". Vui lòng kiểm tra hộp thư và click vào link để xác thực tài khoản. Sau khi xác thực, bạn sẽ được tự động đăng nhập.", 
-            'success'
-          );
-          
-          // Đóng modal sau 5 giây để user đọc thông báo
-          setTimeout(() => {
-            if (onSuccess) {
-              onSuccess();
-            }
-          }, 5000);
-        } else {
-          // Có token từ mock data, auto login
-          setSuccessUser(user);
-          setShowSuccessPopup(true);
-          showAlert("Đăng ký thành công!", 'success');
+        showAlert(
+          "✅ Đăng ký thành công! Vui lòng kiểm tra email để xác thực tài khoản trước khi đăng nhập.",
+          'success'
+        );
 
-          // Auto close và navigate sau 2 giây
-          setTimeout(() => {
-            setShowSuccessPopup(false);
-            if (onSuccess) {
-              onSuccess();
-            }
-            // Navigate based on role
-            // Frontend và backend đều dùng 'attendee', không cần normalize
-            const role = user?.role;
-            
-            if (role === 'admin') {
-              navigate("/admin/dashboard");
-            } else {
-              // User và Organizer về homepage sau khi đăng ký
-              navigate("/");
-            }
-          }, 2000);
-        }
+        setTimeout(() => {
+          if (onSwitchToLogin) {
+            onSwitchToLogin();
+          } else if (onSuccess) {
+            onSuccess();
+          }
+        }, 2000);
       } else if (registerUser.rejected.match(resultAction)) {
         const errorMessage = (resultAction.payload as string) || "Đăng ký thất bại";
         
@@ -547,14 +355,6 @@ const RegisterPage: React.FC<RegisterPageProps> = ({
                 {/* Info message about email verification (Đã ẩn vì dùng Custom Alert) */}
                 {/* <div className="info-message">...</div> */}
                 
-                {/* Demo OTP Notice */}
-                {isOTPSent && demoOTP && (
-                    <div className="demo-otp-notice">
-                        🔑 Mã OTP (Demo): <code>{demoOTP}</code>
-                    </div>
-                )}
-
-
                 <form onSubmit={handleSubmit(onSubmit as any)} className="login-form"> {/* Sử dụng lại lớp login-form */}
                   
                   {/* Name Field */}
@@ -643,87 +443,22 @@ const RegisterPage: React.FC<RegisterPageProps> = ({
                     )}
                   </div>
                   
-                  {/* --- Nút Gửi OTP/Hoàn tất Đăng ký --- */}
                   <div className="action-buttons-group" style={{ flexDirection: 'column', gap: '8px' }}>
+                    <button 
+                      type="submit" 
+                      className="btn-secondary"
+                      disabled={isLoading}
+                    >
+                      {isLoading ? (
+                        <>
+                          <div className="spinner"></div>
+                          Đang xử lý...
+                        </>
+                      ) : (
+                        'Tạo tài khoản'
+                      )}
+                    </button>
                     
-                    {/* Send OTP Button - Chỉ hiển thị khi OTP chưa gửi */}
-                    {!isOTPSent && (
-                      <button
-                        type="button"
-                        onClick={handleSendOTP}
-                        className={`btn-primary otp-btn ${isLoading ? 'loading' : ''}`} // Sử dụng btn-primary (màu chính)
-                        // Logic disabled giữ nguyên
-                        disabled={
-                          isLoading ||
-                          !nameValue || !emailValue || !passwordValue || !confirmPasswordValue ||
-                          !!validationErrors.name || !!validationErrors.email ||
-                          !!validationErrors.password || !!validationErrors.confirmPassword ||
-                          !!errors.name || !!errors.email || !!errors.password || !!errors.confirmPassword
-                        }
-                      >
-                        {isLoading ? (
-                          <>
-                            <div className="spinner"></div>
-                            Đang gửi...
-                          </>
-                        ) : (
-                          '📤 Gửi mã xác thực'
-                        )}
-                      </button>
-                    )}
-                  
-                    {/* OTP Field - Chỉ hiển thị sau khi OTP đã gửi */}
-                    {isOTPSent && (
-                      <div className="otp-section">
-                          <div className="form-group" style={{ marginBottom: 0 }}>
-                            <label htmlFor="otp">MÃ OTP XÁC THỰC</label>
-                            <div className="input-wrapper">
-                              <input
-                                id="otp"
-                                {...register("otp")}
-                                placeholder="000000"
-                                maxLength={6}
-                                className="otp-input"
-                              />
-                            </div>
-                            {errors.otp && <p className="error-message">{errors.otp.message}</p>}
-                          </div>
-
-                          <div className="countdown-info">
-                            {countdown > 0 ? (
-                              <span className="countdown-text">
-                                Mã xác thực sẽ hết hạn sau: <strong>{Math.floor(countdown / 60)}:{(countdown % 60).toString().padStart(2, '0')}</strong>
-                              </span>
-                            ) : (
-                              <span className="expired-text">Mã xác thực đã hết hạn</span>
-                            )}
-                          </div>
-
-                          <div className="resend-section">
-                            <button
-                              type="button"
-                              className={`forgot-password ${countdown > 0 ? 'disabled' : ''}`} // Dùng lại class forgot-password của LoginPage để tạo nút link
-                              onClick={handleResendOTP}
-                              disabled={countdown > 0 || isLoading}
-                            >
-                              Gửi lại mã xác thực
-                            </button>
-                          </div>
-                      </div>
-                    )}
-
-                    {/* Submit Button - Chỉ hiển thị sau khi OTP đã gửi */}
-                    {isOTPSent && (
-                      <button 
-                        type="submit" 
-                        className="btn-secondary" // Sử dụng btn-secondary (màu đen) cho hành động chính
-                        disabled={isLoading}
-                      >
-                        {isLoading ? "Đang xử lý..." : "Tạo tài khoản"}
-                      </button>
-                    )}
-                    
-                    {/* Nút Chuyển sang Đăng nhập - Luôn hiển thị (Dùng btn-primary cho hành động phụ) */}
                     <button
                         type="button"
                         className="btn-primary" 
@@ -739,56 +474,6 @@ const RegisterPage: React.FC<RegisterPageProps> = ({
                 </form>
           </div>
 
-          <SuccessPopup
-            isOpen={showSuccessPopup}
-            onClose={() => {
-              setShowSuccessPopup(false);
-              
-              // Kiểm tra xem có pending ticket purchase không TRƯỚC khi gọi onSuccess
-              const pendingTicket = sessionStorage.getItem('pending_ticket_purchase');
-              console.log('🎫 [RegisterPage] Pending ticket data:', pendingTicket);
-              
-              if (pendingTicket) {
-                try {
-                  const ticketData = JSON.parse(pendingTicket);
-                  console.log('🎫 [RegisterPage] Parsed ticket data:', ticketData);
-                  
-                  sessionStorage.removeItem('pending_ticket_purchase');
-                  sessionStorage.removeItem('auth_return_url');
-                  
-                  // Gọi onSuccess để đóng modal trước khi navigate
-                  if (onSuccess) {
-                    onSuccess();
-                  }
-                  
-                  console.log('🚀 [RegisterPage] Navigating to checkout with ticket data');
-                  // Chuyển đến trang checkout với thông tin vé đã lưu
-                  setTimeout(() => navigate("/checkout", { state: ticketData }), 100);
-                  return;
-                } catch (error) {
-                  console.error('❌ [RegisterPage] Error parsing pending ticket data:', error);
-                }
-              }
-              
-              // Không có pending ticket -> gọi onSuccess và redirect bình thường theo role  
-              if (onSuccess) {
-                onSuccess();
-              }
-              
-              const role = successUser?.role;
-              console.log('👤 [RegisterPage] No pending ticket, redirecting by role:', role);
-              
-              if (role === 'admin') {
-                navigate("/admin/dashboard");
-              } else {
-                navigate("/");
-              }
-            }}
-            title="Tạo tài khoản thành công!"
-            message="Chào mừng bạn đến với Tickzy"
-            autoCloseMs={2000}
-            user={successUser}
-          />
         </div>
       </div>
     </div>

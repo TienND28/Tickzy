@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
 import EventCategoryManager from '../../../components/admin/EventCategoryManager';
 import adminService, { AdminEvent } from '../../../services/adminService';
+import { createAdminEvent, updateAdminEvent, deleteAdminEvent } from '../../../services/eventService';
+import { getAllEventTypes } from '../../../services/adminService';
 import './EventManagement.scss';
 
 interface Event {
@@ -35,6 +37,8 @@ const EventManagement: React.FC = () => {
   
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [eventTypes, setEventTypes] = useState<any[]>([]);
 
   const [categories, setCategories] = useState<EventCategory[]>([
     { id: 'conference', name: t('event.categoryConference'), description: t('event.categoryConferenceDesc'), icon: '🎤', color: '#3B82F6', isActive: true },
@@ -90,31 +94,147 @@ const EventManagement: React.FC = () => {
     const loadEvents = async () => {
       try {
         setLoading(true);
-        const apiEvents = await adminService.getAllEvents({
-          status: statusFilter !== 'all' ? statusFilter : undefined,
-          q: searchTerm || undefined,
-          page: 1,
-          limit: 100,
+        
+        // Map frontend status to backend status format
+        // Frontend: 'active', 'cancelled', 'inactive'
+        // Backend: 'approved', 'rejected', 'pending'
+        let backendStatus: string | undefined = undefined;
+        if (statusFilter !== 'all') {
+          if (statusFilter === 'active') {
+            backendStatus = 'approved';
+          } else if (statusFilter === 'cancelled') {
+            backendStatus = 'rejected';
+          } else if (statusFilter === 'inactive') {
+            backendStatus = 'pending';
+          }
+        }
+        
+        console.log('📤 [EventManagement] Loading events with filters:', {
+          statusFilter,
+          backendStatus,
+          searchTerm,
         });
         
+        // Try to get events from admin endpoint first
+        // NOTE: Backend has a bug - filter uses "approval.status" but after $unwind, field is "status"
+        // So when status filter is provided, it won't match anything
+        // We'll try without status filter first if it fails
+        let apiEvents: any[] = [];
+        
+        try {
+          apiEvents = await adminService.getAllEvents({
+            status: backendStatus,
+            q: searchTerm || undefined,
+            page: 1,
+            limit: 100,
+          });
+          
+          console.log('📥 [EventManagement] Received events from admin API:', {
+            count: apiEvents.length,
+            firstEvent: apiEvents.length > 0 ? apiEvents[0] : null,
+          });
+          
+          // If no events and we have status filter, try without status filter
+          // (backend filter bug: filter["approval.status"] doesn't match "status" after $unwind)
+          if (apiEvents.length === 0 && backendStatus) {
+            console.log('🔄 [EventManagement] No events with status filter, trying without status filter...');
+            apiEvents = await adminService.getAllEvents({
+              q: searchTerm || undefined,
+              page: 1,
+              limit: 100,
+            });
+            console.log('📥 [EventManagement] Received events without status filter:', {
+              count: apiEvents.length,
+            });
+          }
+        } catch (adminError) {
+          console.error('❌ [EventManagement] Admin API error:', adminError);
+        }
+        
+        // Fallback: If still no events from admin endpoint (may be due to missing EventApproval records),
+        // try to get all events from public endpoint
+        if (apiEvents.length === 0 && !searchTerm) {
+          console.log('🔄 [EventManagement] No events from admin endpoint, trying fallback to /api/events...');
+          try {
+            const { getPublicEvents } = await import('../../../services/eventService');
+            const allEvents = await getPublicEvents();
+            console.log('📥 [EventManagement] Received events from fallback API:', {
+              count: allEvents.length,
+              firstEvent: allEvents.length > 0 ? allEvents[0] : null,
+            });
+            
+            // Map public events to admin format (without approval status)
+            apiEvents = allEvents.map((event: any) => ({
+              event: event,
+              status: event.isPublished ? 'approved' : 'pending',
+              eventId: event._id || event.id,
+            }));
+            
+            // Filter by status if needed (since we're using fallback)
+            if (backendStatus) {
+              apiEvents = apiEvents.filter((item: any) => item.status === backendStatus);
+            }
+          } catch (fallbackError) {
+            console.error('❌ [EventManagement] Fallback API also failed:', fallbackError);
+          }
+        }
+        
+        if (apiEvents.length === 0) {
+          console.warn('⚠️ [EventManagement] No events returned from API. Possible reasons:');
+          console.warn('1. No EventApproval records in database');
+          console.warn('2. Backend filter may be incorrect (filter["approval.status"] vs actual field "status")');
+          console.warn('3. Events may have been created by admin (no approval needed, no EventApproval record)');
+        }
+        
         // Map API response to component Event interface
-        // Note: Backend returns events with approval data, need to extract event data
+        // Note: Backend returns events with approval data from aggregation
+        // Structure: { status, eventId, event: {...}, ... }
         const mappedEvents: Event[] = apiEvents.map((item: any) => {
-          const event = item.event || item; // Backend may wrap in event object
+          const event = item.event || item; // Backend wraps event in event object
+          
+          // Get price from ticketTypes array (first ticket type or minimum price)
+          const ticketTypes = event.ticketTypes || [];
+          const price = ticketTypes.length > 0 
+            ? Math.min(...ticketTypes.map((t: any) => t.price || 0))
+            : 0;
+          
+          // Calculate total tickets available
+          const ticketsAvailable = ticketTypes.reduce((sum: number, t: any) => sum + (t.quantity || 0), 0);
+          
+          // Get location from customVenue or venue
+          let location = '';
+          if (event.customVenue) {
+            const cv = event.customVenue;
+            location = [cv.street, cv.ward, cv.district, cv.province].filter(Boolean).join(', ');
+          } else if (event.venue?.name) {
+            location = event.venue.name;
+          } else if (typeof event.venue === 'string') {
+            location = event.venue;
+          }
+          
+          // Get event type name (could be ObjectId or populated object)
+          const category = event.eventType?.name || 
+                          (typeof event.eventType === 'string' ? event.eventType : 'conference') ||
+                          'conference';
+          
+          // Status comes directly from EventApproval (item.status, not item.approval.status)
+          const approvalStatus = item.status || 'pending';
+          const status = approvalStatus === 'approved' ? 'active' : 
+                        approvalStatus === 'rejected' ? 'cancelled' : 'inactive';
+          
           return {
-            id: event._id || event.id,
-            title: event.name || event.title,
+            id: event._id || event.id || item.eventId,
+            title: event.name || event.title || event.draftTitle || 'Untitled Event',
             description: event.description || '',
-            image: event.image || event.bannerImage || '',
-            price: event.price || 0,
-            ticketsAvailable: event.capacity || event.ticketsAvailable || 0,
+            image: event.eventImage || event.coverImage || event.image || '',
+            price: price,
+            ticketsAvailable: ticketsAvailable,
             ticketsSold: event.ticketsSold || 0,
             startDate: event.startTime ? new Date(event.startTime).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
             endDate: event.endTime ? new Date(event.endTime).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-            location: event.location || event.venue?.name || '',
-            category: event.eventType?.name || event.category || 'conference',
-            status: item.approval?.status === 'approved' ? 'active' : 
-                   item.approval?.status === 'rejected' ? 'cancelled' : 'inactive',
+            location: location,
+            category: category,
+            status: status,
             organizer: event.organizer?.name || event.organizerName || 'Unknown',
           };
         });
@@ -180,6 +300,36 @@ const EventManagement: React.FC = () => {
     loadEvents();
   }, [searchTerm, statusFilter, categoryFilter]);
 
+  // Load event types from API
+  useEffect(() => {
+    const loadEventTypes = async () => {
+      try {
+        // Load all event types (including inactive ones) so admin can see everything
+        const types = await getAllEventTypes({ includeInactive: true });
+        
+        // Normalize event types: convert _id to id, ensure isActive field
+        const normalizedTypes = types.map((type: any) => ({
+          _id: type._id || type.id,
+          id: type._id || type.id,
+          name: type.name || '',
+          description: type.description || '',
+          isActive: type.isActive !== undefined ? type.isActive : true, // Default to true if not set
+        }));
+        
+        setEventTypes(normalizedTypes);
+        console.log('📥 [EventManagement] Loaded event types:', {
+          count: normalizedTypes.length,
+          types: normalizedTypes,
+        });
+      } catch (error) {
+        console.error('❌ [EventManagement] Error loading event types:', error);
+        // Fallback to empty array if API fails
+        setEventTypes([]);
+      }
+    };
+    loadEventTypes();
+  }, []);
+
   // Update categories when language changes
   useEffect(() => {
     setCategories([
@@ -206,10 +356,23 @@ const EventManagement: React.FC = () => {
   };
 
 
-  const deleteSelected = () => {
-    if (window.confirm(t('event.deleteConfirm'))) {
+  const deleteSelected = async () => {
+    if (!window.confirm(t('event.deleteConfirm'))) {
+      return;
+    }
+
+    try {
+      // Delete all selected events
+      const deletePromises = selectedEvents.map(id => deleteAdminEvent(id));
+      await Promise.all(deletePromises);
+      
+      // Remove from local state
       setEvents(prev => prev.filter(event => !selectedEvents.includes(event.id)));
       setSelectedEvents([]);
+      alert(`Đã xóa ${selectedEvents.length} sự kiện thành công!`);
+    } catch (error: any) {
+      console.error('❌ [EventManagement] Error deleting selected events:', error);
+      alert('Không thể xóa một số sự kiện. Vui lòng thử lại.');
     }
   };
 
@@ -230,23 +393,179 @@ const EventManagement: React.FC = () => {
     setShowAddModal(true);
   };
 
-  const saveEvent = () => {
-    if (editingEvent) {
-      setEvents(prev => prev.map(event => 
-        event.id === editingEvent.id 
-          ? { ...event, ...form }
-          : event
-      ));
-    } else {
-      const newEvent: Event = {
-        id: Date.now().toString(),
-        ...form,
-        ticketsSold: 0,
-        status: 'active'
+  const saveEvent = async () => {
+    try {
+      setSaving(true);
+      
+      // Validate required fields
+      if (!form.title || !form.startDate || !form.endDate) {
+        alert('Vui lòng điền đầy đủ thông tin bắt buộc (Tên sự kiện, Ngày bắt đầu, Ngày kết thúc)');
+        setSaving(false);
+        return;
+      }
+
+      // Find event type ID from category name or use category as ID
+      const eventType = eventTypes.find(et => 
+        et.name === form.category || 
+        et.id === form.category
+      );
+      
+      if (!eventType && !form.category) {
+        alert('Vui lòng chọn loại sự kiện');
+        setSaving(false);
+        return;
+      }
+
+      // Map form data to backend DTO format
+      // Backend expects Date objects, but we'll send ISO strings and let backend transform
+      const startDateObj = new Date(form.startDate);
+      const endDateObj = new Date(form.endDate);
+      
+      // Validate dates
+      if (isNaN(startDateObj.getTime()) || isNaN(endDateObj.getTime())) {
+        alert('Ngày tháng không hợp lệ. Vui lòng kiểm tra lại.');
+        setSaving(false);
+        return;
+      }
+      
+      if (endDateObj <= startDateObj) {
+        alert('Ngày kết thúc phải sau ngày bắt đầu.');
+        setSaving(false);
+        return;
+      }
+      
+      const eventData: any = {
+        name: form.title.trim(),
+        description: form.description?.trim() || '',
+        eventType: eventType?.id || form.category,
+        startTime: startDateObj.toISOString(),
+        endTime: endDateObj.toISOString(),
+        ticketSaleStartDate: startDateObj.toISOString(),
+        ticketSaleEndDate: endDateObj.toISOString(),
+        ticketTypes: [{
+          name: 'Standard',
+          price: form.price || 0,
+          quantity: form.ticketsAvailable || 0
+        }],
+        organizer: {
+          name: form.organizer?.trim() || 'Admin',
+          logo: '',
+          description: ''
+        },
+        coverImage: form.image || '',
+        eventImage: form.image || '',
       };
-      setEvents(prev => [...prev, newEvent]);
+
+      // Handle location - check if it's a venue ID or custom venue
+      if (form.location) {
+        // Try to parse as ObjectId, if fails, treat as custom venue
+        const locationParts = form.location.split(',').map(s => s.trim());
+        if (locationParts.length >= 4) {
+          // Custom venue format: street, ward, district, province
+          eventData.customVenue = {
+            country: 'Vietnam',
+            province: locationParts[locationParts.length - 1] || '',
+            district: locationParts[locationParts.length - 2] || '',
+            ward: locationParts[locationParts.length - 3] || '',
+            street: locationParts.slice(0, -3).join(', ') || ''
+          };
+        } else {
+          // Assume it's a venue ID or just a string
+          eventData.venue = form.location;
+        }
+      }
+
+      let result;
+      if (editingEvent) {
+        // Update existing event
+        // Ensure eventId is in correct format (could be _id or id)
+        const eventId = editingEvent.id;
+        console.log('📤 [EventManagement] Updating event:', {
+          eventId,
+          eventData,
+          editingEvent
+        });
+        
+        try {
+          result = await updateAdminEvent(eventId, eventData);
+          console.log('✅ [EventManagement] Event updated:', result);
+          alert('Cập nhật sự kiện thành công!');
+        } catch (updateError: any) {
+          console.error('❌ [EventManagement] Update error:', updateError);
+          throw updateError;
+        }
+      } else {
+        // Create new event
+        console.log('📤 [EventManagement] Creating event:', eventData);
+        
+        try {
+          result = await createAdminEvent(eventData);
+          console.log('✅ [EventManagement] Event created:', result);
+          alert('Tạo sự kiện thành công!');
+        } catch (createError: any) {
+          console.error('❌ [EventManagement] Create error:', createError);
+          throw createError;
+        }
+      }
+
+      // Reload events list
+      const apiEvents = await adminService.getAllEvents({
+        page: 1,
+        limit: 100,
+      });
+      
+      // Map API response to component Event interface
+      const mappedEvents: Event[] = apiEvents.map((item: any) => {
+        const event = item.event || item;
+        const ticketTypes = event.ticketTypes || [];
+        const price = ticketTypes.length > 0 
+          ? Math.min(...ticketTypes.map((t: any) => t.price || 0))
+          : 0;
+        const ticketsAvailable = ticketTypes.reduce((sum: number, t: any) => sum + (t.quantity || 0), 0);
+        
+        let location = '';
+        if (event.customVenue) {
+          const cv = event.customVenue;
+          location = [cv.street, cv.ward, cv.district, cv.province].filter(Boolean).join(', ');
+        } else if (event.venue?.name) {
+          location = event.venue.name;
+        } else if (typeof event.venue === 'string') {
+          location = event.venue;
+        }
+        
+        const category = event.eventType?.name || 
+                        (typeof event.eventType === 'string' ? event.eventType : 'conference') ||
+                        'conference';
+        
+        const approvalStatus = item.status || 'pending';
+        const status = approvalStatus === 'approved' ? 'active' : 
+                      approvalStatus === 'rejected' ? 'cancelled' : 'inactive';
+        
+        return {
+          id: event._id || event.id || item.eventId,
+          title: event.name || event.title || event.draftTitle || 'Untitled Event',
+          description: event.description || '',
+          image: event.eventImage || event.coverImage || event.image || '',
+          price: price,
+          ticketsAvailable: ticketsAvailable,
+          ticketsSold: event.ticketsSold || 0,
+          startDate: event.startTime ? new Date(event.startTime).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+          endDate: event.endTime ? new Date(event.endTime).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+          location: location,
+          category: category,
+          status: status,
+          organizer: event.organizer?.name || event.organizerName || 'Unknown',
+        };
+      });
+      
+      setEvents(mappedEvents);
+      setShowAddModal(false);
+    } catch (error: any) {
+      console.error('❌ [EventManagement] Error saving event:', error);
+      alert(error.message || 'Không thể lưu sự kiện. Vui lòng thử lại.');
+    } finally {
+      setSaving(false);
     }
-    setShowAddModal(false);
   };
 
   const openDetail = (event: Event) => {
@@ -256,6 +575,13 @@ const EventManagement: React.FC = () => {
 
   const openEditEvent = (event: Event) => {
     setEditingEvent(event);
+    
+    // Find event type ID from category name
+    const eventType = eventTypes.find(et => 
+      et.name === event.category || 
+      et.id === event.category
+    );
+    
     setForm({
       title: event.title,
       description: event.description,
@@ -264,16 +590,82 @@ const EventManagement: React.FC = () => {
       startDate: event.startDate,
       endDate: event.endDate,
       location: event.location,
-      category: event.category,
+      category: eventType?._id || eventType?.id || event.category || '',
       organizer: event.organizer,
       image: event.image || ''
     });
     setShowAddModal(true);
   };
 
-  const deleteEvent = (id: string) => {
-    if (window.confirm(t('event.deleteConfirm'))) {
-      setEvents(prev => prev.filter(event => event.id !== id));
+  const deleteEvent = async (id: string) => {
+    if (!window.confirm(t('event.deleteConfirm'))) {
+      return;
+    }
+
+    try {
+      console.log('📤 [EventManagement] Deleting event:', id);
+      await deleteAdminEvent(id);
+      console.log('✅ [EventManagement] Event deleted successfully');
+      
+      // Reload events list instead of just removing from local state
+      const apiEvents = await adminService.getAllEvents({
+        page: 1,
+        limit: 100,
+      });
+      
+      // Map API response to component Event interface
+      const mappedEvents: Event[] = apiEvents.map((item: any) => {
+        const event = item.event || item;
+        const ticketTypes = event.ticketTypes || [];
+        const price = ticketTypes.length > 0 
+          ? Math.min(...ticketTypes.map((t: any) => t.price || 0))
+          : 0;
+        const ticketsAvailable = ticketTypes.reduce((sum: number, t: any) => sum + (t.quantity || 0), 0);
+        
+        let location = '';
+        if (event.customVenue) {
+          const cv = event.customVenue;
+          location = [cv.street, cv.ward, cv.district, cv.province].filter(Boolean).join(', ');
+        } else if (event.venue?.name) {
+          location = event.venue.name;
+        } else if (typeof event.venue === 'string') {
+          location = event.venue;
+        }
+        
+        const category = event.eventType?.name || 
+                        (typeof event.eventType === 'string' ? event.eventType : 'conference') ||
+                        'conference';
+        
+        const approvalStatus = item.status || 'pending';
+        const status = approvalStatus === 'approved' ? 'active' : 
+                      approvalStatus === 'rejected' ? 'cancelled' : 'inactive';
+        
+        return {
+          id: event._id || event.id || item.eventId,
+          title: event.name || event.title || event.draftTitle || 'Untitled Event',
+          description: event.description || '',
+          image: event.eventImage || event.coverImage || event.image || '',
+          price: price,
+          ticketsAvailable: ticketsAvailable,
+          ticketsSold: event.ticketsSold || 0,
+          startDate: event.startTime ? new Date(event.startTime).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+          endDate: event.endTime ? new Date(event.endTime).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+          location: location,
+          category: category,
+          status: status,
+          organizer: event.organizer?.name || event.organizerName || 'Unknown',
+        };
+      });
+      
+      setEvents(mappedEvents);
+      alert('Xóa sự kiện thành công!');
+    } catch (error: any) {
+      console.error('❌ [EventManagement] Error deleting event:', error);
+      const errorMessage = error.response?.data?.message || 
+                          error.response?.data?.error?.details?.[0] ||
+                          error.message || 
+                          'Không thể xóa sự kiện. Vui lòng thử lại.';
+      alert(errorMessage);
     }
   };
 
@@ -697,11 +1089,19 @@ const EventManagement: React.FC = () => {
                         onChange={e => setForm({ ...form, category: e.target.value })}
                       >
                         <option value="">{t('event.allCategories')}</option>
-                    {categories.filter(cat => cat.isActive).map(category => (
-                      <option key={category.id} value={category.id}>
-                        {category.name}
-                      </option>
-                    ))}
+                      {eventTypes.length > 0 ? (
+                      eventTypes.map(eventType => (
+                        <option 
+                          key={eventType.id} 
+                          value={eventType.id}
+                        >
+                          {eventType.name}
+                          {!eventType.isActive ? ' (Inactive)' : ''}
+                        </option>
+                      ))
+                    ) : (
+                      <option value="" disabled>Đang tải loại sự kiện...</option>
+                    )}
                   </select>
                       <div className="select-arrow">▼</div>
                     </div>
@@ -780,8 +1180,12 @@ const EventManagement: React.FC = () => {
                 <button className="btn btn-cancel" onClick={() => setShowAddModal(false)}>
                   {t('event.cancel')}
                 </button>
-                <button className="btn btn-save" onClick={saveEvent}>
-                  {editingEvent ? t('event.save') : t('event.create')}
+                <button 
+                  className="btn btn-save" 
+                  onClick={saveEvent}
+                  disabled={saving}
+                >
+                  {saving ? 'Đang lưu...' : (editingEvent ? t('event.save') : t('event.create'))}
                 </button>
               </div>
             </div>

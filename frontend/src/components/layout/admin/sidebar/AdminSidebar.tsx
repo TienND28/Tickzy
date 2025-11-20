@@ -41,6 +41,13 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
       icon: '🎪', // Event/tent icon for events
       path: '/admin/events',
       tooltip: t('sidebar.events.tooltip')
+    },
+    {
+      id: 'event-types',
+      title: 'Loại Sự kiện',
+      icon: '🏷️', // Tag icon for event types
+      path: '/admin/event-types',
+      tooltip: 'Quản lý loại sự kiện'
     }
   ];
 
