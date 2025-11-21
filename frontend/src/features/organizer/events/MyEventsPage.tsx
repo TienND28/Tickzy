@@ -38,7 +38,7 @@ const MyEventsPage: React.FC = () => {
   const [editModal, setEditModal] = useState<{
     isOpen: boolean;
     eventId: string | null;
-    isDraft: boolean; // Distinguish between editing draft vs pending event
+    isDraft: boolean;
   }>({
     isOpen: false,
     eventId: null,
@@ -262,20 +262,8 @@ const MyEventsPage: React.FC = () => {
     }
   };
 
-  const handleDeleteDraft = (eventId: string) => {
-    const event = mockEvents.find(e => e.id === eventId);
-    if (event) {
-      setDeleteModal({
-        isOpen: true,
-        eventId: eventId,
-        eventTitle: event.title,
-        eventType: 'draft',
-      });
-    }
-  };
-
   const handleEditPendingEvent = (eventId: string) => {
-    // Open edit modal instead of navigating
+    // Open edit modal for pending event
     setEditModal({
       isOpen: true,
       eventId: eventId,
@@ -289,7 +277,7 @@ const MyEventsPage: React.FC = () => {
       eventId: null,
       isDraft: false,
     });
-    // Reload events to get updated data and remove duplicates
+    // Reload events to get updated data
     setTimeout(() => {
       const loaded = loadEventsFromStorage();
       const uniqueEvents = loaded.reduce((acc: Event[], event: Event) => {
@@ -313,8 +301,21 @@ const MyEventsPage: React.FC = () => {
         return acc;
       }, []);
       setMockEvents(uniqueEvents);
-    }, 100); // Small delay to ensure localStorage is updated
+    }, 100);
   };
+
+  const handleDeleteDraft = (eventId: string) => {
+    const event = mockEvents.find(e => e.id === eventId);
+    if (event) {
+      setDeleteModal({
+        isOpen: true,
+        eventId: eventId,
+        eventTitle: event.title,
+        eventType: 'draft',
+      });
+    }
+  };
+
 
   const handleDeletePendingEvent = (eventId: string) => {
     const event = mockEvents.find(e => e.id === eventId);
@@ -469,9 +470,6 @@ const MyEventsPage: React.FC = () => {
                 )}
                 {(event.status === "upcoming" || event.status === "past") && (
                   <>
-                    <button className="event-action-btn edit" onClick={() => handleEditPendingEvent(event.id)}>
-                      Sửa
-                    </button>
                     <button className="event-action-btn manage" onClick={() => handleManageEvent(event.id)}>
                       Quản lý
                     </button>
@@ -616,7 +614,7 @@ const MyEventsPage: React.FC = () => {
           <div className="edit-event-modal">
             <div className="edit-event-modal-header">
               <h2 className="edit-event-modal-title">
-                {editModal.isDraft ? 'Chỉnh sửa bản nháp' : 'Chỉnh sửa sự kiện'}
+                Chỉnh sửa sự kiện
               </h2>
               <button
                 type="button"
@@ -646,14 +644,26 @@ const EditEventFormWrapper: React.FC<{ eventId: string; isDraft: boolean; onClos
   const [key, setKey] = useState(0); // Force re-render when eventId changes
   
   useEffect(() => {
+    console.log('EditEventFormWrapper - Setting params:', { eventId, isDraft });
     // Set editId or draftId in URL search params so CreateEventForm can load the event
     const searchParams = new URLSearchParams(window.location.search);
     if (isDraft) {
       searchParams.set('draftId', eventId);
+      searchParams.delete('editId'); // Remove editId if exists
     } else {
       searchParams.set('editId', eventId);
+      searchParams.delete('draftId'); // Remove draftId if exists
     }
-    window.history.replaceState({}, '', `${location.pathname}?${searchParams.toString()}`);
+    const newUrl = `${location.pathname}?${searchParams.toString()}`;
+    window.history.replaceState({}, '', newUrl);
+    console.log('Updated URL to:', newUrl);
+    
+    // Also set editingEventId directly for immediate access (only for pending events)
+    if (!isDraft) {
+      (window as any).editingEventId = eventId;
+    } else {
+      delete (window as any).editingEventId;
+    }
     
     // Set callback for CreateEventForm to close modal after save
     (window as any).__editModalClose = onClose;
@@ -671,6 +681,9 @@ const EditEventFormWrapper: React.FC<{ eventId: string; isDraft: boolean; onClos
       }
       window.history.replaceState({}, '', location.pathname);
       delete (window as any).__editModalClose;
+      if (!isDraft) {
+        delete (window as any).editingEventId;
+      }
     };
   }, [eventId, isDraft, location.pathname, onClose]);
 
