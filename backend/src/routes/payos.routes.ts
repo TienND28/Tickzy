@@ -1,13 +1,14 @@
+// payos.routes.ts (Đã cập nhật)
+
 import { Router } from "express";
-import { protectRoute } from "../middlewares/protectRoute";
-import {
-    createPaymentIntent,
-    verifyOrderPayment,
-    cancelOrderPayment,
-} from "../controllers/payment/payos.controller";
+// Xóa express vì không cần dùng raw body ở đây nữa
+import { authRequired } from "../middlewares/auth.required";
+import { createListingPayment, createOrderPayment} from "../controllers/payos.controller";
 
 export const payosRoutes = Router();
 
-payosRoutes.post("/intents", protectRoute, createPaymentIntent);
-payosRoutes.post("/verify-order", verifyOrderPayment);
-payosRoutes.post("/cancel-order", cancelOrderPayment);
+// Organizer: tạo link thanh toán listing fee
+payosRoutes.post("/listing-intents", authRequired, createListingPayment);
+
+// Attendee: tạo link thanh toán order
+payosRoutes.post("/order-intents", authRequired, createOrderPayment);
