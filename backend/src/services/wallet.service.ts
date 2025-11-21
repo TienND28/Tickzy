@@ -22,6 +22,22 @@ export const WalletService = {
     return wallet.save();
   },
 
+  async getOrCreateWallet(userId: string | Types.ObjectId) {
+    let wallet = await this.getWalletByUserId(userId);
+    if (!wallet) {
+      wallet = await this.createWallet(userId, 0, "VND");
+    }
+
+    return {
+      walletId: wallet._id,
+      userId: wallet.userId,
+      balance: wallet.balance,
+      currency: wallet.currency,
+      createdAt: wallet.createdAt,
+      updatedAt: wallet.updatedAt,
+    };
+  },
+
   async getWalletByUserId(
     userId: string | Types.ObjectId
   ): Promise<IWallet | null> {
@@ -79,21 +95,31 @@ export const WalletService = {
     }
 
     const updatedWallet = await this.updateBalance(userId, amount);
-
-    const transactionDescription =
-      description || `Nạp tiền ${amount.toLocaleString("vi-VN")} VND`;
+    const transactionDescription = description || `Nạp tiền ${amount.toLocaleString("vi-VN")} VND`;
 
     const transaction = await TransactionService.createTransaction({
-      userId,
+      toWallet: updatedWallet._id,
       type: "deposit",
       amount,
-      status: "success",
+      status: "completed",
       description: transactionDescription,
     });
 
     return {
-      wallet: updatedWallet,
-      transaction,
+      wallet: {
+        walletId: updatedWallet._id,
+        userId: updatedWallet.userId,
+        balance: updatedWallet.balance,
+        currency: updatedWallet.currency,
+      },
+      transaction: {
+        transactionId: transaction._id,
+        type: transaction.type,
+        amount: transaction.amount,
+        status: transaction.status,
+        description: transaction.description,
+        createdAt: transaction.createdAt,
+      },
     };
   },
 
@@ -120,28 +146,35 @@ export const WalletService = {
 
     let transactionDescription = description;
     if (!transactionDescription) {
-      if (eventId) {
-        transactionDescription = `Thanh toán vé event ${amount.toLocaleString(
-          "vi-VN"
-        )} VND`;
-      } else {
-        transactionDescription = `Thanh toán ${amount.toLocaleString(
-          "vi-VN"
-        )} VND`;
-      }
+      transactionDescription = eventId
+        ? `Thanh toán vé event ${amount.toLocaleString("vi-VN")} VND`
+        : `Thanh toán ${amount.toLocaleString("vi-VN")} VND`;
     }
 
     const transaction = await TransactionService.createTransaction({
-      userId,
-      type: "payment",
+      fromWallet: updatedWallet._id,
+      type: "purchase",
       amount,
-      status: "success",
+      status: "completed",
       description: transactionDescription,
+      eventId: eventId ? new Types.ObjectId(eventId) : undefined,
     });
 
     return {
-      wallet: updatedWallet,
-      transaction,
+      wallet: {
+        walletId: updatedWallet._id,
+        userId: updatedWallet.userId,
+        balance: updatedWallet.balance,
+        currency: updatedWallet.currency,
+      },
+      transaction: {
+        transactionId: transaction._id,
+        type: transaction.type,
+        amount: transaction.amount,
+        status: transaction.status,
+        description: transaction.description,
+        createdAt: transaction.createdAt,
+      },
     };
   },
 };

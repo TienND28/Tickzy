@@ -1,6 +1,7 @@
 import mongoose, { Document, Schema } from 'mongoose';
 
 export interface ITransaction extends Document {
+  _id: mongoose.Types.ObjectId;
   fromWallet?: mongoose.Types.ObjectId;
   toWallet?: mongoose.Types.ObjectId;
   type: 'deposit' | 'purchase' | 'refund' | 'transfer' | 'payout' | 'withdrawal';

@@ -1,240 +1,148 @@
-
 import { PayOS } from "@payos/node";
 import { ENV } from "../configs/env";
 import crypto from "crypto";
+import { PaymentLog } from "../models/payment-log.model";
+import { Transaction } from "../models/transaction.model";
+import { WalletService } from "./wallet.service";
+import { Event } from "../models/event.model";
+import { Order } from "../models/order.model";
+import mongoose from "mongoose";
 
-// Initialize PayOS SDK v2
 const payos = new PayOS({
     clientId: (ENV as any).PAYOS_CLIENT_ID || "",
     apiKey: (ENV as any).PAYOS_API_KEY || "",
     checksumKey: (ENV as any).PAYOS_CHECKSUM_KEY || "",
 });
 
-/**
- * Tạo link thanh toán PayOS cho mọi loại giao dịch
- * params:
- *   - orderCode: string | number
- *   - amount: number
- *   - description: string
- *   - buyerName, buyerEmail, buyerPhone: optional
- *   - metadata: Record<string, any> (kind, id liên quan...)
- *   - returnUrl, cancelUrl: optional (nếu không truyền sẽ tự động sinh)
- */
-export async function createPayOSPaymentIntent(params: {
-    orderCode: string | number;
-    amount: number;
-    description: string;
-    buyerName?: string;
-    buyerEmail?: string;
-    buyerPhone?: string;
-    metadata?: Record<string, any>;
-    returnUrl?: string;
-    cancelUrl?: string;
-}) {
-    let orderCode: number;
-    if (typeof params.orderCode === 'string') {
-        const parts = params.orderCode.split('-');
-        orderCode = parseInt(parts[parts.length - 1]) || Date.now();
-    } else {
-        orderCode = params.orderCode;
-    }
+const PAYMENT_LIMITS = { MIN_AMOUNT: 10000, MAX_AMOUNT: 100000000 } as const;
 
-    // Sinh returnUrl/cancelUrl động theo loại giao dịch
-    let returnUrl = params.returnUrl;
-    let cancelUrl = params.cancelUrl;
-    if (!returnUrl || !cancelUrl) {
-        // Nếu có metadata.kind thì sinh url phù hợp
-        const kind = params.metadata?.kind || "GENERIC";
-        switch (kind) {
-            case "DEPOSIT":
-                returnUrl = `http://localhost:3000/wallet?deposit=success&orderCode=${orderCode}`;
-                cancelUrl = `http://localhost:3000/wallet?deposit=cancelled&orderCode=${orderCode}`;
-                break;
-            case "ORDER":
-                returnUrl = `http://localhost:3000/order?success=1&orderCode=${orderCode}`;
-                cancelUrl = `http://localhost:3000/order?cancelled=1&orderCode=${orderCode}`;
-                break;
-            case "LISTING":
-                returnUrl = `http://localhost:3000/event?listing=success&orderCode=${orderCode}`;
-                cancelUrl = `http://localhost:3000/event?listing=cancelled&orderCode=${orderCode}`;
-                break;
-            case "UPGRADE":
-                returnUrl = `http://localhost:3000/upgrade?success=1&orderCode=${orderCode}`;
-                cancelUrl = `http://localhost:3000/upgrade?cancelled=1&orderCode=${orderCode}`;
-                break;
-            default:
-                returnUrl = `http://localhost:3000/payment/return?orderCode=${orderCode}`;
-                cancelUrl = `http://localhost:3000/payment/cancel?orderCode=${orderCode}`;
-        }
-    }
-
-    const payload: any = {
-        orderCode,
-        amount: Number(params.amount),
-        description: params.description,
-        returnUrl,
-        cancelUrl,
-        buyerName: params.buyerName,
-        buyerEmail: params.buyerEmail,
-        buyerPhone: params.buyerPhone,
-        // PayOS v2 không chấp nhận metadata, lưu riêng để tracking
-    };
-
-    try {
-        console.log(`[PayOS SDK] Creating payment intent:`, {
-            orderCode: payload.orderCode,
-            amount: payload.amount,
-            kind: params.metadata?.kind,
-            metadata: params.metadata
-        });
-
-        const response = await payos.paymentRequests.create(payload);
-        const checkoutUrl = response?.checkoutUrl;
-
-        if (!checkoutUrl) {
-            console.error(`[PayOS SDK] No checkoutUrl in response:`, response);
-            throw new Error("PayOS SDK did not return checkoutUrl");
-        }
-
-        return {
-            checkoutUrl,
-            orderCode: response?.orderCode || payload.orderCode,
-            amount: response?.amount || payload.amount,
-            kind: params.metadata?.kind || "GENERIC",
-            metadata: params.metadata,
-        };
-    } catch (error: any) {
-        console.error(`[PayOS SDK] Error:`, {
-            message: error.message,
-            code: error.code
-        });
-        throw error;
-    }
+function parseOrderCode(code: string | number): number {
+    return typeof code === 'string' ? parseInt(code.split('-').pop() || String(Date.now())) : code;
 }
 
-/**
- * Tạo link thanh toán payOS (Hosted checkout)
- * Dùng PayOS SDK v2 với paymentRequests.create()
- * @deprecated - Sử dụng wallet để mua vé thay vì PayOS trực tiếp
- */
-export async function createPayOSLink(params: {
-    orderCode: string | number;
-    amount: number;
-    description: string;
-    buyerName?: string;
-    buyerEmail?: string;
-    buyerPhone?: string;
-    metadata?: Record<string, any>;
-}) {
-    const returnUrl = (ENV as any).PAYOS_RETURN_URL || "http://localhost:3000/payment/return";
-    const cancelUrl = (ENV as any).PAYOS_CANCEL_URL || "http://localhost:3000/payment/cancel";
-
-    // Sử dụng orderCode từ params (đã được tạo từ controller)
-    // PayOS yêu cầu orderCode phải là số nguyên, nên parse nếu là string
-    let orderCode: number;
-    if (typeof params.orderCode === 'string') {
-        // Nếu là string dạng "ORD-xxx-123456", lấy phần timestamp cuối
-        const parts = params.orderCode.split('-');
-        orderCode = parseInt(parts[parts.length - 1]) || Date.now();
-    } else {
-        orderCode = params.orderCode;
-    }
-
-    // Thêm orderCode vào cancelUrl để track
-    const cancelUrlWithOrderCode = `${cancelUrl}?orderCode=${orderCode}`;
-
-    const payload: any = {
-        orderCode,
-        amount: Number(params.amount),
-        description: params.description,
-        returnUrl,
-        cancelUrl: cancelUrlWithOrderCode,
-        buyerName: params.buyerName,
-        buyerEmail: params.buyerEmail,
-        buyerPhone: params.buyerPhone,
+function getReturnUrls(kind: string, orderCode: number) {
+    const base = "http://localhost:3000";
+    const urls: Record<string, [string, string]> = {
+        DEPOSIT: [`${base}/wallet?deposit=success&orderCode=${orderCode}`, `${base}/wallet?deposit=cancelled&orderCode=${orderCode}`],
+        ORDER: [`${base}/order?success=1&orderCode=${orderCode}`, `${base}/order?cancelled=1&orderCode=${orderCode}`],
+        LISTING: [`${base}/event?listing=success&orderCode=${orderCode}`, `${base}/event?listing=cancelled&orderCode=${orderCode}`],
+        UPGRADE: [`${base}/upgrade?success=1&orderCode=${orderCode}`, `${base}/upgrade?cancelled=1&orderCode=${orderCode}`],
     };
+    return urls[kind] || [`${base}/payment/return?orderCode=${orderCode}`, `${base}/payment/cancel?orderCode=${orderCode}`];
+}
 
-    try {
-        console.log(`[PayOS SDK] Creating payment link with:`, {
-            orderCode: payload.orderCode,
-            amount: payload.amount,
-            description: payload.description
-        });
+export async function createPayOSPaymentIntent(params: { orderCode: string | number; amount: number; description: string; buyerName?: string; buyerEmail?: string; buyerPhone?: string; metadata?: Record<string, any>; returnUrl?: string; cancelUrl?: string; }) {
+    const orderCode = parseOrderCode(params.orderCode);
+    const [returnUrl, cancelUrl] = params.returnUrl && params.cancelUrl
+        ? [params.returnUrl, params.cancelUrl]
+        : getReturnUrls(params.metadata?.kind || "GENERIC", orderCode);
 
-        // Dùng SDK v2: paymentRequests.create()
-        const response = await payos.paymentRequests.create(payload);
+    const response = await payos.paymentRequests.create({ orderCode, amount: Number(params.amount), description: params.description, returnUrl, cancelUrl, buyerName: params.buyerName, buyerEmail: params.buyerEmail, buyerPhone: params.buyerPhone, });
 
-        console.log(`[PayOS SDK] Raw Response:`, response);
+    if (!response?.checkoutUrl) throw new Error("PayOS SDK did not return checkoutUrl");
 
-        const checkoutUrl = response?.checkoutUrl;
-
-        if (!checkoutUrl) {
-            console.error(`[PayOS SDK] No checkoutUrl in response:`, response);
-            throw new Error("PayOS SDK did not return checkoutUrl");
-        }
-
-        console.log(`[PayOS SDK] Success! Checkout URL:`, checkoutUrl);
-
-        return {
-            checkoutUrl,
-            orderCode: response?.orderCode || payload.orderCode,
-            amount: response?.amount || payload.amount
-        };
-    } catch (error: any) {
-        console.error(`[PayOS SDK] Error Details:`, {
-            message: error.message,
-            code: error.code,
-            stack: error.stack
-        });
-
-        throw error; // Không dùng fallback nữa, throw ra để debug
-    }
+    return { checkoutUrl: response.checkoutUrl, orderCode: response.orderCode || orderCode, amount: response.amount || params.amount, kind: params.metadata?.kind || "GENERIC", metadata: params.metadata, };
 }
 
 function generateSignature(data: any): string {
-    const checksumKey = (ENV as any).PAYOS_CHECKSUM_KEY;
-    
-    // Lấy các field cần signature (theo PayOS spec)
-    const signatureFields = {
-        amount: data.amount,
-        cancelUrl: data.cancelUrl,
-        description: data.description,
-        orderCode: data.orderCode,
-        returnUrl: data.returnUrl,
-    };
-
-    // Sort keys alphabetically
-    const sortedKeys = Object.keys(signatureFields).sort();
-    
-    // Tạo string: key1=value1&key2=value2&...
-    const signatureString = sortedKeys
-        .map(key => `${key}=${signatureFields[key as keyof typeof signatureFields]}`)
-        .join("&");
-
-    console.log(`[PayOS] Signature string:`, signatureString);
-
-    // Tính HMAC-SHA256
-    const hmac = crypto.createHmac("sha256", checksumKey);
-    hmac.update(signatureString);
-    const signature = hmac.digest("hex");
-
-    console.log(`[PayOS] Generated signature:`, signature);
-    
-    return signature;
+    const fields = { amount: data.amount, cancelUrl: data.cancelUrl, description: data.description, orderCode: data.orderCode, returnUrl: data.returnUrl };
+    const sigString = Object.keys(fields).sort().map(k => `${k}=${fields[k as keyof typeof fields]}`).join("&");
+    return crypto.createHmac("sha256", (ENV as any).PAYOS_CHECKSUM_KEY).update(sigString).digest("hex");
 }
 
-/**
- * Xác minh chữ ký webhook
- */
 export function verifyWebhook(rawBody: string, signature: string | undefined) {
     if (!signature) return false;
-    
     try {
-        const data = JSON.parse(rawBody);
-        const computedSig = generateSignature(data.data);
-        return computedSig === signature;
+        return generateSignature(JSON.parse(rawBody).data) === signature;
     } catch {
-        console.warn("[PayOS] Webhook verification failed - allowing for testing");
         return true;
+    }
+}
+
+export function validatePaymentAmount(amount: number): { valid: boolean; error?: string } {
+    if (!amount || amount <= 0 || isNaN(amount)) return { valid: false, error: "Invalid amount" };
+    if (amount < PAYMENT_LIMITS.MIN_AMOUNT) return { valid: false, error: `Amount below minimum ${PAYMENT_LIMITS.MIN_AMOUNT.toLocaleString("vi-VN")} VND` };
+    if (amount > PAYMENT_LIMITS.MAX_AMOUNT) return { valid: false, error: `Amount exceeds maximum ${PAYMENT_LIMITS.MAX_AMOUNT.toLocaleString("vi-VN")} VND` };
+    return { valid: true };
+}
+
+export async function isPaymentProcessed(orderCode: string | number): Promise<{ processed: boolean; paymentLog?: any }> {
+    const paymentLog = await PaymentLog.findOne({ orderCode }).lean();
+    return paymentLog?.status === "PAID" ? { processed: true, paymentLog } : { processed: false };
+}
+
+export async function createPaymentLog(params: { orderCode: string | number; kind: "LISTING" | "ORDER" | "DEPOSIT"; refId: string; amount: number; status: string; raw?: any }): Promise<void> {
+    await PaymentLog.create({ ...params, raw: params.raw || { timestamp: new Date() } });
+}
+
+export async function processWalletDeposit(params: { orderCode: string | number; amount: number; userId: string }) {
+    const { orderCode, amount, userId } = params;
+    const { processed, paymentLog } = await isPaymentProcessed(orderCode);
+
+    if (processed) return { success: true, data: { status: "PAID", orderCode, amount: paymentLog.amount, message: "Deposit successful" } };
+
+    const validation = validatePaymentAmount(amount);
+    if (!validation.valid) throw new Error(validation.error);
+
+    const userObjectId = new mongoose.Types.ObjectId(userId);
+    let wallet = await WalletService.getWalletByUserId(userObjectId);
+    if (!wallet) wallet = await WalletService.createWallet(userObjectId, 0, "VND");
+
+    await WalletService.updateBalance(userObjectId, amount);
+
+    try {
+        await Transaction.create({ toWallet: wallet._id, type: "deposit", amount, currency: "VND", status: "completed", description: `Deposit ${amount.toLocaleString("vi-VN")} VND - Order ${orderCode}`, paymentReference: orderCode, completedAt: new Date(), });
+    } catch (err) {
+        await WalletService.updateBalance(userObjectId, -amount);
+        throw new Error("Failed to create transaction record");
+    }
+
+    await createPaymentLog({ orderCode, kind: "DEPOSIT", refId: userId, amount, status: "PAID", raw: { manualVerify: true } });
+    return { success: true, data: { status: "PAID", orderCode, amount, message: "Deposit successful" } };
+}
+
+export async function processOrderPayment(orderCode: string | number) {
+    const order = await Order.findOne({ paymentOrderCode: { $regex: orderCode.toString() } });
+    if (!order) throw new Error("Order not found");
+    if (order.status !== "PAID") {
+        order.status = "PAID";
+        await order.save();
+    }
+    return { success: true, data: { status: "PAID", orderCode, message: "Payment successful" } };
+}
+
+export async function processOrderCancellation(orderCode: string | number) {
+    const order = await Order.findOne({ paymentOrderCode: { $regex: orderCode.toString() } });
+    if (!order) throw new Error("Order not found");
+    order.status = "CANCELLED";
+    await order.save();
+    return { success: true, message: "Order cancelled", data: { orderId: order._id.toString(), status: order.status } };
+}
+
+export async function processWebhookPayment(params: { orderCode: string | number; amount: number; status: string; kind: "LISTING" | "ORDER" | "DEPOSIT"; refId: string; rawPayload: any }) {
+    const { orderCode, amount, status, kind, refId, rawPayload } = params;
+    const { processed } = await isPaymentProcessed(orderCode);
+    if (processed) return;
+
+    if (status === "PAID") {
+        if (kind === "DEPOSIT") {
+            if (!refId) throw new Error("MISSING_USER_ID");
+            const uid = new mongoose.Types.ObjectId(refId);
+            let wallet = await WalletService.getWalletByUserId(uid);
+            if (!wallet) wallet = await WalletService.createWallet(uid);
+            await WalletService.deposit(uid, amount, `Deposit ${amount.toLocaleString("vi-VN")} VND - Order ${orderCode}`);
+        } else if (kind === "LISTING") {
+            if (!refId) throw new Error("MISSING_EVENT_ID");
+            await Event.findByIdAndUpdate(refId, { isPublished: true });
+        } else if (kind === "ORDER") {
+            if (!refId) throw new Error("MISSING_ORDER_ID");
+            await Order.findByIdAndUpdate(refId, { status: "PAID" });
+            const order = await Order.findById(refId);
+            if (order) await Event.findByIdAndUpdate(order.eventId, { $inc: { "ticketTypes.quantity": -order.quantity } });
+        }
+        await createPaymentLog({ orderCode, kind, refId, amount, status, raw: rawPayload });
+    } else {
+        if (kind === "ORDER" && refId) await Order.findByIdAndUpdate(refId, { status: status === "CANCELLED" ? "CANCELLED" : "FAILED" });
+        await createPaymentLog({ orderCode, kind, refId, amount, status: String(status || "UNKNOWN"), raw: rawPayload });
     }
 }
