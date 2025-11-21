@@ -216,7 +216,6 @@ const Header: React.FC = () => {
                           <li 
                             key={index}
                             onClick={() => {
-                              // --- SMART CHECK: Check history khớp vé không ---
                               const match = SEARCHABLE_DATA.find(e => e.name.toLowerCase() === hist.toLowerCase());
                               if (match) {
                                 navigate(`/event/${match.slug}`);
@@ -249,15 +248,22 @@ const Header: React.FC = () => {
         </nav>
 
         <div className="action-buttons">
+             {/* Button Tạo sự kiện & Nâng cấp */}
              <button className="create-event-btn" onClick={() => user ? navigate('/dashboard/events/create') : openLoginModal()}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="btn-icon"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Tạo sự kiện
              </button>
              <button className="upgrade-btn" onClick={() => navigate('/upgrade')}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="btn-icon"><polygon points="13,2 3,14 12,14 11,22 21,10 12,10"/></svg> Nâng cấp
              </button>
+
              {user ? (
                 <div className="user-menu-wrapper">
-                  <button className="login-btn user-btn" onClick={() => setIsAvatarMenuOpen(!isAvatarMenuOpen)}>
+                  <button 
+                    className="login-btn user-btn" 
+                    onClick={() => setIsAvatarMenuOpen(!isAvatarMenuOpen)}
+                    // Thêm tooltip hiển thị email từ code mới
+                    title={`${user?.fullName || user?.name || 'Người dùng'} (${user?.email || ''})`}
+                  >
                     <span className="user-avatar-small">
                       {user?.avatar || user?.picture ? <img src={user?.avatar || user?.picture} alt="U" className="avatar-img"/> : <span className="avatar-letter">{(user?.fullName || 'U').charAt(0).toUpperCase()}</span>}
                     </span>
@@ -266,7 +272,7 @@ const Header: React.FC = () => {
                   {isAvatarMenuOpen && (
                     <div className="user-dropdown">
                       <div className="dropdown-menu">
-                        {/* --- ĐÃ KHÔI PHỤC LẠI MENU GỐC CỦA BẠN --- */}
+                        {/* Giữ lại menu gốc như trong comment của HEAD */}
                         <div className="dropdown-item" onClick={() => { navigate("/dashboard"); setIsAvatarMenuOpen(false); }}><span>Tài khoản của tôi</span></div>
                         <div className="dropdown-item" onClick={() => { navigate("/setting"); setIsAvatarMenuOpen(false); }}><span>Cài đặt</span></div>
                         <div className="dropdown-item" onClick={() => { navigate("/wallet"); setIsAvatarMenuOpen(false); }}><span>Ví</span></div>

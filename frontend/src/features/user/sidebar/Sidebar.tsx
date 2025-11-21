@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../../hooks/reduxHooks";
 import { logout } from "../../../features/auth/authSlice";
 import { useRole } from "../../../hooks/useRole";
@@ -11,31 +11,30 @@ import {
   LogOut,
   ChevronLeft,
   ChevronRight,
-  Star,
-  MessageCircle,
   PlusCircle,
+  Star,
+  Home,
 } from "lucide-react";
 import "./Sidebar.scss";
 
 const Sidebar: React.FC = () => {
   const location = useLocation();
-  const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
   const { isUser, isOrganizer } = useRole();
   const [isCollapsed, setIsCollapsed] = useState(false);
 
-  const allMenuItems = [
-    { label: "Tổng quan", icon: <LayoutDashboard size={24} />, path: "/dashboard" },
-    { label: "Cài đặt tài khoản", icon: <Settings size={24} />, path: "/dashboard/settings" },
-    { label: "Vé của tôi", icon: <Ticket size={24} />, path: "/dashboard/tickets" },
-    { label: "Sự kiện của tôi", icon: <Calendar size={24} />, path: "/dashboard/events", hideForUser: true },
-    { label: "Đánh Giá", icon: <Star size={24} />, path: "/dashboard/review" },
-    { label: "Liên Lạc Với Admin", icon: <MessageCircle size={24} />, path: "/dashboard/contact-admin" },
-  ];
-
-  // Filter menu items based on role - hide "Sự kiện của tôi" for User role, show for Organizer
+  // Filter menu items based on role - hide "Sự kiện của tôi" and "Tổng quan" for User role, show for Organizer
   const menuItems = useMemo(() => {
+    const allMenuItems = [
+      { label: "Trang chủ", icon: <Home size={24} />, path: "/", showForUser: true },
+      { label: "Tổng quan", icon: <LayoutDashboard size={24} />, path: "/dashboard", hideForUser: true },
+      { label: "Cài đặt tài khoản", icon: <Settings size={24} />, path: "/dashboard/settings" },
+      { label: "Vé của tôi", icon: <Ticket size={24} />, path: "/dashboard/tickets" },
+      { label: "Đánh giá sự kiện", icon: <Star size={24} />, path: "/dashboard/review" },
+      { label: "Sự kiện của tôi", icon: <Calendar size={24} />, path: "/dashboard/events", hideForUser: true },
+    ];
+
     const userRole = (user as any)?.role;
     // Frontend và backend đều dùng 'attendee', không cần normalize
     const normalizedRole = userRole;
@@ -61,6 +60,17 @@ const Sidebar: React.FC = () => {
         console.log('✅ [Sidebar] Showing "Sự kiện của tôi" for Organizer/Admin');
         return true;
       }
+      
+      // QUAN TRỌNG: Chỉ hiển thị "Trang chủ" cho User role
+      if (item.showForUser) {
+        if (isUser) {
+          console.log('✅ [Sidebar] Showing "Trang chủ" for User role');
+          return true;
+        }
+        console.log('🚫 [Sidebar] Hiding "Trang chủ" for Organizer/Admin');
+        return false;
+      }
+      
       // Các menu items khác hiển thị cho tất cả
       return true;
     });
@@ -149,7 +159,7 @@ const Sidebar: React.FC = () => {
   };
 
   return (
-    <aside className={`sidebar ${isCollapsed ? "collapsed" : ""}`}>
+    <aside className={`sidebar ${isCollapsed ? "collapsed" : ""} ${isUser ? "no-header" : ""}`}>
       {/* User Profile Section */}
       <div className="sidebar-user-profile">
         <div className="user-avatar-container">

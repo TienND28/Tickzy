@@ -3,19 +3,39 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAppSelector } from '../hooks/reduxHooks';
 import { useRole } from '../hooks/useRole';
 import Dashboardlayout from '../features/user/dashboard/Dashboardlayout';
-import DashboardPage from '../pages/userDashboard/UserDashboardPage';
+import DashboardPage from '../features/user/dashboard/UserDashboardPage';
 import UserSettingsPage from '../features/user/settings/UserSettingsPage';
 import MyTicketsPage from '../features/user/tickets/MyTicketsPage';
-import TicketDetailsPage from '../pages/ticketDetail/TicketDetail';
+import TicketDetailPage from '../features/user/tickets/TicketDetailPage';
 import SubscriptionPage from '../features/user/subscription/SubscriptionPage';
+import EventReviewListPage from '../features/user/review/EventReviewListPage';
+import EventReviewDetailPage from '../features/user/review/EventReviewDetailPage';
 import CreateEventForm from '../features/event/CreateEventForm';
 import MyEventsPage from '../features/organizer/events/MyEventsPage';
 import ReportsPage from '../features/organizer/reports/ReportsPage';
 import TermsPage from '../features/organizer/terms/TermsPage';
 import RevenueDashboard from '../features/organizer/revenue/RevenueDashboard';
 import EventManagementPage from '../features/organizer/event-management/EventManagementPage';
-import ReviewPage from '../features/user/review/ReviewPage';
-import ContactAdminPage from '../features/user/contact-Admin/ContactAdmin';
+// import ReviewPage from '../features/user/review/ReviewPage'; // File doesn't exist
+import ContactAdminPage from '../features/user/support/ContactAdminPage';
+
+// Component to handle dashboard index route - redirect user to settings, organizer to overview
+const DashboardIndexRoute: React.FC = () => {
+  const { isUser, isOrganizer } = useRole();
+  
+  // Nếu là User/Attendee, redirect đến trang cài đặt tài khoản
+  if (isUser) {
+    return <Navigate to="/dashboard/settings" replace />;
+  }
+  
+  // Organizer hiển thị dashboard tổng quan
+  if (isOrganizer) {
+    return <DashboardPage />;
+  }
+  
+  // Fallback: hiển thị dashboard tổng quan cho các role khác
+  return <DashboardPage />;
+};
 
 // Component to handle events route - redirect User role to dashboard
 const EventsRoute: React.FC = () => {
@@ -67,12 +87,14 @@ const DashboardRouter: React.FC = () => {
   return (
     <Dashboardlayout>
       <Routes>
-        <Route index element={<DashboardPage />} />
+        <Route index element={<DashboardIndexRoute />} />
         <Route path="settings" element={<UserSettingsPage />} />
         <Route path="tickets" element={<MyTicketsPage />} />
+        <Route path="tickets/:id" element={<TicketDetailPage />} />
         <Route path="subscription" element={<SubscriptionPage />} />
-        <Route path="review" element={<ReviewPage />} />
-        <Route path="contact-admin" element={<div style={{ padding: '2rem' }}>Liên Lạc Với Admin</div>} />
+        <Route path="support" element={<ContactAdminPage />} />
+        <Route path="review" element={<EventReviewListPage />} />
+        <Route path="review/:id" element={<EventReviewDetailPage />} />
         {/* Events routes - only accessible for Organizer, redirect User/Attendee to dashboard */}
         {/* Specific routes must come before the general 'events' route */}
         <Route path="events/create" element={<CreateEventForm />} />

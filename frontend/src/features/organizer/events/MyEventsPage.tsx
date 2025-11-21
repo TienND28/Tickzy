@@ -1,8 +1,15 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
-import { Trash2, AlertTriangle, X } from "lucide-react";
+import { Calendar as CalendarIcon, Calendar, Clock, MapPin, Edit, Trash2, Eye, Settings, X, AlertTriangle } from "lucide-react";
+import { FiMoon, FiSun } from "react-icons/fi";
+import EventCalendar from "./components/EventCalendar";
 import CreateEventForm from "../../event/CreateEventForm";
 import "./MyEventsPage.scss";
+
+// Type assertion for React 19 compatibility
+const IconMoon = FiMoon as React.ComponentType<{ className?: string }>;
+const IconSun = FiSun as React.ComponentType<{ className?: string }>;
+const IconCalendar = CalendarIcon as React.ComponentType<{ className?: string; size?: number }>;
 
 interface Event {
   id: string;
@@ -24,6 +31,9 @@ const MyEventsPage: React.FC = () => {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [statusFilter, setStatusFilter] = useState<string>("upcoming");
+  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [showDetailsModal, setShowDetailsModal] = useState(false);
+  const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
   const [deleteModal, setDeleteModal] = useState<{
     isOpen: boolean;
     eventId: string | null;
@@ -88,6 +98,27 @@ const MyEventsPage: React.FC = () => {
   useEffect(() => {
     saveEventsToStorage(mockEvents);
   }, [mockEvents]);
+
+  // Check for dark mode and sync with document
+  useEffect(() => {
+    const checkDarkMode = () => {
+      const theme = document.documentElement.getAttribute('data-theme');
+      const isDark = theme === 'dark';
+      setIsDarkMode(isDark);
+    };
+
+    // Check initial theme
+    checkDarkMode();
+
+    // Listen for theme changes from other components
+    const observer = new MutationObserver(checkDarkMode);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme']
+    });
+
+    return () => observer.disconnect();
+  }, []);
 
   // Reload events from localStorage when component mounts or when returning to page
   useEffect(() => {
@@ -197,7 +228,7 @@ const MyEventsPage: React.FC = () => {
 
   const statusFilters = [
     { id: "upcoming", label: "Sắp tới" },
-    { id: "past", label: "Đã qua" },
+    { id: "past", label: "Đã kết thúc" },
     { id: "pending", label: "Chờ duyệt" },
     { id: "draft", label: "Nháp" },
   ];
@@ -207,18 +238,16 @@ const MyEventsPage: React.FC = () => {
     return filter ? filter.label : status;
   };
 
-  const getStatusColor = (status: string) => {
+  const getStatusBadgeClass = (status: string) => {
     switch (status) {
-      case "upcoming":
-        return "#10b981"; // green
-      case "past":
-        return "#6b7280"; // gray
       case "pending":
-        return "#f59e0b"; // orange
+        return "status-badge-pending";
+      case "past":
+        return "status-badge-past";
       case "draft":
-        return "#8b5cf6"; // purple
+        return "status-badge-draft";
       default:
-        return "#667eea";
+        return "";
     }
   };
 
@@ -245,7 +274,16 @@ const MyEventsPage: React.FC = () => {
   };
 
   const handleViewEvent = (eventId: string) => {
-    navigate(`/event/${eventId}`);
+    const event = mockEvents.find(e => e.id === eventId);
+    if (event) {
+      setSelectedEvent(event);
+      setShowDetailsModal(true);
+    }
+  };
+
+  const handleCloseDetailsModal = () => {
+    setShowDetailsModal(false);
+    setSelectedEvent(null);
   };
 
   const handleManageEvent = (eventId: string) => {
@@ -355,11 +393,45 @@ const MyEventsPage: React.FC = () => {
 
   return (
     <div className="my-events-page">
-      <div className="page-header">
-        <h1 className="page-title">Sự kiện của tôi</h1>
-        <button className="create-event-header-btn" onClick={handleCreateEvent}>
-          + Tạo sự kiện mới
-        </button>
+      {/* Events Header Bar */}
+      <div className="events-header-bar">
+        {/* LEFT SIDE: Icon + Title + Subtitle */}
+        <div className="header-left">
+          <div className="header-icon-wrapper">
+            <IconCalendar className="header-icon" size={24} />
+          </div>
+          <div className="header-text">
+            <h1 className="page-title">Sự kiện của tôi</h1>
+            <p className="page-description">
+              Quản lý và theo dõi các sự kiện của bạn
+            </p>
+          </div>
+        </div>
+
+        {/* RIGHT SIDE: Action Buttons */}
+        <div className="header-actions">
+          <button 
+            type="button" 
+            className="header-action-btn"
+            title={isDarkMode ? "Chế độ sáng" : "Chế độ tối"}
+            onClick={() => {
+              setIsDarkMode(!isDarkMode);
+              document.documentElement.setAttribute('data-theme', !isDarkMode ? 'dark' : 'light');
+            }}
+          >
+            {isDarkMode ? (
+              <IconSun className="action-icon" />
+            ) : (
+              <IconMoon className="action-icon" />
+            )}
+          </button>
+          <button 
+            className="create-event-header-btn" 
+            onClick={handleCreateEvent}
+          >
+            + Tạo sự kiện mới
+          </button>
+        </div>
       </div>
 
       {/* Status Filters */}
@@ -381,75 +453,104 @@ const MyEventsPage: React.FC = () => {
         ))}
       </div>
 
-      {/* Active Filter Indicator */}
-      {hasEvents && (
-        <div className="filter-indicator">
-          <span className="status-dot" style={{ backgroundColor: getStatusColor(statusFilter) }}></span>
-          <span className="filter-text">{getStatusLabel(statusFilter)}</span>
+
+      {/* Calendar View for "Sắp tới" (upcoming) - Always show calendar grid */}
+      {statusFilter === "upcoming" && (
+        <div className="calendar-view-container">
+          <EventCalendar
+            events={filteredEvents}
+            onEventClick={(event) => handleViewEvent(event.id)}
+          />
         </div>
       )}
 
-      {/* Events List */}
-      {hasEvents && (
+      {/* Events List for "Đã qua", "Chờ duyệt", "Nháp" - Design giống Vé của tôi */}
+      {statusFilter !== "upcoming" && hasEvents && (
         <div className="events-list">
           {filteredEvents.map((event) => (
             <div key={event.id} className="event-card">
+              {/* Event Card Header - Status Badge */}
               <div className="event-card-header">
-                <div className="event-status">
-                  <span className="status-dot" style={{ backgroundColor: getStatusColor(event.status) }}></span>
-                  <span className="status-text">{getStatusLabel(event.status)}</span>
+                <div className={`event-status-badge status-${event.status}`}>
+                  {getStatusLabel(event.status)}
                 </div>
                 <div className="event-id">Mã sự kiện: {event.id}</div>
               </div>
 
+              {/* Event Card Body - Design giống Vé của tôi */}
               <div className="event-card-body">
-                <div className="event-content">
-                  <div className="event-image-container">
-                    <img src={event.image} alt={event.title} className="event-image" />
-                    <div className="event-category-badge">{event.category}</div>
+                <div className="event-visual">
+                  <div className="event-left">
+                    <div className="event-content">
+                      <h3 className="event-title-small">{event.title}</h3>
+                      <div className="event-details-grid">
+                        <div className="event-detail-item">
+                          <div className="detail-label-wrapper">
+                            <Calendar size={14} className="detail-icon" />
+                            <span className="detail-label">Ngày</span>
+                          </div>
+                          <span className="detail-value">{event.date}</span>
+                        </div>
+                        <div className="event-detail-item">
+                          <div className="detail-label-wrapper">
+                            <Clock size={14} className="detail-icon" />
+                            <span className="detail-label">Giờ</span>
+                          </div>
+                          <span className="detail-value">{event.time}</span>
+                        </div>
+                        <div className="event-detail-item full-width">
+                          <div className="detail-label-wrapper">
+                            <MapPin size={14} className="detail-icon" />
+                            <span className="detail-label">Địa điểm</span>
+                          </div>
+                          <span className="detail-value location">{event.location}</span>
+                        </div>
+                      </div>
+                      <div className="event-meta-info">
+                        <div className="meta-row">
+                          <span className="meta-label">Danh mục:</span>
+                          <span className="meta-value category-badge">{event.category}</span>
+                        </div>
+                        {event.status !== "draft" && (
+                          <>
+                            <div className="meta-row">
+                              <span className="meta-label">Người tham gia:</span>
+                              <span className="meta-value">{event.attendees.toLocaleString("vi-VN")}</span>
+                            </div>
+                            <div className="meta-row">
+                              <span className="meta-label">Giá vé:</span>
+                              <span className="meta-value price">{event.price > 0 ? `${event.price.toLocaleString("vi-VN")} đ` : "Miễn phí"}</span>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                  <div className="event-details">
-                    <h3 className="event-title">{event.title}</h3>
-                    <p className="event-description">{event.description}</p>
-                    <div className="event-info-grid">
-                      <div className="event-info-item">
-                        <span className="info-label">📅 Ngày</span>
-                        <span className="info-value">{event.date}</span>
-                      </div>
-                      <div className="event-info-item">
-                        <span className="info-label">🕐 Giờ</span>
-                        <span className="info-value">{event.time}</span>
-                      </div>
-                      <div className="event-info-item full-width">
-                        <span className="info-label">📍 Địa điểm</span>
-                        <span className="info-value">{event.location}</span>
-                      </div>
-                      {event.status !== "draft" && (
-                        <>
-                          <div className="event-info-item">
-                            <span className="info-label">👥 Người tham gia</span>
-                            <span className="info-value">{event.attendees.toLocaleString("vi-VN")}</span>
-                          </div>
-                          <div className="event-info-item">
-                            <span className="info-label">💰 Giá vé</span>
-                            <span className="info-value price">
-                              {event.price > 0 ? `${event.price.toLocaleString("vi-VN")} đ` : "Miễn phí"}
-                            </span>
-                          </div>
-                        </>
+                  <div className="event-right">
+                    <div className="event-image-stub">
+                      {event.image ? (
+                        <img src={event.image} alt={event.title} className="event-stub-image" />
+                      ) : (
+                        <div className="event-stub-placeholder">
+                          <CalendarIcon size={32} />
+                        </div>
                       )}
+                      <div className="event-number">{event.id}</div>
                     </div>
                   </div>
                 </div>
               </div>
 
+              {/* Event Card Footer - Action Buttons */}
               <div className="event-card-footer">
                 {event.status === "draft" && (
                   <>
                     <button className="event-action-btn edit" onClick={() => handleManageEvent(event.id)}>
+                      <Edit size={16} />
                       Chỉnh sửa
                     </button>
                     <button className="event-action-btn delete" onClick={() => handleDeleteDraft(event.id)}>
+                      <Trash2 size={16} />
                       Xóa
                     </button>
                   </>
@@ -457,25 +558,30 @@ const MyEventsPage: React.FC = () => {
                 {event.status === "pending" && (
                   <>
                     <button className="event-action-btn edit" onClick={() => handleEditPendingEvent(event.id)}>
+                      <Edit size={16} />
                       Sửa
                     </button>
                     <button className="event-action-btn delete" onClick={() => handleDeletePendingEvent(event.id)}>
+                      <Trash2 size={16} />
                       Xóa
                     </button>
                     <button className="event-action-btn view" onClick={() => handleViewEvent(event.id)}>
+                      <Eye size={16} />
                       Xem chi tiết
                     </button>
                   </>
                 )}
-                {(event.status === "upcoming" || event.status === "past") && (
+                {event.status === "past" && (
                   <>
                     <button className="event-action-btn edit" onClick={() => handleEditPendingEvent(event.id)}>
                       Sửa
                     </button>
                     <button className="event-action-btn manage" onClick={() => handleManageEvent(event.id)}>
+                      <Settings size={16} />
                       Quản lý
                     </button>
                     <button className="event-action-btn view" onClick={() => handleViewEvent(event.id)}>
+                      <Eye size={16} />
                       Xem chi tiết
                     </button>
                   </>
@@ -486,8 +592,8 @@ const MyEventsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Empty State */}
-      {!hasEvents && (
+      {/* Empty State for non-calendar views */}
+      {statusFilter !== "upcoming" && !hasEvents && (
         <div className="empty-state">
           <div className="empty-state-illustration">
             <svg
@@ -554,6 +660,102 @@ const MyEventsPage: React.FC = () => {
           <button className="create-event-btn" onClick={handleCreateEvent}>
             Tạo sự kiện ngay
           </button>
+        </div>
+      )}
+
+      {/* Event Details Modal */}
+      {showDetailsModal && selectedEvent && (
+        <div className="modal-overlay" onClick={handleCloseDetailsModal}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2 className="modal-title">Chi tiết sự kiện</h2>
+              <button className="modal-close-btn" onClick={handleCloseDetailsModal}>
+                <X size={24} />
+              </button>
+            </div>
+            <div className="modal-body">
+              <div className="detail-section">
+                <h3 className="detail-section-title">Thông tin sự kiện</h3>
+                <div className="detail-info-grid">
+                  <div className="detail-info-item">
+                    <span className="detail-info-label">
+                      <Calendar size={16} className="info-icon" />
+                      Tên sự kiện:
+                    </span>
+                    <span className="detail-info-value">{selectedEvent.title}</span>
+                  </div>
+                  <div className="detail-info-item">
+                    <span className="detail-info-label">
+                      <Calendar size={16} className="info-icon" />
+                      Ngày:
+                    </span>
+                    <span className="detail-info-value">{selectedEvent.date}</span>
+                  </div>
+                  <div className="detail-info-item">
+                    <span className="detail-info-label">
+                      <Clock size={16} className="info-icon" />
+                      Giờ:
+                    </span>
+                    <span className="detail-info-value">{selectedEvent.time}</span>
+                  </div>
+                  <div className="detail-info-item">
+                    <span className="detail-info-label">
+                      <MapPin size={16} className="info-icon" />
+                      Địa điểm:
+                    </span>
+                    <span className="detail-info-value">{selectedEvent.location || "Chưa có địa điểm"}</span>
+                  </div>
+                </div>
+              </div>
+              <div className="detail-section">
+                <h3 className="detail-section-title">Thông tin chi tiết</h3>
+                <div className="detail-info-grid">
+                  <div className="detail-info-item">
+                    <span className="detail-info-label">Mã sự kiện:</span>
+                    <span className="detail-info-value event-code">{selectedEvent.id}</span>
+                  </div>
+                  <div className="detail-info-item">
+                    <span className="detail-info-label">Danh mục:</span>
+                    <span className="detail-info-value category-tag">{selectedEvent.category}</span>
+                  </div>
+                  <div className="detail-info-item">
+                    <span className="detail-info-label">Trạng thái:</span>
+                    <span className={`detail-info-value ${getStatusBadgeClass(selectedEvent.status)}`}>
+                      {getStatusLabel(selectedEvent.status)}
+                    </span>
+                  </div>
+                  {selectedEvent.status !== "draft" && (
+                    <>
+                      <div className="detail-info-item">
+                        <span className="detail-info-label">Người tham gia:</span>
+                        <span className="detail-info-value">{selectedEvent.attendees.toLocaleString("vi-VN")} người</span>
+                      </div>
+                      <div className="detail-info-item">
+                        <span className="detail-info-label">Giá vé:</span>
+                        <span className="detail-info-value price-highlight">
+                          {selectedEvent.price > 0 ? `${selectedEvent.price.toLocaleString("vi-VN")} đ` : "Miễn phí"}
+                        </span>
+                      </div>
+                    </>
+                  )}
+                  {selectedEvent.description && (
+                    <div className="detail-info-item full-width">
+                      <span className="detail-info-label">Mô tả:</span>
+                      <span className="detail-info-value description-text">{selectedEvent.description}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+              {selectedEvent.image && (
+                <div className="detail-section image-section">
+                  <h3 className="detail-section-title">Hình ảnh</h3>
+                  <div className="event-image-display">
+                    <img src={selectedEvent.image} alt={selectedEvent.title} className="event-detail-image" />
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       )}
 

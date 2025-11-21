@@ -29,7 +29,22 @@ const HomePage: React.FC = () => {
       setSearchParams(newParams, { replace: true });
     }
     
-    if (emailVerified === 'true' && autoLogin === 'true' && !user) {
+    if (emailVerified === 'true' && !user) {
+      console.log('✅ [HomePage] Email verified - prompting user to login');
+      const verifiedEmail = sessionStorage.getItem('verified_email') || undefined;
+
+      setShowVerificationNotification(true);
+
+      setTimeout(() => {
+        console.log('🚪 [HomePage] Opening login modal after verification');
+        openLoginModal(verifiedEmail);
+      }, 1500);
+
+      setTimeout(() => {
+        setShowVerificationNotification(false);
+      }, 8000);
+    } else if (emailVerified === 'true' && autoLogin === 'true' && !user) {
+      console.log('✅ [HomePage] Legacy auto-login flow detected');
       const verifiedEmail = sessionStorage.getItem('verified_email');
       setShowVerificationNotification(true);
       setTimeout(() => {

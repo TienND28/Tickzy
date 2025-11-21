@@ -14,17 +14,249 @@
     box-sizing: border-box;
   }
 
-  .page-title {
-    font-size: clamp(1.4rem, 2vw, 1.8rem);
-    font-weight: 700;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    margin-bottom: clamp(1rem, 1.5vw, 1.5rem);
-    text-align: left;
-    letter-spacing: -0.3px;
-    word-wrap: break-word;
+  // Tickets Header Bar - Đen sao băng đậm từ trái sang phải nhạt dần
+  .tickets-header-bar {
+    width: 100%;
+    padding: clamp(1.75rem, 2.5vw, 2.5rem) clamp(2rem, 3vw, 3rem);
+    margin-bottom: 0.75rem;
+    background: linear-gradient(90deg, #000000 0%, #1a1a1a 50%, #2d2d2d 100%); // Đen đậm → nhạt dần từ trái sang phải
+    border-radius: 20px;
+    box-shadow: 
+      0 8px 32px rgba(0, 0, 0, 0.5),
+      0 2px 8px rgba(0, 0, 0, 0.3);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.5rem;
+    min-height: clamp(110px, 10vw, 140px);
+    position: relative;
+    overflow: hidden;
+
+    // Sao băng texture - RẤT NHIỀU sao nhỏ
+    &::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      // Rất nhiều sao băng scattered - tăng mật độ
+      background-image: 
+        radial-gradient(1px 1px at 5% 10%, rgba(255, 255, 255, 0.6), transparent),
+        radial-gradient(0.8px 0.8px at 12% 25%, rgba(255, 255, 255, 0.5), transparent),
+        radial-gradient(1.2px 1.2px at 18% 40%, rgba(255, 255, 255, 0.55), transparent),
+        radial-gradient(0.9px 0.9px at 22% 15%, rgba(255, 255, 255, 0.6), transparent),
+        radial-gradient(1px 1px at 28% 55%, rgba(255, 255, 255, 0.5), transparent),
+        radial-gradient(0.7px 0.7px at 32% 70%, rgba(255, 255, 255, 0.55), transparent),
+        radial-gradient(1.1px 1.1px at 38% 30%, rgba(255, 255, 255, 0.5), transparent),
+        radial-gradient(0.9px 0.9px at 42% 85%, rgba(255, 255, 255, 0.6), transparent),
+        radial-gradient(1px 1px at 48% 20%, rgba(255, 255, 255, 0.5), transparent),
+        radial-gradient(0.8px 0.8px at 52% 60%, rgba(255, 255, 255, 0.55), transparent),
+        radial-gradient(1.2px 1.2px at 58% 45%, rgba(255, 255, 255, 0.6), transparent),
+        radial-gradient(0.9px 0.9px at 62% 75%, rgba(255, 255, 255, 0.5), transparent),
+        radial-gradient(1px 1px at 68% 12%, rgba(255, 255, 255, 0.55), transparent),
+        radial-gradient(0.7px 0.7px at 72% 50%, rgba(255, 255, 255, 0.5), transparent),
+        radial-gradient(1.1px 1.1px at 78% 80%, rgba(255, 255, 255, 0.6), transparent),
+        radial-gradient(0.9px 0.9px at 82% 35%, rgba(255, 255, 255, 0.5), transparent),
+        radial-gradient(1px 1px at 88% 65%, rgba(255, 255, 255, 0.55), transparent),
+        radial-gradient(0.8px 0.8px at 92% 25%, rgba(255, 255, 255, 0.5), transparent),
+        radial-gradient(1.2px 1.2px at 96% 90%, rgba(255, 255, 255, 0.6), transparent),
+        // Thêm nhiều sao nữa
+        radial-gradient(1px 1px at 8% 50%, rgba(255, 255, 255, 0.5), transparent),
+        radial-gradient(0.8px 0.8px at 15% 75%, rgba(255, 255, 255, 0.55), transparent),
+        radial-gradient(1.2px 1.2px at 25% 30%, rgba(255, 255, 255, 0.5), transparent),
+        radial-gradient(0.9px 0.9px at 35% 60%, rgba(255, 255, 255, 0.6), transparent),
+        radial-gradient(1px 1px at 45% 15%, rgba(255, 255, 255, 0.5), transparent),
+        radial-gradient(0.7px 0.7px at 55% 80%, rgba(255, 255, 255, 0.55), transparent),
+        radial-gradient(1.1px 1.1px at 65% 40%, rgba(255, 255, 255, 0.5), transparent),
+        radial-gradient(0.9px 0.9px at 75% 70%, rgba(255, 255, 255, 0.6), transparent),
+        radial-gradient(1px 1px at 85% 22%, rgba(255, 255, 255, 0.5), transparent),
+        radial-gradient(0.8px 0.8px at 95% 55%, rgba(255, 255, 255, 0.55), transparent),
+        // Soft glow particles lớn hơn - thêm nhiều hơn
+        radial-gradient(2px 2px at 20% 15%, rgba(255, 255, 255, 0.25), transparent),
+        radial-gradient(1.5px 1.5px at 40% 50%, rgba(255, 255, 255, 0.22), transparent),
+        radial-gradient(2px 2px at 60% 80%, rgba(255, 255, 255, 0.25), transparent),
+        radial-gradient(1.8px 1.8px at 10% 60%, rgba(255, 255, 255, 0.2), transparent),
+        radial-gradient(2.2px 2.2px at 50% 10%, rgba(255, 255, 255, 0.28), transparent),
+        radial-gradient(1.5px 1.5px at 80% 30%, rgba(255, 255, 255, 0.22), transparent),
+        radial-gradient(2px 2px at 30% 70%, rgba(255, 255, 255, 0.25), transparent),
+        radial-gradient(1.8px 1.8px at 70% 50%, rgba(255, 255, 255, 0.2), transparent);
+      background-repeat: repeat;
+      background-size: 200px 200px; // Giảm size để sao dày hơn
+      opacity: 1;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    // Shimmer overlay nhẹ
+    &::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.02) 25%,
+        transparent 50%,
+        rgba(255, 255, 255, 0.02) 75%,
+        transparent 100%
+      );
+      opacity: 0.6;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    // Ensure content is above layers
+    > * {
+      position: relative;
+      z-index: 1;
+    }
+    
+    @media (max-width: 768px) {
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 1rem;
+      gap: 1rem;
+      min-height: auto;
+    }
+
+    // LEFT SIDE
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex: 1;
+
+      .header-icon-wrapper {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(10px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+
+        .header-icon {
+          font-size: 1.5rem;
+          color: #ffffff;
+        }
+      }
+
+      .header-text {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+
+        .page-title {
+          font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+          font-weight: 700;
+          color: #ffffff;
+          margin: 0;
+          letter-spacing: -0.5px;
+          line-height: 1.2;
+        }
+
+        .page-description {
+          font-size: 0.875rem;
+          color: rgba(255, 255, 255, 0.85);
+          line-height: 1.5;
+          margin: 0;
+        }
+      }
+    }
+
+    // RIGHT SIDE: Action Buttons
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-shrink: 0;
+
+      @media (max-width: 768px) {
+        width: 100%;
+        justify-content: flex-end;
+      }
+
+      .header-action-btn {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(10px);
+        border: none;
+        color: #ffffff;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+        flex-shrink: 0;
+
+        .action-icon {
+          font-size: 1.125rem;
+          color: #ffffff;
+        }
+
+        &:hover {
+          background: rgba(255, 255, 255, 0.3);
+          transform: translateY(-2px);
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        &:active {
+          transform: translateY(0);
+        }
+      }
+    }
+  }
+
+  @media (max-width: 480px) {
+    .tickets-header-bar {
+      padding: 0.875rem;
+      border-radius: 16px;
+      min-height: auto;
+
+      .header-left {
+        gap: 0.5rem;
+
+        .header-icon-wrapper {
+          width: 40px;
+          height: 40px;
+
+          .header-icon {
+            font-size: 1.25rem;
+          }
+        }
+
+        .header-text {
+          .page-title {
+            font-size: 1.125rem;
+          }
+
+          .page-description {
+            font-size: 0.75rem;
+          }
+        }
+      }
+
+      .header-actions {
+        gap: 0.5rem;
+
+        .header-action-btn {
+          width: 36px;
+          height: 36px;
+
+          .action-icon {
+            font-size: 1rem;
+          }
+        }
+      }
+    }
   }
 
   // Status Filters
@@ -36,29 +268,57 @@
     width: 100%;
 
     .status-filter-btn {
-      padding: clamp(0.5rem, 0.65vw, 0.65rem) clamp(1rem, 1.25vw, 1.25rem);
-      border-radius: clamp(8px, 1vw, 10px);
-      border: none;
+      padding: clamp(0.6rem, 0.75vw, 0.75rem) clamp(1.25rem, 1.5vw, 1.5rem);
+      border-radius: 24px; // Tròn hơn - pill shape
+      border: 1px solid rgba(0, 0, 0, 0.1);
       font-size: clamp(0.85rem, 0.95vw, 0.95rem);
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.25s ease;
-      background: rgba(102, 126, 234, 0.08);
-      color: #667eea;
-      border: 1.5px solid rgba(102, 126, 234, 0.2);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      background: #ffffff; // Nền trắng cho nút không active
+      color: #000000; // Chữ đen
       white-space: nowrap;
+      box-shadow: 
+        0 2px 8px rgba(0, 0, 0, 0.08),
+        0 1px 2px rgba(0, 0, 0, 0.05);
+      position: relative;
+      overflow: hidden;
 
       &:hover {
-        background: rgba(102, 126, 234, 0.12);
-        transform: translateY(-1px);
-        border-color: rgba(102, 126, 234, 0.3);
+        background: #f9fafb;
+        transform: translateY(-2px);
+        box-shadow: 
+          0 4px 12px rgba(0, 0, 0, 0.12),
+          0 2px 4px rgba(0, 0, 0, 0.08);
+        border-color: rgba(0, 0, 0, 0.15);
+        color: #000000;
+      }
+
+      &:active {
+        transform: translateY(0);
       }
 
       &.active {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: #fff;
-        box-shadow: 0 3px 12px rgba(102, 126, 234, 0.25);
-        border-color: transparent;
+        // Nền đen, chữ trắng, to hơn
+        background: #000000;
+        color: #ffffff;
+        padding: clamp(0.75rem, 0.9vw, 0.9rem) clamp(1.5rem, 1.8vw, 1.8rem); // To hơn
+        font-size: clamp(0.95rem, 1.05vw, 1.05rem); // Font to hơn
+        font-weight: 700;
+        border-color: #000000;
+        box-shadow: 
+          0 4px 16px rgba(0, 0, 0, 0.25),
+          0 2px 8px rgba(0, 0, 0, 0.15);
+        transform: scale(1.05); // Phóng to nhẹ
+        z-index: 1;
+
+        &:hover {
+          background: #1a1a1a;
+          transform: scale(1.05) translateY(-2px);
+          box-shadow: 
+            0 6px 20px rgba(0, 0, 0, 0.3),
+            0 4px 12px rgba(0, 0, 0, 0.2);
+        }
       }
     }
   }
@@ -66,18 +326,18 @@
   // Time Filters
   .time-filters {
     display: flex;
-    gap: 1.5rem;
+    gap: 2rem;
     margin-bottom: 2rem;
     justify-content: flex-start;
 
     .time-filter-btn {
       background: none;
       border: none;
-      font-size: 0.95rem;
+      font-size: 1rem;
       font-weight: 500;
       cursor: pointer;
-      color: #666;
-      padding: 0.4rem 0;
+      color: #6b7280;
+      padding: 0.5rem 0;
       position: relative;
       transition: all 0.25s ease;
 
@@ -87,19 +347,19 @@
         bottom: 0;
         left: 0;
         width: 0;
-        height: 2.5px;
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        height: 2px;
+        background: #000000; // Đen chuyên nghiệp
         transition: width 0.3s ease;
         border-radius: 2px;
       }
 
       &:hover {
-        color: #667eea;
+        color: #1a1a1a;
       }
 
       &.active {
-        color: #667eea;
-        font-weight: 600;
+        color: #000000;
+        font-weight: 700;
 
         &::after {
           width: 100%;
@@ -115,193 +375,226 @@
     gap: 1.5rem;
     margin-top: 2rem;
 
-    .ticket-card {
-      background: #ffffff;
-      border-radius: clamp(12px, 1.5vw, 16px);
-      box-shadow: 0 4px 20px rgba(102, 126, 234, 0.1);
-      overflow: hidden;
-      transition: all 0.3s ease;
-      border: 2px solid rgba(102, 126, 234, 0.1);
+    .ticket-item {
       width: 100%;
       max-width: 100%;
       min-width: 0;
-
-      &:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 8px 30px rgba(102, 126, 234, 0.2);
-        border-color: rgba(102, 126, 234, 0.3);
-      }
-
-      .ticket-card-header {
         display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: clamp(1rem, 1.25vw, 1.25rem) clamp(1.25rem, 1.5vw, 1.5rem);
-        background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
-        border-bottom: 1px solid rgba(102, 126, 234, 0.1);
-        flex-wrap: wrap;
-        gap: 0.5rem;
+      flex-direction: column;
+      gap: 0.25rem;
+      margin-bottom: 1.5rem;
 
-        .ticket-status {
-          display: flex;
-          align-items: center;
-          gap: 0.5rem;
-
-          .status-dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            animation: pulse 2s infinite;
-
-            @keyframes pulse {
-              0%, 100% {
-                opacity: 1;
-              }
-              50% {
-                opacity: 0.5;
-              }
-            }
-
-            &.processing {
-              background: #f59e0b;
-              box-shadow: 0 0 8px rgba(245, 158, 11, 0.5);
-            }
-          }
-
-          .status-text {
-            font-size: 0.9rem;
-            font-weight: 600;
-            color: #f59e0b;
-          }
-        }
-
-        .ticket-id {
-          font-size: 0.85rem;
-          color: #6b7280;
-          font-weight: 500;
-          font-family: 'Courier New', monospace;
-        }
-      }
-
-      .ticket-card-body {
-        padding: clamp(1rem, 1.5vw, 1.5rem);
-        width: 100%;
-        max-width: 100%;
-        overflow-x: hidden;
-
-        // Movie Ticket Visual Design - All info on ticket
+        // Classic Ticket Design - White background with scalloped edges
         .ticket-visual {
           display: flex;
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-          border-radius: 12px;
-          overflow: hidden;
-          box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+          background: #faf9f6;
+          border-radius: 6px;
+          overflow: visible;
+          box-shadow: 
+            0 4px 12px rgba(0, 0, 0, 0.1);
           position: relative;
-          min-height: 200px;
+          min-height: 160px;
+          margin: 8px 0; // Space for scalloped edges
+          
+          // Scalloped edges - Top
+          &::before {
+            content: '';
+            position: absolute;
+            top: -8px;
+            left: 0;
+            right: 0;
+            height: 16px;
+            background: 
+              radial-gradient(circle at 6px 8px, transparent 5px, #ffffff 5px),
+              radial-gradient(circle at 12px 8px, transparent 5px, #ffffff 5px),
+              radial-gradient(circle at 18px 8px, transparent 5px, #ffffff 5px),
+              radial-gradient(circle at 24px 8px, transparent 5px, #ffffff 5px),
+              radial-gradient(circle at 30px 8px, transparent 5px, #ffffff 5px),
+              radial-gradient(circle at 36px 8px, transparent 5px, #ffffff 5px),
+              radial-gradient(circle at 42px 8px, transparent 5px, #ffffff 5px),
+              radial-gradient(circle at 48px 8px, transparent 5px, #ffffff 5px),
+              radial-gradient(circle at 54px 8px, transparent 5px, #ffffff 5px),
+              radial-gradient(circle at 60px 8px, transparent 5px, #ffffff 5px),
+              radial-gradient(circle at 66px 8px, transparent 5px, #ffffff 5px),
+              radial-gradient(circle at 72px 8px, transparent 5px, #ffffff 5px),
+              radial-gradient(circle at 78px 8px, transparent 5px, #ffffff 5px),
+              radial-gradient(circle at 84px 8px, transparent 5px, #ffffff 5px),
+              radial-gradient(circle at 90px 8px, transparent 5px, #ffffff 5px),
+              radial-gradient(circle at 96px 8px, transparent 5px, #faf9f6 5px);
+            background-size: 6px 16px;
+            background-repeat: repeat-x;
+            pointer-events: none;
+            z-index: 10;
+          }
 
-          .ticket-left {
+          // Scalloped edges - Bottom
+          &::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 0;
+            right: 0;
+            height: 16px;
+            background: 
+              radial-gradient(circle at 6px 8px, transparent 5px, #faf9f6 5px),
+              radial-gradient(circle at 12px 8px, transparent 5px, #faf9f6 5px),
+              radial-gradient(circle at 18px 8px, transparent 5px, #faf9f6 5px),
+              radial-gradient(circle at 24px 8px, transparent 5px, #faf9f6 5px),
+              radial-gradient(circle at 30px 8px, transparent 5px, #faf9f6 5px),
+              radial-gradient(circle at 36px 8px, transparent 5px, #faf9f6 5px),
+              radial-gradient(circle at 42px 8px, transparent 5px, #faf9f6 5px),
+              radial-gradient(circle at 48px 8px, transparent 5px, #faf9f6 5px),
+              radial-gradient(circle at 54px 8px, transparent 5px, #faf9f6 5px),
+              radial-gradient(circle at 60px 8px, transparent 5px, #faf9f6 5px),
+              radial-gradient(circle at 66px 8px, transparent 5px, #faf9f6 5px),
+              radial-gradient(circle at 72px 8px, transparent 5px, #faf9f6 5px),
+              radial-gradient(circle at 78px 8px, transparent 5px, #faf9f6 5px),
+              radial-gradient(circle at 84px 8px, transparent 5px, #faf9f6 5px),
+              radial-gradient(circle at 90px 8px, transparent 5px, #faf9f6 5px),
+              radial-gradient(circle at 96px 8px, transparent 5px, #faf9f6 5px);
+            background-size: 6px 16px;
+            background-repeat: repeat-x;
+            pointer-events: none;
+            z-index: 10;
+          }
+
+          // Main content section - Left (larger)
+          .ticket-main-left {
             flex: 1;
-            padding: 1.75rem;
+            padding: 1.25rem 1rem;
             display: flex;
-            gap: 1rem;
+            gap: 0.75rem;
             position: relative;
-
-            .ticket-perforation {
-              position: relative;
-              width: 24px;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-
-              .perforation-dots {
-                width: 100%;
-                height: 100%;
-                background: radial-gradient(
-                  circle at center,
-                  rgba(255, 255, 255, 0.4) 2px,
-                  transparent 2px
-                );
-                background-size: 8px 8px;
-              }
-
-              &::after {
-                content: '';
-                position: absolute;
-                right: -12px;
-                top: 0;
-                bottom: 0;
-                width: 2px;
-                background: repeating-linear-gradient(
-                  to bottom,
-                  transparent,
-                  transparent 6px,
-                  rgba(255, 255, 255, 0.5) 6px,
-                  rgba(255, 255, 255, 0.5) 8px
-                );
-              }
-            }
+            z-index: 1;
 
             .ticket-content {
               flex: 1;
-              color: #fff;
+              color: #1a1a1a;
               display: flex;
               flex-direction: column;
-              gap: 1rem;
+              gap: 0.7rem;
 
               .ticket-logo {
                 display: flex;
                 align-items: center;
-                gap: 0.5rem;
+                gap: 0.4rem;
                 margin-bottom: 0.5rem;
 
-                .logo-text {
-                  font-size: 1.5rem;
-                }
-
-                .logo-brand {
-                  font-size: 1.1rem;
+                .ticket-status {
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 0.5rem;
+                  padding: 0.4rem 0.9rem;
+                  border-radius: 100px;
+                  font-size: 0.85rem;
                   font-weight: 700;
-                  letter-spacing: 0.5px;
+                  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+                  transition: all 0.2s ease;
+
+                  .status-icon {
+                    flex-shrink: 0;
+                  }
+
+                  .status-text {
+                    font-size: 0.85rem;
+                    font-weight: 700;
+                  }
+
+                  &.status-badge-processing {
+                    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+                    color: #92400e;
+                    border: 1px solid rgba(245, 158, 11, 0.3);
+
+                    .status-icon {
+                      color: #f59e0b;
+                      animation: spin 2s linear infinite;
+                    }
+
+                    @keyframes spin {
+                      from { transform: rotate(0deg); }
+                      to { transform: rotate(360deg); }
+                    }
+                  }
+
+                  &.status-badge-success {
+                    background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+                    color: #065f46;
+                    border: 1px solid rgba(16, 185, 129, 0.3);
+
+                    .status-icon {
+                      color: #10b981;
+                    }
+                  }
+
+                  &.status-badge-cancelled {
+                    background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+                    color: #991b1b;
+                    border: 1px solid rgba(239, 68, 68, 0.3);
+
+                    .status-icon {
+                      color: #ef4444;
+                    }
+                  }
                 }
               }
 
               .event-name-small {
-                font-size: clamp(1rem, 1.15vw, 1.15rem);
+                font-size: clamp(1rem, 1.2vw, 1.25rem);
                 font-weight: 700;
-                color: #fff;
-                margin: 0;
-                line-height: 1.4;
+                color: #1a1a1a;
+                margin: 0 0 0.6rem 0;
+                line-height: 1.3;
                 word-wrap: break-word;
                 overflow-wrap: break-word;
+                letter-spacing: -0.2px;
               }
 
               .ticket-details-grid {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 0.75rem;
+                display: flex;
+                flex-direction: column;
+                gap: 0.5rem;
 
                 .ticket-detail-item {
                   display: flex;
-                  flex-direction: column;
-                  gap: 0.25rem;
+                  align-items: center;
+                  gap: 0.5rem;
 
                   &.full-width {
-                    grid-column: 1 / -1;
+                    width: 100%;
+                  }
+
+                  .detail-label-wrapper {
+                    display: flex;
+                    align-items: center;
+                    gap: 0.4rem;
+                    min-width: 60px;
+
+                    .detail-icon {
+                      color: #4a4a4a;
+                      flex-shrink: 0;
+                      width: 12px;
+                      height: 12px;
+                    }
                   }
 
                   .detail-label {
-                    font-size: 0.75rem;
-                    color: rgba(255, 255, 255, 0.8);
+                    font-size: 11px;
+                    color: #6b6b6b;
                     font-weight: 500;
+                    text-transform: uppercase;
+                    letter-spacing: 0.3px;
+                    display: none; // Hide label, show icon only
                   }
 
                   .detail-value {
-                    font-size: 0.95rem;
-                    color: #fff;
-                    font-weight: 600;
+                    font-size: 13px;
+                    color: #1a1a1a;
+                    font-weight: 500;
+                    flex: 1;
 
                     &.location {
-                      font-size: 0.9rem;
+                      font-size: 14px;
+                      font-weight: 500;
                     }
                   }
                 }
@@ -310,37 +603,38 @@
               .ticket-meta-info {
                 display: flex;
                 flex-direction: column;
-                gap: 0.5rem;
-                padding-top: 0.75rem;
-                border-top: 1px solid rgba(255, 255, 255, 0.2);
+                gap: 0.4rem;
+                padding-top: 0.6rem;
+                border-top: 1px solid rgba(0, 0, 0, 0.1);
 
                 .meta-row {
                   display: flex;
                   justify-content: space-between;
                   align-items: center;
-                  font-size: 0.85rem;
+                  font-size: 11px;
 
                   .meta-label {
-                    color: rgba(255, 255, 255, 0.8);
+                    color: #6b6b6b;
                     font-weight: 500;
                   }
 
                   .meta-value {
-                    color: #fff;
-                    font-weight: 600;
+                    color: #1a1a1a;
+                    font-weight: 500;
 
                     &.ticket-type-badge {
-                      background: rgba(255, 255, 255, 0.25);
-                      backdrop-filter: blur(10px);
-                      padding: 0.25rem 0.65rem;
-                      border-radius: 12px;
-                      font-size: 0.8rem;
-                      border: 1px solid rgba(255, 255, 255, 0.3);
+                      background: rgba(0, 0, 0, 0.05);
+                      padding: 0.2rem 0.5rem;
+                      border-radius: 6px;
+                      font-size: 10px;
+                      border: 1px solid rgba(0, 0, 0, 0.1);
                     }
 
                     &.price {
-                      font-size: 1rem;
-                      color: #ffd700;
+                      font-size: 14px;
+                      color: #1a1a1a;
+                      font-weight: 700;
+                      letter-spacing: 0.2px;
                     }
                   }
                 }
@@ -348,111 +642,164 @@
             }
           }
 
-          .ticket-right {
-            width: 140px;
-            padding: 1.5rem 1rem;
-            background: rgba(255, 255, 255, 0.15);
-            backdrop-filter: blur(10px);
+          // Stub section - Right (narrower) with barcode
+          .ticket-stub-right {
+            flex: 0 0 25%;
+            padding: 1rem 0.75rem;
+            background: #faf9f6;
             display: flex;
-            flex-direction: column;
+            gap: 0.75rem;
+            position: relative;
+            z-index: 1;
+
+            .ticket-perforation {
+              position: relative;
+              width: 16px;
+              display: flex;
             align-items: center;
             justify-content: center;
-            gap: 0.75rem;
-            border-left: 2px dashed rgba(255, 255, 255, 0.3);
-            position: relative;
 
+              .perforation-dots {
+                width: 100%;
+                height: 100%;
+                background: radial-gradient(
+                  circle at center,
+                  rgba(0, 0, 0, 0.25) 1.5px,
+                  transparent 1.5px
+                );
+                background-size: 5px 5px;
+              }
+
+              // Vertical dotted perforated line between sections (left side of stub)
             &::before {
               content: '';
               position: absolute;
-              left: -6px;
-              top: -10px;
-              bottom: -10px;
-              width: 12px;
+                left: -8px;
+                top: 0;
+                bottom: 0;
+                width: 2px;
               background: radial-gradient(
                 circle at center,
-                rgba(255, 255, 255, 0.4) 3px,
-                transparent 3px
+                  rgba(0, 0, 0, 0.4) 1px,
+                  transparent 1px
               );
-              background-size: 12px 12px;
-            }
-
-            .ticket-stub {
-              display: flex;
-              flex-direction: column;
-              align-items: center;
-              gap: 0.75rem;
-            }
-
-            .ticket-qr {
-              svg {
-                background: #fff;
-                padding: 10px;
-                border-radius: 8px;
-                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+                background-size: 2px 4px;
+                background-repeat: repeat-y;
+                z-index: 5;
               }
             }
 
-            .ticket-number {
-              font-size: 0.85rem;
-              color: rgba(255, 255, 255, 0.95);
-              font-weight: 700;
-              font-family: 'Courier New', monospace;
-              text-align: center;
-              letter-spacing: 1px;
-            }
+            .stub-content {
+              flex: 1;
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              justify-content: center;
+              gap: 0.5rem;
 
-            .qr-label {
-              font-size: 0.7rem;
-              color: rgba(255, 255, 255, 0.9);
-              font-weight: 600;
-              letter-spacing: 0.5px;
-              text-transform: uppercase;
+            .ticket-qr {
+              position: relative;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+
+                // Style for QRCode component from library
+                canvas,
+                svg {
+                  width: 130px !important;
+                  height: 130px !important;
+                  display: block;
+                }
+
+                // Fallback SVG styling
+                svg {
+                  width: 130px;
+                  height: 130px;
+                }
+              }
             }
           }
+
         }
       }
 
       .ticket-card-footer {
         display: flex;
+        justify-content: flex-end;
         gap: clamp(0.5rem, 0.75vw, 0.75rem);
         padding: clamp(0.75rem, 1vw, 1rem) clamp(1.25rem, 1.5vw, 1.5rem);
         background: rgba(249, 250, 251, 0.5);
-        border-top: 1px solid rgba(102, 126, 234, 0.1);
         flex-wrap: wrap;
 
         .ticket-action-btn {
-          flex: 1;
-          min-width: 120px;
-          padding: clamp(0.6rem, 0.7vw, 0.7rem) clamp(0.875rem, 1vw, 1rem);
+          flex: 0 1 auto;
+          min-width: 100px;
+          padding: clamp(0.5rem, 0.65vw, 0.65rem) clamp(0.875rem, 1vw, 1rem);
           border-radius: clamp(8px, 1vw, 10px);
-          font-size: clamp(0.85rem, 0.9vw, 0.9rem);
+          font-size: clamp(0.8rem, 0.85vw, 0.85rem);
           font-weight: 600;
           cursor: pointer;
-          transition: all 0.3s ease;
+          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
           border: 2px solid transparent;
           white-space: nowrap;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 0.4rem;
+          position: relative;
+          overflow: hidden;
+
+          // Ripple effect
+          &::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+          }
+
+          &:active::before {
+            width: 300px;
+            height: 300px;
+          }
+
+          svg {
+            flex-shrink: 0;
+            transition: transform 0.2s ease;
+          }
+
+          &:hover svg {
+            transform: scale(1.1);
+          }
 
           &.cancel {
-            background: rgba(239, 68, 68, 0.1);
+            background: rgba(239, 68, 68, 0.08);
             color: #ef4444;
-            border-color: rgba(239, 68, 68, 0.2);
+            border-color: rgba(239, 68, 68, 0.25);
 
             &:hover {
-              background: rgba(239, 68, 68, 0.15);
-              border-color: rgba(239, 68, 68, 0.3);
-              transform: translateY(-1px);
+              background: rgba(239, 68, 68, 0.12);
+              border-color: rgba(239, 68, 68, 0.35);
+              transform: translateY(-2px) scale(1.02);
+              box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
             }
           }
 
           &.view {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #6A5AF9 0%, #8E78FF 50%, #FF8BD3 100%);
             color: #fff;
             border-color: transparent;
+            box-shadow: 0 2px 8px rgba(106, 90, 249, 0.3);
 
             &:hover {
-              transform: translateY(-1px);
-              box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
-              background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+              transform: translateY(-2px) scale(1.02);
+              box-shadow: 0 6px 20px rgba(106, 90, 249, 0.4);
+              background: linear-gradient(135deg, #8E78FF 0%, #6A5AF9 50%, #FF8BD3 100%);
             }
           }
 
@@ -478,9 +825,314 @@
           }
 
           &:active {
-            transform: translateY(0);
+            transform: translateY(0) scale(0.98);
           }
         }
+      }
+    }
+  }
+
+  // Modal Styles
+  .modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    z-index: 1000;
+    padding: 1rem;
+    padding-top: 5rem;
+    animation: fadeIn 0.2s ease;
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+  }
+
+  .modal-content {
+    background: #ffffff;
+    border-radius: 20px;
+    box-shadow: 
+      0 20px 60px rgba(0, 0, 0, 0.3),
+      0 0 0 1px rgba(255, 255, 255, 0.1);
+    max-width: 600px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    animation: slideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    &.cancel-modal {
+      max-width: 500px;
+    }
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.5rem 2rem;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+
+    .modal-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #1f2937;
+      margin: 0;
+    }
+
+    .modal-close-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #6b7280;
+      padding: 0.5rem;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      &:hover {
+        background: rgba(0, 0, 0, 0.05);
+        color: #1f2937;
+      }
+    }
+  }
+
+  .modal-body {
+    padding: 2rem;
+
+    .detail-section {
+      margin-bottom: 2rem;
+
+      &:last-child {
+        margin-bottom: 0;
+      }
+
+      .detail-section-title {
+        font-size: 1.125rem;
+        font-weight: 700;
+        color: #1f2937;
+        margin: 0 0 1.25rem 0;
+        padding-bottom: 0.75rem;
+        border-bottom: 2px solid rgba(106, 90, 249, 0.2);
+      }
+
+      .detail-info-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1rem;
+
+        .detail-info-item {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 0.75rem;
+          background: rgba(249, 250, 251, 0.8);
+          border-radius: 10px;
+          transition: all 0.2s ease;
+
+          &:hover {
+            background: rgba(249, 250, 251, 1);
+            transform: translateX(4px);
+          }
+
+          .detail-info-label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #6b7280;
+
+            .info-icon {
+              color: #6A5AF9;
+            }
+          }
+
+          .detail-info-value {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #1f2937;
+
+            &.ticket-code {
+              font-family: 'Courier New', monospace;
+              color: #6A5AF9;
+              font-size: 1rem;
+            }
+
+            &.ticket-type-tag {
+              background: linear-gradient(135deg, #6A5AF9 0%, #8E78FF 100%);
+              color: #fff;
+              padding: 0.35rem 0.85rem;
+              border-radius: 12px;
+              font-size: 0.85rem;
+            }
+
+            &.price-highlight {
+              font-size: 1.25rem;
+              color: #FFD700;
+              font-weight: 800;
+            }
+
+            &.status-badge-processing,
+            &.status-badge-success,
+            &.status-badge-cancelled {
+              padding: 0.35rem 0.85rem;
+              border-radius: 12px;
+              font-size: 0.85rem;
+            }
+          }
+        }
+      }
+
+      &.qr-section {
+        .qr-display {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 1rem;
+          padding: 1.5rem;
+          background: linear-gradient(135deg, rgba(106, 90, 249, 0.05) 0%, rgba(142, 120, 255, 0.05) 100%);
+          border-radius: 16px;
+
+          .ticket-qr-large {
+            svg {
+              background: #fff;
+              padding: 16px;
+              border-radius: 16px;
+              box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+            }
+          }
+
+          .qr-info {
+            text-align: center;
+
+            .qr-code-label {
+              font-size: 1rem;
+              font-weight: 700;
+              color: #1f2937;
+              font-family: 'Courier New', monospace;
+              margin-bottom: 0.5rem;
+            }
+
+            .qr-hint {
+              font-size: 0.85rem;
+              color: #6b7280;
+              font-style: italic;
+            }
+          }
+        }
+      }
+    }
+
+    .cancel-warning {
+      text-align: center;
+      padding: 1rem 0;
+
+      .warning-icon {
+        color: #ef4444;
+        margin-bottom: 1rem;
+        animation: pulse 2s infinite;
+
+        @keyframes pulse {
+          0%, 100% {
+            opacity: 1;
+            transform: scale(1);
+          }
+          50% {
+            opacity: 0.8;
+            transform: scale(1.05);
+          }
+        }
+      }
+
+      .warning-text {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #1f2937;
+        margin-bottom: 0.75rem;
+        line-height: 1.6;
+
+        strong {
+          color: #6A5AF9;
+        }
+      }
+
+      .warning-subtext {
+        font-size: 0.9rem;
+        color: #6b7280;
+        line-height: 1.5;
+      }
+    }
+  }
+
+  .modal-footer {
+    display: flex;
+    gap: 1rem;
+    padding: 1.5rem 2rem;
+    border-top: 1px solid rgba(0, 0, 0, 0.1);
+    justify-content: flex-end;
+
+    .modal-btn {
+      padding: 0.75rem 1.5rem;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      border: 2px solid transparent;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+
+      &.secondary {
+        background: rgba(249, 250, 251, 1);
+        color: #6b7280;
+        border-color: rgba(0, 0, 0, 0.1);
+
+        &:hover {
+          background: rgba(243, 244, 246, 1);
+          transform: translateY(-2px);
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+      }
+
+      &.danger {
+        background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        color: #fff;
+        box-shadow: 0 2px 8px rgba(239, 68, 68, 0.3);
+
+        &:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 4px 16px rgba(239, 68, 68, 0.4);
+          background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%);
+        }
+      }
+
+      &:active {
+        transform: translateY(0);
       }
     }
   }
@@ -550,101 +1202,6 @@
       &:active {
         transform: translateY(0);
         box-shadow: 0 3px 15px rgba(102, 126, 234, 0.25);
-      }
-    }
-  }
-}
-
-// Dark mode support
-[data-theme="dark"] .my-tickets-page,
-.dark-theme .my-tickets-page {
-  background: linear-gradient(135deg, rgba(30, 30, 30, 0.95) 0%, rgba(40, 40, 40, 0.95) 100%);
-
-  .page-title {
-    color: #fff;
-  }
-
-  .status-filters {
-    .status-filter-btn {
-      background: rgba(102, 126, 234, 0.2);
-      color: #a5b4fc;
-
-      &:hover {
-        background: rgba(102, 126, 234, 0.3);
-      }
-
-      &.active {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: #fff;
-      }
-    }
-  }
-
-  .time-filters {
-    .time-filter-btn {
-      color: #ccc;
-
-      &:hover {
-        color: #a5b4fc;
-      }
-
-      &.active {
-        color: #fff;
-      }
-    }
-  }
-
-  .empty-state {
-    .empty-state-message {
-      color: #ccc;
-    }
-  }
-
-  .tickets-list {
-    .ticket-card {
-      background: #2a2a2a;
-      border-color: rgba(102, 126, 234, 0.2);
-
-      .ticket-card-header {
-        background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
-        border-bottom-color: rgba(102, 126, 234, 0.2);
-
-        .ticket-id {
-          color: #a5b4fc;
-        }
-      }
-
-      .ticket-card-body {
-        .ticket-visual {
-          box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
-
-          .ticket-right {
-            background: rgba(255, 255, 255, 0.1);
-            border-left-color: rgba(255, 255, 255, 0.2);
-          }
-        }
-
-        .ticket-order-info {
-          .order-row {
-            .order-label {
-              color: #9ca3af;
-            }
-
-            .order-value {
-              color: #e5e7eb;
-
-              &.price {
-                color: #a5b4fc;
-              }
-            }
-          }
-        }
-      }
-
-      .ticket-card-footer {
-        background: rgba(30, 30, 30, 0.5);
-        border-top-color: rgba(102, 126, 234, 0.2);
-      }
     }
   }
 }
@@ -696,39 +1253,35 @@
       .tickets-list {
         gap: 1.25rem;
 
-        .ticket-card {
-          .ticket-card-header {
-            padding: 1rem 1.25rem;
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 0.75rem;
-          }
-
-          .ticket-card-body {
-            padding: 1.25rem;
-
+        .ticket-item {
             .ticket-visual {
               flex-direction: column;
 
-              .ticket-left {
-                padding: 1.25rem;
+            .ticket-stub-right {
+              flex: 0 0 auto;
+              width: 100%;
+              padding: 1rem;
 
                 .ticket-perforation {
                   display: none;
                 }
 
-                .ticket-content {
-                  .event-name-small {
-                    font-size: 1rem;
-                  }
+              .stub-content {
+                .ticket-qr svg {
+                  width: 70px;
+                  height: 70px;
                 }
               }
+            }
 
-              .ticket-right {
+            .ticket-main-left {
                 width: 100%;
-                border-left: none;
-                border-top: 2px dashed rgba(255, 255, 255, 0.3);
-                padding: 1rem;
+              padding: 1.25rem;
+
+              .ticket-content {
+                .event-name-small {
+                  font-size: 1rem;
+                }
               }
             }
           }
