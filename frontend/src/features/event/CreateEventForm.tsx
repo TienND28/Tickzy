@@ -3452,25 +3452,26 @@ export default function CreateEventForm() {
         return; // handleViewEventDetails will handle navigation and modal
       }
       
-      // Bỏ qua backend - chỉ hiển thị modal thành công
-      // Tạo một ID giả để demo (đảm bảo unique)
-      const mockEventId = `event_${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-      setCreatedEventId(mockEventId);
+      // Gọi backend để tạo sự kiện (organizer)
+      const response = await createOrganizerEvent(submitData as any);
+
+      // Lấy eventId từ nhiều cấu trúc response khác nhau
+      let eventId: string | null = null;
+      if (response && typeof response === 'object') {
+        eventId =
+          (response as any)?._id ||
+          (response as any)?.id ||
+          (response as any)?.data?._id ||
+          (response as any)?.data?.id ||
+          (response as any)?.event?._id ||
+          (response as any)?.event?.id ||
+          null;
+      }
+
+      setCreatedEventId(eventId);
       setLoading(false);
       setSuccessModalOpen(true);
       setHasUnsavedChanges(false); // Reset unsaved changes flag
-      
-      // Uncomment code below if you want to call backend API
-      // const response = await createOrganizerEvent(submitData as any);
-      // // Get event ID from response - handle different response structures
-      // let eventId: string | null = null;
-      // if (response) {
-      //   if (typeof response === 'object') {
-      //     eventId = (response as any)?._id || (response as any)?.data?._id || (response as any)?.event?._id || null;
-      //   }
-      // }
-      // setCreatedEventId(eventId);
-      // setSuccessModalOpen(true);
     } catch (error: any) {
       console.error('Error creating event:', error);
       const errorMessage = error.response?.data?.message || error.message || 'Không thể tạo sự kiện';

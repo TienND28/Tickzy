@@ -6,6 +6,7 @@ import { useAuthModal } from '../contexts/LoginModalContext';
 import axiosClient from '../api/axiosClient';
 import SuccessPopup from '../components/successPopup/SuccessPopup';
 import { normalizeRole } from '../utils/roleUtils';
+import { getUserProfile } from '../services/userService';
 
 const GoogleCallbackPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -41,6 +42,45 @@ const GoogleCallbackPage: React.FC = () => {
     sessionStorage.removeItem('auth_return_url');
     navigate(returnUrl, { replace: true });
   }, [navigate]);
+
+  const hydrateUserProfile = useCallback(async (token: string, fallbackUser?: any) => {
+    if (!token) return fallbackUser ?? null;
+
+    try {
+      // Đảm bảo token có trong localStorage để axiosClient gửi kèm Authorization header
+      localStorage.setItem('auth_token', token);
+
+      const profile: any = await getUserProfile();
+      const safeFallback: any = fallbackUser || {};
+
+      if (!profile && fallbackUser) {
+        dispatch(setCredentials({ token, user: fallbackUser }));
+        return fallbackUser;
+      }
+
+      const normalizedRole = normalizeRole(safeFallback.role || profile?.role);
+      const hydratedUser = {
+        ...safeFallback,
+        ...profile,
+        id: profile?.id || profile?._id || safeFallback.id,
+        role: normalizedRole,
+        avatar: profile?.avatar || safeFallback.avatar || safeFallback.picture || null,
+        picture: profile?.avatar || profile?.picture || safeFallback.picture || safeFallback.avatar || null,
+      };
+
+      dispatch(setCredentials({ token, user: hydratedUser }));
+      return hydratedUser;
+    } catch (profileError) {
+      console.warn('⚠️ [GoogleCallback] Không thể đồng bộ profile, fallback user object sẽ được dùng', profileError);
+      if (fallbackUser) {
+        dispatch(setCredentials({ token, user: fallbackUser }));
+        return fallbackUser;
+      }
+
+      dispatch(setCredentials({ token }));
+      return null;
+    }
+  }, [dispatch]);
 
   useEffect(() => {
     const handleGoogleCallback = async () => {
@@ -227,14 +267,10 @@ const GoogleCallbackPage: React.FC = () => {
               id: userId || parsedUser.id || parsedUser._id,
             };
             
-            // Lưu vào Redux store
-            dispatch(setCredentials({ token, user }));
+            const hydratedUser = await hydrateUserProfile(token, user);
+            const finalUser = hydratedUser || user;
 
-            // Lưu vào localStorage
-            localStorage.setItem('auth_token', token);
-            localStorage.setItem('auth_user', JSON.stringify(user));
-
-            console.log('✅ [GoogleCallback] User logged in successfully:', user.email);
+            console.log('✅ [GoogleCallback] User logged in successfully:', finalUser?.email);
             console.log('✅ [GoogleCallback] From email verify:', fromEmail);
             
             // Check if this is popup mode
@@ -261,7 +297,7 @@ const GoogleCallbackPage: React.FC = () => {
               try {
                 window.opener.postMessage({
                   type: 'GOOGLE_LOGIN_SUCCESS',
-                  payload: { token, user }
+                  payload: { token, user: finalUser || user }
                 }, '*');
                 console.log('✅ [GoogleCallback] Message sent successfully, closing popup...');
 
@@ -272,7 +308,7 @@ const GoogleCallbackPage: React.FC = () => {
               } catch (error) {
                 console.error('Error sending message to parent:', error);
                 // Navigate based on role
-                const role = user.role;
+                const role = finalUser?.role || user.role;
                 let redirectPath = '/';
                 if (role === 'admin') {
                   redirectPath = '/admin/dashboard';
@@ -291,7 +327,7 @@ const GoogleCallbackPage: React.FC = () => {
                 const channel = new BroadcastChannel('google_login_channel');
                 channel.postMessage({
                   type: 'GOOGLE_LOGIN_SUCCESS',
-                  payload: { token, user }
+                  payload: { token, user: finalUser || user }
                 });
                 setTimeout(() => channel.close(), 100);
               } catch (error) {
@@ -300,11 +336,11 @@ const GoogleCallbackPage: React.FC = () => {
               
               // Redirect với logic xử lý pending ticket
               console.log('✅ [GoogleCallback] New tab from email - redirecting with pending ticket check');
-              handleSuccessfulLogin(user);
+              handleSuccessfulLogin(finalUser || user);
             } else {
               // Same tab - redirect với logic xử lý pending ticket  
               console.log('✅ [GoogleCallback] Same tab mode - redirecting with pending ticket check');
-              handleSuccessfulLogin(user);
+              handleSuccessfulLogin(finalUser || user);
             }
             return;
           } catch (parseError) {
@@ -390,17 +426,13 @@ const GoogleCallbackPage: React.FC = () => {
             localStorage.removeItem('auth_token');
             localStorage.removeItem('auth_user');
 
-            // Lưu vào Redux store
-            dispatch(setCredentials({ token: backendToken, user: normalizedUser }));
-
-            // Lưu vào localStorage với role mới
-            localStorage.setItem('auth_token', backendToken);
-            localStorage.setItem('auth_user', JSON.stringify(normalizedUser));
+            const hydratedUser = await hydrateUserProfile(backendToken, normalizedUser);
+            const finalUser = hydratedUser || normalizedUser;
             
             setStatus('success');
 
             // Debug user object
-            console.log('User object from backend:', normalizedUser);
+            console.log('User object from backend:', finalUser);
             
             // Handle popup or same tab
             const isPopup = window.opener && !window.opener.closed;
@@ -420,9 +452,9 @@ const GoogleCallbackPage: React.FC = () => {
             
             if (isPopup) {
               console.log('✅ [GoogleCallback] Popup mode - sending success message');
-              window.opener.postMessage({
+            window.opener.postMessage({
                 type: 'GOOGLE_LOGIN_SUCCESS',
-                payload: { token: backendToken, user: normalizedUser }
+                payload: { token: backendToken, user: finalUser }
               }, '*');
               setTimeout(() => window.close(), 100);
             } else if (isNewTabFromEmail) {
@@ -434,7 +466,7 @@ const GoogleCallbackPage: React.FC = () => {
                 const channel = new BroadcastChannel('google_login_channel');
                 channel.postMessage({
                   type: 'GOOGLE_LOGIN_SUCCESS',
-                  payload: { token: backendToken, user: normalizedUser }
+                payload: { token: backendToken, user: finalUser }
                 });
                 setTimeout(() => channel.close(), 100);
               } catch (error) {

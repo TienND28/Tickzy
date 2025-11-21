@@ -33,7 +33,7 @@ export interface UpdateEventData extends Partial<CreateEventData> {}
  */
 
 /**
- * Lấy danh sách events công khai - ✅ BACKEND CÓ SẴN
+ * Lấy danh sách events công khai
  * GET /api/events
  * 
  * Lưu ý: Endpoint này trả về published events (public)
@@ -64,7 +64,7 @@ export const getPublicEvents = async (): Promise<Event[]> => {
 };
 
 /**
- * Tìm kiếm events - ✅ BACKEND CÓ SẴN
+ * Tìm kiếm events 
  * GET /api/events/search?q=...
  */
 export const searchEvents = async (params?: {
@@ -97,7 +97,7 @@ export const searchEvents = async (params?: {
 };
 
 /**
- * Tạo event mới - ✅ BACKEND CÓ SẴN
+ * Tạo event mới - 
  * POST /api/events (với protectRoute, chỉ organizer/admin mới tạo được)
  * 
  * Lưu ý: Đây là alias của createOrganizerEvent, giữ lại để tương thích
@@ -128,7 +128,7 @@ export const createEvent = async (eventData: CreateEventData | FormData): Promis
 // ======================== ORGANIZER EVENT MANAGEMENT ========================
 
 /**
- * Lấy events của organizer - ✅ BACKEND CÓ SẴN  
+ * Lấy events của organizer 
  * GET /api/events (với protectRoute, backend sẽ filter theo organizer hiện tại)
  * 
  * Lưu ý: Backend không có route riêng /api/organizer/events
@@ -160,7 +160,7 @@ export const getOrganizerEvents = async (): Promise<Event[]> => {
 };
 
 /**
- * Tạo event mới cho organizer - ✅ BACKEND CÓ SẴN
+ * Tạo event mới cho organizer 
  * POST /api/events (với protectRoute, chỉ organizer/admin mới tạo được)
  * 
  * Lưu ý: Backend sẽ tự động gán organizerId từ token
@@ -182,7 +182,7 @@ export const createOrganizerEvent = async (eventData: CreateEventData): Promise<
 };
 
 /**
- * Cập nhật event của organizer - ✅ BACKEND CÓ SẴN
+ * Cập nhật event của organizer 
  * PUT /api/events/:id (với protectRoute, chỉ owner mới update được)
  */
 export const updateOrganizerEvent = async (eventId: string, eventData: UpdateEventData): Promise<Event> => {
@@ -202,7 +202,7 @@ export const updateOrganizerEvent = async (eventId: string, eventData: UpdateEve
 };
 
 /**
- * Xóa event của organizer - ✅ BACKEND CÓ SẴN
+ * Xóa event của organizer 
  * DELETE /api/events/:id (với protectRoute, chỉ owner mới xóa được)
  */
 export const deleteOrganizerEvent = async (eventId: string): Promise<void> => {
@@ -218,7 +218,7 @@ export const deleteOrganizerEvent = async (eventId: string): Promise<void> => {
 };
 
 /**
- * Lấy chi tiết event của organizer - ✅ BACKEND CÓ SẴN
+ * Lấy chi tiết event của organizer 
  * GET /api/events/:id (public endpoint, nhưng có thể filter theo organizer nếu cần)
  */
 export const getOrganizerEventById = async (eventId: string): Promise<Event> => {
@@ -240,7 +240,7 @@ export const getOrganizerEventById = async (eventId: string): Promise<Event> => 
 // ======================== ADMIN EVENT MANAGEMENT ========================
 
 /**
- * Admin lấy tất cả events - ✅ BACKEND CÓ SẴN
+ * Admin lấy tất cả events 
  * GET /api/admin/events?status=&q=&startDate=&endDate=&page=&limit=
  * 
  * Lưu ý: Backend trả về events kèm approval data (aggregate từ EventApproval collection)
@@ -277,7 +277,7 @@ export const getAdminEvents = async (params?: {
 };
 
 /**
- * Admin tạo event mới - ✅ BACKEND CÓ SẴN
+ * Admin tạo event mới 
  * POST /api/events (admin có quyền tạo event, sẽ tự động publish)
  */
 export const createAdminEvent = async (eventData: any): Promise<any> => {
@@ -299,7 +299,7 @@ export const createAdminEvent = async (eventData: any): Promise<any> => {
 };
 
 /**
- * Admin cập nhật event - ✅ BACKEND CÓ SẴN
+ * Admin cập nhật event 
  * PUT /api/events/:id
  */
 export const updateAdminEvent = async (eventId: string, eventData: any): Promise<any> => {
@@ -321,7 +321,7 @@ export const updateAdminEvent = async (eventId: string, eventData: any): Promise
 };
 
 /**
- * Admin xóa event - ✅ BACKEND CÓ SẴN
+ * Admin xóa event 
  * DELETE /api/events/:id
  */
 export const deleteAdminEvent = async (eventId: string): Promise<void> => {
@@ -339,7 +339,7 @@ export const deleteAdminEvent = async (eventId: string): Promise<void> => {
 };
 
 /**
- * Admin phê duyệt event - ✅ BACKEND CÓ SẴN
+ * Admin phê duyệt event 
  * POST /api/admin/events/:id/approve
  * 
  * Lưu ý: Backend sử dụng POST /approve thay vì PUT với status
@@ -361,7 +361,7 @@ export const approveEvent = async (eventId: string): Promise<Event> => {
 };
 
 /**
- * Admin từ chối event - ✅ BACKEND CÓ SẴN
+ * Admin từ chối event 
  * POST /api/admin/events/:id/reject
  * 
  * Lưu ý: Backend yêu cầu reason là bắt buộc
