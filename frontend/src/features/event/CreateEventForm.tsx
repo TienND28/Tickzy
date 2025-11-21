@@ -1609,8 +1609,6 @@ interface EventFormData {
   customVenue: {
     country: string;
     province: string;
-    district: string;
-    ward: string;
     street: string;
   };
   startTime: string; // Legacy, kept for backward compatibility
@@ -1657,7 +1655,6 @@ export default function CreateEventForm() {
   const [showProvinceSuggestions, setShowProvinceSuggestions] = useState(false);
   const [showAllProvinces, setShowAllProvinces] = useState(false);
   const provinceInputRef = useRef<HTMLDivElement>(null);
-  const geocodeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [eventPrivacy, setEventPrivacy] = useState<'public' | 'private'>('public');
   const [confirmationMessage, setConfirmationMessage] = useState('');
   const [isEventDateCollapsed, setIsEventDateCollapsed] = useState(false);
@@ -1697,8 +1694,6 @@ export default function CreateEventForm() {
     customVenue: {
       country: 'Việt Nam',
       province: '',
-      district: '',
-      ward: '',
       street: '',
     },
     startTime: '',
@@ -1936,8 +1931,6 @@ export default function CreateEventForm() {
               customVenue: loadedFormData.customVenue || {
                 country: 'Việt Nam',
                 province: '',
-                district: '',
-                ward: '',
                 street: '',
               },
               startTime: loadedFormData.startTime || '',
@@ -2008,8 +2001,6 @@ export default function CreateEventForm() {
               customVenue: prev.customVenue || {
                 country: 'Việt Nam',
                 province: '',
-                district: '',
-                ward: '',
                 street: '',
               },
               organizer: prev.organizer || {
@@ -2126,8 +2117,6 @@ export default function CreateEventForm() {
             customVenue: loadedFormData.customVenue || {
               country: 'Việt Nam',
               province: '',
-              district: '',
-              ward: '',
               street: '',
             },
             startTime: loadedFormData.startTime || '',
@@ -2251,8 +2240,6 @@ export default function CreateEventForm() {
                      formData.eventDates.length > 0 || // Check for event dates
                      descriptionHtml.trim() || // Check for HTML description
                      formData.customVenue?.province || // Check for custom venue
-                     formData.customVenue?.district ||
-                     formData.customVenue?.ward ||
                      formData.customVenue?.street ||
                      formData.startTime || // Check for start time
                      formData.endTime || // Check for end time
@@ -2446,8 +2433,6 @@ export default function CreateEventForm() {
       redInvoice.address.trim() ||
       redInvoice.taxCode !== '0' ||
       formData.customVenue.province ||
-      formData.customVenue.district ||
-      formData.customVenue.ward ||
       formData.customVenue.street.trim()
     );
     
@@ -3328,20 +3313,12 @@ export default function CreateEventForm() {
         const customVenueData = {
           country: formData.customVenue.country || 'Việt Nam',
           province: formData.customVenue.province,
-          district: formData.customVenue.district || '',
-          ward: formData.customVenue.ward || '',
           street: formData.customVenue.street.trim(),
         };
         
         // Append customVenue fields individually for proper parsing
         submitData.append('customVenue[country]', customVenueData.country);
         submitData.append('customVenue[province]', customVenueData.province);
-        if (customVenueData.district) {
-          submitData.append('customVenue[district]', customVenueData.district);
-        }
-        if (customVenueData.ward) {
-          submitData.append('customVenue[ward]', customVenueData.ward);
-        }
         submitData.append('customVenue[street]', customVenueData.street);
       } else {
         // Khi chọn địa điểm phổ biến, chỉ gửi tên địa điểm và địa chỉ mặc định
@@ -3356,8 +3333,6 @@ export default function CreateEventForm() {
         const customVenueData = {
           country: 'Việt Nam',
           province: defaultProvince,
-          district: '',
-          ward: '',
           street: venueName.trim(),
         };
         
@@ -3606,7 +3581,7 @@ export default function CreateEventForm() {
           ? new Date(formData.startTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
           : '',
       location: formData.customVenue.street 
-        ? `${formData.customVenue.street}${formData.customVenue.ward ? ', ' + formData.customVenue.ward : ''}${formData.customVenue.district ? ', ' + formData.customVenue.district : ''}${formData.customVenue.province ? ', ' + formData.customVenue.province : ''}`.replace(/^,\s*|,\s*$/g, '').replace(/,\s*,/g, ',')
+        ? `${formData.customVenue.street}${formData.customVenue.province ? ', ' + formData.customVenue.province : ''}`.replace(/^,\s*|,\s*$/g, '').replace(/,\s*,/g, ',')
         : '',
       image: imageUrl,
       status: editingEventId ? originalStatus : ('pending' as const), // Keep original status when editing
@@ -3718,8 +3693,6 @@ export default function CreateEventForm() {
       customVenue: {
         country: 'Việt Nam',
         province: '',
-        district: '',
-        ward: '',
         street: '',
       },
       startTime: '',
@@ -3762,220 +3735,6 @@ export default function CreateEventForm() {
     setLoading(false);
   };
 
-  const selectedProvince = vietnamAddresses.find(p => p.province === formData.customVenue.province);
-  const selectedDistrict = selectedProvince?.districts.find(d => d.district === formData.customVenue.district);
-  
-  // Function to geocode address and auto-update district and ward
-  const geocodeAddress = async (fullAddress: string) => {
-    if (!fullAddress.trim() || !formData.customVenue.province) {
-      console.log('⚠️ Geocode skipped: missing address or province');
-      return;
-    }
-    
-    console.log('🔍 Starting geocode for:', fullAddress);
-    
-    try {
-      const apiKey = process.env.REACT_APP_GOOGLE_MAPS_API_KEY;
-      if (!apiKey) {
-        console.warn('⚠️ Google Maps API key not found. Cannot auto-update district/ward.');
-        return;
-      }
-
-      const encodedAddress = encodeURIComponent(fullAddress);
-      const geocodeUrl = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodedAddress}&key=${apiKey}&language=vi&region=vn`;
-      console.log('🌐 Calling geocode API...');
-      
-      const response = await fetch(geocodeUrl);
-      const data = await response.json();
-      
-      console.log('📥 Geocode API response:', data);
-      
-      if (data.status === 'OK' && data.results && data.results.length > 0) {
-        const result = data.results[0];
-        const addressComponents = result.address_components;
-        
-        console.log('📋 Address components:', addressComponents);
-        
-        let newDistrict = '';
-        let newWard = '';
-        
-        // Extract district and ward from address components
-        // Google Maps returns address components in order from most specific to least specific
-        addressComponents.forEach((component: any) => {
-          const types = component.types;
-          const longName = component.long_name;
-          
-          console.log('🔍 Checking component:', { types, longName });
-          
-          // Check for district (quận/huyện) - administrative_area_level_2
-          if (types.includes('administrative_area_level_2')) {
-            // Remove "Quận", "Huyện", "Thành phố" prefix if exists
-            let districtName = longName.replace(/^(Quận|Huyện|Thành phố|TP\.?)\s+/i, '').trim();
-            if (!districtName) districtName = longName;
-            if (!newDistrict) {
-              newDistrict = districtName;
-              console.log('✅ Found district:', newDistrict);
-            }
-          }
-          
-          // Check for ward (phường/xã) - sublocality or sublocality_level_1
-          if (types.includes('sublocality') || types.includes('sublocality_level_1')) {
-            // Remove "Phường", "Xã", "Thị trấn" prefix if exists
-            let wardName = longName.replace(/^(Phường|Xã|Thị trấn|P\.?|X\.?)\s+/i, '').trim();
-            if (!wardName) wardName = longName;
-            if (!newWard || types.includes('sublocality_level_1')) {
-              newWard = wardName;
-              console.log('✅ Found ward:', newWard);
-            }
-          }
-        });
-        
-        // Also check formatted_address for additional info
-        const formattedAddress = result.formatted_address || '';
-        console.log('📍 Geocoding result:', { newDistrict, newWard, formattedAddress });
-        
-        // Find matching district in the selected province
-        if (newDistrict) {
-          console.log('🔍 Looking for district match:', newDistrict, 'in province:', formData.customVenue.province);
-          console.log('📋 Available districts:', selectedProvince?.districts.map(d => d.district));
-          
-          // Normalize district name for better matching
-          const normalizeDistrictName = (name: string) => {
-            return name
-              .toLowerCase()
-              .trim()
-              .replace(/^(quận|huyện|thành phố|tp\.?)\s+/i, '')
-              .replace(/\s+/g, ' ');
-          };
-          
-          const normalizedNewDistrict = normalizeDistrictName(newDistrict);
-          
-          const districtMatch = selectedProvince?.districts.find(d => {
-            const dName = normalizeDistrictName(d.district);
-            // Exact match or contains
-            const matches = dName === normalizedNewDistrict || 
-                           dName.includes(normalizedNewDistrict) || 
-                           normalizedNewDistrict.includes(dName);
-            if (matches) {
-              console.log('✅ District match found:', d.district, 'matches', newDistrict);
-            }
-            return matches;
-          });
-          
-          // Always update if found a match, even if different from current value
-          if (districtMatch) {
-            const currentDistrict = formData.customVenue.district;
-            const needsDistrictUpdate = districtMatch.district !== currentDistrict;
-            
-            console.log('🔄 District update needed:', needsDistrictUpdate, 'Current:', currentDistrict, 'New:', districtMatch.district);
-            
-            if (needsDistrictUpdate || !currentDistrict) {
-              // Update district (this will reset ward)
-              console.log('✅ Updating district to:', districtMatch.district);
-              const updatedCustomVenue = {
-                ...formData.customVenue,
-                district: districtMatch.district,
-                ward: '', // Reset ward when district changes
-              };
-              handleInputChange('customVenue', updatedCustomVenue);
-              
-              // After district is updated, try to find and set ward
-              if (newWard) {
-                setTimeout(() => {
-                  const updatedProvince = vietnamAddresses.find(p => p.province === formData.customVenue.province);
-                  const updatedDistrict = updatedProvince?.districts.find(d => d.district === districtMatch.district);
-                  
-                  console.log('🔍 Looking for ward match:', newWard, 'in district:', districtMatch.district);
-                  console.log('📋 Available wards:', updatedDistrict?.wards);
-                  
-                  if (updatedDistrict) {
-                    // Normalize ward name for better matching
-                    const normalizeWardName = (name: string) => {
-                      return name
-                        .toLowerCase()
-                        .trim()
-                        .replace(/^(phường|xã|thị trấn|p\.?|x\.?)\s+/i, '')
-                        .replace(/\s+/g, ' ');
-                    };
-                    
-                    const normalizedNewWard = normalizeWardName(newWard);
-                    
-                    const wardMatch = updatedDistrict.wards.find(w => {
-                      const wName = normalizeWardName(w);
-                      const matches = wName === normalizedNewWard || 
-                                     wName.includes(normalizedNewWard) || 
-                                     normalizedNewWard.includes(wName);
-                      if (matches) {
-                        console.log('✅ Ward match found:', w, 'matches', newWard);
-                      }
-                      return matches;
-                    });
-                    
-                    if (wardMatch) {
-                      console.log('✅ Updating ward to:', wardMatch);
-                      handleInputChange('customVenue', {
-                        ...formData.customVenue,
-                        district: districtMatch.district,
-                        ward: wardMatch,
-                      });
-                    } else {
-                      console.log('⚠️ No ward match found for:', newWard);
-                    }
-                  }
-                }, 300);
-              }
-            } else if (newWard && currentDistrict === districtMatch.district) {
-              // District matches, check if ward needs update
-              // Normalize ward name for better matching
-              const normalizeWardName = (name: string) => {
-                return name
-                  .toLowerCase()
-                  .trim()
-                  .replace(/^(phường|xã|thị trấn|p\.?|x\.?)\s+/i, '')
-                  .replace(/\s+/g, ' ');
-              };
-              
-              const normalizedNewWard = normalizeWardName(newWard);
-              
-              const wardMatch = selectedDistrict?.wards.find(w => {
-                const wName = normalizeWardName(w);
-                return wName === normalizedNewWard || 
-                       wName.includes(normalizedNewWard) || 
-                       normalizedNewWard.includes(wName);
-              });
-              
-              if (wardMatch && wardMatch !== formData.customVenue.ward) {
-                console.log('✅ Updating ward to:', wardMatch);
-                handleInputChange('customVenue', {
-                  ...formData.customVenue,
-                  ward: wardMatch,
-                });
-              }
-            }
-          } else {
-            console.log('⚠️ No district match found for:', newDistrict);
-            console.log('📋 Tried to match with:', selectedProvince?.districts.map(d => d.district));
-          }
-        } else if (newWard && formData.customVenue.district) {
-          // If no district found but ward found, try to update ward only
-          const wardMatch = selectedDistrict?.wards.find(w => {
-            const wName = w.toLowerCase();
-            const newWName = newWard.toLowerCase();
-            return wName === newWName || wName.includes(newWName) || newWName.includes(wName);
-          });
-          
-          if (wardMatch && wardMatch !== formData.customVenue.ward) {
-            handleInputChange('customVenue', {
-              ...formData.customVenue,
-              ward: wardMatch,
-            });
-          }
-        }
-      }
-    } catch (error) {
-      console.error('Error geocoding address:', error);
-    }
-  };
 
   // Build full address string for Google Maps
   const buildFullAddress = () => {
@@ -3987,8 +3746,6 @@ export default function CreateEventForm() {
     // Nếu chọn "Khác" và có địa chỉ đầy đủ
     const parts: string[] = [];
     if (formData.customVenue.street) parts.push(formData.customVenue.street);
-    if (formData.customVenue.ward) parts.push(formData.customVenue.ward);
-    if (formData.customVenue.district) parts.push(formData.customVenue.district);
     if (formData.customVenue.province) parts.push(formData.customVenue.province);
     if (formData.customVenue.country) parts.push(formData.customVenue.country);
     return parts.join(', ');
@@ -4238,15 +3995,47 @@ export default function CreateEventForm() {
                           />
                         </>
                       ) : (
-                        <label 
-                          htmlFor="event-image-input"
-                          className="image-upload-placeholder"
-                          style={{ cursor: 'pointer', pointerEvents: 'auto' }}
-                        >
-                          <Upload size={32} />
-                          <p>Thêm ảnh sự kiện để hiển thị ở các vị trí khác</p>
-                          <p className="image-dimensions">(720x958)</p>
-                        </label>
+                        <>
+                          <label 
+                            htmlFor="event-image-input"
+                            className="image-upload-placeholder"
+                            style={{ cursor: 'pointer', pointerEvents: 'auto' }}
+                          >
+                            <Upload size={32} />
+                            <p>Thêm ảnh sự kiện để hiển thị ở các vị trí khác</p>
+                            <p className="image-dimensions">(720x958)</p>
+                          </label>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            id="event-image-input"
+                            onChange={(e) => {
+                              console.log('event-image-input onChange triggered');
+                              const file = e.target.files?.[0] || null;
+                              if (file) {
+                                console.log('File selected for eventImage:', file.name, file.type, file.size);
+                                handleImageUpload('eventImage', file);
+                              }
+                              // Reset input to allow selecting same file again
+                              setTimeout(() => {
+                                if (e.target) {
+                                  (e.target as HTMLInputElement).value = '';
+                                }
+                              }, 100);
+                            }}
+                            style={{ 
+                              position: 'absolute',
+                              top: 0,
+                              left: 0,
+                              width: '100%',
+                              height: '100%',
+                              opacity: 0,
+                              cursor: 'pointer',
+                              zIndex: 1,
+                              pointerEvents: 'auto'
+                            }}
+                          />
+                        </>
                       )}
                     </div>
 
@@ -4344,15 +4133,47 @@ export default function CreateEventForm() {
                           />
                         </>
                       ) : (
-                        <label 
-                          htmlFor="cover-image-input"
-                          className="image-upload-placeholder"
-                          style={{ cursor: 'pointer', pointerEvents: 'auto' }}
-                        >
-                          <Upload size={32} />
-                          <p>Thêm ảnh nền sự kiện</p>
-                          <p className="image-dimensions">(1280x720)</p>
-                        </label>
+                        <>
+                          <label 
+                            htmlFor="cover-image-input"
+                            className="image-upload-placeholder"
+                            style={{ cursor: 'pointer', pointerEvents: 'auto' }}
+                          >
+                            <Upload size={32} />
+                            <p>Thêm ảnh nền sự kiện</p>
+                            <p className="image-dimensions">(1280x720)</p>
+                          </label>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            id="cover-image-input"
+                            onChange={(e) => {
+                              console.log('cover-image-input onChange triggered');
+                              const file = e.target.files?.[0] || null;
+                              if (file) {
+                                console.log('File selected for coverImage:', file.name, file.type, file.size);
+                                handleImageUpload('coverImage', file);
+                              }
+                              // Reset input to allow selecting same file again
+                              setTimeout(() => {
+                                if (e.target) {
+                                  (e.target as HTMLInputElement).value = '';
+                                }
+                              }, 100);
+                            }}
+                            style={{ 
+                              position: 'absolute',
+                              top: 0,
+                              left: 0,
+                              width: '100%',
+                              height: '100%',
+                              opacity: 0,
+                              cursor: 'pointer',
+                              zIndex: 1,
+                              pointerEvents: 'auto'
+                            }}
+                          />
+                        </>
                       )}
                     </div>
                   </div>
@@ -4466,8 +4287,6 @@ export default function CreateEventForm() {
                                     handleInputChange('customVenue', {
                                       ...formData.customVenue,
                                       province: '',
-                                      district: '',
-                                      ward: '',
                                     });
                                   }
                                   
@@ -4516,8 +4335,6 @@ export default function CreateEventForm() {
                                         handleInputChange('customVenue', {
                                           ...formData.customVenue,
                                           province: addr.province,
-                                          district: '',
-                                          ward: '',
                                         });
                                         setProvinceSearch(addr.province);
                                         setShowAllProvinces(false);
@@ -4534,46 +4351,6 @@ export default function CreateEventForm() {
                               )}
                             </div>
                             {errors['customVenue.province'] && <span className="error-message">{errors['customVenue.province']}</span>}
-                          </div>
-                          <div className="address-field">
-                            <label className="form-label">Quận/Huyện</label>
-                            <select
-                              className="form-input"
-                              value={formData.customVenue.district}
-                              onChange={(e) => {
-                                handleInputChange('customVenue', {
-                                  ...formData.customVenue,
-                                  district: e.target.value,
-                                  ward: '',
-                                });
-                              }}
-                              disabled={!formData.customVenue.province}
-                            >
-                              <option value="">Quận/Huyện</option>
-                              {selectedProvince?.districts.map(dist => (
-                                <option key={dist.district} value={dist.district}>{dist.district}</option>
-                              ))}
-                            </select>
-                          </div>
-                        </div>
-
-                        <div className="address-row">
-                          <div className="address-field">
-                            <label className="form-label">Phường/Xã</label>
-                            <select
-                              className="form-input"
-                              value={formData.customVenue.ward}
-                              onChange={(e) => handleInputChange('customVenue', {
-                                ...formData.customVenue,
-                                ward: e.target.value,
-                              })}
-                              disabled={!formData.customVenue.district}
-                            >
-                              <option value="">Phường/Xã</option>
-                              {selectedDistrict?.wards.map(ward => (
-                                <option key={ward} value={ward}>{ward}</option>
-                              ))}
-                            </select>
                           </div>
                           <div className="address-field">
                             <label className="form-label">
@@ -4594,30 +4371,6 @@ export default function CreateEventForm() {
                                   }
                                   
                                   // Clear existing geocode timeout
-                                  if (geocodeTimeoutRef.current) {
-                                    clearTimeout(geocodeTimeoutRef.current);
-                                  }
-                                  
-                                  // Debounce geocoding - wait 1 second after user stops typing
-                                  if (formData.customVenue.province && e.target.value.trim().length > 5) {
-                                    geocodeTimeoutRef.current = setTimeout(() => {
-                                      const fullAddr = buildFullAddress();
-                                      geocodeAddress(fullAddr);
-                                    }, 1000);
-                                  }
-                                }}
-                                onBlur={(e) => {
-                                  // Clear timeout on blur
-                                  if (geocodeTimeoutRef.current) {
-                                    clearTimeout(geocodeTimeoutRef.current);
-                                    geocodeTimeoutRef.current = null;
-                                  }
-                                  
-                                  // Geocode address immediately when user leaves the field
-                                  if (formData.customVenue.province && e.target.value.trim()) {
-                                    const fullAddr = buildFullAddress();
-                                    geocodeAddress(fullAddr);
-                                  }
                                 }}
                                 placeholder="Số nhà, đường"
                                 maxLength={80}
