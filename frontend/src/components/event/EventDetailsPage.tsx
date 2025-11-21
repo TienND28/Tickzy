@@ -1,12 +1,11 @@
-import React from "react";
+import React, { useState } from "react"; // Cập nhật import useState
 import { useParams, useNavigate } from "react-router-dom";
 import { useAppSelector } from "../../hooks/reduxHooks";
 import { useAuthModal } from "../../contexts/LoginModalContext";
 import "./EventDetailsPage.scss";
 
-// Mock data for different events
+// Mock data for different events (GIỮ NGUYÊN DATA CŨ CỦA BẠN)
 const eventDetailsData: { [key: string]: any } = {
-  // Regular events (1-17)
   "1": {
     title: "Hội nghị Khởi nghiệp Quốc gia 2025",
     date: "08:00 - 17:00, 15 Tháng 11, 2025",
@@ -195,7 +194,6 @@ const eventDetailsData: { [key: string]: any } = {
     speakers: [{ name: "Vitalik Buterin", role: "Ethereum Founder" }],
     sponsors: ["BINANCE", "COINBASE", "CRYPTO.COM"]
   },
-  // Trending events (101-108)
   "101": {
     title: "CONCERT",
     subtitle: "Minh đoàn viên thôi",
@@ -306,6 +304,16 @@ const defaultEventData = {
   sponsors: []
 };
 
+// Interface cho comment
+interface CommentType {
+  id: number;
+  username: string;
+  avatar: string;
+  rating: number;
+  content: string;
+  date: string;
+}
+
 const EventDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -313,6 +321,65 @@ const EventDetailsPage: React.FC = () => {
   const { openLoginModal } = useAuthModal();
 
   const eventData = eventDetailsData[id || ""] || defaultEventData;
+
+  // 1. Danh sách comment ban đầu
+  const [comments, setComments] = useState<CommentType[]>([
+    {
+      id: 1,
+      username: "Lê Thị Hạnh Phúc",
+      avatar: "https://ui-avatars.com/api/?name=Le+Thi+Hanh+Phuc&background=random&color=fff",
+      rating: 5,
+      content: "Sự kiện tổ chức rất chuyên nghiệp, mình rất ấn tượng với khâu tiếp đón và chất lượng diễn giả. Sẽ ủng hộ Tickzy trong các sự kiện tới!",
+      date: "2 ngày trước",
+    },
+  ]);
+
+  // 2. State cho form nhập
+  const [newCommentContent, setNewCommentContent] = useState("");
+  
+  // SỬA 1: Đặt mặc định là 0 để sao màu xám
+  const [newRating, setNewRating] = useState(0); 
+  
+  // SỬA 2: Thêm state hover để tạo hiệu ứng lướt chuột
+  const [hoverRating, setHoverRating] = useState(0); 
+
+  // 3. Xử lý submit
+  const handleSubmitComment = () => {
+    if (!newCommentContent.trim()) return;
+    
+    // Validate: Bắt buộc chọn sao mới cho gửi
+    if (newRating === 0) {
+      alert("Vui lòng chọn số sao đánh giá!");
+      return;
+    }
+
+    const newComment: CommentType = {
+      id: Date.now(),
+      username: user ? (user.name || "Bạn") : "Khách ẩn danh",
+      avatar: user?.avatar || `https://ui-avatars.com/api/?name=${user ? (user.name || "User") : "Guest"}&background=random`,
+      rating: newRating,
+      content: newCommentContent,
+      date: "Vừa xong",
+    };
+
+    setComments([...comments, newComment]);
+    
+    // Reset form
+    setNewCommentContent("");
+    setNewRating(0); // Reset về 0 (xám) sau khi gửi
+    setHoverRating(0);
+  };
+
+  // 4. Helper render sao (cho phần hiển thị comment đã có)
+  const renderStars = (rating: number) => {
+    return (
+      <div className="star-display">
+        {[1, 2, 3, 4, 5].map((star) => (
+          <span key={star} className={star <= rating ? "star filled" : "star"}>★</span>
+        ))}
+      </div>
+    );
+  };
 
   return (
     <div className="event-details-page">
@@ -346,7 +413,6 @@ const EventDetailsPage: React.FC = () => {
               <button 
                 className="buy-ticket-btn" 
                 onClick={() => {
-                  // Tạo thông tin vé để lưu
                   const ticketInfo = {
                     eventInfo: {
                       id: id || "",
@@ -369,11 +435,9 @@ const EventDetailsPage: React.FC = () => {
                   console.log('🎫 [EventDetailsPage] Ticket info:', ticketInfo);
                   
                   if (user) {
-                    // Đã login -> Chuyển thẳng đến trang thanh toán
                     console.log('✅ [EventDetailsPage] User logged in, navigating to checkout');
                     navigate("/checkout", { state: ticketInfo });
                   } else {
-                    // Chưa login -> Lưu thông tin vé và mở login modal
                     console.log('🔒 [EventDetailsPage] User not logged in, saving ticket and opening modal');
                     sessionStorage.setItem('pending_ticket_purchase', JSON.stringify(ticketInfo));
                     sessionStorage.setItem('auth_return_url', '/checkout');
@@ -477,6 +541,64 @@ const EventDetailsPage: React.FC = () => {
               </div>
             </div>
           </div>
+
+          {/* --- PHẦN BÌNH LUẬN VÀ ĐÁNH GIÁ (THÊM MỚI) --- */}
+          <div className="comments-section-wrapper">
+            <h3 className="comments-heading">Đánh giá sự kiện ({comments.length})</h3>
+            
+            {/* Form nhập comment */}
+            <div className="comment-input-area">
+              <div className="rating-selector">
+                <span className="rating-label">Đánh giá của bạn:</span>
+                <div className="stars">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <span 
+                      key={star} 
+                      className={star <= newRating ? "star filled" : "star"}
+                      onClick={() => setNewRating(star)}
+                    >
+                      ★
+                    </span>
+                  ))}
+                </div>
+              </div>
+              
+              <textarea 
+                className="comment-textarea"
+                placeholder="Hãy chia sẻ cảm nhận của bạn về sự kiện này..."
+                value={newCommentContent}
+                onChange={(e) => setNewCommentContent(e.target.value)}
+                rows={3}
+              />
+              
+              <div className="comment-submit-action">
+                <button className="submit-btn" onClick={handleSubmitComment}>Gửi đánh giá</button>
+              </div>
+            </div>
+
+            {/* Danh sách comment */}
+            <div className="comments-list">
+              {comments.map((comment) => (
+                <div key={comment.id} className="comment-item">
+                  <div className="comment-avatar">
+                    <img src={comment.avatar} alt={comment.username} />
+                  </div>
+                  <div className="comment-content-block">
+                    <div className="comment-header">
+                      <span className="username">{comment.username}</span>
+                      <span className="date">{comment.date}</span>
+                    </div>
+                    <div className="comment-rating-display">
+                      {renderStars(comment.rating)}
+                    </div>
+                    <p className="comment-text">{comment.content}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          {/* --- HẾT PHẦN BÌNH LUẬN --- */}
+          
         </div>
       </section>
     </div>

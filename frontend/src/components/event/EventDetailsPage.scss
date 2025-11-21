@@ -577,3 +577,146 @@
       transform: translateY(0px); // Rớt xuống lại
     }
   }
+  .comments-section-wrapper {
+  margin-top: 3rem;
+  background: white;
+  padding: 2rem;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+
+  .comments-heading {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #1a1a1a;
+    margin-bottom: 1.5rem;
+    border-bottom: 2px solid #f0f0f0;
+    padding-bottom: 0.5rem;
+  }
+
+  // Input area
+  .comment-input-area {
+    background: #f9f9f9;
+    padding: 1.5rem;
+    border-radius: 12px;
+    margin-bottom: 2rem;
+
+    .rating-selector {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1rem;
+      
+      .rating-label {
+        font-weight: 600;
+        color: #333;
+      }
+
+      .stars {
+        display: flex;
+        cursor: pointer;
+        .star {
+          font-size: 1.5rem;
+          color: #ddd;
+          transition: color 0.2s;
+          padding: 0 2px;
+          
+          &.filled { color: #ffc107; }
+          &:hover { color: #ffdb70; }
+        }
+      }
+    }
+
+    .comment-textarea {
+      width: 100%;
+      padding: 1rem;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      resize: vertical;
+      font-family: inherit;
+      margin-bottom: 1rem;
+      transition: border-color 0.3s;
+
+      &:focus {
+        outline: none;
+        border-color: #9c27b0; // Theme color
+      }
+    }
+
+    .comment-submit-action {
+      display: flex;
+      justify-content: flex-end;
+
+      .submit-btn {
+        background: #1a1a1a;
+        color: white;
+        border: none;
+        padding: 0.8rem 2rem;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: opacity 0.3s;
+
+        &:hover { opacity: 0.9; }
+      }
+    }
+  }
+
+  // List of comments
+  .comments-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+
+    .comment-item {
+      display: flex;
+      gap: 1rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid #eee;
+
+      &:last-child { border-bottom: none; }
+
+      .comment-avatar {
+        flex-shrink: 0;
+        img {
+          width: 48px;
+          height: 48px;
+          border-radius: 50%;
+          object-fit: cover;
+        }
+      }
+
+      .comment-content-block {
+        flex: 1;
+
+        .comment-header {
+          display: flex;
+          justify-content: space-between;
+          margin-bottom: 0.25rem;
+
+          .username {
+            font-weight: 700;
+            color: #1a1a1a;
+          }
+          .date {
+            font-size: 0.85rem;
+            color: #888;
+          }
+        }
+
+        .comment-rating-display {
+          margin-bottom: 0.5rem;
+          .star {
+            color: #ddd;
+            font-size: 1rem;
+            &.filled { color: #ffc107; }
+          }
+        }
+
+        .comment-text {
+          color: #444;
+          line-height: 1.5;
+        }
+      }
+    }
+  }
+}

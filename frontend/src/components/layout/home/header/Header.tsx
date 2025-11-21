@@ -7,23 +7,23 @@ import "./Header.scss";
 
 // --- 1. DỮ LIỆU MOCK ---
 const RAW_MOCK_DATA: Record<string, any> = {
-  "1": { title: "Hội nghị Khởi nghiệp Quốc gia 2025", date: "15/11", slug: "1" },
-  "2": { title: "Diễn đàn Doanh nghiệp 2025", date: "10/12", slug: "2" },
-  "3": { title: "Workshop React & TypeScript", date: "20/11", slug: "3" },
-  "4": { title: "Workshop UI/UX Design", date: "28/11", slug: "4" },
-  "5": { title: "Workshop Marketing Digital", date: "05/12", slug: "5" },
-  "6": { title: "Music Festival 2025", date: "01/12", slug: "6" },
-  "7": { title: "Jazz Night Concert", date: "18/11", slug: "7" },
-  "8": { title: "EDM Party Night", date: "08/12", slug: "8" },
-  "9": { title: "Giải Marathon Hà Nội", date: "15/12", slug: "9" },
-  "10": { title: "Giải Bóng đá Nghiệp dư", date: "22/11", slug: "10" },
-  "11": { title: "Tournament Bơi lội 2025", date: "12/12", slug: "11" },
-  "12": { title: "Triển lãm Nghệ thuật Đương đại", date: "25/11", slug: "12" },
-  "13": { title: "Show Thời trang 2025", date: "20/12", slug: "13" },
-  "14": { title: "Biểu diễn Nhạc kịch", date: "30/11", slug: "14" },
-  "15": { title: "Hội thảo AI & Machine Learning", date: "03/12", slug: "15" },
-  "16": { title: "Tech Summit 2025", date: "18/12", slug: "16" },
-  "17": { title: "Blockchain Conference", date: "25/12", slug: "17" }
+  "1": { title: "Hội nghị Khởi nghiệp Quốc gia 2025", slug: "1" },
+  "2": { title: "Diễn đàn Doanh nghiệp 2025", slug: "2" },
+  "3": { title: "Workshop React & TypeScript", slug: "3" },
+  "4": { title: "Workshop UI/UX Design", slug: "4" },
+  "5": { title: "Workshop Marketing Digital", slug: "5" },
+  "6": { title: "Music Festival 2025", slug: "6" },
+  "7": { title: "Jazz Night Concert", slug: "7" },
+  "8": { title: "EDM Party Night", slug: "8" },
+  "9": { title: "Giải Marathon Hà Nội", slug: "9" },
+  "10": { title: "Giải Bóng đá Nghiệp dư", slug: "10" },
+  "11": { title: "Tournament Bơi lội 2025", slug: "11" },
+  "12": { title: "Triển lãm Nghệ thuật Đương đại", slug: "12" },
+  "13": { title: "Show Thời trang 2025", slug: "13" },
+  "14": { title: "Biểu diễn Nhạc kịch", slug: "14" },
+  "15": { title: "Hội thảo AI & Machine Learning", slug: "15" },
+  "16": { title: "Tech Summit 2025", slug: "16" },
+  "17": { title: "Blockchain Conference", slug: "17" }
 };
 
 const SEARCHABLE_DATA = Object.entries(RAW_MOCK_DATA).map(([key, event]) => ({

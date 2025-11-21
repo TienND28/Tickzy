@@ -11,8 +11,7 @@ const HomePage: React.FC = () => {
   const { openLoginModal } = useLoginModal();
   const role = (user as any)?.role;
   const isAdmin = role === "admin";
-  const [currentSlide, setCurrentSlide] = useState(0); // Vẫn giữ cho carousel Sắp diễn ra
-  const [trendingSlide, setTrendingSlide] = useState(0); // Bỏ, không dùng
+  const [currentSlide, setCurrentSlide] = useState(0); 
   const [forYouSlide, setForYouSlide] = useState(0);
   const [videoError, setVideoError] = useState<string | null>(null);
   const [videoLoaded, setVideoLoaded] = useState(false);
@@ -23,14 +22,6 @@ const HomePage: React.FC = () => {
     const emailVerified = searchParams.get('email_verified');
     const autoLogin = searchParams.get('auto_login');
     
-    console.log('🔍 [HomePage] URL params check:', {
-      emailVerified,
-      autoLogin,
-      hasUser: !!user,
-      fullURL: window.location.href
-    });
-    
-    // Clean up URL params regardless of user state
     if (emailVerified === 'true' || autoLogin === 'true') {
       const newParams = new URLSearchParams(searchParams);
       newParams.delete('email_verified');
@@ -39,55 +30,34 @@ const HomePage: React.FC = () => {
     }
     
     if (emailVerified === 'true' && autoLogin === 'true' && !user) {
-      console.log('✅ [HomePage] Email verified, but auto-login failed or no saved password - opening login modal');
-      
-      // Lấy email từ sessionStorage (đã được lưu trong EmailVerificationPage)
       const verifiedEmail = sessionStorage.getItem('verified_email');
-      console.log('📧 [HomePage] Verified email from sessionStorage:', verifiedEmail);
-      
-      // Show verification notification
       setShowVerificationNotification(true);
-      
-      // Auto-open login modal với email đã verify sau khi hiển thị notification
       setTimeout(() => {
-        console.log('🚪 [HomePage] Opening login modal with email:', verifiedEmail);
         openLoginModal(verifiedEmail || undefined);
-      }, 1500); // Giảm delay vì user đã biết cần login
-      
-      // Hide notification after 8 seconds
+      }, 1500);
       setTimeout(() => {
         setShowVerificationNotification(false);
       }, 8000);
     } else if (emailVerified === 'true' && user) {
-      console.log('✅ [HomePage] Email verified and user is already logged in (auto-login successful)');
-      
-      // Show success notification for auto-logged in users
       setShowVerificationNotification(true);
       setTimeout(() => {
         setShowVerificationNotification(false);
       }, 5000);
-    } else if (emailVerified === 'true' || autoLogin === 'true') {
-      console.log('⚠️ [HomePage] URL params detected but conditions not met:', {
-        emailVerified,
-        autoLogin,
-        user: !!user
-      });
     }
   }, [searchParams, setSearchParams, openLoginModal, user]);
 
-  // Redirect admin to admin dashboard automatically
+  // Redirect admin
   useEffect(() => {
     if (isAdmin) {
       navigate("/admin/dashboard", { replace: true });
     }
   }, [isAdmin, navigate]);
 
-  // Don't render homepage for admin
   if (isAdmin) {
     return null;
   }
 
-  // Upcoming Events Data
+  // --- 1. UPDATE DATA: Upcoming Events với Comment ---
   const upcomingEvents = [
     {
       id: 1,
@@ -97,12 +67,18 @@ const HomePage: React.FC = () => {
       time: "20:00",
       location: "Mỹ Đình Stadium, Hà Nội",
       price: "Từ 1.500.000₫",
-      image:
-        "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=600&h=400&fit=crop",
+      image: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=600&h=400&fit=crop",
       category: "K-Pop",
       ticketsLeft: 1250,
       totalTickets: 5000,
       isHot: true,
+      // NEW: Top Comment Data
+      topComment: {
+        user: "Bảo Hân",
+        avatar: "https://ui-avatars.com/api/?name=Bao+Han&background=random",
+        text: "Săn vé đợt này căng cực! Mọi người nhớ canh đúng giờ nhé 🔥",
+        rating: 5
+      }
     },
     {
       id: 2,
@@ -112,12 +88,18 @@ const HomePage: React.FC = () => {
       time: "09:00",
       location: "SECC, TP.HCM",
       price: "Từ 500.000₫",
-      image:
-        "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&h=400&fit=crop",
+      image: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&h=400&fit=crop",
       category: "Business",
       ticketsLeft: 800,
       totalTickets: 2000,
       isHot: false,
+      // NEW: Top Comment Data
+      topComment: {
+        user: "Tuấn Dev",
+        avatar: "https://ui-avatars.com/api/?name=Tuan+Dev&background=0D8ABC&color=fff",
+        text: "Năm ngoái đi networking được bao nhiêu partner xịn.",
+        rating: 4
+      }
     },
     {
       id: 3,
@@ -127,12 +109,17 @@ const HomePage: React.FC = () => {
       time: "18:00",
       location: "Landmark 81, TP.HCM",
       price: "Từ 800.000₫",
-      image:
-        "https://images.unsplash.com/photo-1571330735066-03aaa9429d89?w=600&h=400&fit=crop",
+      image: "https://images.unsplash.com/photo-1571330735066-03aaa9429d89?w=600&h=400&fit=crop",
       category: "EDM",
       ticketsLeft: 2100,
       totalTickets: 3000,
       isHot: true,
+      topComment: {
+        user: "DJ Link",
+        avatar: "https://ui-avatars.com/api/?name=DJ+Link&background=random",
+        text: "Line-up năm nay cháy quá, không đi hơi phí 🎵",
+        rating: 5
+      }
     },
     {
       id: 4,
@@ -142,12 +129,17 @@ const HomePage: React.FC = () => {
       time: "19:30",
       location: "Opera House, Hà Nội",
       price: "Từ 300.000₫",
-      image:
-        "https://images.unsplash.com/photo-1489599558718-f4b40f0dd2d6?w=600&h=400&fit=crop",
+      image: "https://images.unsplash.com/photo-1489599558718-f4b40f0dd2d6?w=600&h=400&fit=crop",
       category: "Film",
       ticketsLeft: 450,
       totalTickets: 800,
       isHot: false,
+       topComment: {
+        user: "Cinephile VN",
+        avatar: "https://ui-avatars.com/api/?name=Cine+VN&background=random",
+        text: "Hóng phim indie Việt Nam năm nay quá.",
+        rating: 5
+      }
     },
     {
       id: 5,
@@ -157,12 +149,17 @@ const HomePage: React.FC = () => {
       time: "17:00",
       location: "Saigon Exhibition Center",
       price: "Từ 250.000₫",
-      image:
-        "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=600&h=400&fit=crop",
+      image: "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=600&h=400&fit=crop",
       category: "Food",
       ticketsLeft: 1800,
       totalTickets: 2500,
       isHot: true,
+      topComment: {
+        user: "Food Reviewer",
+        avatar: "https://ui-avatars.com/api/?name=Food+Rev&background=random",
+        text: "Vé rẻ mà được thử nhiều món ngon, duyệt! 😋",
+        rating: 4
+      }
     },
     {
       id: 6,
@@ -172,16 +169,21 @@ const HomePage: React.FC = () => {
       time: "10:00",
       location: "SECC, TP.HCM",
       price: "Từ 150.000₫",
-      image:
-        "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=600&h=400&fit=crop",
+      image: "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=600&h=400&fit=crop",
       category: "Entertainment",
       ticketsLeft: 3200,
       totalTickets: 4000,
       isHot: false,
+      topComment: {
+        user: "Otaku Boy",
+        avatar: "https://ui-avatars.com/api/?name=Otaku&background=random",
+        text: "Có ai cosplay Genshin Impact không, đi chung cho vui!",
+        rating: 5
+      }
     },
   ];
 
-  // Hot Trending Events Data
+  // Hot Trending Events Data (Giữ nguyên)
   const hotEvents = [
     {
       id: 1,
@@ -191,8 +193,7 @@ const HomePage: React.FC = () => {
       location: "Mỹ Đình Stadium, Hà Nội",
       date: "15.12.2025",
       price: "Từ 1.500.000₫",
-      image:
-        "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=600&h=400&fit=crop",
+      image: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=600&h=400&fit=crop",
       soldPercentage: 75,
       viewCount: 125000,
       category: "K-Pop",
@@ -205,8 +206,7 @@ const HomePage: React.FC = () => {
       location: "Landmark 81, TP.HCM",
       date: "22.12.2025",
       price: "Từ 800.000₫",
-      image:
-        "https://images.unsplash.com/photo-1571330735066-03aaa9429d89?w=600&h=400&fit=crop",
+      image: "https://images.unsplash.com/photo-1571330735066-03aaa9429d89?w=600&h=400&fit=crop",
       soldPercentage: 70,
       viewCount: 98000,
       category: "EDM",
@@ -219,8 +219,7 @@ const HomePage: React.FC = () => {
       location: "Saigon Exhibition Center",
       date: "18.01.2026",
       price: "Từ 250.000₫",
-      image:
-        "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=600&h=400&fit=crop",
+      image: "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=600&h=400&fit=crop",
       soldPercentage: 72,
       viewCount: 87000,
       category: "Food",
@@ -233,8 +232,7 @@ const HomePage: React.FC = () => {
       location: "SECC, TP.HCM",
       date: "08.01.2026",
       price: "Từ 500.000₫",
-      image:
-        "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&h=400&fit=crop",
+      image: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&h=400&fit=crop",
       soldPercentage: 60,
       viewCount: 65000,
       category: "Business",
@@ -247,64 +245,74 @@ const HomePage: React.FC = () => {
       location: "SECC, TP.HCM",
       date: "28.12.2025",
       price: "Từ 150.000₫",
-      image:
-        "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=600&h=400&fit=crop",
+      image: "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=600&h=400&fit=crop",
       soldPercentage: 80,
       viewCount: 92000,
       category: "Entertainment",
     },
   ];
 
-  // Experience Venues Data
+  // --- 1. UPDATE DATA: Experience Venues với Featured Review ---
   const experienceVenues = [
     {
       id: 1,
       name: "Mỹ Đình National Stadium",
       location: "Hà Nội",
       capacity: "40,000 chỗ ngồi",
-      image:
-        "https://images.unsplash.com/photo-1551698618-1dfe5d97d256?w=600&h=400&fit=crop",
+      image: "https://images.unsplash.com/photo-1551698618-1dfe5d97d256?w=600&h=400&fit=crop",
       eventCount: 25,
       rating: 4.8,
       description: "Sân vận động quốc gia lớn nhất Việt Nam",
+      // NEW: Review Data
+      featuredReview: {
+        user: "Minh Cầu Thủ",
+        content: "Không khí ở đây cực nhiệt, âm thanh vang dội!"
+      }
     },
     {
       id: 2,
       name: "Saigon Exhibition Center",
       location: "TP. Hồ Chí Minh",
       capacity: "15,000 chỗ ngồi",
-      image:
-        "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&h=400&fit=crop",
+      image: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&h=400&fit=crop",
       eventCount: 42,
       rating: 4.6,
       description: "Trung tâm triển lãm và hội nghị hiện đại",
+      featuredReview: {
+        user: "Lan Event",
+        content: "Cơ sở vật chất hiện đại, máy lạnh mát rượi."
+      }
     },
     {
       id: 3,
       name: "Landmark 81 SkyBar",
       location: "TP. Hồ Chí Minh",
       capacity: "2,000 chỗ ngồi",
-      image:
-        "https://images.unsplash.com/photo-1571330735066-03aaa9429d89?w=600&h=400&fit=crop",
+      image: "https://images.unsplash.com/photo-1571330735066-03aaa9429d89?w=600&h=400&fit=crop",
       eventCount: 18,
       rating: 4.9,
       description: "Không gian sự kiện cao cấp với view toàn thành phố",
+      featuredReview: {
+        user: "Rich Kid",
+        content: "View đẹp xuất sắc, ngắm pháo hoa thì hết bài."
+      }
     },
     {
       id: 4,
       name: "Hanoi Opera House",
       location: "Hà Nội",
       capacity: "900 chỗ ngồi",
-      image:
-        "https://images.unsplash.com/photo-1489599558718-f4b40f0dd2d6?w=600&h=400&fit=crop",
+      image: "https://images.unsplash.com/photo-1489599558718-f4b40f0dd2d6?w=600&h=400&fit=crop",
       eventCount: 35,
       rating: 4.7,
       description: "Nhà hát Opera lịch sử với kiến trúc Pháp cổ điển",
+      featuredReview: {
+        user: "Giáo Sư Nhạc",
+        content: "Kiến trúc cổ điển tuyệt đẹp, acoustics rất tốt."
+      }
     },
   ];
 
-  // *** ĐÃ SỬA LỖI LOGIC ***
-  // Discover by Category Data
   const discoverCategories = [
     {
       id: "am-nhac",
@@ -343,7 +351,7 @@ const HomePage: React.FC = () => {
     },
   ];
 
-  // Navigation functions with boundary checking
+  // Navigation functions
   const nextUpcomingSlide = () => {
     const maxSlide = Math.ceil(upcomingEvents.length / 3) - 1;
     setCurrentSlide((prev) => (prev < maxSlide ? prev + 1 : prev));
@@ -353,8 +361,6 @@ const HomePage: React.FC = () => {
     setCurrentSlide((prev) => (prev > 0 ? prev - 1 : prev));
   };
 
-  // Bỏ next/prev Trending
-  
   const nextVenueSlide = () => {
     const maxSlide = Math.ceil(experienceVenues.length / 2) - 1;
     setForYouSlide((prev) => (prev < maxSlide ? prev + 1 : prev));
@@ -364,25 +370,17 @@ const HomePage: React.FC = () => {
     setForYouSlide((prev) => (prev > 0 ? prev - 1 : prev));
   };
 
-  // Helper functions to check if buttons should be disabled
   const isUpcomingPrevDisabled = currentSlide === 0;
-  const isUpcomingNextDisabled =
-    currentSlide >= Math.ceil(upcomingEvents.length / 3) - 1;
-
-  // Bỏ isTrending...
-  
+  const isUpcomingNextDisabled = currentSlide >= Math.ceil(upcomingEvents.length / 3) - 1;
   const isVenuePrevDisabled = forYouSlide === 0;
-  const isVenueNextDisabled =
-    forYouSlide >= Math.ceil(experienceVenues.length / 2) - 1;
+  const isVenueNextDisabled = forYouSlide >= Math.ceil(experienceVenues.length / 2) - 1;
 
-  // Wrapper functions for onClick handlers to fix TypeScript errors
   const handleOpenLoginModal = () => {
     openLoginModal();
   };
 
   return (
     <div className="homepage">
-      {/* Email Verification Success Notification */}
       {showVerificationNotification && (
         <div 
           style={{
@@ -418,7 +416,6 @@ const HomePage: React.FC = () => {
       
       {/* Hero Section (GIỮ NGUYÊN) */}
       <section className="hero-section">
-        {/* Hero media: Local video */}
         <div className="hero-media">
           <video
             autoPlay
@@ -439,27 +436,16 @@ const HomePage: React.FC = () => {
               transition: "opacity 0.5s ease-in-out",
             }}
             onLoadedData={() => {
-              console.log("✅ Video loaded successfully");
               setVideoLoaded(true);
               setVideoError(null);
             }}
             onError={(e) => {
-              console.error("❌ Video error:", e);
               const error = (e.target as HTMLVideoElement)?.error;
               if (error) {
-                console.error("Video error code:", error.code);
-                console.error("Video error message:", error.message);
-                setVideoError(
-                  `Video error: ${error.message || "Failed to load video"}`
-                );
-              } else {
-                setVideoError(
-                  "Failed to load video. Please check if the file exists at /videos/hero-video.mp4"
-                );
+                setVideoError(`Video error: ${error.message || "Failed to load video"}`);
               }
             }}
             onCanPlay={() => {
-              console.log("✅ Video can play");
               setVideoLoaded(true);
             }}
           >
@@ -467,7 +453,6 @@ const HomePage: React.FC = () => {
               src="https://res.cloudinary.com/dss5bmgcf/video/upload/v1762952736/hero_knusjw.mp4"
               type="video/mp4"
             />
-            {/* Fallback nếu trình duyệt không hỗ trợ video */}
             Your browser does not support the video tag.
           </video>
         </div>
@@ -486,17 +471,11 @@ const HomePage: React.FC = () => {
           <div className="hero-actions">
             {user ? (
               <>
-                <button
-                  className="btn btn-primary"
-                  onClick={() => navigate("/discover")}
-                >
+                <button className="btn btn-primary" onClick={() => navigate("/discover")}>
                   <span>Khám phá sự kiện</span>
                   <span className="btn-icon">→</span>
                 </button>
-                <button
-                  className="btn btn-secondary"
-                  onClick={() => navigate("/dashboard")}
-                >
+                <button className="btn btn-secondary" onClick={() => navigate("/dashboard")}>
                   <span>Dashboard</span>
                 </button>
               </>
@@ -531,7 +510,7 @@ const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* Upcoming Events Section (GIỮ NGUYÊN) */}
+      {/* Upcoming Events Section */}
       <section className="upcoming-events-section">
         <div className="container">
           <div className="section-header">
@@ -569,9 +548,7 @@ const HomePage: React.FC = () => {
                         <div
                           className="progress-fill"
                           style={{
-                            width: `${
-                              (event.ticketsLeft / event.totalTickets) * 100
-                            }%`,
+                            width: `${(event.ticketsLeft / event.totalTickets) * 100}%`,
                           }}
                         ></div>
                       </div>
@@ -600,19 +577,34 @@ const HomePage: React.FC = () => {
                       </div>
                     </div>
 
+                    {/* --- 2. NEW UI: COMMENT SNIPPET --- */}
+                    {event.topComment && (
+                      <div className="event-social-proof">
+                        <div className="comment-bubble">
+                          <div className="comment-header">
+                            <img src={event.topComment.avatar} alt={event.topComment.user} className="user-avatar" />
+                            <div className="user-info">
+                              <span className="user-name">{event.topComment.user}</span>
+                              <span className="rating">{"★".repeat(event.topComment.rating)}</span>
+                            </div>
+                          </div>
+                          <p className="comment-text">"{event.topComment.text}"</p>
+                        </div>
+                      </div>
+                    )}
+
                     <button 
                       className="buy-ticket-btn"
                       onClick={(e) => {
-                        e.stopPropagation(); // Ngăn event bubbling lên div cha
+                        e.stopPropagation(); 
                         
-                        // Tạo thông tin vé để lưu
                         const ticketInfo = {
                           eventInfo: {
                             id: event.id,
                             title: event.title,
                             date: event.date,
                             location: event.location,
-                            address: event.location, // HomePage không có address riêng
+                            address: event.location,
                             poster: event.image
                           },
                           ticketInfo: {
@@ -625,18 +617,10 @@ const HomePage: React.FC = () => {
                         };
 
                         if (user) {
-                          // Đã login -> Chuyển thẳng đến trang thanh toán
                           navigate("/checkout", { state: ticketInfo });
                         } else {
-                          // Chưa login -> Lưu thông tin vé và mở login modal
-                          console.log('💾 [HomePage] Saving ticket to sessionStorage:', ticketInfo);
                           sessionStorage.setItem('pending_ticket_purchase', JSON.stringify(ticketInfo));
                           sessionStorage.setItem('auth_return_url', '/checkout');
-                          
-                          // Verify data was saved
-                          const saved = sessionStorage.getItem('pending_ticket_purchase');
-                          console.log('✅ [HomePage] Verified saved data:', saved);
-                          
                           openLoginModal();
                         }
                       }}
@@ -669,7 +653,7 @@ const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* ========= PHƯƠNG ÁN 3: LEADERBOARD ========= */}
+      {/* Leaderboard Section */}
       <section className="leaderboard-section">
         <div className="container">
           <div className="section-header">
@@ -682,16 +666,14 @@ const HomePage: React.FC = () => {
             </p>
           </div>
 
-          {/* Bảng xếp hạng Mới */}
           <div className="leaderboard-list">
-            {hotEvents.slice(0, 5).map((event, index) => ( // Chỉ lấy top 5
+            {hotEvents.slice(0, 5).map((event, index) => (
               <div
                 key={event.id}
                 className="leaderboard-row"
                 onClick={() => navigate(`/event/${event.id}`)}
               >
                 <div className="leaderboard-rank">
-                  {/* Thêm huy chương cho top 3 */}
                   {index === 0 && <span className="rank-medal gold">🥇</span>}
                   {index === 1 && <span className="rank-medal silver">🥈</span>}
                   {index === 2 && <span className="rank-medal bronze">🥉</span>}
@@ -722,10 +704,9 @@ const HomePage: React.FC = () => {
           </div>
         </div>
       </section>
-      {/* ========= HẾT PHƯƠNG ÁN 3 ========= */}
 
 
-      {/* Experience Venues Section (GIỮ NGUYÊN) */}
+      {/* Experience Venues Section */}
       <section className="venues-section">
         <div className="container">
           <div className="section-header">
@@ -778,6 +759,17 @@ const HomePage: React.FC = () => {
                     </div>
                     <p className="venue-description">{venue.description}</p>
 
+                    {/* --- 3. NEW UI: VENUE REVIEW --- */}
+                    {venue.featuredReview && (
+                      <div className="venue-review-snippet">
+                        <div className="review-icon">💬</div>
+                        <div className="review-content">
+                          <span className="review-user"><strong>{venue.featuredReview.user}:</strong></span>
+                          <span className="review-text"> {venue.featuredReview.content}</span>
+                        </div>
+                      </div>
+                    )}
+
                     <button className="explore-btn">
                       <span>Khám phá địa điểm</span>
                       <span className="btn-arrow">→</span>
@@ -825,7 +817,6 @@ const HomePage: React.FC = () => {
               <div
                 key={category.id}
                 className="category-card"
-                // *** ĐÃ SỬA LỖI LOGIC ***
                 onClick={() => navigate(`/discover?category=${category.id}`)}
               >
                 <div
@@ -876,18 +867,95 @@ const HomePage: React.FC = () => {
   );
 };
 
-// Add CSS animation for notification
+// --- CSS Injection: Animation + Social Proof Styles ---
 const style = document.createElement('style');
 style.textContent = `
   @keyframes slideInFromRight {
-    0% {
-      transform: translateX(100%);
-      opacity: 0;
-    }
-    100% {
-      transform: translateX(0);
-      opacity: 1;
-    }
+    0% { transform: translateX(100%); opacity: 0; }
+    100% { transform: translateX(0); opacity: 1; }
+  }
+
+  /* --- CSS cho phần Comment (Social Proof) --- */
+  .event-social-proof {
+    margin-top: 12px;
+    margin-bottom: 12px;
+  }
+  
+  .comment-bubble {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 12px;
+    padding: 10px;
+    backdrop-filter: blur(4px);
+  }
+
+  .comment-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  .comment-header .user-avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    margin-right: 8px;
+    border: 1px solid #fff;
+  }
+
+  .comment-header .user-info {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .comment-header .user-name {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  .comment-header .rating {
+    font-size: 0.7rem;
+    color: #ffd700;
+  }
+
+  .comment-text {
+    font-size: 0.8rem;
+    color: #eee;
+    font-style: italic;
+    line-height: 1.3;
+    margin: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* --- CSS cho phần Venue Review --- */
+  .venue-review-snippet {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+    margin-bottom: 15px;
+    padding: 10px 12px;
+    background-color: rgba(0, 0, 0, 0.03); /* Nền xám rất nhạt cho dễ đọc */
+    border-radius: 8px;
+    border-left: 3px solid #6c5ce7; /* Màu tím/xanh thương hiệu */
+  }
+
+  .review-icon {
+    font-size: 1.2rem;
+  }
+
+  .review-content {
+    font-size: 0.85rem;
+    line-height: 1.4;
+    color: #555;
+  }
+
+  .review-user {
+    color: #2d3436;
   }
 `;
 if (!document.head.querySelector('style[data-notification-animation]')) {
