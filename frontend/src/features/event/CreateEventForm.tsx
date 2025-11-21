@@ -3016,7 +3016,7 @@ export default function CreateEventForm() {
     }));
   };
 
-  const validateStep = (step: number): boolean => {
+  const validateStep = (step: number): { isValid: boolean; errors: Record<string, string> } => {
     const newErrors: Record<string, string> = {};
 
     switch (step) {
@@ -3167,7 +3167,7 @@ export default function CreateEventForm() {
     }
 
     setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    return { isValid: Object.keys(newErrors).length === 0, errors: newErrors };
   };
 
   // Hàm scroll đến phần tử có lỗi đầu tiên
@@ -3246,7 +3246,8 @@ export default function CreateEventForm() {
   };
 
   const handleNext = () => {
-    if (validateStep(currentStep)) {
+    const validationResult = validateStep(currentStep);
+    if (validationResult.isValid) {
       setValidationError('');
       // Nếu đang ở bước 3 (bước cuối), gọi handleSubmit thay vì chuyển bước
       if (currentStep === STEPS.length) {
@@ -3258,7 +3259,42 @@ export default function CreateEventForm() {
       // Hiển thị thông báo lỗi tổng quát
       const stepNames = ['Thông tin sự kiện', 'Thời gian & Loại vé', 'Cài đặt'];
       const stepName = stepNames[currentStep - 1] || `Bước ${currentStep}`;
-      setValidationError(`Vui lòng nhập đúng thông tin ở phần "${stepName}". Vui lòng kiểm tra và sửa các trường được đánh dấu đỏ.`);
+      
+      // Log errors để debug
+      console.log('Validation failed for step', currentStep, 'Errors:', validationResult.errors);
+      
+      // Tạo danh sách các trường bị lỗi để hiển thị rõ ràng hơn
+      const errorFields = Object.keys(validationResult.errors);
+      let errorMessage = `Vui lòng nhập đúng thông tin ở phần "${stepName}". `;
+      
+      if (errorFields.length > 0) {
+        const fieldLabels: Record<string, string> = {
+          'coverImage': 'ảnh nền sự kiện',
+          'name': 'tên sự kiện',
+          'eventType': 'loại sự kiện',
+          'selectedVenueType': 'địa điểm sự kiện',
+          'venueName': 'tên địa điểm',
+          'customVenue.province': 'tỉnh/thành phố',
+          'customVenue.street': 'số nhà, đường',
+          'organizer.name': 'tên ban tổ chức',
+          'organizer.description': 'thông tin ban tổ chức',
+          'organizer.logo': 'logo ban tổ chức'
+        };
+        
+        const missingFields = errorFields
+          .map(field => fieldLabels[field] || field)
+          .filter(Boolean);
+        
+        if (missingFields.length > 0) {
+          errorMessage += `Vui lòng kiểm tra: ${missingFields.join(', ')}.`;
+        } else {
+          errorMessage += 'Vui lòng kiểm tra và sửa các trường được đánh dấu đỏ.';
+        }
+      } else {
+        errorMessage += 'Vui lòng kiểm tra và sửa các trường được đánh dấu đỏ.';
+      }
+      
+      setValidationError(errorMessage);
       
       // Nếu có lỗi, scroll đến phần tử có lỗi đầu tiên
       scrollToFirstError();
@@ -3277,7 +3313,8 @@ export default function CreateEventForm() {
   const handleSubmit = async () => {
     // Validate all steps before submitting
     for (let step = 1; step <= currentStep; step++) {
-      if (!validateStep(step)) {
+      const validationResult = validateStep(step);
+      if (!validationResult.isValid) {
         // If validation fails, go to the first step with errors
         setCurrentStep(step);
         const stepNames = ['Thông tin sự kiện', 'Thời gian & Loại vé', 'Cài đặt'];
