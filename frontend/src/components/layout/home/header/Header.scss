@@ -797,4 +797,197 @@
     transform: scale(1);
     box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
   }
+} 
+// ============================================================
+// PHẦN BỔ SUNG: SEARCH DROPDOWN (AUTOCOMPLETE)
+// Paste đoạn này xuống dưới cùng file Header.scss
+// ============================================================
+
+.event-header .header-container .desktop-nav .search-container {
+  // QUAN TRỌNG: Thêm relative để làm điểm neo cho dropdown
+  position: relative !important; 
+  overflow: visible !important; 
+
+  // Style cho khung Dropdown
+  .search-dropdown {
+    position: absolute;
+    top: 115%; // Cách thanh search một chút về phía dưới
+    left: 0;
+    width: 100%; // Rộng bằng thanh search
+    background: #ffffff;
+    border-radius: 16px; // Bo tròn đẹp hơn
+    box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.15); // Đổ bóng mượt
+    border: 1px solid #f1f5f9;
+    z-index: 99999;
+    overflow: hidden;
+    animation: dropdownFadeIn 0.2s ease-out;
+    padding: 8px 0; // Khoảng cách đệm trên dưới
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      max-height: 320px; // Giới hạn chiều cao
+      overflow-y: auto; // Cho phép cuộn nếu danh sách dài
+
+      // Tùy chỉnh thanh cuộn cho đẹp
+      &::-webkit-scrollbar {
+        width: 5px;
+      }
+      &::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      &::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 10px;
+      }
+
+      li {
+        padding: 10px 16px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border-bottom: 1px dashed #f1f5f9;
+
+        &:last-child {
+          border-bottom: none;
+        }
+
+        &:hover {
+          background-color: #f8fafc; // Màu nền khi hover
+          padding-left: 20px; // Hiệu ứng đẩy nhẹ sang phải
+        }
+
+        .suggestion-content {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+
+          .icon-type {
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            background: #f0fdf4; // Nền xanh nhạt cho icon
+            border-radius: 50%;
+            flex-shrink: 0;
+          }
+
+          // Style riêng cho icon vé
+          &.type-event .icon-type {
+             background: #fff1f2; // Nền đỏ nhạt cho vé
+          }
+
+          .suggestion-name {
+            font-weight: 600;
+            color: #334155;
+            font-size: 0.9rem;
+            line-height: 1.4;
+            display: block;
+          }
+
+          .suggestion-date {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            font-weight: 500;
+            margin-top: 2px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            
+            &::before {
+              content: "📅";
+              font-size: 0.7rem;
+              opacity: 0.7;
+            }
+          }
+        }
+      }
+    }
+
+    // Thông báo khi không tìm thấy
+    .no-result {
+      padding: 20px;
+      text-align: center;
+      color: #64748b;
+      font-size: 0.9rem;
+      font-style: italic;
+    }
+  }
+}
+// ===========================================
+// UPDATE: STYLE CHO HISTORY & ICONS
+// ===========================================
+
+.event-header .header-container .desktop-nav .search-container .search-dropdown {
+  
+  .history-label {
+    padding: 8px 16px 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  ul li {
+    display: flex;
+    justify-content: space-between; // Để đẩy nút Xóa sang phải
+    align-items: center;
+    
+    .suggestion-content {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1; // Chiếm hết chỗ trống
+
+      .icon-type {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: #f1f5f9; // Nền xám nhạt mặc định
+        color: #64748b;
+        flex-shrink: 0;
+
+        // Style riêng cho icon đồng hồ (History)
+        &.history-icon {
+          background: transparent; // Lịch sử thường không cần nền, hoặc nền trong suốt
+          color: #94a3b8; // Màu nhạt hơn chút
+          border: 1px solid #e2e8f0;
+        }
+
+        svg {
+          width: 16px;
+          height: 16px;
+        }
+      }
+
+      .suggestion-name {
+        font-size: 14px;
+        color: #334155;
+        font-weight: 500;
+      }
+    }
+
+    // Nút xóa lịch sử (chữ X nhỏ)
+    .remove-history-btn {
+      background: none;
+      border: none;
+      color: #cbd5e1;
+      cursor: pointer;
+      padding: 4px 8px;
+      font-size: 14px;
+      transition: all 0.2s;
+      
+      &:hover {
+        color: #ef4444; // Màu đỏ khi hover
+        background-color: #fef2f2;
+        border-radius: 4px;
+      }
+    }
+  }
 }

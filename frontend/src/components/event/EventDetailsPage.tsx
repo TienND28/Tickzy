@@ -1,12 +1,11 @@
-import React from "react";
+import React, { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useAppSelector } from "../../hooks/reduxHooks";
 import { useAuthModal } from "../../contexts/LoginModalContext";
 import "./EventDetailsPage.scss";
 
-// Mock data for different events
+// --- MOCK DATA (GIỮ NGUYÊN) ---
 const eventDetailsData: { [key: string]: any } = {
-  // Regular events (1-17)
   "1": {
     title: "Hội nghị Khởi nghiệp Quốc gia 2025",
     date: "08:00 - 17:00, 15 Tháng 11, 2025",
@@ -195,7 +194,6 @@ const eventDetailsData: { [key: string]: any } = {
     speakers: [{ name: "Vitalik Buterin", role: "Ethereum Founder" }],
     sponsors: ["BINANCE", "COINBASE", "CRYPTO.COM"]
   },
-  // Trending events (101-108)
   "101": {
     title: "CONCERT",
     subtitle: "Minh đoàn viên thôi",
@@ -306,6 +304,16 @@ const defaultEventData = {
   sponsors: []
 };
 
+// Interface cho comment
+interface CommentType {
+  id: number;
+  username: string;
+  avatar: string;
+  rating: number;
+  content: string;
+  date: string;
+}
+
 const EventDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -313,6 +321,59 @@ const EventDetailsPage: React.FC = () => {
   const { openLoginModal } = useAuthModal();
 
   const eventData = eventDetailsData[id || ""] || defaultEventData;
+
+  // --- HELPER: Lấy avatar an toàn ---
+  const getAvatarUrl = (currentUser: any) => {
+    if (currentUser && currentUser.avatar) return currentUser.avatar;
+    // Dùng link icon PNG ổn định
+    return "https://cdn-icons-png.flaticon.com/512/1077/1077114.png"; 
+  };
+
+  // 1. Danh sách comment ban đầu
+  const [comments, setComments] = useState<CommentType[]>([
+    {
+      id: 1,
+      username: "Lê Thị Hạnh Phúc",
+      avatar: "https://ui-avatars.com/api/?name=Le+Thi+Hanh+Phuc&background=random&color=fff",
+      rating: 5,
+      content: "Sự kiện tổ chức rất chuyên nghiệp, mình rất ấn tượng với khâu tiếp đón và chất lượng diễn giả. Sẽ ủng hộ Tickzy trong các sự kiện tới!",
+      date: "2 ngày trước",
+    },
+  ]);
+
+  const [newCommentContent, setNewCommentContent] = useState("");
+  const [newRating, setNewRating] = useState(0); 
+  const [hoverRating, setHoverRating] = useState(0); 
+
+  const handleSubmitComment = () => {
+    // --- BẮT BUỘC ĐĂNG NHẬP MỚI ĐƯỢC COMMENT ---
+    if (!user) {
+        openLoginModal(); 
+        return;
+    }
+    
+    if (!newCommentContent.trim()) return;
+    
+    if (newRating === 0) {
+      alert("Vui lòng chọn số sao đánh giá!");
+      return;
+    }
+
+    const newComment: CommentType = {
+      id: Date.now(),
+      // FIX LỖI TS2339: Bỏ user.username đi, chỉ lấy name hoặc fullName
+      username: user.name || user.fullName || "Người dùng",
+      avatar: getAvatarUrl(user),
+      rating: newRating,
+      content: newCommentContent,
+      date: "Vừa xong",
+    };
+
+    setComments([...comments, newComment]);
+    setNewCommentContent("");
+    setNewRating(0);
+    setHoverRating(0);
+  };
 
   return (
     <div className="event-details-page">
@@ -346,7 +407,6 @@ const EventDetailsPage: React.FC = () => {
               <button 
                 className="buy-ticket-btn" 
                 onClick={() => {
-                  // Tạo thông tin vé để lưu
                   const ticketInfo = {
                     eventInfo: {
                       id: id || "",
@@ -369,11 +429,9 @@ const EventDetailsPage: React.FC = () => {
                   console.log('🎫 [EventDetailsPage] Ticket info:', ticketInfo);
                   
                   if (user) {
-                    // Đã login -> Chuyển thẳng đến trang thanh toán
                     console.log('✅ [EventDetailsPage] User logged in, navigating to checkout');
                     navigate("/checkout", { state: ticketInfo });
                   } else {
-                    // Chưa login -> Lưu thông tin vé và mở login modal
                     console.log('🔒 [EventDetailsPage] User not logged in, saving ticket and opening modal');
                     sessionStorage.setItem('pending_ticket_purchase', JSON.stringify(ticketInfo));
                     sessionStorage.setItem('auth_return_url', '/checkout');
@@ -477,6 +535,140 @@ const EventDetailsPage: React.FC = () => {
               </div>
             </div>
           </div>
+
+          {/* --- PHẦN BÌNH LUẬN & ĐÁNH GIÁ (GRID 2 CỘT) --- */}
+          <div className="comments-section-wrapper">
+            
+            {/* CỘT TRÁI */}
+            <div className="comments-left-column">
+              <h3 className="comments-heading">Đánh giá sự kiện ({comments.length})</h3>
+
+              {/* Form nhập comment */}
+              <div className="comment-input-area">
+                <div className="user-input-row">
+                  <img 
+                    className="current-user-avatar"
+                    src={getAvatarUrl(user)} 
+                    alt="User Avatar"
+                    onError={(e) => {
+                        e.currentTarget.src = "https://cdn-icons-png.flaticon.com/512/1077/1077114.png";
+                    }}
+                  />
+                  <div className="input-wrapper">
+                    <div className="rating-select-mini">
+                      <span className="label">Chấm điểm:</span>
+                      <div className="stars">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <span 
+                            key={star} 
+                            className={star <= (hoverRating || newRating) ? "star filled" : "star"}
+                            onClick={() => setNewRating(star)}
+                            onMouseEnter={() => setHoverRating(star)}
+                            onMouseLeave={() => setHoverRating(0)}
+                          >
+                            ★
+                          </span>
+                        ))}
+                      </div>
+                      {newRating > 0 && <span className="rating-text">({newRating}/5)</span>}
+                    </div>
+                    
+                    <textarea 
+                      className="comment-textarea"
+                      placeholder={user ? "Viết cảm nhận của bạn..." : "Đăng nhập để viết đánh giá..."}
+                      value={newCommentContent}
+                      onChange={(e) => setNewCommentContent(e.target.value)}
+                      rows={3}
+                    />
+                  </div>
+                </div>
+                
+                <div className="comment-submit-action">
+                  <button className="submit-btn" onClick={handleSubmitComment}>
+                      {user ? "Gửi đánh giá" : "Đăng nhập để gửi"}
+                  </button>
+                </div>
+              </div>
+
+              {/* Danh sách comment */}
+              <div className="comments-list">
+                {comments.map((comment) => (
+                  <div key={comment.id} className="comment-item">
+                    <div className="comment-avatar">
+                      <img src={comment.avatar} alt={comment.username} />
+                    </div>
+                    <div className="comment-content-block">
+                      <div className="comment-header">
+                        <span className="username">{comment.username}</span>
+                        <div className="stars-mini">
+                           {[1, 2, 3, 4, 5].map(s => (
+                             <span key={s} className={s <= comment.rating ? "s-filled" : "s-empty"}>★</span>
+                           ))}
+                        </div>
+                        <span className="date">• {comment.date}</span>
+                      </div>
+                      <p className="comment-text">{comment.content}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* CỘT PHẢI: BẢNG ĐIỂM */}
+            <div className="rating-summary-panel">
+              <h4 className="summary-title">Tổng quan đánh giá</h4>
+              
+              <div className="overall-score-box">
+                <div className="big-score">4.8</div>
+                <div className="stars-overall">★★★★★</div>
+                <div className="total-reviews">({comments.length + 120} đánh giá)</div>
+              </div>
+
+              <div className="rating-breakdown">
+                <div className="breakdown-item">
+                  <div className="label-row">
+                    <span>Sự chuyên nghiệp</span>
+                    <span className="percent">92%</span>
+                  </div>
+                  <div className="progress-bar">
+                    <div className="fill" style={{ width: "92%", background: "linear-gradient(90deg, #4facfe 0%, #00f2fe 100%)" }}></div>
+                  </div>
+                </div>
+
+                <div className="breakdown-item">
+                  <div className="label-row">
+                    <span>Trải nghiệm sự kiện</span>
+                    <span className="percent">85%</span>
+                  </div>
+                  <div className="progress-bar">
+                    <div className="fill" style={{ width: "85%", background: "linear-gradient(90deg, #43e97b 0%, #38f9d7 100%)" }}></div>
+                  </div>
+                </div>
+
+                <div className="breakdown-item">
+                  <div className="label-row">
+                    <span>Âm thanh / Ánh sáng</span>
+                    <span className="percent">78%</span>
+                  </div>
+                  <div className="progress-bar">
+                    <div className="fill" style={{ width: "78%", background: "linear-gradient(90deg, #fa709a 0%, #fee140 100%)" }}></div>
+                  </div>
+                </div>
+
+                <div className="breakdown-item">
+                  <div className="label-row">
+                    <span>Quy trình Check-in</span>
+                    <span className="percent">65%</span>
+                  </div>
+                  <div className="progress-bar">
+                    <div className="fill" style={{ width: "65%", background: "linear-gradient(90deg, #f77062 0%, #fe5196 100%)" }}></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+          
         </div>
       </section>
     </div>
