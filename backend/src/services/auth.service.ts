@@ -63,33 +63,6 @@ export const AuthService = {
     return generateToken(userId, res, { sessionId, role: user.role });
   },
 
-  async validateSession(token: string) {
-    const decoded = verifyToken(token);
-    if (!decoded || typeof decoded === "string") return null;
-
-    const { userId, sessionId } = decoded as JwtPayload & { sessionId: string };
-    if (!userId || !sessionId) return null;
-
-    const session = await Session.findOne({ userId, sessionId });
-    if (!session) return null; // => đã logout hoặc token hết hạn
-
-    const user = await User.findById(userId);
-    if (!user) return null;
-
-    // update last active time
-    session.lastActive = new Date();
-    await session.save();
-
-    return user;
-  },
-
-  async getSessionsByUser(userId: string) {
-    const now = new Date();
-    return Session.find({ userId, expiresAt: { $gt: now } })
-      .sort({ lastActive: -1 })
-      .lean();
-  },
-
   /** ────────────────────────────────
    *   Authentication
    *  ──────────────────────────────── */

@@ -25,6 +25,7 @@ import districtRoutes from "./routes/location/district.route";
 import wardRoutes from "./routes/location/ward.route";
 import emailRouter from "./routes/email.route";
 import chatRouter from "./routes/chat.routes";
+import sessionRouter from "./routes/session.route";
 
 const app = express();
 const httpServer = createServer(app);
@@ -63,6 +64,7 @@ app.use("/api/districts", districtRoutes);
 app.use("/api/wards", wardRoutes);
 app.use("/api/event-types", eventTypeRouter);
 app.use("/api/events", eventRouter);
+app.use("/api/sessions", sessionRouter);
 
 app.get("/", (req, res) => {
   res.send("Event Management System API is running");
