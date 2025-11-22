@@ -16,6 +16,8 @@ interface User {
 }
 
 const PAGE_SIZE = 10;
+const DEFAULT_TEMP_PASSWORD = 'TempPassword123!';
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const UserManagement: React.FC = () => {
   const { t } = useTranslation();
@@ -29,6 +31,15 @@ const UserManagement: React.FC = () => {
   const [detailUser, setDetailUser] = useState<User | null>(null);
   const [form, setForm] = useState({
     name: '', email: '', role: 'attendee' as User['role'], status: 'active' as User['status'], avatar: ''
+  });
+  
+  // Confirmation Modal State
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [confirmConfig, setConfirmConfig] = useState({
+    title: '',
+    message: '',
+    onConfirm: () => {},
+    onCancel: () => {}
   });
 
   const [currentPage, setCurrentPage] = useState(1);
@@ -108,6 +119,20 @@ const UserManagement: React.FC = () => {
 
   const removeAvatar = () => {
     setForm({ ...form, avatar: '' });
+  };
+
+  // Confirmation Modal Helper
+  const showConfirmation = (title: string, message: string, onConfirm: () => void) => {
+    setConfirmConfig({
+      title,
+      message,
+      onConfirm: () => {
+        onConfirm();
+        setShowConfirmModal(false);
+      },
+      onCancel: () => setShowConfirmModal(false)
+    });
+    setShowConfirmModal(true);
   };
   
   // Helper function để map AdminUser từ adminService sang User interface
@@ -373,38 +398,36 @@ const UserManagement: React.FC = () => {
   };
 
   const handleDeleteUsers = async () => {
-    if (!window.confirm(
-      `⚠️ Hành động này sẽ XÓA VĨNH VIỄN ${selectedUsers.length} tài khoản đã chọn.\n\n` +
-      `Dữ liệu sẽ bị loại bỏ khỏi hệ thống và không thể khôi phục.\n\n` +
-      `Bạn có chắc chắn muốn tiếp tục?`
-    )) {
-      return;
-    }
-    
-    try {
-      console.log('⚠️ [UserManagement] Permanently deleting users:', selectedUsers);
-      await Promise.all(selectedUsers.map(id => adminService.deleteUserPermanently(id)));
-      
-      console.log('✅ [UserManagement] All selected users permanently removed');
-      
-      const deletedCount = selectedUsers.length;
-      await loadUsers(currentPage);
-      setSelectedUsers([]);
-      
-      // Show success message
-      console.log(`✅ ${deletedCount} users deleted successfully`);
-    } catch (error: any) {
-      console.error('❌ [UserManagement] Error deleting users:', error);
-      console.error('❌ [UserManagement] Error details:', {
-        message: error.message,
-        response: error.response?.data,
-        status: error.response?.status
-      });
-      
-      // Hiển thị error message từ API hoặc fallback
-      const errorMessage = error.message || t('user.deleteError') || 'Không thể xóa users';
-      alert(errorMessage);
-    }
+    showConfirmation(
+      'Xóa vĩnh viễn tài khoản?',
+      `Hành động này sẽ XÓA VĨNH VIỄN ${selectedUsers.length} tài khoản đã chọn. Dữ liệu sẽ bị loại bỏ khỏi hệ thống và không thể khôi phục. Bạn có chắc chắn muốn tiếp tục?`,
+      async () => {
+        try {
+          console.log('⚠️ [UserManagement] Permanently deleting users:', selectedUsers);
+          await Promise.all(selectedUsers.map(id => adminService.deleteUserPermanently(id)));
+          
+          console.log('✅ [UserManagement] All selected users permanently removed');
+          
+          const deletedCount = selectedUsers.length;
+          await loadUsers(currentPage);
+          setSelectedUsers([]);
+          
+          // Show success message
+          console.log(`✅ ${deletedCount} users deleted successfully`);
+        } catch (error: any) {
+          console.error('❌ [UserManagement] Error deleting users:', error);
+          console.error('❌ [UserManagement] Error details:', {
+            message: error.message,
+            response: error.response?.data,
+            status: error.response?.status
+          });
+          
+          // Hiển thị error message từ API hoặc fallback
+          const errorMessage = error.message || t('user.deleteError') || 'Không thể xóa users';
+          alert(errorMessage);
+        }
+      }
+    );
   };
 
   const getRoleBadge = (role: string) => {
@@ -435,28 +458,48 @@ const UserManagement: React.FC = () => {
   };
 
   const saveUser = async () => {
-    if (!form.name.trim() || !form.email.trim()) { 
+    const trimmedName = form.name.trim();
+    const trimmedEmail = form.email.trim().toLowerCase();
+
+    if (!trimmedName || !trimmedEmail) { 
       alert(t('user.enterNameAndEmail')); 
       return; 
     }
+
+    if (!EMAIL_REGEX.test(trimmedEmail)) {
+      alert(t('user.invalidEmail') || 'Email không hợp lệ');
+      return;
+    }
+
+    const emailExists = users.some((user) => 
+      user.email.toLowerCase() === trimmedEmail &&
+      (!editingUser || user.id !== editingUser.id)
+    );
+
+    if (emailExists) {
+      alert(t('user.emailAlreadyExists') || 'Email đã tồn tại trong hệ thống');
+      return;
+    }
+
+    const normalizedPayload = {
+      name: trimmedName,
+      email: trimmedEmail,
+      role: form.role,
+      isActive: form.status === 'active',
+      avatar: form.avatar || undefined,
+    };
     
     try {
       if (editingUser) {
         // Update existing user
-        await adminService.updateUser(editingUser.id, {
-          name: form.name,
-          email: form.email,
-          role: form.role, // Frontend và backend đều dùng 'attendee'
-          isActive: form.status === 'active',
-        });
+        await adminService.updateUser(editingUser.id, normalizedPayload);
       } else {
         // Create new user - Note: Backend requires password, but we'll use a default
         // In real app, you should ask for password or generate one
         await adminService.createUser({
-          name: form.name,
-          email: form.email,
-          password: 'TempPassword123!', // TODO: Should ask user for password or generate one
-          role: form.role, // Frontend và backend đều dùng 'attendee'
+          ...normalizedPayload,
+          password: DEFAULT_TEMP_PASSWORD, // TODO: Should ask user for password or generate one
+          isVerified: true,
         });
       }
       
@@ -476,37 +519,35 @@ const UserManagement: React.FC = () => {
     const user = users.find(u => u.id === id);
     const userName = user?.name || user?.email || 'user này';
     
-    if (!window.confirm(
-      `⚠️ Hành động này sẽ XÓA VĨNH VIỄN tài khoản ${userName}.\n\n` +
-      `Dữ liệu sẽ bị loại bỏ khỏi hệ thống và không thể khôi phục.\n\n` +
-      `Bạn có chắc chắn muốn tiếp tục?`
-    )) {
-      return;
-    }
-    
-    try {
-      console.log('⚠️ [UserManagement] Permanently deleting user:', id, userName);
-      
-      await adminService.deleteUserPermanently(id);
-      
-      console.log('✅ [UserManagement] User permanently deleted');
-      
-      await loadUsers(currentPage);
-      
-      // Show success message
-      console.log(`✅ User ${userName} deleted successfully`);
-    } catch (error: any) {
-      console.error('❌ [UserManagement] Error deleting user:', error);
-      console.error('❌ [UserManagement] Error details:', {
-        message: error.message,
-        response: error.response?.data,
-        status: error.response?.status
-      });
-      
-      // Hiển thị error message từ API hoặc fallback
-      const errorMessage = error.message || t('user.deleteError') || 'Không thể xóa user';
-      alert(errorMessage);
-    }
+    showConfirmation(
+      'Xóa vĩnh viễn tài khoản?',
+      `Hành động này sẽ XÓA VĨNH VIỄN tài khoản ${userName}. Dữ liệu sẽ bị loại bỏ khỏi hệ thống và không thể khôi phục. Bạn có chắc chắn muốn tiếp tục?`,
+      async () => {
+        try {
+          console.log('⚠️ [UserManagement] Permanently deleting user:', id, userName);
+          
+          await adminService.deleteUserPermanently(id);
+          
+          console.log('✅ [UserManagement] User permanently deleted');
+          
+          await loadUsers(currentPage);
+          
+          // Show success message
+          console.log(`✅ User ${userName} deleted successfully`);
+        } catch (error: any) {
+          console.error('❌ [UserManagement] Error deleting user:', error);
+          console.error('❌ [UserManagement] Error details:', {
+            message: error.message,
+            response: error.response?.data,
+            status: error.response?.status
+          });
+          
+          // Hiển thị error message từ API hoặc fallback
+          const errorMessage = error.message || t('user.deleteError') || 'Không thể xóa user';
+          alert(errorMessage);
+        }
+      }
+    );
   };
 
   const openDetail = (u: User) => {
@@ -1044,6 +1085,39 @@ const UserManagement: React.FC = () => {
                 </button>
                 <button className="btn btn-primary" onClick={() => { setDetailUser(null); openEdit(detailUser); }}>
                   {t('user.edit')}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Custom Confirmation Modal */}
+      {showConfirmModal && (
+        <div className="confirmation-modal-overlay" onClick={() => setShowConfirmModal(false)}>
+          <div className="confirmation-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="confirmation-modal-content">
+              <div className="confirmation-icon">
+                ⚠️
+              </div>
+              <h3 className="confirmation-title">
+                {confirmConfig.title}
+              </h3>
+              <p className="confirmation-message">
+                {confirmConfig.message}
+              </p>
+              <div className="confirmation-actions">
+                <button 
+                  className="confirmation-btn btn-cancel"
+                  onClick={confirmConfig.onCancel}
+                >
+                  Hủy bỏ
+                </button>
+                <button 
+                  className="confirmation-btn btn-confirm"
+                  onClick={confirmConfig.onConfirm}
+                >
+                  Xác nhận
                 </button>
               </div>
             </div>

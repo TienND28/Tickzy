@@ -41,6 +41,9 @@ export interface CreateUserRequest {
   email: string;
   password: string;
   role: 'admin' | 'organizer' | 'attendee';
+  isActive?: boolean;
+  isVerified?: boolean;
+  avatar?: string | null;
 }
 
 export interface UpdateUserRequest {
@@ -49,6 +52,7 @@ export interface UpdateUserRequest {
   role?: 'admin' | 'organizer' | 'attendee';
   isActive?: boolean;
   isVerified?: boolean;
+  avatar?: string | null;
 }
 
 // ===========================================
