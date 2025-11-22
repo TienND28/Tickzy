@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, PieChart, BarChart3, Receipt, CheckCircle, Edit, Clock, Megaphone } from 'lucide-react';
-import { Event } from '../../../services/eventService';
+import { Event, getOrganizerEventById } from '../../../services/eventService';
 import SummaryContent from './SummaryContent';
 import AnalysisContent from './AnalysisContent';
 import OrderList from './OrderList';
@@ -22,18 +22,33 @@ const EventManagementPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!eventId) {
-      setLoading(false);
-      return;
-    }
-    
-    // Get from localStorage
-    const localEvents: Event[] = JSON.parse(localStorage.getItem('pendingEvents') || '[]');
-    const localEvent = localEvents.find(e => e._id === eventId);
-    if (localEvent) {
-      setEventData(localEvent);
-    }
-    setLoading(false);
+    const fetchEvent = async () => {
+      if (!eventId) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        // Ưu tiên lấy từ backend để luôn đồng bộ DB
+        const event = await getOrganizerEventById(eventId);
+        setEventData(event);
+      } catch (error) {
+        console.error('Error fetching event from backend, fallback to localStorage:', error);
+        try {
+          const localEvents: Event[] = JSON.parse(localStorage.getItem('myEvents') || '[]');
+          const localEvent = localEvents.find(e => (e as any)._id === eventId || (e as any).id === eventId);
+          if (localEvent) {
+            setEventData(localEvent);
+          }
+        } catch (storageError) {
+          console.error('Error reading local events:', storageError);
+        }
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchEvent();
   }, [eventId]);
 
   // Update activeMenu when menu param changes

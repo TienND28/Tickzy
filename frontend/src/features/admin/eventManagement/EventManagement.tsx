@@ -124,10 +124,10 @@ const EventManagement: React.FC = () => {
         try {
           apiEvents = await adminService.getAllEvents({
             status: backendStatus,
-            q: searchTerm || undefined,
-            page: 1,
-            limit: 100,
-          });
+          q: searchTerm || undefined,
+          page: 1,
+          limit: 100,
+        });
           
           console.log('📥 [EventManagement] Received events from admin API:', {
             count: apiEvents.length,
@@ -476,7 +476,7 @@ const EventManagement: React.FC = () => {
       }
 
       let result;
-      if (editingEvent) {
+    if (editingEvent) {
         // Update existing event
         // Ensure eventId is in correct format (could be _id or id)
         const eventId = editingEvent.id;
@@ -494,7 +494,7 @@ const EventManagement: React.FC = () => {
           console.error('❌ [EventManagement] Update error:', updateError);
           throw updateError;
         }
-      } else {
+    } else {
         // Create new event
         console.log('📤 [EventManagement] Creating event:', eventData);
         
@@ -559,7 +559,7 @@ const EventManagement: React.FC = () => {
       });
       
       setEvents(mappedEvents);
-      setShowAddModal(false);
+    setShowAddModal(false);
     } catch (error: any) {
       console.error('❌ [EventManagement] Error saving event:', error);
       alert(error.message || 'Không thể lưu sự kiện. Vui lòng thử lại.');
@@ -750,6 +750,7 @@ const EventManagement: React.FC = () => {
     <div className={`event-management ${isDarkMode ? 'dark-theme' : ''}`}>
       <AdminPageHeader 
         title={t('event.management')}
+        showBackButton={false}
         rightContent={
           <button className="btn btn-primary" onClick={openCreate}>
             <span className="btn-icon">🎪</span>
@@ -1097,7 +1098,7 @@ const EventManagement: React.FC = () => {
                         >
                           {eventType.name}
                           {!eventType.isActive ? ' (Inactive)' : ''}
-                        </option>
+                      </option>
                       ))
                     ) : (
                       <option value="" disabled>Đang tải loại sự kiện...</option>

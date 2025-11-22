@@ -19,22 +19,22 @@ const EmailVerificationPage: React.FC = () => {
         params.set('email_verified', 'false');
         if (message) {
           params.set('error', message);
-        }
-      }
+            }
+          }
       navigate(`/?${params.toString()}`, { replace: true });
     };
 
     const verify = async () => {
       if (emailParam) {
         sessionStorage.setItem('verified_email', emailParam);
-      }
+          }
 
       try {
         if (verified === 'true') {
           redirectWithStatus('success');
           return;
         }
-
+        
         if (!token) {
           redirectWithStatus('error', 'Thiếu mã xác thực email');
           return;

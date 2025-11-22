@@ -1205,3 +1205,153 @@ html {
     border-color: rgba(255, 255, 255, 0.5);
   }
 }
+/* =========================================
+   1. Style cho Comment trong Upcoming Events
+   (Hiệu ứng kính mờ trên nền ảnh tối)
+   ========================================= */
+.upcoming-card {
+  // ... các code cũ của bạn ...
+
+  .upcoming-content {
+    // ... các code cũ ...
+
+    // --- BẮT ĐẦU CODE MỚI ---
+    .event-social-proof {
+      margin-top: 12px;
+      margin-bottom: 16px;
+      animation: fadeInUp 0.5s ease-out;
+
+      .comment-bubble {
+        // Hiệu ứng kính mờ (Glassmorphism)
+        background: rgba(255, 255, 255, 0.1); 
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 12px;
+        padding: 10px 12px;
+        backdrop-filter: blur(8px); // Làm mờ hậu cảnh
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        transition: transform 0.2s ease, background 0.2s ease;
+
+        &:hover {
+          transform: translateY(-2px);
+          background: rgba(255, 255, 255, 0.15);
+          border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .comment-header {
+          display: flex;
+          align-items: center;
+          margin-bottom: 6px;
+
+          .user-avatar {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            margin-right: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            object-fit: cover;
+          }
+
+          .user-info {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+
+            .user-name {
+              font-size: 0.85rem;
+              font-weight: 600;
+              color: #ffffff;
+              text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+            }
+
+            .rating {
+              font-size: 0.7rem;
+              color: #ffd700; // Màu vàng gold
+              letter-spacing: 1px;
+            }
+          }
+        }
+
+        .comment-text {
+          font-size: 0.85rem;
+          color: #f0f0f0; // Màu chữ trắng ngà cho dễ đọc
+          font-style: italic;
+          line-height: 1.4;
+          margin: 0;
+          
+          // Giới hạn 2 dòng, nếu dài quá hiện dấu ...
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+        }
+      }
+    }
+    // --- KẾT THÚC CODE MỚI ---
+  }
+}
+
+/* =========================================
+   2. Style cho Review trong Experience Venues
+   (Style sạch, nổi bật trên nền trắng)
+   ========================================= */
+.venue-card {
+  // ... các code cũ của bạn ...
+
+  .venue-content {
+    // ... các code cũ ...
+
+    // --- BẮT ĐẦU CODE MỚI ---
+    .venue-review-snippet {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-top: 16px;
+      margin-bottom: 16px;
+      padding: 12px;
+      background-color: #f8f9fa; // Màu xám rất nhạt
+      border-radius: 8px;
+      border-left: 4px solid #6c5ce7; // Viền trái màu tím thương hiệu tạo điểm nhấn
+      transition: background-color 0.2s ease;
+
+      &:hover {
+        background-color: #f1f3f5; // Đậm hơn chút khi hover
+      }
+
+      .review-icon {
+        font-size: 1.2rem;
+        line-height: 1;
+        margin-top: 2px; // Căn chỉnh icon thẳng hàng với dòng đầu
+      }
+
+      .review-content {
+        font-size: 0.9rem;
+        line-height: 1.5;
+        color: #495057;
+
+        .review-user {
+          color: #2d3436;
+          font-weight: 700;
+          margin-right: 4px;
+        }
+
+        .review-text {
+          color: #636e72;
+          // Không để italic ở đây để trông hiện đại hơn, hoặc tùy bạn
+        }
+      }
+    }
+    // --- KẾT THÚC CODE MỚI ---
+  }
+}
+
+/* Animation xuất hiện nhẹ nhàng */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
