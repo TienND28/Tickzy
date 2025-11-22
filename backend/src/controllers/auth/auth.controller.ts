@@ -4,6 +4,7 @@ import { AuthService } from "../../services/auth.service";
 import { LoginDto, RegisterDto } from "../../dtos/auth.dto";
 import { validateInput } from "../../utils/validation/validateInput";
 import { ENV } from "../../configs/env";
+import { SessionService } from "../../services/session.service";
 
 /** ────────────────────────────────
  *  Login Controller
@@ -142,7 +143,7 @@ export const getSessions = async (req: Request, res: Response) => {
     if (currentUser.role === 'admin' && req.query.userId) {
       userId = String(req.query.userId);
     }
-    const sessions = await AuthService.getSessionsByUser(userId);
+    const sessions = await SessionService.getSessionsByUser(userId);
     return res.json({ sessions });
   } catch (error: any) {
     return res.status(500).json({ message: 'Failed to get sessions', detail: error.message });
