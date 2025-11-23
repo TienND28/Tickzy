@@ -15,8 +15,8 @@ import {
   Upload,
   Move,
 } from 'lucide-react';
-import { submitEventReview } from '../../../services/reviewService';
-import Toast from '../../../components/common/Toast/Toast';
+import { submitEventReview } from '../../../../services/reviewService';
+import Toast from '../../../../components/common/Toast/Toast';
 import './EventReviewDetailPage.scss';
 
 // Types

@@ -4,7 +4,7 @@
  */
 
 import axiosClient from '../api/axiosClient';
-import { EventData, ReviewFormData } from '../features/user/review/EventReviewDetailPage';
+import { EventData, ReviewFormData } from '../features/user/review/detail/EventReviewDetailPage';
 
 // Mock data for development
 const MOCK_EVENTS: Record<string, EventData> = {
