@@ -11,6 +11,7 @@
   transition: width 0.3s ease;
   z-index: 1000;
   box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
   &.collapsed {
     width: 70px;
@@ -25,15 +26,11 @@
       align-items: center;
       gap: 12px;
 
-      .logo-icon {
-        font-size: 24px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 40px;
-        height: 40px;
-        background: rgba(255, 255, 255, 0.2);
-        border-radius: 8px;
+      .logo-image {
+        width: 50px;
+        height: 50px;
+        object-fit: contain;
+        filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.2));
       }
 
       .logo-text {
@@ -51,7 +48,8 @@
         .logo-subtitle {
           font-size: 12px;
           opacity: 0.8;
-          font-weight: 400;
+          font-weight: 500;
+          letter-spacing: 0.02em;
         }
       }
     }
@@ -252,12 +250,17 @@
         height: 20px;
       }
 
+      .collapse-text {
+        font-weight: 600;
+      }
     }
   }
 
-  &.collapsed .collapse-btn {
+  &.collapsed {
+    .collapse-btn {
     justify-content: center;
     padding: 12px;
+    }
   }
 }
 

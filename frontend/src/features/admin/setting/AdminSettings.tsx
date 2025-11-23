@@ -131,6 +131,7 @@ const AdminSettings: React.FC = () => {
       {/* Page Header */}
       <AdminPageHeader 
         title={t('settings.title')}
+        showBackButton={false}
       />
 
       {/* Settings Container */}

@@ -69,10 +69,10 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
     <aside className={`admin-sidebar ${collapsed ? 'collapsed' : ''}`}>
       <div className="sidebar-header">
         <div className="logo">
-          <span className="logo-icon">🎉</span>
+          <img src="/Logo.png" alt="Tickzy" className="logo-image" />
           {!collapsed && (
             <div className="logo-text">
-              <span className="logo-title">EventHub</span>
+              <span className="logo-title">Tickzy</span>
               <span className="logo-subtitle">Admin Panel</span>
             </div>
           )}
@@ -153,6 +153,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
           <span className="collapse-icon">
             {collapsed ? '▶' : '◀'}
           </span>
+          {!collapsed && <span className="collapse-text">{t('sidebar.collapse')}</span>}
         </button>
       </div>
     </aside>
