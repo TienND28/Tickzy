@@ -1,19 +1,17 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import {
-  ArrowLeft,
-  Image as ImageIcon,
-  Send,
-  CheckCircle2,
+  Star,
   Loader2,
   X,
+  Send,
   Calendar,
   MapPin,
-  Upload,
-  Move,
+  Image as ImageIcon,
+  ArrowLeft,
 } from 'lucide-react';
 import { submitEventReview, getEventById } from '../../../../services/reviewService';
 import Toast from '../../../../components/common/Toast/Toast';
@@ -33,33 +31,71 @@ export interface EventData {
 }
 
 export interface ReviewFormData {
+  overallRating?: number;
+  soundQuality?: number;
+  checkInExperience?: number;
+  valueForMoney?: number;
+  artistInteraction?: number;
   tags?: string[];
   text?: string;
-  media?: File[];
+  images?: File[];
   anonymous: boolean;
 }
 
 const reviewSchema = yup.object({
-  tags: yup.array().of(yup.string()).default([]),
+  overallRating: yup.number().min(1).max(5).optional(),
+  soundQuality: yup.number().min(1).max(5).optional(),
+  checkInExperience: yup.number().min(1).max(5).optional(),
+  valueForMoney: yup.number().min(1).max(5).optional(),
+  artistInteraction: yup.number().min(1).max(5).optional(),
+  tags: yup.array().of(yup.string()).max(3).default([]),
   text: yup.string().default(''),
-  media: yup.array().of(yup.mixed<File>()).default([]),
   anonymous: yup.boolean().default(false),
+}).test('has-content', 'Vui lòng nhập góp ý hoặc chọn ít nhất một tag nhanh', function(value) {
+  const hasText = value.text?.trim() && value.text.trim().length > 0;
+  const hasTags = value.tags && value.tags.length > 0;
+  return hasText || hasTags;
 });
 
-// Tag Selector Component (inline)
-const suggestedTags = [
-  'Âm thanh tốt',
-  'Check-in chậm',
-  'Chỗ ngồi thoải mái',
-  'Giá quá cao',
-  'Tổ chức tốt',
-  'Thức ăn ngon',
-  'Giao thông thuận tiện',
-  'Nhân viên thân thiện',
-  'Không gian đẹp',
-  'Thiếu chỗ đậu xe',
+// Quick Tags
+const quickTags = [
+  '#ÂmThanhTuyệtVời',
+  '#MãnNhãn',
+  '#AnNinhKém',
+  '#SẽThamGiaLầnNữa',
+  '#QuáĐông',
+  '#XếpHàngLâu',
 ];
 
+// Star Rating Component
+interface StarRatingProps {
+  value: number;
+  onChange: (value: number) => void;
+  label: string;
+}
+
+const StarRating: React.FC<StarRatingProps> = ({ value, onChange, label }) => {
+  return (
+    <div className="star-rating-group">
+      <label className="rating-label">{label}</label>
+      <div className="star-rating">
+        {[1, 2, 3, 4, 5].map((star) => (
+          <button
+            key={star}
+            type="button"
+            className={`star-btn ${value >= star ? 'active' : ''}`}
+            onClick={() => onChange(star)}
+            aria-label={`${star} sao`}
+          >
+            <Star size={32} fill={value >= star ? 'currentColor' : 'none'} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// Tag Selector Component
 interface TagSelectorProps {
   value: string[];
   onChange: (tags: string[]) => void;
@@ -70,252 +106,29 @@ const TagSelector: React.FC<TagSelectorProps> = ({ value, onChange }) => {
     if (value.includes(tag)) {
       onChange(value.filter((t) => t !== tag));
     } else {
-      onChange([...value, tag]);
+      if (value.length < 3) {
+        onChange([...value, tag]);
+      }
     }
-  };
-
-  const handleRemoveTag = (tag: string) => {
-    onChange(value.filter((t) => t !== tag));
   };
 
   return (
     <div className="tag-selector">
-      <div className="suggested-tags">
-        {suggestedTags.map((tag) => (
+      <div className="tag-list">
+        {quickTags.map((tag) => (
           <button
             key={tag}
             type="button"
-            className={`suggested-tag ${value.includes(tag) ? 'active' : ''}`}
+            className={`tag-chip ${value.includes(tag) ? 'selected' : ''}`}
             onClick={() => handleTagToggle(tag)}
-            aria-label={`Chọn tag ${tag}`}
+            disabled={!value.includes(tag) && value.length >= 3}
           >
             {tag}
           </button>
         ))}
       </div>
-
       {value.length > 0 && (
-        <div className="selected-tags">
-          <span className="selected-label">Đã chọn:</span>
-          {value.map((tag) => (
-            <span key={tag} className="selected-tag">
-              {tag}
-              <button
-                type="button"
-                className="remove-tag-btn"
-                onClick={() => handleRemoveTag(tag)}
-                aria-label={`Xóa tag ${tag}`}
-              >
-                <X size={14} />
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-};
-
-// Media Uploader Component (inline)
-interface MediaUploaderProps {
-  value: File[];
-  onChange: (files: File[]) => void;
-  maxFiles?: number;
-}
-
-const MediaUploader: React.FC<MediaUploaderProps> = ({ value, onChange, maxFiles = 6 }) => {
-  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
-  const [previewUrls, setPreviewUrls] = useState<string[]>([]);
-
-  // Generate preview URLs
-  useEffect(() => {
-    const urls = value.map((file) => URL.createObjectURL(file));
-    setPreviewUrls(urls);
-
-    return () => {
-      urls.forEach((url) => URL.revokeObjectURL(url));
-    };
-  }, [value]);
-
-  const compressImage = async (file: File): Promise<File> => {
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const maxWidth = 1920;
-          const maxHeight = 1080;
-          let width = img.width;
-          let height = img.height;
-
-          if (width > height) {
-            if (width > maxWidth) {
-              height = (height * maxWidth) / width;
-              width = maxWidth;
-            }
-          } else {
-            if (height > maxHeight) {
-              width = (width * maxHeight) / height;
-              height = maxHeight;
-            }
-          }
-
-          canvas.width = width;
-          canvas.height = height;
-
-          const ctx = canvas.getContext('2d');
-          ctx?.drawImage(img, 0, 0, width, height);
-
-          canvas.toBlob(
-            (blob) => {
-              if (blob) {
-                const compressedFile = new File([blob], file.name, {
-                  type: 'image/jpeg',
-                  lastModified: Date.now(),
-                });
-                resolve(compressedFile);
-              } else {
-                resolve(file);
-              }
-            },
-            'image/jpeg',
-            0.8
-          );
-        };
-        img.src = e.target?.result as string;
-      };
-      reader.readAsDataURL(file);
-    });
-  };
-
-  const handleFileSelect = useCallback(async (files: FileList | null) => {
-    if (!files) return;
-
-    const newFiles: File[] = [];
-    const remainingSlots = maxFiles - value.length;
-
-    for (let i = 0; i < Math.min(files.length, remainingSlots); i++) {
-      const file = files[i];
-      if (file.type.startsWith('image/')) {
-        try {
-          const compressed = await compressImage(file);
-          newFiles.push(compressed);
-        } catch (error) {
-          console.error('Error compressing image:', error);
-          newFiles.push(file);
-        }
-      }
-    }
-
-    onChange([...value, ...newFiles]);
-  }, [value, maxFiles, onChange]);
-
-  const handleDrop = useCallback(
-    async (e: React.DragEvent) => {
-      e.preventDefault();
-      const files = e.dataTransfer.files;
-      await handleFileSelect(files);
-    },
-    [handleFileSelect]
-  );
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-  };
-
-  const handleRemove = (index: number) => {
-    const newFiles = value.filter((_, i) => i !== index);
-    onChange(newFiles);
-  };
-
-  const handleReorder = (fromIndex: number, toIndex: number) => {
-    const newFiles = [...value];
-    const [removed] = newFiles.splice(fromIndex, 1);
-    newFiles.splice(toIndex, 0, removed);
-    onChange(newFiles);
-  };
-
-  const handleImageClick = (index: number) => {
-    const url = previewUrls[index];
-    if (url) {
-      window.open(url, '_blank');
-    }
-  };
-
-  return (
-    <div className="media-uploader">
-      {value.length < maxFiles && (
-        <div
-          className="upload-area"
-          onDrop={handleDrop}
-          onDragOver={handleDragOver}
-        >
-          <input
-            type="file"
-            id="media-upload"
-            multiple
-            accept="image/*"
-            onChange={(e) => handleFileSelect(e.target.files)}
-            className="upload-input"
-            aria-label="Upload images"
-          />
-          <label htmlFor="media-upload" className="upload-label">
-            <Upload size={32} />
-            <span>Kéo thả ảnh vào đây hoặc click để chọn</span>
-            <span className="upload-hint">Tối đa {maxFiles} ảnh (JPG, PNG)</span>
-          </label>
-        </div>
-      )}
-
-      {value.length > 0 && (
-        <div className="media-gallery">
-          {value.map((file, index) => (
-            <div
-              key={index}
-              className="media-item"
-              draggable
-              onDragStart={() => setDraggedIndex(index)}
-              onDragOver={(e) => {
-                e.preventDefault();
-                if (draggedIndex !== null && draggedIndex !== index) {
-                  handleReorder(draggedIndex, index);
-                  setDraggedIndex(index);
-                }
-              }}
-              onDragEnd={() => setDraggedIndex(null)}
-            >
-              <div className="media-preview" onClick={() => handleImageClick(index)}>
-                <img src={previewUrls[index]} alt={`Preview ${index + 1}`} />
-                <div className="media-overlay">
-                  <ImageIcon size={20} />
-                </div>
-              </div>
-              <div className="media-actions">
-                <button
-                  type="button"
-                  className="reorder-btn"
-                  aria-label="Sắp xếp lại"
-                >
-                  <Move size={16} />
-                </button>
-                <button
-                  type="button"
-                  className="remove-btn"
-                  onClick={() => handleRemove(index)}
-                  aria-label="Xóa ảnh"
-                >
-                  <X size={16} />
-                </button>
-              </div>
-              {index === 0 && <span className="primary-badge">Ảnh chính</span>}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {value.length >= maxFiles && (
-        <p className="max-files-message">Đã đạt tối đa {maxFiles} ảnh</p>
+        <p className="tag-count">Đã chọn: {value.length}/3</p>
       )}
     </div>
   );
@@ -326,31 +139,32 @@ const EventReviewDetailPage: React.FC = () => {
   const navigate = useNavigate();
 
   const [eventData, setEventData] = useState<EventData | null>(null);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [showSubmitModal, setShowSubmitModal] = useState(false);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error'; isVisible: boolean } | null>(null);
+  const [uploadedImages, setUploadedImages] = useState<{ id: string; file: File; preview: string }[]>([]);
+  const [textareaContent, setTextareaContent] = useState<string>('');
+  const [enlargedImage, setEnlargedImage] = useState<string | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Load event data based on eventId
+  // Load event data
   useEffect(() => {
     const loadEventData = async () => {
       if (!eventId) {
         setError('Event ID không hợp lệ');
-        setLoading(false);
         return;
       }
 
       try {
-        setLoading(true);
         setError(null);
         const event = await getEventById(eventId);
         setEventData(event);
       } catch (err: any) {
         console.error('Error loading event:', err);
         setError(err.message || 'Không thể tải thông tin sự kiện');
-      } finally {
-        setLoading(false);
       }
     };
 
@@ -365,47 +179,184 @@ const EventReviewDetailPage: React.FC = () => {
   } = useForm<ReviewFormData>({
     resolver: yupResolver(reviewSchema) as any,
     defaultValues: {
+      overallRating: 0,
+      soundQuality: 0,
+      checkInExperience: 0,
+      valueForMoney: 0,
+      artistInteraction: 0,
       tags: [],
       text: '',
-      media: [],
+      images: [],
       anonymous: false,
     },
   });
 
+  // Register text field and merge refs
+  const { ref: registerRef, ...registerProps } = register('text');
+
   const watchedValues = watch();
+
+  // Handle rating changes
+  const handleOverallRatingChange = (value: number) => {
+    setValue('overallRating', value);
+  };
+
+  const handleSoundQualityChange = (value: number) => {
+    setValue('soundQuality', value);
+  };
+
+  const handleCheckInExperienceChange = (value: number) => {
+    setValue('checkInExperience', value);
+  };
+
+  const handleValueForMoneyChange = (value: number) => {
+    setValue('valueForMoney', value);
+  };
+
+  const handleArtistInteractionChange = (value: number) => {
+    setValue('artistInteraction', value);
+  };
 
   // Handle tag change
   const handleTagsChange = (tags: string[]) => {
     setValue('tags', tags);
   };
 
-  // Handle media change
-  const handleMediaChange = (files: File[]) => {
-    setValue('media', files);
+  // Handle image upload
+  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = event.target.files;
+    if (!files || files.length === 0) return;
+
+    Array.from(files).forEach((file) => {
+      if (!file.type.startsWith('image/')) {
+        setToast({
+          message: 'Vui lòng chọn file ảnh',
+          type: 'error',
+          isVisible: true,
+        });
+        return;
+      }
+
+      // Validate file size (max 10MB)
+      if (file.size > 10 * 1024 * 1024) {
+        setToast({
+          message: 'Kích thước file không được vượt quá 10MB',
+          type: 'error',
+          isVisible: true,
+        });
+        return;
+      }
+
+      const id = `img-${Date.now()}-${Math.random()}`;
+      const preview = URL.createObjectURL(file);
+      
+      setUploadedImages((prev) => [...prev, { id, file, preview }]);
+      
+      // Update form data
+      const currentImages = watch('images') || [];
+      setValue('images', [...currentImages, file]);
+    });
+
+    // Reset input
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
   };
+
+  // Handle remove image
+  const handleRemoveImage = (imageId: string) => {
+    setUploadedImages((prev) => {
+      const imageToRemove = prev.find((img) => img.id === imageId);
+      if (imageToRemove) {
+        URL.revokeObjectURL(imageToRemove.preview);
+      }
+      const filtered = prev.filter((img) => img.id !== imageId);
+      
+      // Update form data with remaining images
+      const remainingFiles = filtered.map((img) => img.file);
+      setValue('images', remainingFiles);
+      
+      return filtered;
+    });
+  };
+
+  // Handle textarea content change
+  const handleTextareaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const value = e.target.value;
+    setTextareaContent(value);
+    setValue('text', value);
+    
+    // Auto-grow textarea
+    requestAnimationFrame(() => {
+      if (textareaRef.current) {
+        textareaRef.current.style.height = 'auto';
+        const scrollHeight = textareaRef.current.scrollHeight;
+        const minHeight = 180; // min-height from CSS
+        textareaRef.current.style.height = `${Math.max(minHeight, scrollHeight)}px`;
+      }
+    });
+  };
+
+  // Auto-grow function
+  const adjustTextareaHeight = () => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto';
+      const scrollHeight = textareaRef.current.scrollHeight;
+      const minHeight = 180;
+      textareaRef.current.style.height = `${Math.max(minHeight, scrollHeight)}px`;
+    }
+  };
+
+  // Auto-grow on mount and when images change
+  useEffect(() => {
+    adjustTextareaHeight();
+  }, [uploadedImages, textareaContent]);
+
+  // Cleanup object URLs on unmount
+  useEffect(() => {
+    return () => {
+      uploadedImages.forEach((img) => {
+        URL.revokeObjectURL(img.preview);
+      });
+    };
+  }, [uploadedImages]);
 
   // Handle form submit
   const onSubmit = async (data: ReviewFormData) => {
-    // Validate that at least text or tags or media is provided
-    if (!data.text?.trim() && (!data.tags || data.tags.length === 0) && (!data.media || data.media.length === 0)) {
+    // Validation rules:
+    // 1. Có text trong ô góp ý → được gửi
+    // 2. Có ảnh → được gửi
+    // 3. Có tag nhanh → được gửi
+    // 4. Không có gì → hiện cảnh báo nhỏ
+    
+    const hasText = data.text?.trim() && data.text.trim().length > 0;
+    const hasTags = data.tags && data.tags.length > 0;
+    const hasImages = data.images && data.images.length > 0;
+    
+    // Nếu không có gì cả → hiện cảnh báo nhỏ
+    if (!hasText && !hasTags && !hasImages) {
       setToast({
-        message: 'Vui lòng điền ít nhất một trong các mục: mô tả, tag hoặc hình ảnh',
+        message: 'Vui lòng nhập góp ý, chọn tag hoặc thêm ảnh',
         type: 'error',
         isVisible: true,
       });
       return;
     }
-    setShowSubmitModal(true);
-  };
-
-  const handleConfirmSubmit = async () => {
-    const formData = watch();
+    
+    // Directly submit without confirmation modal
     setSubmitting(true);
-
     try {
-      await submitEventReview(eventId!, formData);
+      const reviewData = {
+        tags: data.tags || [],
+        text: data.text?.trim() || '',
+        images: data.images || [],
+        media: [],
+        anonymous: data.anonymous,
+      };
+
+      await submitEventReview(eventId!, reviewData);
       
-      // Cập nhật hasReviewed trong localStorage
+      // Update hasReviewed in localStorage
       const ticketsStr = localStorage.getItem("user_tickets");
       if (ticketsStr) {
         try {
@@ -422,15 +373,9 @@ const EventReviewDetailPage: React.FC = () => {
         }
       }
       
-      setShowSubmitModal(false);
-      setToast({ message: 'Đánh giá đã được gửi thành công!', type: 'success', isVisible: true });
-      
-      setTimeout(() => {
-        navigate(`/dashboard/tickets`);
-      }, 2000);
+      setShowSuccessModal(true);
     } catch (error: any) {
       console.error('Error submitting review:', error);
-      setShowSubmitModal(false);
       setToast({
         message: error.message || 'Không thể gửi đánh giá. Vui lòng thử lại.',
         type: 'error',
@@ -441,20 +386,20 @@ const EventReviewDetailPage: React.FC = () => {
     }
   };
 
-  // Loading state
-  if (loading) {
-    return (
-      <div className="event-review-page loading">
-        <div className="loading-spinner">
-          <Loader2 size={48} className="spinner" />
-          <p>Đang tải thông tin sự kiện...</p>
-        </div>
-      </div>
-    );
-  }
+  // Auto close modal and navigate after 5 seconds
+  useEffect(() => {
+    if (showSuccessModal) {
+      const timer = setTimeout(() => {
+        setShowSuccessModal(false);
+        navigate(`/dashboard/review`);
+      }, 5000);
 
-  // Error state
-  if (error || !eventData) {
+      return () => clearTimeout(timer);
+    }
+  }, [showSuccessModal, navigate]);
+
+  // Error state - only show if there's an error and no data
+  if (error && !eventData) {
     return (
       <div className="event-review-page error">
         <div className="error-message">
@@ -468,170 +413,225 @@ const EventReviewDetailPage: React.FC = () => {
     );
   }
 
+  // If no eventData yet, show form with placeholder
+  const displayEventData = eventData || {
+    id: eventId || '',
+    title: 'Đang tải...',
+    date: '',
+    venue: '',
+    cover: '',
+    organizer: {
+      name: '',
+      logo: '',
+    },
+  };
+
   return (
     <div className="event-review-page">
-      {/* Back Button */}
-      <button
-        className="back-button"
-        onClick={() => navigate(-1)}
-        aria-label="Quay lại"
-      >
-        <ArrowLeft size={20} />
-        <span>Quay lại</span>
-      </button>
-
-      {/* Event Header */}
-      <div className="event-header-review">
-        <div className="event-cover">
-          <img src={eventData.cover} alt={eventData.title} />
-          <div className="cover-overlay" />
-        </div>
-        
-        <div className="event-info">
-          <div className="organizer-info">
-            <img src={eventData.organizer.logo} alt={eventData.organizer.name} className="organizer-logo" />
-            <span className="organizer-name">{eventData.organizer.name}</span>
-          </div>
-          
-          <h1 className="event-title">{eventData.title}</h1>
-          
-          <div className="event-meta">
-            <div className="meta-item">
-              <Calendar size={18} />
-              <span>{eventData.date}</span>
-            </div>
-            <div className="meta-item">
-              <MapPin size={18} />
-              <span>{eventData.venue}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
       {/* Main Content */}
       <div className="review-content">
-        <form onSubmit={handleSubmit(onSubmit)} className="review-form">
-          <div className="review-content-grid">
-            {/* Left: Tags Section */}
-            <div className="form-section tags-section">
-              <h3 className="section-title">
-                <CheckCircle2 size={20} />
-                Tag nhanh
-              </h3>
-              <TagSelector
-                value={watchedValues.tags || []}
-                onChange={handleTagsChange}
-              />
+        {/* Back Button */}
+        <button
+          type="button"
+          className="back-button"
+          onClick={() => navigate('/dashboard/review')}
+          aria-label="Quay lại trang đánh giá"
+        >
+          <ArrowLeft size={20} />
+          <span>Quay lại</span>
+        </button>
+
+        {/* Event Details Section - Two Column Layout */}
+        {displayEventData.cover && (
+          <div className="event-details-section">
+            <div className="event-cover">
+              <img src={displayEventData.cover} alt={displayEventData.title} />
+              <div className="cover-overlay" />
+            </div>
+            
+            <div className="event-info">
+              <h1 className="event-title">{displayEventData.title}</h1>
               
-              {/* Submit Button */}
-              <div className="submit-button-wrapper">
-                <button
-                  type="submit"
-                  className="submit-button"
-                  disabled={submitting}
-                  aria-label="Gửi đánh giá"
-                >
-                  {submitting ? (
-                    <>
-                      <Loader2 size={18} className="spinner" />
-                      <span>Đang gửi...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Send size={18} />
-                      <span>Gửi đánh giá </span>
-                    </>
+              {displayEventData.organizer.name && (
+                <div className="organizer-info">
+                  {displayEventData.organizer.logo && (
+                    <img 
+                      src={displayEventData.organizer.logo} 
+                      alt={displayEventData.organizer.name} 
+                      className="organizer-logo"
+                      onError={(e) => {
+                        const target = e.target as HTMLImageElement;
+                        target.style.display = 'none';
+                      }}
+                    />
                   )}
-                </button>
+                  <span className="organizer-name">{displayEventData.organizer.name}</span>
+                </div>
+              )}
+              
+              <div className="event-meta">
+                {displayEventData.date && (
+                  <div className="meta-item">
+                    <Calendar size={16} />
+                    <span>{displayEventData.date}</span>
+                  </div>
+                )}
+                {displayEventData.venue && (
+                  <div className="meta-item">
+                    <MapPin size={16} />
+                    <span>{displayEventData.venue}</span>
+                  </div>
+                )}
               </div>
             </div>
+          </div>
+        )}
 
-            {/* Right: Text & Media Section */}
-            <div className="form-section text-media-section">
-              {/* Text Section */}
-              <div className="text-section">
-                <h3 className="section-title">
+        <form 
+          onSubmit={(e) => {
+            e.preventDefault();
+            const formData = watch();
+            onSubmit(formData);
+          }} 
+          className="review-form"
+        >
+          {/* Title */}
+          <h2 className="review-title">Bạn nghĩ sao?</h2>
+
+          {/* Quick Tags */}
+          <div className="review-section">
+            <TagSelector
+              value={watchedValues.tags || []}
+              onChange={handleTagsChange}
+            />
+          </div>
+
+          {/* Personal Comments */}
+          <div className="review-section">
+            <div className="textarea-wrapper">
+              <textarea
+                {...registerProps}
+                ref={(e) => {
+                  registerRef(e);
+                  textareaRef.current = e;
+                }}
+                className="review-textarea"
+                placeholder="Góp ý khác (Không bắt buộc)"
+                rows={6}
+                value={textareaContent}
+                onChange={handleTextareaChange}
+                aria-label="Nhận xét cá nhân"
+              />
+
+              {/* Image upload button */}
+              <button
+                type="button"
+                className="image-upload-btn"
+                onClick={() => fileInputRef.current?.click()}
+                aria-label="Tải ảnh lên"
+              >
+                <ImageIcon size={20} />
+              </button>
+
+              {/* Hidden file input */}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handleImageUpload}
+                style={{ display: 'none' }}
+                aria-label="Chọn ảnh"
+              />
+            </div>
+            
+            {/* Image thumbnails container - moved outside textarea */}
+            {uploadedImages.length > 0 && (
+              <div className="image-thumbnails-container">
+                {uploadedImages.map((image) => (
+                  <div key={image.id} className="image-thumbnail-wrapper">
+                    <img
+                      src={image.preview}
+                      alt="Upload preview"
+                      className="image-thumbnail"
+                      onClick={() => setEnlargedImage(image.preview)}
+                    />
+                    <button
+                      type="button"
+                      className="remove-image-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRemoveImage(image.id);
+                      }}
+                      aria-label="Xóa ảnh"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Submit Button */}
+          <div className="submit-section">
+            <button
+              type="submit"
+              className="submit-button"
+              disabled={submitting}
+              aria-label="Gửi phản hồi"
+            >
+              {submitting ? (
+                <>
+                  <Loader2 size={20} className="spinner" />
+                  <span>Đang gửi...</span>
+                </>
+              ) : (
+                <>
                   <Send size={20} />
-                  Mô tả chi tiết
-                </h3>
-                <textarea
-                  {...register('text')}
-                  className="review-textarea"
-                  placeholder="Mình thích phần X, nhưng cần cải thiện Y..."
-                  rows={6}
-                  aria-label="Mô tả chi tiết đánh giá"
-                />
-              </div>
-
-              {/* Media Upload Section */}
-              <div className="media-section">
-                <h3 className="section-title">
-                  <ImageIcon size={20} />
-                  Hình ảnh (tối đa 6 ảnh)
-                </h3>
-                <MediaUploader
-                  value={watchedValues.media || []}
-                  onChange={handleMediaChange}
-                  maxFiles={6}
-                />
-              </div>
-            </div>
+                  <span>GỬI ĐÁNH GIÁ</span>
+                </>
+              )}
+            </button>
           </div>
         </form>
       </div>
 
-      {/* Submit Confirmation Modal */}
-      {showSubmitModal && (
-        <div className="submit-modal-overlay" onClick={() => setShowSubmitModal(false)}>
-          <div className="submit-modal-content" onClick={(e) => e.stopPropagation()}>
+      {/* Success Modal */}
+      {showSuccessModal && (
+        <div className="success-modal-overlay">
+          <div className="success-modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="success-modal-body">
+              <div className="success-icon">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="12" cy="12" r="10" fill="#4CAF50"/>
+                  <path d="M8 12L11 15L16 9" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </div>
+              <p className="success-message">
+                Cảm ơn bạn đã góp ý ạ! Mọi đánh giá, dù là lời khen hay góp ý, đều là tài sản quý giá để chúng mình nhìn nhận và phát triển tốt hơn trong tương lai.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+      
+
+      {/* Image Enlarged Modal */}
+      {enlargedImage && (
+        <div 
+          className="image-enlarged-overlay"
+          onClick={() => setEnlargedImage(null)}
+        >
+          <div className="image-enlarged-content" onClick={(e) => e.stopPropagation()}>
             <button
-              className="modal-close-btn"
-              onClick={() => setShowSubmitModal(false)}
-              disabled={submitting}
+              className="image-enlarged-close"
+              onClick={() => setEnlargedImage(null)}
               aria-label="Đóng"
             >
-              <X size={20} />
+              <X size={24} />
             </button>
-
-            <div className="modal-body">
-              <div className="modal-icon">
-                <CheckCircle2 size={48} />
-              </div>
-              <h2 className="modal-title">Xác nhận gửi đánh giá</h2>
-              <p className="modal-message">
-                Bạn có chắc chắn muốn gửi đánh giá này tới nhà tổ chức? Đánh giá của bạn sẽ được
-                hiển thị công khai.
-              </p>
-
-              <div className="modal-actions">
-                <button
-                  type="button"
-                  className="cancel-btn"
-                  onClick={() => setShowSubmitModal(false)}
-                  disabled={submitting}
-                >
-                  Hủy
-                </button>
-                <button
-                  type="button"
-                  className="confirm-btn"
-                  onClick={handleConfirmSubmit}
-                  disabled={submitting}
-                >
-                  {submitting ? (
-                    <>
-                      <Loader2 size={18} className="spinner" />
-                      <span>Đang gửi...</span>
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle2 size={18} />
-                      <span>Xác nhận gửi</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
+            <img src={enlargedImage} alt="Enlarged preview" />
           </div>
         </div>
       )}

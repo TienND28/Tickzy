@@ -107,7 +107,7 @@ export const submitEventReview = async (
 
   if (USE_MOCK) {
     // Simulate API delay
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await new Promise((resolve) => setTimeout(resolve, 500));
 
     // Mock response
     return {
@@ -115,7 +115,6 @@ export const submitEventReview = async (
       eventId,
       tags: reviewData.tags || [],
       text: reviewData.text || '',
-      media: (reviewData.media || []).map((_, i) => `https://example.com/media/${i}.jpg`),
       anonymous: reviewData.anonymous,
       createdAt: new Date().toISOString(),
     };
@@ -128,14 +127,15 @@ export const submitEventReview = async (
     if (reviewData.text) {
       formData.append('text', reviewData.text);
     }
-    formData.append('anonymous', reviewData.anonymous.toString());
-
-    // Append media files
-    if (reviewData.media) {
-      reviewData.media.forEach((file, index) => {
-        formData.append(`media`, file);
+    
+    // Append images if they exist
+    if (reviewData.images && reviewData.images.length > 0) {
+      reviewData.images.forEach((image, index) => {
+        formData.append(`images`, image);
       });
     }
+    
+    formData.append('anonymous', reviewData.anonymous.toString());
 
     const response = await axiosClient.post(`/api/events/${eventId}/reviews`, formData, {
       headers: {
