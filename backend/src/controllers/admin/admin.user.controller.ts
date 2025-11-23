@@ -1,19 +1,30 @@
 import type { Request, Response } from "express";
 import { UserService } from "../../services/user.service";
 import { sanitizeUser } from "../../utils/sanitizeUser";
+import { validateInput } from "../../utils/validation/validateInput";
+import { IdDto } from "../../dtos/id.dto";
 
 export const AdminUserController = {
   async getAll(req: Request, res: Response) {
     try {
-      const includeInactive = req.query.includeInactive === "true";
-      const users = await UserService.getAllUsers(!includeInactive);
-      return res.json({
-        success: true,
-        data: users.map(sanitizeUser),
-        message: includeInactive ? "Fetched all users (including inactive)" : "Fetched active users",
+      const result = await UserService.getAllFilteredUsers({
+        page: parseInt(req.query.page as string) || 1,
+        limit: parseInt(req.query.limit as string) || 10,
+        sortField: (req.query.sortField as string) || "createdAt",
+        sortOrder: (req.query.sortOrder as "asc" | "desc") || "desc",
+        status: (req.query.status as "active" | "inactive" | "all") || "all",
+        role: req.query.role as string,
+        search: req.query.search as string,
       });
-    } catch (error) {
-      return res.status(500).json({ success: false, message: "Server error", error });
+
+      return res.status(200).json({
+        success: true,
+        data: result.data.map(sanitizeUser),
+        pagination: result.pagination,
+      });
+    } catch (error: any) {
+      console.error("[UserController][getAll] Error:", error);
+      return res.status(500).json({ success: false, message: error.message });
     }
   },
 
@@ -54,18 +65,30 @@ export const AdminUserController = {
     }
   },
 
-  async deactivate(req: Request, res: Response) {
+  async softDelete(req: Request, res: Response) {
     try {
-      const deactivated = await UserService.deactivateUser(req.params.id);
-      if (!deactivated) return res.status(404).json({ success: false, message: "User not found" });
+      const{id} = (await validateInput(IdDto, req.params)).data;
 
-      return res.json({
-        success: true,
-        message: "User has been deactivated (hidden)",
-        data: sanitizeUser(deactivated),
-      });
-    } catch (error) {
-      return res.status(400).json({ success: false, message: "Cannot deactivate user", error });
+      const force = req.query.force === "true";
+      if (force) {
+        await UserService.remove(id);
+        console.warn(`[UserController][remove] User permanently removed: ${id}`);
+        return res.status(200).json({ message: "User removed successfully" });
+      }
+
+      await UserService.softDelete(id);
+      console.warn(`[UserController][softDelete] User soft deleted: ${id}`);
+      return res.status(200).json({ message: "User soft deleted successfully" });
+    } catch (error: any) {
+      console.error("[UserController][softDelete] Error:", error);
+
+      if (error.message === "User not found" || error.message === "User already deactivated")
+        return res.status(404).json({ success: false, message: error.message });
+
+      if (error.message.includes("Validation failed"))
+        return res.status(400).json({ success: false, message: error.message });
+
+      return  res.status(500).json({ message: error.message });
     }
   },
 };

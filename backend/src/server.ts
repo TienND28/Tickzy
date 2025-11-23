@@ -4,8 +4,10 @@ import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import rateLimit from "express-rate-limit";
+import { createServer } from "http";
 import { connectDB } from "./configs/db";
 import { ENV } from "./configs/env";
+import { initSocketIO } from "./configs/socket";
 
 // Routers
 import authRouter from "./routes/auth.route";
@@ -18,9 +20,18 @@ import organizationRoutes from "./routes/organizer/organization.route";
 import venueRoutes from "./routes/venue.routes";
 import eventTypeRouter from "./routes/eventType.route";
 import eventRouter from "./routes/event.route";
+import provinceRoutes from "./routes/location/province.route";
+import districtRoutes from "./routes/location/district.route";
+import wardRoutes from "./routes/location/ward.route";
 import emailRouter from "./routes/email.route";
+import chatRouter from "./routes/chat.routes";
+import sessionRouter from "./routes/session.route";
 
 const app = express();
+const httpServer = createServer(app);
+
+// Initialize Socket.IO
+initSocketIO(httpServer);
 
 app.use(helmet());
 app.use(express.json());
@@ -30,13 +41,16 @@ app.use(cors({ origin: ENV.CLIENT_URL, credentials: true }));
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 20,
-  message: { error: "Too many authentication attempts, please try again later" },
+  message: {
+    error: "Too many authentication attempts, please try again later",
+  },
   standardHeaders: true,
   legacyHeaders: false,
 });
 
 app.use("/api/auth", authLimiter, authRouter);
 app.use("/api/email", emailRouter);
+app.use("/api/chat", chatRouter);
 
 app.use("/api/admin/users", adminUserRoutes);
 app.use("/api/admin/organizations", adminOrganizationRoutes);
@@ -45,8 +59,12 @@ app.use("/api/admin/event-types", adminEventTypeRoutes);
 app.use("/api/organizer/organizations", organizationRoutes);
 app.use("/api/user", userProfileRoutes);
 app.use("/api/venues", venueRoutes);
+app.use("/api/provinces", provinceRoutes);
+app.use("/api/districts", districtRoutes);
+app.use("/api/wards", wardRoutes);
 app.use("/api/event-types", eventTypeRouter);
 app.use("/api/events", eventRouter);
+app.use("/api/sessions", sessionRouter);
 
 app.get("/", (req, res) => {
   res.send("Event Management System API is running");
@@ -56,7 +74,7 @@ const PORT = ENV.PORT || 8000;
 
 connectDB()
   .then(() => {
-    app.listen(PORT, () => {
+    httpServer.listen(PORT, () => {
       console.log("Server running on port:" + PORT);
       console.log("Environment:", ENV.NODE_ENV);
       console.log("Client URL:", ENV.CLIENT_URL);

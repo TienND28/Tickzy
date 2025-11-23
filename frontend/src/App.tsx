@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "./hooks/reduxHooks";
 import { setCredentials } from "./features/auth/authSlice";
 import AppRoutes from "./routes/AppRoutes";
@@ -11,12 +12,20 @@ import Header from "./components/layout/home/header/Header";
 import RoleBasedRedirect from "./components/RoleBasedRedirect";
 import { getUserProfile } from "./services/userService";
 import { normalizeRole } from "./utils/roleUtils";
+import { useLocation } from "react-router-dom";
+import { useRole } from "./hooks/useRole";
 
 const AppContent: React.FC = () => {
   const { currentModal, closeModal, switchToModal } = useAuthModal();
   const dispatch = useAppDispatch();
+  const navigate = useNavigate();
   const user = useAppSelector(state => state.auth.user);
   const token = useAppSelector(state => state.auth.token);
+  const location = useLocation();
+  const { isUser } = useRole();
+  
+  // Ẩn Header khi đang ở dashboard và là attendee
+  const shouldHideHeader = isUser && location.pathname.startsWith('/dashboard');
   
   useEffect(() => {
     const broadcastChannel = new BroadcastChannel('google_login_channel');
@@ -105,6 +114,34 @@ const AppContent: React.FC = () => {
       window.removeEventListener('storage', handleStorageChange);
     };
   }, [dispatch, closeModal]);
+  
+  // ✅ Check pending ticket purchase khi user login thành công (chỉ cho các trường hợp không được handle ở LoginPage)
+  useEffect(() => {
+    if (user && token) {
+      // Delay để đảm bảo LoginPage đã xử lý xong
+      setTimeout(() => {
+        const pendingTicket = sessionStorage.getItem('pending_ticket_purchase');
+        if (pendingTicket) {
+          console.log('👤 [App] LoginPage missed pending ticket, App will handle it');
+          try {
+            const ticketData = JSON.parse(pendingTicket);
+            console.log('🎫 [App] Found pending ticket purchase, redirecting to checkout:', ticketData);
+            
+            sessionStorage.removeItem('pending_ticket_purchase');
+            sessionStorage.removeItem('auth_return_url');
+            
+            // Đóng modal nếu đang mở
+            closeModal();
+            
+            // Navigate đến checkout
+            navigate("/checkout", { state: ticketData });
+          } catch (error) {
+            console.error('❌ [App] Error parsing pending ticket:', error);
+          }
+        }
+      }, 500); // Đợi 500ms để LoginPage xử lý trước
+    }
+  }, [user, token, navigate, closeModal]);
   
   // ✅ QUAN TRỌNG: Check localStorage để lấy token nếu có (fallback)
   useEffect(() => {
@@ -287,16 +324,16 @@ const AppContent: React.FC = () => {
 
   return (
     <>
-      <Header />
+      {!shouldHideHeader && <Header />}
       <RoleBasedRedirect />
       <AppRoutes />
       {/* Render modal versions of auth pages */}
       {currentModal === 'login' && (
-        <LoginPage
-          onSuccess={closeModal}
-          onSwitchToRegister={() => switchToModal('register')}
-          onSwitchToForgotPassword={() => switchToModal('forgot-password')}
-        />
+          <LoginPage
+            onSuccess={closeModal}
+            onSwitchToRegister={() => switchToModal('register')}
+            onSwitchToForgotPassword={() => switchToModal('forgot-password')}
+          />
       )}
 
       {currentModal === 'register' && (

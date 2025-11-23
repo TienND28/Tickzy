@@ -388,7 +388,7 @@ export const registerWithCredentials = async (name: string, email: string, passw
  */
 export const logout = async (): Promise<void> => {
   try {
-    await axiosClient.post('/auth/logout');
+    await axiosClient.post('/api/auth/logout');
   } catch (error: any) {
     console.error('Logout error:', error);
     // Vẫn xóa local storage dù API call thất bại
@@ -405,7 +405,7 @@ export const logout = async (): Promise<void> => {
  */
 export const getSessions = async (): Promise<any[]> => {
   try {
-    const response = await axiosClient.get('/auth/sessions');
+    const response = await axiosClient.get('/api/auth/sessions');
     const data = response.data as any;
     
     return data.data || data.sessions || [];
@@ -417,17 +417,20 @@ export const getSessions = async (): Promise<any[]> => {
 
 /**
  * Đăng nhập/liên kết với Google
+ * LƯU Ý: Backend hiện tại không có endpoint này. Sử dụng initiateGoogleLogin() thay thế.
+ * Backend chỉ có: GET /api/auth/google/start và GET /api/auth/google/callback
  */
 export const loginWithGoogle = async (credential: string): Promise<AuthResponse> => {
-  const response = await axiosClient.post('/auth/google', { credential });
+  const response = await axiosClient.post('/api/auth/google', { credential });
   return response.data as AuthResponse;
 };
 
 /**
  * Liên kết tài khoản Google với tài khoản hiện tại
+ * LƯU Ý: Backend hiện tại không có endpoint này.
  */
 export const linkGoogleAccount = async (credential: string, password: string): Promise<AuthResponse> => {
-  const response = await axiosClient.post('/auth/link-google', { credential, password });
+  const response = await axiosClient.post('/api/auth/link-google', { credential, password });
   return response.data as AuthResponse;
 };
 
@@ -481,6 +484,12 @@ export const initiateGoogleLogin = (): Promise<AuthResponse> => {
         popup?.close();
         window.removeEventListener('message', handleMessage);
         reject(new Error(event.data.error));
+      } else if (event.data.type === 'GOOGLE_LOGIN_CANCELLED') {
+        console.log('ℹ️ User cancelled Google login');
+        popup?.close();
+        window.removeEventListener('message', handleMessage);
+        // Reject với error đặc biệt để có thể handle khác với error thật
+        reject(new Error('USER_CANCELLED'));
       }
     };
 

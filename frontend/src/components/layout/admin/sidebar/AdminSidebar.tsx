@@ -41,6 +41,20 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
       icon: '🎪', // Event/tent icon for events
       path: '/admin/events',
       tooltip: t('sidebar.events.tooltip')
+    },
+    {
+      id: 'activity-logs',
+      title: 'Quản lý log',
+      icon: '📜', // Activity log / history icon
+      path: '/admin/activity-logs',
+      tooltip: 'Xem hoạt động, đăng ký mới và API đã test'
+    },
+    {
+      id: 'event-types',
+      title: 'Loại Sự kiện',
+      icon: '🏷️', // Tag icon for event types
+      path: '/admin/event-types',
+      tooltip: 'Quản lý loại sự kiện'
     }
   ];
 
@@ -138,7 +152,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
       {!collapsed && <Clock />}
 
       <div className="sidebar-footer">
-        <button 
+        <button
           className="collapse-btn"
           onClick={onToggle}
           title={collapsed ? t('sidebar.expand') : t('sidebar.collapse')}

@@ -49,12 +49,32 @@ const Header: React.FC = () => {
     };
   }, [isAvatarMenuOpen]);
 
+  // --- HÀM MỚI: Xử lý logic tìm kiếm thông minh ---
+  const handleSearchAction = () => {
+    const trimmedQuery = searchQuery.trim();
+    if (!trimmedQuery) return;
+
+    const lowerCaseQuery = trimmedQuery.toLowerCase();
+
+    // Logic điều hướng tùy theo từ khóa
+    if (lowerCaseQuery === 'trang chủ' || lowerCaseQuery === 'home' || lowerCaseQuery === 'homepage'|| lowerCaseQuery === 'Sự kiện sắp diễn ra' || lowerCaseQuery === 'Top sự kiện đang hot' || lowerCaseQuery === 'sự kiện nổi bật') {
+      navigate('/');
+    } 
+    else if (lowerCaseQuery === 'sự kiện' || lowerCaseQuery === 'khám phá' || lowerCaseQuery === 'events' || lowerCaseQuery === 'discover') {
+      navigate('/discover');
+    } 
+    else {
+      // Mặc định: Tìm kiếm tại trang Discover
+      navigate(`/discover?search=${encodeURIComponent(trimmedQuery)}`);
+    }
+  };
+  // ------------------------------------------------
+
   const handleLogout = (e: React.MouseEvent) => {
     // QUAN TRỌNG: Prevent default và stop propagation NGAY LẬP TỨC
     e.preventDefault();
     e.stopPropagation();
     e.nativeEvent.stopImmediatePropagation();
-
     
     console.log('🚪 [Header] Logging out...', {
       timestamp: new Date().toISOString()
@@ -64,7 +84,6 @@ const Header: React.FC = () => {
     const performLogout = () => {
       console.log('🔄 [Header] Performing logout cleanup...');
       
-
       // Xóa tất cả localStorage liên quan đến auth
       const keysToRemove = [
         'auth_token',
@@ -75,7 +94,7 @@ const Header: React.FC = () => {
         'google_login_popup_active',
         'google_login_popup_timestamp'
       ];
-
+      
       keysToRemove.forEach(key => {
         try {
           localStorage.removeItem(key);
@@ -84,7 +103,7 @@ const Header: React.FC = () => {
           console.error(`❌ [Header] Error removing ${key}:`, err);
         }
       });
-
+      
       // Xóa sessionStorage
       try {
         sessionStorage.removeItem('pending_google_email');
@@ -93,7 +112,7 @@ const Header: React.FC = () => {
       } catch (err) {
         console.error('❌ [Header] Error with sessionStorage:', err);
       }
-
+      
       // Clear Redux state (dispatch logout)
       try {
         dispatch(logout());
@@ -101,12 +120,12 @@ const Header: React.FC = () => {
       } catch (err) {
         console.error('❌ [Header] Error dispatching logout:', err);
       }
-
+      
       // QUAN TRỌNG: Dùng window.location.replace để redirect
       console.log('🔄 [Header] Redirecting to homepage...');
       window.location.replace("/");
     };
-
+    
     // Gọi performLogout ngay lập tức
     performLogout();
   };
@@ -158,9 +177,12 @@ const Header: React.FC = () => {
             Liên hệ
           </Link>
 
-          {/* Search Bar */}
+          {/* Search Bar - ĐÃ CẬP NHẬT */}
           <div className="search-container">
-            <button className="search-icon">
+            <button 
+              className="search-icon"
+              onClick={handleSearchAction} // Cập nhật sự kiện click
+            >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <circle cx="11" cy="11" r="8" />
                 <path d="m21 21-4.35-4.35" />
@@ -172,8 +194,8 @@ const Header: React.FC = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && searchQuery.trim()) {
-                  navigate(`/events?search=${encodeURIComponent(searchQuery)}`);
+                if (e.key === "Enter") {
+                  handleSearchAction(); // Cập nhật sự kiện Enter
                 }
               }}
               className="search-input"
@@ -199,6 +221,8 @@ const Header: React.FC = () => {
                     const transcript = event.results[0][0].transcript;
                     setSearchQuery(transcript);
                     setIsListening(false);
+                    // Tự động tìm kiếm sau khi nói xong (nếu muốn)
+                    // handleSearchAction(); 
                   };
 
                   recognition.onerror = (event: any) => {
@@ -228,7 +252,7 @@ const Header: React.FC = () => {
 
         {/* Action Buttons - Always show first two buttons */}
         <div className="action-buttons">
-          <button
+          <button 
             className="create-event-btn"
             onClick={() => {
               if (user) {
@@ -239,105 +263,113 @@ const Header: React.FC = () => {
             }}
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="btn-icon">
-              <line x1="12" y1="5" x2="12" y2="19" />
-              <line x1="5" y1="12" x2="19" y2="12" />
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
             </svg>
             Tạo sự kiện
           </button>
-          <button
+          <button 
             className="upgrade-btn"
             onClick={() => navigate('/upgrade')}
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="btn-icon">
-              <polygon points="13,2 3,14 12,14 11,22 21,10 12,10" />
+              <polygon points="13,2 3,14 12,14 11,22 21,10 12,10"/>
             </svg>
             Nâng cấp
           </button>
+            
+            {/* Login Button or User Avatar */}
+            {user ? (
+              <div className="user-menu-wrapper">
+                <button
+                  className="login-btn user-btn"
+                  onClick={() => setIsAvatarMenuOpen(!isAvatarMenuOpen)}
+                  title={`${user?.fullName || user?.name || 'Người dùng'} (${user?.email || ''})`} // Tooltip hiện đầy đủ tên + email
+                >
+                  <span className="user-avatar-small">
+                    {user?.avatar || user?.picture ? (
+                      <img
+                        src={user?.avatar || user?.picture || ''}
+                        alt={user?.fullName || user?.name || user?.email || 'User'}
+                        className="avatar-img"
+                      />
+                    ) : (
+                      <span className="avatar-letter">
+                        {(user?.fullName || user?.name || user?.email || 'U')
+                          .charAt(0)
+                          .toUpperCase()}
+                      </span>
+                    )}
+                  </span>
+                  <span className="user-name-short">
+                    {(user?.fullName || user?.name || user?.email || 'User').split(' ')[0]}
+                  </span>
+                </button>
 
-          {/* Login Button or User Avatar */}
-          {user ? (
-            <div className="user-menu-wrapper">
-              <button
-                className="login-btn user-btn"
-                onClick={() => setIsAvatarMenuOpen(!isAvatarMenuOpen)}
-                title={`${user?.fullName || user?.name || 'Người dùng'} (${user?.email || ''})`} // Tooltip hiện đầy đủ tên + email
-              >
-                <span className="user-avatar-small">
-                  {user?.avatar || user?.picture ? (
-                    <img
-                      src={user?.avatar || user?.picture || ''}
-                      alt={user?.fullName || user?.name || user?.email || 'User'}
-                      className="avatar-img"
-                    />
-                  ) : (
-                    <span className="avatar-letter">
-                      {(user?.fullName || user?.name || user?.email || 'U')
-                        .charAt(0)
-                        .toUpperCase()}
-                    </span>
-                  )}
-                </span>
-                <span className="user-name-short">
-                  {(user?.fullName || user?.name || user?.email || 'User').split(' ')[0]}
-                </span>
-              </button>
-
-              {/* Dropdown Menu */}
-              {isAvatarMenuOpen && (
-                <div className="user-dropdown">
-                  <div className="dropdown-menu">
-                    <div
-                      className="dropdown-item"
-                      onClick={() => {
-                        navigate("/dashboard");
-                        setIsAvatarMenuOpen(false);
-                      }}
-                    >
-                      <span>Tài khoản của tôi</span>
-                    </div>
-                    <div
-                      className="dropdown-item"
-                      onClick={() => {
-                        navigate("/settings");
-                        setIsAvatarMenuOpen(false);
-                      }}
-                    >
-                      <span>Cài đặt</span>
-                    </div>
-                    <div className="dropdown-divider"></div>
-                    <div
-                      className="dropdown-item logout-item"
-                      onClick={handleLogout}
-                      onMouseDown={(e) => {
-                        // Prevent default ngay cả khi mousedown
-                        e.preventDefault();
-                      }}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
+                {/* Dropdown Menu */}
+                {isAvatarMenuOpen && (
+                  <div className="user-dropdown">
+                    <div className="dropdown-menu">
+                      <div
+                        className="dropdown-item"
+                        onClick={() => {
+                          navigate("/dashboard");
+                          setIsAvatarMenuOpen(false);
+                        }}
+                      >
+                        <span>Tài khoản của tôi</span>
+                      </div>
+                      <div
+                        className="dropdown-item"
+                        onClick={() => {
+                          navigate("/dashboard/settings");
+                          setIsAvatarMenuOpen(false);
+                        }}
+                      >
+                        <span>Cài đặt</span>
+                      </div>
+                      <div
+                        className="dropdown-item"
+                        onClick={() => {
+                          navigate("/wallet");
+                          setIsAvatarMenuOpen(false);
+                        }}
+                      >
+                        <span>Ví của tôi</span>
+                      </div>
+                      <div className="dropdown-divider"></div>
+                      <div
+                        className="dropdown-item logout-item"
+                        onClick={handleLogout}
+                        onMouseDown={(e) => {
+                          // Prevent default ngay cả khi mousedown
                           e.preventDefault();
-                          handleLogout(e as any);
-                        }
-                      }}
-                      style={{ cursor: 'pointer' }}
-                    >
-                      <span>Đăng xuất</span>
-
+                        }}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            handleLogout(e as any);
+                          }
+                        }}
+                        style={{ cursor: 'pointer' }}
+                      >
+                        <span>Đăng xuất</span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              )}
-            </div>
-          ) : (
-            <button
-              className="login-btn"
-              onClick={() => openLoginModal()}
-            >
-              Đăng nhập
-            </button>
-          )}
-        </div>
+                )}
+              </div>
+            ) : (
+              <button
+                className="login-btn"
+                onClick={() => openLoginModal()}
+              >
+                Đăng nhập
+              </button>
+            )}
+          </div>
 
         {/* Mobile Menu Toggle */}
         <button
@@ -413,11 +445,7 @@ const Header: React.FC = () => {
                 <span className="mobile-icon">📊</span>
                 <span>Dashboard</span>
               </Link>
-
               <button 
-
-         
-
                 type="button"
                 onClick={handleLogout}
                 onMouseDown={(e) => {

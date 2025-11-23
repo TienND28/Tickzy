@@ -21,7 +21,9 @@ import ContactPage from "../pages/contact/ContactPage";
 import CreateEventPage from "../pages/createEvent/CreateEventPage";
 import UpgradePage from "../pages/upgrade/UpgradePage";
 import DebugEmailVerification from "../pages/debug/DebugEmailVerification";
-import SystemSettingsPage from "../pages/system-settings/SystemSettingsPage";
+import CheckoutPage from "../pages/checkout/CheckoutPage";
+import PaymentPage from "../pages/payment/PaymentPage";
+import WalletPage from "../pages/wallet/WalletPage";
 
 
 const AppRoutes: React.FC = () => {
@@ -49,7 +51,10 @@ const AppRoutes: React.FC = () => {
           <Route path="news/:id" element={<NewsDetailPage />} />
           <Route path="contact" element={<ContactPage />} />
           <Route path="create-event" element={<CreateEventPage />} />
-          <Route path="settings" element={<SystemSettingsPage />} />
+          <Route path="checkout" element={<CheckoutPage />} />
+          <Route path="checkout/:id" element={<CheckoutPage />} />
+          <Route path="payment" element={<PaymentPage />} />
+          <Route path="wallet" element={<WalletPage />} />
           <Route path="debug/email-verification" element={<DebugEmailVerification />} />
         </Route>
         <Route path="/dashboard/*" element={<DashboardRouter />} />

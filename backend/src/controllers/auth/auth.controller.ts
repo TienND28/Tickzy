@@ -4,13 +4,14 @@ import { AuthService } from "../../services/auth.service";
 import { LoginDto, RegisterDto } from "../../dtos/auth.dto";
 import { validateInput } from "../../utils/validation/validateInput";
 import { ENV } from "../../configs/env";
+import { SessionService } from "../../services/session.service";
 
 /** ────────────────────────────────
  *  Login Controller
  *  ──────────────────────────────── */
 export const login = async (req: Request, res: Response) => {
   try {
-    const { data } = await validateInput(LoginDto, req);
+    const { data } = await validateInput(LoginDto, req.body);
     const user = await AuthService.loginWithEmail(
       data.email,
       data.password,
@@ -54,7 +55,7 @@ export const login = async (req: Request, res: Response) => {
  *  ──────────────────────────────── */
 export const register = async (req: Request, res: Response) => {
   try {
-    const { data } = await validateInput(RegisterDto, req);
+    const { data } = await validateInput(RegisterDto, req.body);
     const newUser = await AuthService.registerUser(data);
 
     let emailSent = false;
@@ -142,7 +143,7 @@ export const getSessions = async (req: Request, res: Response) => {
     if (currentUser.role === 'admin' && req.query.userId) {
       userId = String(req.query.userId);
     }
-    const sessions = await AuthService.getSessionsByUser(userId);
+    const sessions = await SessionService.getSessionsByUser(userId);
     return res.json({ sessions });
   } catch (error: any) {
     return res.status(500).json({ message: 'Failed to get sessions', detail: error.message });

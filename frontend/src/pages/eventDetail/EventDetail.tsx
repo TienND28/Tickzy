@@ -1,7 +1,9 @@
 import { Calendar, MapPin } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import "./event-detail.scss";
 
 const EventDetail = () => {
+  const navigate = useNavigate();
   return (
     <div className="event-infor-container">
       <div className="wrapper">
@@ -44,7 +46,26 @@ const EventDetail = () => {
                 600.000 đ
               </span>
             </div>
-            <button className="event-button">
+            <button 
+              className="event-button"
+              onClick={() => navigate("/checkout", {
+                state: {
+                  eventInfo: {
+                    id: "",
+                    title: "[CAT&MOUSE] CA SĨ HƯƠNG TRÀM - ĐÊM BALLAD TAN CHẢY TRÁI TIM",
+                    date: "20:00 - 23:00, 09 tháng 11, 2025",
+                    location: "Cat&Mouse Live Music",
+                    address: "37B Phạm Ngọc Thạch, Phường Võ Thị Sáu, Quận 3, Thành Phố Hồ Chí Minh",
+                    poster: "https://salt.tkbcdn.com/ts/ds/a7/89/e1/c0861f1bad6aca58bf302fc18f346390.png"
+                  },
+                  ticketInfo: {
+                    type: "VÉ TIÊU CHUẨN",
+                    price: 600000,
+                    quantity: 1
+                  }
+                }
+              })}
+            >
               <span>Mua ngay</span>
             </button>
           </div>

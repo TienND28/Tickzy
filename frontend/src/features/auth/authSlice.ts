@@ -1,5 +1,5 @@
 import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
-import { loginWithMockData, loginWithCredentials, registerWithCredentials, registerWithMockData, logout as logoutService, initiateGoogleLogin } from "../../services/authService";
+import { loginWithCredentials, registerWithCredentials, logout as logoutService, initiateGoogleLogin } from "../../services/authService";
 import { normalizeRole } from "../../utils/roleUtils";
 
 // -----------------------------
@@ -56,21 +56,6 @@ const initialState: AuthState = {
   isAuthenticated: !!localStorage.getItem("auth_token"),
 };
 
-// -----------------------------
-// Mock Login - Để test khi backend chưa có API (Giữ lại để fallback)
-// -----------------------------
-const loginWithMock = createAsyncThunk<AuthResponse, { email: string; password: string }>(
-  "auth/loginWithMock",
-  async (payload: { email: string; password: string }, { rejectWithValue }) => {
-    try {
-      const result = await loginWithMockData(payload.email, payload.password);
-      return result;
-    } catch (err: any) {
-      const errorMessage = err.message || "Mock login failed";
-      return rejectWithValue(errorMessage);
-    }
-  }
-);
 
 // -----------------------------
 // Đăng nhập với Backend API - ✅ SỬ DỤNG API THỰC
@@ -89,41 +74,17 @@ const loginUser = createAsyncThunk<AuthResponse, { email: string; password: stri
 );
 
 // -----------------------------
-// Đăng ký tài khoản với Backend API - ✅ SỬ DỤNG API THỰC
-// Có fallback sang mock data nếu API fail
+// Đăng ký tài khoản với Backend API - SỬ DỤNG API THẬT
 // -----------------------------
-const registerUser = createAsyncThunk<AuthResponse, { name: string; email: string; password: string; useMock?: boolean }>(
+const registerUser = createAsyncThunk<AuthResponse, { name: string; email: string; password: string }>(
   "auth/registerUser",
   async (
-    payload: { name: string; email: string; password: string; useMock?: boolean },
+    payload: { name: string; email: string; password: string },
     { rejectWithValue }
   ) => {
     try {
-      // Nếu useMock = true, dùng mock data trực tiếp (cho admin/user accounts)
-      if (payload.useMock) {
-        console.log('📝 Using mock data for register');
-        const result = await registerWithMockData(payload.name, payload.email, payload.password);
-        return result;
-      }
-      
-      // Thử dùng API thực trước
-    try {
       const result = await registerWithCredentials(payload.name, payload.email, payload.password);
-        
-        // Nếu backend không trả về token (cần verify email), fallback sang mock
-        if (!result.token) {
-          console.log('⚠️ Backend register không trả về token, fallback sang mock data');
-          const mockResult = await registerWithMockData(payload.name, payload.email, payload.password);
-          return mockResult;
-        }
-        
       return result;
-      } catch (apiError: any) {
-        // Nếu API fail, fallback sang mock data
-        console.log('⚠️ API register failed, fallback sang mock data:', apiError.message);
-        const mockResult = await registerWithMockData(payload.name, payload.email, payload.password);
-        return mockResult;
-      }
     } catch (err: any) {
       const errorMessage = err.message || "Đã xảy ra lỗi khi đăng ký";
       return rejectWithValue(errorMessage);
@@ -132,7 +93,7 @@ const registerUser = createAsyncThunk<AuthResponse, { name: string; email: strin
 );
 
 // -----------------------------
-// Đăng nhập bằng Google với Backend API - ✅ SỬ DỤNG API THỰC
+// Đăng nhập bằng Google với Backend API - SỬ DỤNG API THỰC
 // -----------------------------
 const loginWithGoogle = createAsyncThunk<AuthResponse, void>(
   "auth/loginWithGoogle",
@@ -218,26 +179,6 @@ export const authSlice = createSlice({
     },
   },
   extraReducers(builder) {
-    // --- MOCK LOGIN (Fallback) ---
-    builder
-      .addCase(loginWithMock.pending, (state) => {
-        state.status = "loading";
-        state.error = null;
-      })
-      .addCase(loginWithMock.fulfilled, (state, action) => {
-        state.status = "succeeded";
-        state.token = action.payload.token;
-        state.user = action.payload.user ?? null;
-        state.isAuthenticated = true;
-        localStorage.setItem("auth_token", action.payload.token);
-        if (action.payload.user)
-          localStorage.setItem("auth_user", JSON.stringify(action.payload.user));
-      })
-      .addCase(loginWithMock.rejected, (state, action) => {
-        state.status = "failed";
-        state.error = (action.payload as string) || "Mock login error";
-        state.isAuthenticated = false;
-      });
 
     // --- BACKEND LOGIN ---
     builder
@@ -292,12 +233,19 @@ export const authSlice = createSlice({
       })
       .addCase(registerUser.fulfilled, (state, action) => {
         state.status = "succeeded";
-        state.token = action.payload.token;
+        state.token = action.payload.token || null;
         state.user = action.payload.user ?? null;
-        state.isAuthenticated = true;
-        localStorage.setItem("auth_token", action.payload.token);
-        if (action.payload.user)
-          localStorage.setItem("auth_user", JSON.stringify(action.payload.user));
+        state.isAuthenticated = Boolean(action.payload.token);
+
+        if (action.payload.token) {
+          localStorage.setItem("auth_token", action.payload.token);
+          if (action.payload.user) {
+            localStorage.setItem("auth_user", JSON.stringify(action.payload.user));
+          }
+        } else {
+          localStorage.removeItem("auth_token");
+          localStorage.removeItem("auth_user");
+        }
       })
       .addCase(registerUser.rejected, (state, action) => {
         state.status = "failed";
@@ -333,5 +281,5 @@ export const authSlice = createSlice({
 // -----------------------------
 export const { logout, setCredentials } = authSlice.actions;
 // Export thunks để sử dụng trong components
-export { loginUser, registerUser, loginWithGoogle, loginWithMock };
+export { loginUser, registerUser, loginWithGoogle };
 export default authSlice.reducer;

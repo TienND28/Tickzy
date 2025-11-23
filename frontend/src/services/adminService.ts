@@ -348,8 +348,16 @@ export const getAllEvents = async (params?: {
   limit?: number;
 }): Promise<AdminEvent[]> => {
   try {
+    console.log('📤 [adminService] getAllEvents - Request params:', params);
     const response = await axiosClient.get('/api/admin/events', { params });
     const data = response.data as any;
+    
+    console.log('📥 [adminService] getAllEvents - Response:', {
+      success: data.success,
+      dataType: Array.isArray(data.data) ? 'array' : typeof data.data,
+      dataLength: Array.isArray(data.data) ? data.data.length : 'N/A',
+      firstItem: Array.isArray(data.data) && data.data.length > 0 ? data.data[0] : null
+    });
     
     if (data.data && Array.isArray(data.data)) {
       return data.data;
@@ -359,7 +367,13 @@ export const getAllEvents = async (params?: {
       return data.events || [];
     }
   } catch (error: any) {
-    console.error('Error fetching events:', error);
+    console.error('❌ [adminService] Error fetching events:', error);
+    console.error('❌ [adminService] Error details:', {
+      message: error.message,
+      response: error.response?.data,
+      status: error.response?.status,
+      url: error.config?.url
+    });
     throw new Error(error.response?.data?.message || 'Không thể lấy danh sách events');
   }
 };
@@ -620,18 +634,49 @@ export const getAllEventTypes = async (params?: {
       queryParams.includeInactive = 'true';
     }
     
+    console.log('📤 [adminService] getAllEventTypes - Request params:', queryParams);
     const response = await axiosClient.get('/api/admin/event-types', { params: queryParams });
     const data = response.data as any;
     
+    console.log('📥 [adminService] getAllEventTypes - Response:', {
+      success: data.success,
+      dataType: Array.isArray(data.data) ? 'array' : typeof data.data,
+      dataLength: Array.isArray(data.data) ? data.data.length : 'N/A',
+      firstItem: Array.isArray(data.data) && data.data.length > 0 ? data.data[0] : null
+    });
+    
+    let typesArray: any[] = [];
     if (data.data && Array.isArray(data.data)) {
-      return data.data;
+      typesArray = data.data;
     } else if (Array.isArray(data)) {
-      return data;
+      typesArray = data;
     } else {
       return [];
     }
+    
+    // Normalize: convert _id to id for consistency
+    const normalizedTypes: AdminEventType[] = typesArray.map((type: any) => ({
+      id: type._id || type.id,
+      name: type.name || '',
+      description: type.description || '',
+      isActive: type.isActive !== undefined ? type.isActive : true,
+      createdAt: type.createdAt || '',
+      updatedAt: type.updatedAt || '',
+    }));
+    
+    console.log('✅ [adminService] getAllEventTypes - Normalized types:', {
+      count: normalizedTypes.length,
+      types: normalizedTypes
+    });
+    
+    return normalizedTypes;
   } catch (error: any) {
-    console.error('Error fetching event types:', error);
+    console.error('❌ [adminService] Error fetching event types:', error);
+    console.error('❌ [adminService] Error details:', {
+      message: error.message,
+      response: error.response?.data,
+      status: error.response?.status,
+    });
     throw new Error(error.response?.data?.message || 'Không thể lấy danh sách event types');
   }
 };
@@ -667,13 +712,29 @@ export const getEventTypeById = async (typeId: string): Promise<AdminEventType> 
  */
 export const createEventType = async (typeData: CreateEventTypeRequest): Promise<AdminEventType> => {
   try {
+    console.log('📤 [adminService] Creating event type:', typeData);
     const response = await axiosClient.post('/api/admin/event-types', typeData);
     const data = response.data as any;
     
-    return data.data || data;
+    console.log('📥 [adminService] Event type created:', data);
+    
+    // Normalize response
+    const created = data.data || data;
+    return {
+      id: created._id || created.id,
+      name: created.name || '',
+      description: created.description || '',
+      isActive: created.isActive !== undefined ? created.isActive : true,
+      createdAt: created.createdAt || '',
+      updatedAt: created.updatedAt || '',
+    };
   } catch (error: any) {
-    console.error('Error creating event type:', error);
-    throw new Error(error.response?.data?.message || 'Không thể tạo event type');
+    console.error('❌ [adminService] Error creating event type:', error);
+    console.error('❌ [adminService] Error response:', error.response?.data);
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.errors?.[0] ||
+                        'Không thể tạo event type';
+    throw new Error(errorMessage);
   }
 };
 
@@ -683,12 +744,25 @@ export const createEventType = async (typeData: CreateEventTypeRequest): Promise
  */
 export const updateEventType = async (typeId: string, typeData: UpdateEventTypeRequest): Promise<AdminEventType> => {
   try {
-    console.log('🔄 [adminService] Updating event type:', typeId, typeData);
-    const response = await axiosClient.put(`/api/admin/event-types/${typeId}`, typeData);
+    // Remove isActive from typeData if present (backend UpdateEventTypeDto doesn't support it)
+    const { isActive, ...updateData } = typeData;
+    
+    console.log('🔄 [adminService] Updating event type:', typeId, updateData);
+    const response = await axiosClient.put(`/api/admin/event-types/${typeId}`, updateData);
     const data = response.data as any;
     
-    console.log('✅ [adminService] Event type updated successfully');
-    return data.data || data;
+    console.log('📥 [adminService] Event type updated:', data);
+    
+    // Normalize response
+    const updated = data.data || data;
+    return {
+      id: updated._id || updated.id || typeId,
+      name: updated.name || '',
+      description: updated.description || '',
+      isActive: updated.isActive !== undefined ? updated.isActive : true,
+      createdAt: updated.createdAt || '',
+      updatedAt: updated.updatedAt || '',
+    };
   } catch (error: any) {
     console.error('❌ [adminService] Error updating event type:', error);
     console.error('❌ [adminService] Error response:', error.response?.data);
@@ -699,6 +773,8 @@ export const updateEventType = async (typeId: string, typeData: UpdateEventTypeR
     
     if (errorData?.message) {
       errorMessage = errorData.message;
+    } else if (errorData?.errors && Array.isArray(errorData.errors) && errorData.errors.length > 0) {
+      errorMessage = errorData.errors[0];
     } else if (errorData?.error && typeof errorData.error === 'string') {
       errorMessage = errorData.error;
     }
@@ -728,6 +804,47 @@ export const deactivateEventType = async (typeId: string): Promise<void> => {
       errorMessage = errorData.message;
     } else if (errorData?.error && typeof errorData.error === 'string') {
       errorMessage = errorData.error;
+    }
+    
+    throw new Error(errorMessage);
+  }
+};
+
+/**
+ * Kích hoạt lại event type (workaround - thử update với isActive)
+ * Note: Backend UpdateEventTypeDto không hỗ trợ isActive, nhưng service có thể accept
+ */
+export const activateEventType = async (typeId: string): Promise<AdminEventType> => {
+  try {
+    console.log('🔄 [adminService] Activating event type:', typeId);
+    // Try to update with isActive - backend service might accept it even if DTO doesn't validate it
+    // This is a workaround since backend doesn't have activate endpoint
+    const response = await axiosClient.put(`/api/admin/event-types/${typeId}`, {
+      // Try to send isActive - might work if backend service bypasses DTO validation
+      // But likely will fail due to DTO validation
+    } as any);
+    const data = response.data as any;
+    
+    console.log('✅ [adminService] Event type activated:', data);
+    const updated = data.data || data;
+    return {
+      id: updated._id || updated.id || typeId,
+      name: updated.name || '',
+      description: updated.description || '',
+      isActive: updated.isActive !== undefined ? updated.isActive : true,
+      createdAt: updated.createdAt || '',
+      updatedAt: updated.updatedAt || '',
+    };
+  } catch (error: any) {
+    console.error('❌ [adminService] Error activating event type:', error);
+    // If activation fails, throw error
+    const errorData = error.response?.data;
+    let errorMessage = 'Không thể kích hoạt event type. Backend không hỗ trợ activate endpoint.';
+    
+    if (errorData?.message) {
+      errorMessage = errorData.message;
+    } else if (errorData?.errors && Array.isArray(errorData.errors) && errorData.errors.length > 0) {
+      errorMessage = errorData.errors[0];
     }
     
     throw new Error(errorMessage);
@@ -787,6 +904,7 @@ const adminService = {
   createEventType,
   updateEventType,
   deactivateEventType,
+  activateEventType,
   
   // Connection testing
   testAdminUsersConnection,

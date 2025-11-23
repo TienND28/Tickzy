@@ -26,7 +26,7 @@ export const AdminEventTypeController = {
 
   async create(req: Request, res: Response) {
     try {
-      const { data } = await validateInput(CreateEventTypeDto, req);
+      const { data } = await validateInput(CreateEventTypeDto, req.body);
       const created = await EventTypeService.create({ name: data.name, description: data.description });
       return res.status(201).json({ success: true, data: created, message: "Event type created" });
     } catch (error: any) {
@@ -37,7 +37,7 @@ export const AdminEventTypeController = {
 
   async update(req: Request, res: Response) {
     try {
-      const { data } = await validateInput(UpdateEventTypeDto, req);
+      const { data } = await validateInput(UpdateEventTypeDto, req.body);
       const updated = await EventTypeService.update(req.params.id, data as any);
       if (!updated) return res.status(404).json({ success: false, message: "Event type not found" });
       return res.json({ success: true, data: updated, message: "Event type updated" });
