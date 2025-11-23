@@ -41,6 +41,9 @@ export interface CreateUserRequest {
   email: string;
   password: string;
   role: 'admin' | 'organizer' | 'attendee';
+  isActive?: boolean;
+  isVerified?: boolean;
+  avatar?: string | null;
 }
 
 export interface UpdateUserRequest {
@@ -49,6 +52,7 @@ export interface UpdateUserRequest {
   role?: 'admin' | 'organizer' | 'attendee';
   isActive?: boolean;
   isVerified?: boolean;
+  avatar?: string | null;
 }
 
 // ===========================================
@@ -59,6 +63,16 @@ export interface UpdateUserRequest {
  * Lấy danh sách tất cả users
  * GET /api/admin/users
  */
+export interface AdminUsersResponse {
+  users: AdminUser[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
 export const getAllUsers = async (params?: {
   page?: number;
   limit?: number;
@@ -66,7 +80,7 @@ export const getAllUsers = async (params?: {
   role?: string;
   status?: string;
   includeInactive?: boolean;
-}): Promise<{ users: AdminUser[]; totalCount: number }> => {
+}): Promise<AdminUsersResponse> => {
   try {
     // Build query params - backend expects includeInactive as "true"/"false" string
     const queryParams: any = {};
@@ -149,16 +163,55 @@ export const getAllUsers = async (params?: {
     // Fallback
     else {
       console.warn('⚠️ Unexpected response structure:', data);
-      return { users: [], totalCount: 0 };
+      return { 
+        users: [], 
+        pagination: {
+          page: params?.page ?? 1,
+          limit: params?.limit ?? 0,
+          total: 0,
+          totalPages: 1,
+        }
+      };
     }
     
     // Normalize tất cả users: _id -> id
     const normalizedUsers = usersArray.map(normalizeUser);
     console.log('✅ Normalized users, count:', normalizedUsers.length);
     
+    const pagination =
+      data.pagination ||
+      data.data?.pagination ||
+      {
+        page: params?.page ?? 1,
+        limit: params?.limit ?? normalizedUsers.length,
+        total: data.pagination?.total ??
+          data.data?.pagination?.total ??
+          data.total ??
+          normalizedUsers.length,
+        totalPages:
+          data.pagination?.totalPages ??
+          data.data?.pagination?.totalPages ??
+          (params?.limit
+            ? Math.max(1, Math.ceil((data.total ?? normalizedUsers.length) / params.limit))
+            : 1),
+      };
+    
     return { 
       users: normalizedUsers, 
-      totalCount: normalizedUsers.length 
+      pagination: {
+        page: pagination.page ?? params?.page ?? 1,
+        limit: pagination.limit ?? params?.limit ?? normalizedUsers.length,
+        total: pagination.total ?? normalizedUsers.length,
+        totalPages:
+          pagination.totalPages ??
+          Math.max(
+            1,
+            Math.ceil(
+              (pagination.total ?? normalizedUsers.length) /
+                ((pagination.limit ?? normalizedUsers.length) || 1)
+            )
+          ),
+      },
     };
   } catch (error: any) {
     console.error('❌ Error fetching users from API:', error);
@@ -327,6 +380,37 @@ export const deactivateUser = async (userId: string): Promise<void> => {
     }
     
     console.error('❌ [adminService] Final error message:', errorMessage);
+    throw new Error(errorMessage);
+  }
+};
+
+/**
+ * Xóa vĩnh viễn user (force delete)
+ * DELETE /api/admin/users/:id?force=true
+ */
+export const deleteUserPermanently = async (userId: string): Promise<void> => {
+  try {
+    console.log('🗑️ [adminService] Permanently deleting user:', userId);
+    const response = await axiosClient.delete(`/api/admin/users/${userId}`, {
+      params: { force: 'true' },
+    });
+    console.log('✅ [adminService] User permanently removed:', response.data);
+  } catch (error: any) {
+    console.error('❌ [adminService] Error permanently deleting user:', error);
+    console.error('❌ [adminService] Error response:', error.response?.data);
+    console.error('❌ [adminService] Error status:', error.response?.status);
+
+    const errorData = error.response?.data;
+    let errorMessage = 'Không thể xóa user';
+
+    if (errorData) {
+      if (errorData.error && typeof errorData.error === 'string') {
+        errorMessage = errorData.error;
+      } else if (errorData.message) {
+        errorMessage = errorData.message;
+      }
+    }
+
     throw new Error(errorMessage);
   }
 };
@@ -885,6 +969,7 @@ const adminService = {
   createUser,
   updateUser,
   deactivateUser,
+  deleteUserPermanently,
   
   // Event management
   getAllEvents,

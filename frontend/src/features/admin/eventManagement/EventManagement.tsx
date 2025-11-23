@@ -113,7 +113,80 @@ const EventManagement: React.FC = () => {
           statusFilter,
           backendStatus,
           searchTerm,
+
         });
+        
+        // Try to get events from admin endpoint first
+        // NOTE: Backend has a bug - filter uses "approval.status" but after $unwind, field is "status"
+        // So when status filter is provided, it won't match anything
+        // We'll try without status filter first if it fails
+        let apiEvents: any[] = [];
+        
+        try {
+          apiEvents = await adminService.getAllEvents({
+            status: backendStatus,
+          q: searchTerm || undefined,
+          page: 1,
+          limit: 100,
+
+        });
+          
+          console.log('📥 [EventManagement] Received events from admin API:', {
+            count: apiEvents.length,
+            firstEvent: apiEvents.length > 0 ? apiEvents[0] : null,
+          });
+          
+          // If no events and we have status filter, try without status filter
+          // (backend filter bug: filter["approval.status"] doesn't match "status" after $unwind)
+          if (apiEvents.length === 0 && backendStatus) {
+            console.log('🔄 [EventManagement] No events with status filter, trying without status filter...');
+            apiEvents = await adminService.getAllEvents({
+              q: searchTerm || undefined,
+              page: 1,
+              limit: 100,
+            });
+            console.log('📥 [EventManagement] Received events without status filter:', {
+              count: apiEvents.length,
+            });
+          }
+        } catch (adminError) {
+          console.error('❌ [EventManagement] Admin API error:', adminError);
+        }
+        
+        // Fallback: If still no events from admin endpoint (may be due to missing EventApproval records),
+        // try to get all events from public endpoint
+        if (apiEvents.length === 0 && !searchTerm) {
+          console.log('🔄 [EventManagement] No events from admin endpoint, trying fallback to /api/events...');
+          try {
+            const { getPublicEvents } = await import('../../../services/eventService');
+            const allEvents = await getPublicEvents();
+            console.log('📥 [EventManagement] Received events from fallback API:', {
+              count: allEvents.length,
+              firstEvent: allEvents.length > 0 ? allEvents[0] : null,
+            });
+            
+            // Map public events to admin format (without approval status)
+            apiEvents = allEvents.map((event: any) => ({
+              event: event,
+              status: event.isPublished ? 'approved' : 'pending',
+              eventId: event._id || event.id,
+            }));
+            
+            // Filter by status if needed (since we're using fallback)
+            if (backendStatus) {
+              apiEvents = apiEvents.filter((item: any) => item.status === backendStatus);
+            }
+          } catch (fallbackError) {
+            console.error('❌ [EventManagement] Fallback API also failed:', fallbackError);
+          }
+        }
+        
+        if (apiEvents.length === 0) {
+          console.warn('⚠️ [EventManagement] No events returned from API. Possible reasons:');
+          console.warn('1. No EventApproval records in database');
+          console.warn('2. Backend filter may be incorrect (filter["approval.status"] vs actual field "status")');
+          console.warn('3. Events may have been created by admin (no approval needed, no EventApproval record)');
+        }
         
         // Try to get events from admin endpoint first
         // NOTE: Backend has a bug - filter uses "approval.status" but after $unwind, field is "status"
@@ -476,7 +549,10 @@ const EventManagement: React.FC = () => {
       }
 
       let result;
-      if (editingEvent) {
+
+
+    if (editingEvent) {
+
         // Update existing event
         // Ensure eventId is in correct format (could be _id or id)
         const eventId = editingEvent.id;
@@ -494,7 +570,9 @@ const EventManagement: React.FC = () => {
           console.error('❌ [EventManagement] Update error:', updateError);
           throw updateError;
         }
-      } else {
+
+    } else {
+
         // Create new event
         console.log('📤 [EventManagement] Creating event:', eventData);
         
@@ -559,7 +637,9 @@ const EventManagement: React.FC = () => {
       });
       
       setEvents(mappedEvents);
-      setShowAddModal(false);
+
+    setShowAddModal(false);
+
     } catch (error: any) {
       console.error('❌ [EventManagement] Error saving event:', error);
       alert(error.message || 'Không thể lưu sự kiện. Vui lòng thử lại.');
@@ -750,6 +830,7 @@ const EventManagement: React.FC = () => {
     <div className={`event-management ${isDarkMode ? 'dark-theme' : ''}`}>
       <AdminPageHeader 
         title={t('event.management')}
+        showBackButton={false}
         rightContent={
           <button className="btn btn-primary" onClick={openCreate}>
             <span className="btn-icon">🎪</span>
@@ -1097,7 +1178,10 @@ const EventManagement: React.FC = () => {
                         >
                           {eventType.name}
                           {!eventType.isActive ? ' (Inactive)' : ''}
+
                         </option>
+
+
                       ))
                     ) : (
                       <option value="" disabled>Đang tải loại sự kiện...</option>

@@ -164,6 +164,10 @@ const LoginPage: React.FC<LoginPageProps> = ({
   console.log('🎭 [LoginPage] Rendering LoginPage component');
 
   return (
+
+    <>
+      {!showSuccessPopup && (
+
     <div className="login-modal-overlay">
       <div className="modal-content transparent-ticket-mode">
         {/* CỘT TRÁI: CUỐNG VÉ SỰ KIỆN (VIP PASS STYLE) */}
@@ -316,19 +320,28 @@ const LoginPage: React.FC<LoginPageProps> = ({
                     />
                   </div>
                 </form>
+<<<<<<< HEAD
+=======
+              </div>
+            </div>
+>>>>>>> 90dca7ea5664c8aeb5b5372aa2e37b79e5ac140d
           </div>
+          </div>
+          )}
 
           <SuccessPopup
               isOpen={showSuccessPopup}
               onClose={handleSuccessClose}
               title="Thành công!"
               message={successUser?.role === "admin" ? "Đến Dashboard..." : "Chào mừng trở lại!"}
+<<<<<<< HEAD
               autoCloseMs={1500}
+=======
+          autoCloseMs={3000}
+>>>>>>> 90dca7ea5664c8aeb5b5372aa2e37b79e5ac140d
               user={successUser}
           />
-        </div>
-      </div>
-    </div>
+    </>
   );
 };
 

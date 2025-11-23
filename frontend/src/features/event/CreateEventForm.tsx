@@ -58,6 +58,7 @@ import { getEventTypes, EventType } from '../../services/eventTypesService';
 import { getAllVenues, Venue } from '../../services/venueService';
 import { createOrganizerEvent } from '../../services/eventService';
 import { vietnamAddresses } from '../../data/vietnamAddresses';
+import GoogleMap from '../../components/common/GoogleMap';
 import './CreateEventForm.scss';
 
 interface TicketType {
@@ -1608,8 +1609,6 @@ interface EventFormData {
   customVenue: {
     country: string;
     province: string;
-    district: string;
-    ward: string;
     street: string;
   };
   startTime: string; // Legacy, kept for backward compatibility
@@ -1631,7 +1630,6 @@ const STEPS = [
   { id: 1, label: 'Thông tin sự kiện', icon: Calendar },
   { id: 2, label: 'Thời gian & Loại vé', icon: Ticket },
   { id: 3, label: 'Cài đặt', icon: Settings },
-  { id: 4, label: 'Thông tin thanh toán', icon: CreditCard },
 ];
 
 export default function CreateEventForm() {
@@ -1655,6 +1653,7 @@ export default function CreateEventForm() {
   const [descriptionHtml, setDescriptionHtml] = useState('');
   const [provinceSearch, setProvinceSearch] = useState('');
   const [showProvinceSuggestions, setShowProvinceSuggestions] = useState(false);
+  const [showAllProvinces, setShowAllProvinces] = useState(false);
   const provinceInputRef = useRef<HTMLDivElement>(null);
   const [eventPrivacy, setEventPrivacy] = useState<'public' | 'private'>('public');
   const [confirmationMessage, setConfirmationMessage] = useState('');
@@ -1695,8 +1694,6 @@ export default function CreateEventForm() {
     customVenue: {
       country: 'Việt Nam',
       province: '',
-      district: '',
-      ward: '',
       street: '',
     },
     startTime: '',
@@ -1716,31 +1713,59 @@ export default function CreateEventForm() {
 
   // Create object URLs for image previews using useMemo
   const eventImageUrl = useMemo(() => {
+    if (!formData.eventImage) {
+      return '';
+    }
+    
     if (formData.eventImage instanceof File) {
       try {
         const url = URL.createObjectURL(formData.eventImage);
-        console.log('Created eventImage URL:', url);
+        console.log('Created eventImage URL from File:', url);
         return url;
       } catch (error) {
         console.error('Error creating eventImage URL:', error);
         return '';
       }
     }
-    return typeof formData.eventImage === 'string' ? formData.eventImage : '';
+    
+    const eventImageStr = formData.eventImage as string;
+    if (typeof eventImageStr === 'string') {
+      // Check if it's a base64 string or URL
+      if (eventImageStr.startsWith('data:') || eventImageStr.startsWith('http://') || eventImageStr.startsWith('https://')) {
+        console.log('Using eventImage as string (base64 or URL):', eventImageStr.substring(0, 50) + '...');
+        return eventImageStr;
+      }
+    }
+    
+    return '';
   }, [formData.eventImage]);
 
   const coverImageUrl = useMemo(() => {
+    if (!formData.coverImage) {
+      return '';
+    }
+    
     if (formData.coverImage instanceof File) {
       try {
         const url = URL.createObjectURL(formData.coverImage);
-        console.log('Created coverImage URL:', url);
+        console.log('Created coverImage URL from File:', url);
         return url;
       } catch (error) {
         console.error('Error creating coverImage URL:', error);
         return '';
       }
     }
-    return typeof formData.coverImage === 'string' ? formData.coverImage : '';
+    
+    const coverImageStr = formData.coverImage as string;
+    if (typeof coverImageStr === 'string') {
+      // Check if it's a base64 string or URL
+      if (coverImageStr.startsWith('data:') || coverImageStr.startsWith('http://') || coverImageStr.startsWith('https://')) {
+        console.log('Using coverImage as string (base64 or URL):', coverImageStr.substring(0, 50) + '...');
+        return coverImageStr;
+      }
+    }
+    
+    return '';
   }, [formData.coverImage]);
 
   // Refs to track previous URLs for cleanup
@@ -1797,15 +1822,25 @@ export default function CreateEventForm() {
     const editId = new URLSearchParams(window.location.search).get('editId');
     const editingEventId = (window as any).editingEventId;
     
+    console.log('useEffect triggered - draftId:', draftId, 'editId:', editId, 'editingEventId:', editingEventId, 'eventTypes.length:', eventTypes.length);
+    
     if (draftId) {
+      console.log('Loading draft with draftId:', draftId);
       loadDraft(draftId);
       setIsEditingMode(false); // Draft is considered new event
-    } else if (editId && eventTypes.length > 0) {
-      // Only load when eventTypes are ready (needed for fallback reconstruction)
-      loadPendingEvent(editId);
-      setIsEditingMode(true); // Editing existing event
+    } else if (editId) {
+      // Load pending event when editId is present
+      console.log('Loading pending event with editId:', editId);
+      if (eventTypes.length > 0) {
+        loadPendingEvent(editId);
+        setIsEditingMode(true); // Editing existing pending event
+      }
     } else if (editingEventId) {
-      setIsEditingMode(true);
+      console.log('Loading pending event with editingEventId:', editingEventId);
+      if (eventTypes.length > 0) {
+        loadPendingEvent(editingEventId);
+        setIsEditingMode(true);
+      }
     } else {
       // Creating new event - reset draft reference to allow creating new drafts
       // But only if we're actually on the create page
@@ -1814,7 +1849,18 @@ export default function CreateEventForm() {
         setIsEditingMode(false);
       }
     }
-  }, [eventTypes.length, location.pathname]); // Re-run when eventTypes are loaded or pathname changes
+  }, [eventTypes.length, location.pathname, location.search]); // Re-run when eventTypes are loaded, pathname or search changes
+  
+  // Also listen for draftId changes immediately (for modal case)
+  useEffect(() => {
+    const draftId = new URLSearchParams(window.location.search).get('draftId');
+    
+    if (draftId) {
+      console.log('Immediate load - draftId detected:', draftId);
+      loadDraft(draftId);
+      setIsEditingMode(false);
+    }
+  }, [location.search]); // Re-run when search params change
 
   // Convert base64 to File (for restoring images)
   const base64ToFile = (base64: string, filename: string): File | null => {
@@ -1834,14 +1880,18 @@ export default function CreateEventForm() {
     }
   };
 
+
   // Load pending event from localStorage for editing
   const loadPendingEvent = (eventId: string) => {
     try {
+      console.log('loadPendingEvent called with eventId:', eventId);
       const stored = localStorage.getItem('myEvents');
       if (stored) {
         const events = JSON.parse(stored);
-        // Tìm event theo ID, không phân biệt status (có thể là pending, upcoming, hoặc past)
-        const event = events.find((e: any) => e.id === eventId);
+        console.log('Events in localStorage:', events);
+        // Tìm event theo ID, chỉ cho phép edit pending events
+        const event = events.find((e: any) => e.id === eventId && e.status === 'pending');
+        console.log('Found event:', event);
         if (event) {
           // Check if event has draftData (full form data)
           if (event.draftData) {
@@ -1849,18 +1899,23 @@ export default function CreateEventForm() {
             
             // Keep base64 images as strings for display (can be used directly in img src)
             // They will be converted to File when submitting if needed
-
-            // Convert base64 images back to display format if needed
-            if (loadedFormData.coverImage && typeof loadedFormData.coverImage === 'string' && loadedFormData.coverImage.startsWith('data:')) {
-              // Keep as base64 string for display
+            // User can upload new images to replace them
+            let coverImageToSet = loadedFormData.coverImage || null;
+            let eventImageToSet = loadedFormData.eventImage || null;
+            let organizerLogoToSet = loadedFormData.organizer?.logo || null;
+            
+            // If images are base64 strings, keep them as strings for display
+            // They will work directly in img src
+            if (coverImageToSet && typeof coverImageToSet === 'string' && coverImageToSet.startsWith('data:')) {
+              // Keep as base64 string for display - user can upload new image to replace it
             }
             
-            if (loadedFormData.eventImage && typeof loadedFormData.eventImage === 'string' && loadedFormData.eventImage.startsWith('data:')) {
-              // Keep as base64 string for display
+            if (eventImageToSet && typeof eventImageToSet === 'string' && eventImageToSet.startsWith('data:')) {
+              // Keep as base64 string for display - user can upload new image to replace it
             }
             
             // Restore organizer logo from base64
-            if (loadedFormData.organizer?.logo && typeof loadedFormData.organizer.logo === 'string' && loadedFormData.organizer.logo.startsWith('data:')) {
+            if (organizerLogoToSet && typeof organizerLogoToSet === 'string' && organizerLogoToSet.startsWith('data:')) {
               // Keep as base64 string for display - it will work directly in img src
             }
             
@@ -1876,8 +1931,6 @@ export default function CreateEventForm() {
               customVenue: loadedFormData.customVenue || {
                 country: 'Việt Nam',
                 province: '',
-                district: '',
-                ward: '',
                 street: '',
               },
               startTime: loadedFormData.startTime || '',
@@ -1885,18 +1938,18 @@ export default function CreateEventForm() {
               saleStartTime: loadedFormData.saleStartTime || '',
               saleEndTime: loadedFormData.saleEndTime || '',
               eventDates: loadedFormData.eventDates || [],
-              coverImage: loadedFormData.coverImage || null,
-              eventImage: loadedFormData.eventImage || null,
+              coverImage: coverImageToSet,
+              eventImage: eventImageToSet,
               ticketTypes: loadedFormData.ticketTypes || [],
-              organizer: loadedFormData.organizer || {
-                name: '',
-                logo: null,
-                description: '',
+              organizer: {
+                ...loadedFormData.organizer,
+                logo: organizerLogoToSet,
+                name: loadedFormData.organizer?.name || '',
+                description: loadedFormData.organizer?.description || '',
               },
             });
             // Khi edit, form luôn bắt đầu từ bước 1
             setCurrentStep(1);
-            // isOnlineEvent always false - only offline events supported
             setVenueName(event.draftData.venueName || '');
             setSelectedVenueType(event.draftData.selectedVenueType || '');
             setDescriptionHtml(event.draftData.descriptionHtml || '');
@@ -1916,17 +1969,26 @@ export default function CreateEventForm() {
             });
             setProvinceSearch(event.draftData.provinceSearch || '');
             
-            // Log để debug
-            console.log('Loaded event data for editing:', {
-              formData: loadedFormData,
-              eventDates: loadedFormData.eventDates,
-              ticketTypes: loadedFormData.ticketTypes,
-              customVenue: loadedFormData.customVenue,
-              organizer: loadedFormData.organizer,
+            // Log để debug - kiểm tra xem tất cả thông tin đã được load chưa
+            console.log('Loaded pending event data for editing:', {
+              formData: {
+                name: loadedFormData.name,
+                description: loadedFormData.description,
+                eventType: loadedFormData.eventType,
+                eventDates: loadedFormData.eventDates,
+                ticketTypes: loadedFormData.ticketTypes,
+                customVenue: loadedFormData.customVenue,
+                organizer: loadedFormData.organizer,
+                coverImage: coverImageToSet ? 'Image loaded (base64 or File)' : 'No image',
+                eventImage: eventImageToSet ? 'Image loaded (base64 or File)' : 'No image',
+              },
+              venueName: event.draftData.venueName,
+              descriptionHtml: event.draftData.descriptionHtml,
+              paymentInfo: event.draftData.paymentInfo,
+              redInvoice: event.draftData.redInvoice,
             });
           } else {
             // If no draftData, try to reconstruct from event display data
-            // This is a fallback for events created before draftData was added
             console.warn('Event does not have draftData, reconstructing from display data. Some fields may be missing.');
             setFormData(prev => ({
               ...prev,
@@ -1939,8 +2001,6 @@ export default function CreateEventForm() {
               customVenue: prev.customVenue || {
                 country: 'Việt Nam',
                 province: '',
-                district: '',
-                ward: '',
                 street: '',
               },
               organizer: prev.organizer || {
@@ -1950,8 +2010,6 @@ export default function CreateEventForm() {
               },
             }));
             setVenueName(event.location || '');
-            // isOnlineEvent always false - only offline events supported
-            // Khi edit event không có draftData, form bắt đầu từ bước 1
             setCurrentStep(1);
             // Parse date and time if available
             if (event.date && event.time) {
@@ -1986,7 +2044,7 @@ export default function CreateEventForm() {
           (window as any).editingEventId = eventId;
           setIsEditingMode(true);
         } else {
-          console.error('Event not found with ID:', eventId);
+          console.error('Pending event not found with ID:', eventId);
         }
       }
     } catch (error) {
@@ -1997,14 +2055,21 @@ export default function CreateEventForm() {
   // Load draft from localStorage
   const loadDraft = (draftId: string) => {
     try {
+      console.log('loadDraft called with draftId:', draftId);
       // Set currentDraftIdRef immediately so auto-save will update this draft
       setCurrentDraftIdRef(draftId);
       
       const stored = localStorage.getItem('myEvents');
+      console.log('localStorage myEvents:', stored ? 'exists' : 'not found');
       if (stored) {
         const events = JSON.parse(stored);
+        console.log('Events in localStorage:', events.length, 'events');
+        console.log('Looking for draft with id:', draftId, 'and status: draft');
         const draft = events.find((e: any) => e.id === draftId && e.status === 'draft');
-        if (draft && draft.draftData) {
+        console.log('Found draft:', draft ? 'yes' : 'no');
+        if (draft) {
+          console.log('Draft has draftData:', !!draft.draftData);
+          if (draft.draftData) {
           const loadedFormData = { ...draft.draftData.formData };
           
           // Keep base64 images as strings for display (can be used directly in img src)
@@ -2026,6 +2091,20 @@ export default function CreateEventForm() {
             // No need to convert to File unless user wants to change it
           }
 
+          // Prepare image values - ensure they are set correctly
+          let coverImageToSet = loadedFormData.coverImage || null;
+          let eventImageToSet = loadedFormData.eventImage || null;
+          let organizerLogoToSet = loadedFormData.organizer?.logo || null;
+          
+          // Log images to debug
+          console.log('Loading draft images:', {
+            coverImage: coverImageToSet ? (typeof coverImageToSet === 'string' ? 'base64 string' : 'File object') : 'null',
+            eventImage: eventImageToSet ? (typeof eventImageToSet === 'string' ? 'base64 string' : 'File object') : 'null',
+            organizerLogo: organizerLogoToSet ? (typeof organizerLogoToSet === 'string' ? 'base64 string' : 'File object') : 'null',
+            coverImagePreview: coverImageToSet && typeof coverImageToSet === 'string' ? coverImageToSet.substring(0, 50) + '...' : 'N/A',
+            eventImagePreview: eventImageToSet && typeof eventImageToSet === 'string' ? eventImageToSet.substring(0, 50) + '...' : 'N/A',
+          });
+          
           // Restore form data from draft - ensure all fields are loaded
           setFormData({
             ...loadedFormData,
@@ -2038,8 +2117,6 @@ export default function CreateEventForm() {
             customVenue: loadedFormData.customVenue || {
               country: 'Việt Nam',
               province: '',
-              district: '',
-              ward: '',
               street: '',
             },
             startTime: loadedFormData.startTime || '',
@@ -2047,13 +2124,14 @@ export default function CreateEventForm() {
             saleStartTime: loadedFormData.saleStartTime || '',
             saleEndTime: loadedFormData.saleEndTime || '',
             eventDates: loadedFormData.eventDates || [],
-            coverImage: loadedFormData.coverImage || null,
-            eventImage: loadedFormData.eventImage || null,
+            coverImage: coverImageToSet,
+            eventImage: eventImageToSet,
             ticketTypes: loadedFormData.ticketTypes || [],
-            organizer: loadedFormData.organizer || {
-              name: '',
-              logo: null,
-              description: '',
+            organizer: {
+              ...loadedFormData.organizer,
+              logo: organizerLogoToSet,
+              name: loadedFormData.organizer?.name || '',
+              description: loadedFormData.organizer?.description || '',
             },
           });
           setCurrentStep(draft.draftData.currentStep || 1);
@@ -2079,13 +2157,32 @@ export default function CreateEventForm() {
           
           // Log để debug
           console.log('Loaded draft data for editing:', {
-            formData: loadedFormData,
-            eventDates: loadedFormData.eventDates,
-            ticketTypes: loadedFormData.ticketTypes,
-            customVenue: loadedFormData.customVenue,
-            organizer: loadedFormData.organizer,
+            formData: {
+              name: loadedFormData.name,
+              description: loadedFormData.description,
+              eventType: loadedFormData.eventType,
+              eventDates: loadedFormData.eventDates,
+              ticketTypes: loadedFormData.ticketTypes,
+              customVenue: loadedFormData.customVenue,
+              organizer: loadedFormData.organizer,
+              coverImage: coverImageToSet ? 'Image loaded (base64 or File)' : 'No image',
+              eventImage: eventImageToSet ? 'Image loaded (base64 or File)' : 'No image',
+            },
+            venueName: draft.draftData.venueName,
+            descriptionHtml: draft.draftData.descriptionHtml,
+            paymentInfo: draft.draftData.paymentInfo,
+            redInvoice: draft.draftData.redInvoice,
+            currentStep: draft.draftData.currentStep,
           });
+          } else {
+            console.warn('Draft found but has no draftData:', draft);
+          }
+        } else {
+          console.error('Draft not found with id:', draftId, 'and status: draft');
+          console.log('Available drafts:', events.filter((e: any) => e.status === 'draft').map((e: any) => ({ id: e.id, title: e.title })));
         }
+      } else {
+        console.error('localStorage myEvents is empty or not found');
       }
     } catch (error) {
       console.error('Error loading draft:', error);
@@ -2102,18 +2199,15 @@ export default function CreateEventForm() {
     });
   };
 
-  // Save draft to localStorage
+  // Save draft to localStorage - chỉ được gọi khi người dùng chọn "Lưu vào nháp"
   const saveDraft = async () => {
     try {
-      // Don't save draft if editing a pending event (only editId, no draftId)
+      // Don't save draft if editing a pending event
       const editId = new URLSearchParams(window.location.search).get('editId');
-      const urlDraftIdParam = new URLSearchParams(window.location.search).get('draftId');
       const editingEventId = (window as any).editingEventId;
       
       // Check if editing a pending event (not a draft)
-      // Conditions: has editId OR editingEventId is set, AND not editing a draft
-      // If editing a pending event, don't create draft
-      if ((editId || editingEventId) && !urlDraftIdParam) {
+      if ((editId || editingEventId) && isEditingMode) {
         // Verify that the event being edited is NOT a draft
         const stored = localStorage.getItem('myEvents');
         if (stored) {
@@ -2122,13 +2216,13 @@ export default function CreateEventForm() {
           const event = events.find((e: any) => e.id === eventIdToCheck);
           // If event exists and is NOT a draft, skip saving as draft
           if (event && event.status !== 'draft') {
-            console.log('Editing pending/upcoming/past event - skipping draft save');
+            console.log('Editing pending event - skipping draft save');
             return;
           }
         } else {
           // If no events found and we have editId/editingEventId, likely editing non-draft event
           if (editId || editingEventId) {
-            console.log('Editing event (likely pending/upcoming/past) - skipping draft save');
+            console.log('Editing event (likely pending) - skipping draft save');
             return;
           }
         }
@@ -2146,8 +2240,6 @@ export default function CreateEventForm() {
                      formData.eventDates.length > 0 || // Check for event dates
                      descriptionHtml.trim() || // Check for HTML description
                      formData.customVenue?.province || // Check for custom venue
-                     formData.customVenue?.district ||
-                     formData.customVenue?.ward ||
                      formData.customVenue?.street ||
                      formData.startTime || // Check for start time
                      formData.endTime || // Check for end time
@@ -2247,24 +2339,14 @@ export default function CreateEventForm() {
         // Check if currentDraftIdRef still exists and is a draft
         existingDraft = events.find((e: any) => e.id === currentDraftIdRef && e.status === 'draft');
         if (existingDraft) {
-          // Draft still exists, continue using it (for auto-save when editing)
+          // Draft still exists, continue using it (for auto-save)
           draftId = currentDraftIdRef;
         } else {
-          // Draft was deleted or doesn't exist, check if we're editing a non-draft event
-          if (editId || editingEventId) {
-            // We're editing a non-draft event, shouldn't save as draft (should have returned earlier)
-            return;
-          }
           // Draft doesn't exist and we're creating new, create new draft
           draftId = `draft-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
           setCurrentDraftIdRef(draftId); // Store for future auto-saves
         }
       } else {
-        // No currentDraftIdRef and no urlDraftId - check if creating new
-        if (editId || editingEventId) {
-          // We're editing a non-draft event, shouldn't save as draft (should have returned earlier)
-          return;
-        }
         // Creating new event, create a new draft with unique ID
         draftId = `draft-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
         setCurrentDraftIdRef(draftId); // Store for future auto-saves
@@ -2351,50 +2433,17 @@ export default function CreateEventForm() {
       redInvoice.address.trim() ||
       redInvoice.taxCode !== '0' ||
       formData.customVenue.province ||
-      formData.customVenue.district ||
-      formData.customVenue.ward ||
       formData.customVenue.street.trim()
     );
     
     setHasUnsavedChanges(hasData);
   }, [formData, venueName, selectedVenueType, descriptionHtml, paymentInfo, redInvoice]);
 
-  // Auto-save draft when form data changes (only for new events or drafts, not for editing pending events)
-  useEffect(() => {
-    // Don't auto-save if editing a pending event (isEditingMode = true and not a draft)
-    const editId = new URLSearchParams(window.location.search).get('editId');
-    const draftId = new URLSearchParams(window.location.search).get('draftId');
-    const editingEventId = (window as any).editingEventId;
-    
-    // Only auto-save if:
-    // 1. Not editing a pending/upcoming/past event (editId OR editingEventId means editing existing event)
-    // 2. Or editing a draft (draftId means editing draft)
-    if ((editId || editingEventId) && !draftId) {
-      // Check if the event being edited is actually a draft or not
-      const stored = localStorage.getItem('myEvents');
-      if (stored) {
-        const events = JSON.parse(stored);
-        const eventIdToCheck = editId || editingEventId;
-        const event = events.find((e: any) => e.id === eventIdToCheck);
-        // If event exists and is NOT a draft, don't auto-save as draft
-        if (event && event.status !== 'draft') {
-          // Editing pending/upcoming/past event - don't auto-save as draft
-          return;
-        }
-      } else {
-        // If no events found but we have editId/editingEventId, likely editing non-draft event
-        if (editId || editingEventId) {
-          return;
-        }
-      }
-    }
-    
-    const timer = setTimeout(() => {
-      saveDraft();
-    }, 2000); // Debounce: save after 2 seconds of inactivity
-
-    return () => clearTimeout(timer);
-  }, [formData, currentStep, isOnlineEvent, venueName, selectedVenueType]);
+  // Auto-save đã bị tắt - chỉ lưu vào nháp khi người dùng chọn "Lưu vào nháp" trong modal
+  // useEffect(() => {
+  //   // Auto-save logic đã được tắt theo yêu cầu
+  //   // Chỉ lưu vào nháp khi người dùng chọn "Lưu vào nháp" trong modal
+  // }, [formData, currentStep, isOnlineEvent, venueName, selectedVenueType, isEditingMode]);
 
   // Custom navigation wrapper to intercept navigation attempts (not used directly, but kept for reference)
   // Navigation is intercepted via click handler instead
@@ -2967,7 +3016,7 @@ export default function CreateEventForm() {
     }));
   };
 
-  const validateStep = (step: number): boolean => {
+  const validateStep = (step: number): { isValid: boolean; errors: Record<string, string> } => {
     const newErrors: Record<string, string> = {};
 
     switch (step) {
@@ -3111,32 +3160,6 @@ export default function CreateEventForm() {
       case 3:
         // Step 3: Settings - No validation needed, settings are optional
         break;
-      case 4:
-        // Step 4: Payment Information - Validate all payment fields are required
-        if (!paymentInfo.accountHolder.trim()) {
-          newErrors['payment.accountHolder'] = 'Vui lòng nhập chủ tài khoản';
-        }
-        if (!paymentInfo.accountNumber.trim() || paymentInfo.accountNumber === '0') {
-          newErrors['payment.accountNumber'] = 'Vui lòng nhập số tài khoản';
-        }
-        if (!paymentInfo.bankName.trim()) {
-          newErrors['payment.bankName'] = 'Vui lòng nhập tên ngân hàng';
-        }
-        if (!paymentInfo.branch.trim()) {
-          newErrors['payment.branch'] = 'Vui lòng nhập chi nhánh';
-        }
-        
-        // Validate Red Invoice fields
-        if (!redInvoice.fullName.trim()) {
-          newErrors['redInvoice.fullName'] = 'Vui lòng nhập họ tên';
-        }
-        if (!redInvoice.address.trim()) {
-          newErrors['redInvoice.address'] = 'Vui lòng nhập địa chỉ';
-        }
-        if (!redInvoice.taxCode.trim() || redInvoice.taxCode === '0') {
-          newErrors['redInvoice.taxCode'] = 'Vui lòng nhập mã số thuế';
-        }
-        break;
       case 5:
         if (!formData.organizer.name.trim()) newErrors['organizer.name'] = 'Vui lòng nhập tên ban tổ chức';
         if (!formData.organizer.description.trim()) newErrors['organizer.description'] = 'Vui lòng nhập thông tin ban tổ chức';
@@ -3144,7 +3167,7 @@ export default function CreateEventForm() {
     }
 
     setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    return { isValid: Object.keys(newErrors).length === 0, errors: newErrors };
   };
 
   // Hàm scroll đến phần tử có lỗi đầu tiên
@@ -3223,14 +3246,55 @@ export default function CreateEventForm() {
   };
 
   const handleNext = () => {
-    if (validateStep(currentStep)) {
+    const validationResult = validateStep(currentStep);
+    if (validationResult.isValid) {
       setValidationError('');
-      setCurrentStep(prev => Math.min(prev + 1, STEPS.length));
+      // Nếu đang ở bước 3 (bước cuối), gọi handleSubmit thay vì chuyển bước
+      if (currentStep === STEPS.length) {
+        handleSubmit();
+      } else {
+        setCurrentStep(prev => Math.min(prev + 1, STEPS.length));
+      }
     } else {
       // Hiển thị thông báo lỗi tổng quát
-      const stepNames = ['Thông tin sự kiện', 'Thời gian & Loại vé', 'Cài đặt', 'Thông tin thanh toán'];
+      const stepNames = ['Thông tin sự kiện', 'Thời gian & Loại vé', 'Cài đặt'];
       const stepName = stepNames[currentStep - 1] || `Bước ${currentStep}`;
-      setValidationError(`Vui lòng nhập đúng thông tin ở phần "${stepName}". Vui lòng kiểm tra và sửa các trường được đánh dấu đỏ.`);
+      
+      // Log errors để debug
+      console.log('Validation failed for step', currentStep, 'Errors:', validationResult.errors);
+      
+      // Tạo danh sách các trường bị lỗi để hiển thị rõ ràng hơn
+      const errorFields = Object.keys(validationResult.errors);
+      let errorMessage = `Vui lòng nhập đúng thông tin ở phần "${stepName}". `;
+      
+      if (errorFields.length > 0) {
+        const fieldLabels: Record<string, string> = {
+          'coverImage': 'ảnh nền sự kiện',
+          'name': 'tên sự kiện',
+          'eventType': 'loại sự kiện',
+          'selectedVenueType': 'địa điểm sự kiện',
+          'venueName': 'tên địa điểm',
+          'customVenue.province': 'tỉnh/thành phố',
+          'customVenue.street': 'số nhà, đường',
+          'organizer.name': 'tên ban tổ chức',
+          'organizer.description': 'thông tin ban tổ chức',
+          'organizer.logo': 'logo ban tổ chức'
+        };
+        
+        const missingFields = errorFields
+          .map(field => fieldLabels[field] || field)
+          .filter(Boolean);
+        
+        if (missingFields.length > 0) {
+          errorMessage += `Vui lòng kiểm tra: ${missingFields.join(', ')}.`;
+        } else {
+          errorMessage += 'Vui lòng kiểm tra và sửa các trường được đánh dấu đỏ.';
+        }
+      } else {
+        errorMessage += 'Vui lòng kiểm tra và sửa các trường được đánh dấu đỏ.';
+      }
+      
+      setValidationError(errorMessage);
       
       // Nếu có lỗi, scroll đến phần tử có lỗi đầu tiên
       scrollToFirstError();
@@ -3249,10 +3313,11 @@ export default function CreateEventForm() {
   const handleSubmit = async () => {
     // Validate all steps before submitting
     for (let step = 1; step <= currentStep; step++) {
-      if (!validateStep(step)) {
+      const validationResult = validateStep(step);
+      if (!validationResult.isValid) {
         // If validation fails, go to the first step with errors
         setCurrentStep(step);
-        const stepNames = ['Thông tin sự kiện', 'Thời gian & Loại vé', 'Cài đặt', 'Thông tin thanh toán'];
+        const stepNames = ['Thông tin sự kiện', 'Thời gian & Loại vé', 'Cài đặt'];
         const stepName = stepNames[step - 1] || `Bước ${step}`;
         setValidationError(`Vui lòng nhập đúng thông tin ở phần "${stepName}". Vui lòng kiểm tra và sửa các trường được đánh dấu đỏ.`);
         scrollToFirstError();
@@ -3285,20 +3350,12 @@ export default function CreateEventForm() {
         const customVenueData = {
           country: formData.customVenue.country || 'Việt Nam',
           province: formData.customVenue.province,
-          district: formData.customVenue.district || '',
-          ward: formData.customVenue.ward || '',
           street: formData.customVenue.street.trim(),
         };
         
         // Append customVenue fields individually for proper parsing
         submitData.append('customVenue[country]', customVenueData.country);
         submitData.append('customVenue[province]', customVenueData.province);
-        if (customVenueData.district) {
-          submitData.append('customVenue[district]', customVenueData.district);
-        }
-        if (customVenueData.ward) {
-          submitData.append('customVenue[ward]', customVenueData.ward);
-        }
         submitData.append('customVenue[street]', customVenueData.street);
       } else {
         // Khi chọn địa điểm phổ biến, chỉ gửi tên địa điểm và địa chỉ mặc định
@@ -3313,8 +3370,6 @@ export default function CreateEventForm() {
         const customVenueData = {
           country: 'Việt Nam',
           province: defaultProvince,
-          district: '',
-          ward: '',
           street: venueName.trim(),
         };
         
@@ -3398,7 +3453,7 @@ export default function CreateEventForm() {
         submitData.append('organizer[logo]', formData.organizer.logo);
       }
 
-      // Check if editing existing event
+      // Check if editing existing pending event
       const editingEventId = (window as any).editingEventId;
       
       if (editingEventId) {
@@ -3409,25 +3464,26 @@ export default function CreateEventForm() {
         return; // handleViewEventDetails will handle navigation and modal
       }
       
-      // Bỏ qua backend - chỉ hiển thị modal thành công
-      // Tạo một ID giả để demo (đảm bảo unique)
-      const mockEventId = `event_${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-      setCreatedEventId(mockEventId);
+      // Gọi backend để tạo sự kiện (organizer)
+      const response = await createOrganizerEvent(submitData as any);
+
+      // Lấy eventId từ nhiều cấu trúc response khác nhau
+      let eventId: string | null = null;
+      if (response && typeof response === 'object') {
+        eventId =
+          (response as any)?._id ||
+          (response as any)?.id ||
+          (response as any)?.data?._id ||
+          (response as any)?.data?.id ||
+          (response as any)?.event?._id ||
+          (response as any)?.event?.id ||
+          null;
+      }
+
+      setCreatedEventId(eventId);
       setLoading(false);
       setSuccessModalOpen(true);
       setHasUnsavedChanges(false); // Reset unsaved changes flag
-      
-      // Uncomment code below if you want to call backend API
-      // const response = await createOrganizerEvent(submitData as any);
-      // // Get event ID from response - handle different response structures
-      // let eventId: string | null = null;
-      // if (response) {
-      //   if (typeof response === 'object') {
-      //     eventId = (response as any)?._id || (response as any)?.data?._id || (response as any)?.event?._id || null;
-      //   }
-      // }
-      // setCreatedEventId(eventId);
-      // setSuccessModalOpen(true);
     } catch (error: any) {
       console.error('Error creating event:', error);
       const errorMessage = error.response?.data?.message || error.message || 'Không thể tạo sự kiện';
@@ -3562,7 +3618,7 @@ export default function CreateEventForm() {
           ? new Date(formData.startTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
           : '',
       location: formData.customVenue.street 
-        ? `${formData.customVenue.street}${formData.customVenue.ward ? ', ' + formData.customVenue.ward : ''}${formData.customVenue.district ? ', ' + formData.customVenue.district : ''}${formData.customVenue.province ? ', ' + formData.customVenue.province : ''}`.replace(/^,\s*|,\s*$/g, '').replace(/,\s*,/g, ',')
+        ? `${formData.customVenue.street}${formData.customVenue.province ? ', ' + formData.customVenue.province : ''}`.replace(/^,\s*|,\s*$/g, '').replace(/,\s*,/g, ',')
         : '',
       image: imageUrl,
       status: editingEventId ? originalStatus : ('pending' as const), // Keep original status when editing
@@ -3577,20 +3633,17 @@ export default function CreateEventForm() {
     };
     
     if (editingEventId) {
-      // Update existing event
+      // Update existing pending event
       const index = events.findIndex((e: any) => e.id === editingEventId);
       if (index >= 0) {
         // Preserve original status and other fields
         const originalEvent = events[index];
         events[index] = {
           ...eventData,
-          status: originalEvent.status, // Keep original status
+          status: originalEvent.status, // Keep original status (should be 'pending')
           attendees: originalEvent.attendees || 0, // Keep original attendees
         };
         
-        // Only delete draft related to this event (if exists)
-        // Don't delete all drafts - only the one related to this event
-        events = events.filter((e: any) => !(e.status === 'draft' && e.id === editingEventId));
         localStorage.setItem('myEvents', JSON.stringify(events));
         
         // Clear editing flag
@@ -3607,9 +3660,7 @@ export default function CreateEventForm() {
           if ((window as any).__editModalClose) {
             (window as any).__editModalClose();
           } else {
-            // Navigate based on event status
-            const statusParam = originalStatus === 'pending' ? 'pending' : originalStatus === 'upcoming' ? 'upcoming' : 'past';
-            navigate(`/dashboard/events?status=${statusParam}`);
+            navigate('/dashboard/events?status=pending');
           }
         }, 3000);
         
@@ -3647,17 +3698,6 @@ export default function CreateEventForm() {
     navigationAttemptRef.current = null;
   };
 
-  // Handle save changes modal actions (for editing event)
-  const handleSaveChangesAndLeave = async () => {
-    await saveDraft(); // Save changes to draft
-    setShowSaveDraftModal(false);
-    if (pendingNavigation) {
-      pendingNavigation();
-      setPendingNavigation(null);
-    }
-    setHasUnsavedChanges(false);
-    navigationAttemptRef.current = null;
-  };
 
   const handleLeaveWithoutSaving = () => {
     setShowSaveDraftModal(false);
@@ -3680,10 +3720,6 @@ export default function CreateEventForm() {
   };
 
   const handleCreateNewEvent = () => {
-    // Reset editing mode
-    setIsEditingMode(false);
-    delete (window as any).editingEventId;
-    
     // Reset form
     setFormData({
       name: '',
@@ -3694,8 +3730,6 @@ export default function CreateEventForm() {
       customVenue: {
         country: 'Việt Nam',
         province: '',
-        district: '',
-        ward: '',
         street: '',
       },
       startTime: '',
@@ -3738,12 +3772,40 @@ export default function CreateEventForm() {
     setLoading(false);
   };
 
-  const selectedProvince = vietnamAddresses.find(p => p.province === formData.customVenue.province);
-  const selectedDistrict = selectedProvince?.districts.find(d => d.district === formData.customVenue.district);
+
+  // Build full address string for Google Maps
+  const buildFullAddress = () => {
+    // Nếu chọn địa điểm phổ biến (không phải "Khác")
+    if (selectedVenueType && selectedVenueType !== 'Khác') {
+      return `${selectedVenueType}, Việt Nam`;
+    }
+    
+    // Nếu chọn "Khác" và có địa chỉ đầy đủ
+    const parts: string[] = [];
+    if (formData.customVenue.street) parts.push(formData.customVenue.street);
+    if (formData.customVenue.province) parts.push(formData.customVenue.province);
+    if (formData.customVenue.country) parts.push(formData.customVenue.country);
+    return parts.join(', ');
+  };
+
+  const fullAddress = buildFullAddress();
+  // Hiển thị map khi: chọn địa điểm phổ biến HOẶC (chọn "Khác" và có tỉnh/thành + số nhà, đường)
+  const hasValidAddress = (selectedVenueType && selectedVenueType !== 'Khác') || 
+    (selectedVenueType === 'Khác' && formData.customVenue.province && formData.customVenue.street.trim());
+  
+  // Debug log (có thể xóa sau)
+  useEffect(() => {
+    if (hasValidAddress) {
+      console.log('📍 Map should be visible:', { selectedVenueType, fullAddress, hasValidAddress });
+    }
+  }, [hasValidAddress, selectedVenueType, fullAddress]);
 
   // Filter provinces based on search input
-  // If search is empty, show all provinces; otherwise filter by search term
-  const filteredProvinces = provinceSearch.trim() === ''
+  // If showAllProvinces is true (when focused), show all provinces
+  // Otherwise, if search is empty, show all provinces; otherwise filter by search term
+  const filteredProvinces = showAllProvinces
+    ? vietnamAddresses
+    : provinceSearch.trim() === ''
     ? vietnamAddresses
     : vietnamAddresses.filter(addr =>
         addr.province.toLowerCase().includes(provinceSearch.toLowerCase())
@@ -3763,6 +3825,7 @@ export default function CreateEventForm() {
     const handleClickOutside = (event: MouseEvent) => {
       if (provinceInputRef.current && !provinceInputRef.current.contains(event.target as Node)) {
         setShowProvinceSuggestions(false);
+        setShowAllProvinces(false);
       }
     };
 
@@ -3876,192 +3939,278 @@ export default function CreateEventForm() {
 
                   <div className="image-upload-grid">
                     <div className="image-upload-box event-image-box" style={{ position: 'relative' }}>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        id="event-image-input"
-                        onChange={(e) => {
-                          console.log('event-image-input onChange triggered');
-                          const file = e.target.files?.[0] || null;
-                          if (file) {
-                            console.log('File selected for eventImage:', file.name, file.type, file.size);
-                            handleImageUpload('eventImage', file);
-                          }
-                          // Reset input to allow selecting same file again
-                          setTimeout(() => {
-                            if (e.target) {
-                              (e.target as HTMLInputElement).value = '';
-                            }
-                          }, 100);
-                        }}
-                        style={{ 
-                          position: 'absolute',
-                          top: 0,
-                          left: 0,
-                          width: '100%',
-                          height: '100%',
-                          opacity: 0,
-                          cursor: 'pointer',
-                          zIndex: formData.eventImage ? 10 : 10001,
-                          pointerEvents: 'auto'
-                        }}
-                      />
                       {formData.eventImage ? (
-                        <div className="image-preview" style={{ pointerEvents: 'none' }}>
-                          <img 
-                            src={eventImageUrl}
-                            alt="Event" 
-                            style={{ pointerEvents: 'none' }}
-                            onLoad={() => console.log('Event image loaded successfully')}
-                            onError={(e) => {
-                              console.error('Error loading event image:', e);
-                              console.log('Image src:', e.currentTarget.src);
-                              console.log('FormData eventImage:', formData.eventImage);
-                              console.log('eventImageUrl:', eventImageUrl);
+                        <>
+                          <label
+                            htmlFor="event-image-input"
+                            style={{
+                              position: 'absolute',
+                              top: 0,
+                              left: 0,
+                              width: '100%',
+                              height: '100%',
+                              cursor: 'pointer',
+                              zIndex: 2,
+                              pointerEvents: 'auto'
                             }}
                           />
-                          <button
-                            type="button"
-                            className="remove-image-btn"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              handleImageUpload('eventImage', null);
-                            }}
-                            style={{ pointerEvents: 'auto', zIndex: 10002 }}
-                          >
-                            <X size={16} />
-                          </button>
-                          <button
-                            type="button"
-                            className="change-image-overlay"
-                            onClick={(e) => {
-                              console.log('Change image button clicked');
-                              e.preventDefault();
-                              e.stopPropagation();
-                              const input = document.getElementById('event-image-input') as HTMLInputElement;
-                              if (input) {
-                                console.log('Triggering input click');
-                                input.style.zIndex = '10003';
-                                input.click();
-                                // Reset z-index after a delay
-                                setTimeout(() => {
-                                  input.style.zIndex = '10';
-                                }, 200);
-                              } else {
-                                console.error('Input not found: event-image-input');
+                          <div className="image-preview" style={{ pointerEvents: 'none', zIndex: 1 }}>
+                            <img 
+                              src={eventImageUrl}
+                              alt="Event" 
+                              style={{ pointerEvents: 'none' }}
+                              onLoad={() => console.log('Event image loaded successfully')}
+                              onError={(e) => {
+                                console.error('Error loading event image:', e);
+                                console.log('Image src:', e.currentTarget.src);
+                                console.log('FormData eventImage:', formData.eventImage);
+                                console.log('eventImageUrl:', eventImageUrl);
+                              }}
+                            />
+                            <button
+                              type="button"
+                              className="remove-image-btn"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                handleImageUpload('eventImage', null);
+                              }}
+                              style={{ pointerEvents: 'auto', zIndex: 100000 }}
+                            >
+                              <X size={16} />
+                            </button>
+                            <button
+                              type="button"
+                              className="change-image-overlay"
+                              onClick={(e) => {
+                                console.log('Change image button clicked');
+                                e.preventDefault();
+                                e.stopPropagation();
+                                const input = document.getElementById('event-image-input') as HTMLInputElement;
+                                if (input) {
+                                  console.log('Triggering input click');
+                                  input.click();
+                                } else {
+                                  console.error('Input not found: event-image-input');
+                                }
+                              }}
+                              style={{ pointerEvents: 'auto', zIndex: 100000 }}
+                            >
+                              <Upload size={20} />
+                              <span>Thay đổi</span>
+                            </button>
+                          </div>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            id="event-image-input"
+                            onChange={(e) => {
+                              console.log('event-image-input onChange triggered');
+                              const file = e.target.files?.[0] || null;
+                              if (file) {
+                                console.log('File selected for eventImage:', file.name, file.type, file.size);
+                                handleImageUpload('eventImage', file);
                               }
+                              // Reset input to allow selecting same file again
+                              setTimeout(() => {
+                                if (e.target) {
+                                  (e.target as HTMLInputElement).value = '';
+                                }
+                              }, 100);
                             }}
-                            style={{ pointerEvents: 'auto', zIndex: 10002 }}
-                          >
-                            <Upload size={20} />
-                            <span>Thay đổi</span>
-                          </button>
-                        </div>
+                            style={{ 
+                              position: 'absolute',
+                              top: 0,
+                              left: 0,
+                              width: '100%',
+                              height: '100%',
+                              opacity: 0,
+                              cursor: 'pointer',
+                              zIndex: 3,
+                              pointerEvents: 'auto'
+                            }}
+                          />
+                        </>
                       ) : (
-                        <div 
-                          className="image-upload-placeholder" 
-                          style={{ cursor: 'pointer', pointerEvents: 'none' }}
-                        >
-                          <Upload size={32} />
-                          <p>Thêm ảnh sự kiện để hiển thị ở các vị trí khác</p>
-                          <p className="image-dimensions">(720x958)</p>
-                        </div>
+                        <>
+                          <label 
+                            htmlFor="event-image-input"
+                            className="image-upload-placeholder"
+                            style={{ cursor: 'pointer', pointerEvents: 'auto' }}
+                          >
+                            <Upload size={32} />
+                            <p>Thêm ảnh sự kiện để hiển thị ở các vị trí khác</p>
+                            <p className="image-dimensions">(720x958)</p>
+                          </label>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            id="event-image-input"
+                            onChange={(e) => {
+                              console.log('event-image-input onChange triggered');
+                              const file = e.target.files?.[0] || null;
+                              if (file) {
+                                console.log('File selected for eventImage:', file.name, file.type, file.size);
+                                handleImageUpload('eventImage', file);
+                              }
+                              // Reset input to allow selecting same file again
+                              setTimeout(() => {
+                                if (e.target) {
+                                  (e.target as HTMLInputElement).value = '';
+                                }
+                              }, 100);
+                            }}
+                            style={{ 
+                              position: 'absolute',
+                              top: 0,
+                              left: 0,
+                              width: '100%',
+                              height: '100%',
+                              opacity: 0,
+                              cursor: 'pointer',
+                              zIndex: 1,
+                              pointerEvents: 'auto'
+                            }}
+                          />
+                        </>
                       )}
                     </div>
 
                     <div className="image-upload-box cover-image-box" style={{ position: 'relative' }}>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        id="cover-image-input"
-                        onChange={(e) => {
-                          console.log('cover-image-input onChange triggered');
-                          const file = e.target.files?.[0] || null;
-                          if (file) {
-                            console.log('File selected for coverImage:', file.name, file.type, file.size);
-                            handleImageUpload('coverImage', file);
-                          }
-                          // Reset input to allow selecting same file again
-                          setTimeout(() => {
-                            if (e.target) {
-                              (e.target as HTMLInputElement).value = '';
-                            }
-                          }, 100);
-                        }}
-                        style={{ 
-                          position: 'absolute',
-                          top: 0,
-                          left: 0,
-                          width: '100%',
-                          height: '100%',
-                          opacity: 0,
-                          cursor: 'pointer',
-                          zIndex: formData.coverImage ? 10 : 10001,
-                          pointerEvents: 'auto'
-                        }}
-                      />
                       {formData.coverImage ? (
-                        <div className="image-preview" style={{ pointerEvents: 'none' }}>
-                          <img 
-                            src={coverImageUrl}
-                            alt="Cover" 
-                            style={{ pointerEvents: 'none' }}
-                            onLoad={() => console.log('Cover image loaded successfully')}
-                            onError={(e) => {
-                              console.error('Error loading cover image:', e);
-                              console.log('Image src:', e.currentTarget.src);
-                              console.log('FormData coverImage:', formData.coverImage);
-                              console.log('coverImageUrl:', coverImageUrl);
+                        <>
+                          <label
+                            htmlFor="cover-image-input"
+                            style={{
+                              position: 'absolute',
+                              top: 0,
+                              left: 0,
+                              width: '100%',
+                              height: '100%',
+                              cursor: 'pointer',
+                              zIndex: 2,
+                              pointerEvents: 'auto'
                             }}
                           />
-                          <button
-                            type="button"
-                            className="remove-image-btn"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              handleImageUpload('coverImage', null);
-                            }}
-                            style={{ pointerEvents: 'auto', zIndex: 10002 }}
-                          >
-                            <X size={16} />
-                          </button>
-                          <button
-                            type="button"
-                            className="change-image-overlay"
-                            onClick={(e) => {
-                              console.log('Change image button clicked');
-                              e.preventDefault();
-                              e.stopPropagation();
-                              const input = document.getElementById('cover-image-input') as HTMLInputElement;
-                              if (input) {
-                                console.log('Triggering input click');
-                                input.style.zIndex = '10003';
-                                input.click();
-                                // Reset z-index after a delay
-                                setTimeout(() => {
-                                  input.style.zIndex = '10';
-                                }, 200);
-                              } else {
-                                console.error('Input not found: cover-image-input');
+                          <div className="image-preview" style={{ pointerEvents: 'none', zIndex: 1 }}>
+                            <img 
+                              src={coverImageUrl}
+                              alt="Cover" 
+                              style={{ pointerEvents: 'none' }}
+                              onLoad={() => console.log('Cover image loaded successfully')}
+                              onError={(e) => {
+                                console.error('Error loading cover image:', e);
+                                console.log('Image src:', e.currentTarget.src);
+                                console.log('FormData coverImage:', formData.coverImage);
+                                console.log('coverImageUrl:', coverImageUrl);
+                              }}
+                            />
+                            <button
+                              type="button"
+                              className="remove-image-btn"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                handleImageUpload('coverImage', null);
+                              }}
+                              style={{ pointerEvents: 'auto', zIndex: 100000 }}
+                            >
+                              <X size={16} />
+                            </button>
+                            <button
+                              type="button"
+                              className="change-image-overlay"
+                              onClick={(e) => {
+                                console.log('Change image button clicked');
+                                e.preventDefault();
+                                e.stopPropagation();
+                                const input = document.getElementById('cover-image-input') as HTMLInputElement;
+                                if (input) {
+                                  console.log('Triggering input click');
+                                  input.click();
+                                } else {
+                                  console.error('Input not found: cover-image-input');
+                                }
+                              }}
+                              style={{ pointerEvents: 'auto', zIndex: 100000 }}
+                            >
+                              <Upload size={20} />
+                              <span>Thay đổi</span>
+                            </button>
+                          </div>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            id="cover-image-input"
+                            onChange={(e) => {
+                              console.log('cover-image-input onChange triggered');
+                              const file = e.target.files?.[0] || null;
+                              if (file) {
+                                console.log('File selected for coverImage:', file.name, file.type, file.size);
+                                handleImageUpload('coverImage', file);
                               }
+                              // Reset input to allow selecting same file again
+                              setTimeout(() => {
+                                if (e.target) {
+                                  (e.target as HTMLInputElement).value = '';
+                                }
+                              }, 100);
                             }}
-                            style={{ pointerEvents: 'auto', zIndex: 10002 }}
-                          >
-                            <Upload size={20} />
-                            <span>Thay đổi</span>
-                          </button>
-                        </div>
+                            style={{ 
+                              position: 'absolute',
+                              top: 0,
+                              left: 0,
+                              width: '100%',
+                              height: '100%',
+                              opacity: 0,
+                              cursor: 'pointer',
+                              zIndex: 3,
+                              pointerEvents: 'auto'
+                            }}
+                          />
+                        </>
                       ) : (
-                        <div 
-                          className="image-upload-placeholder" 
-                          style={{ cursor: 'pointer', pointerEvents: 'none' }}
-                        >
-                          <Upload size={32} />
-                          <p>Thêm ảnh nền sự kiện</p>
-                          <p className="image-dimensions">(1280x720)</p>
-                        </div>
+                        <>
+                          <label 
+                            htmlFor="cover-image-input"
+                            className="image-upload-placeholder"
+                            style={{ cursor: 'pointer', pointerEvents: 'auto' }}
+                          >
+                            <Upload size={32} />
+                            <p>Thêm ảnh nền sự kiện</p>
+                            <p className="image-dimensions">(1280x720)</p>
+                          </label>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            id="cover-image-input"
+                            onChange={(e) => {
+                              console.log('cover-image-input onChange triggered');
+                              const file = e.target.files?.[0] || null;
+                              if (file) {
+                                console.log('File selected for coverImage:', file.name, file.type, file.size);
+                                handleImageUpload('coverImage', file);
+                              }
+                              // Reset input to allow selecting same file again
+                              setTimeout(() => {
+                                if (e.target) {
+                                  (e.target as HTMLInputElement).value = '';
+                                }
+                              }, 100);
+                            }}
+                            style={{ 
+                              position: 'absolute',
+                              top: 0,
+                              left: 0,
+                              width: '100%',
+                              height: '100%',
+                              opacity: 0,
+                              cursor: 'pointer',
+                              zIndex: 1,
+                              pointerEvents: 'auto'
+                            }}
+                          />
+                        </>
                       )}
                     </div>
                   </div>
@@ -4167,14 +4316,14 @@ export default function CreateEventForm() {
                                   const value = e.target.value;
                                   setProvinceSearch(value);
                                   setShowProvinceSuggestions(true);
+                                  // Khi người dùng bắt đầu gõ, tắt chế độ hiển thị tất cả
+                                  setShowAllProvinces(false);
                                   
                                   // Clear province if input is empty
                                   if (!value) {
                                     handleInputChange('customVenue', {
                                       ...formData.customVenue,
                                       province: '',
-                                      district: '',
-                                      ward: '',
                                     });
                                   }
                                   
@@ -4183,6 +4332,8 @@ export default function CreateEventForm() {
                                   }
                                 }}
                                 onFocus={() => {
+                                  // Khi focus vào input, luôn hiển thị tất cả tỉnh/thành
+                                  setShowAllProvinces(true);
                                   setShowProvinceSuggestions(true);
                                 }}
                                 placeholder="Tỉnh/Thành - Gõ để tìm kiếm"
@@ -4221,10 +4372,9 @@ export default function CreateEventForm() {
                                         handleInputChange('customVenue', {
                                           ...formData.customVenue,
                                           province: addr.province,
-                                          district: '',
-                                          ward: '',
                                         });
                                         setProvinceSearch(addr.province);
+                                        setShowAllProvinces(false);
                                         setShowProvinceSuggestions(false);
                                         if (errors['customVenue.province']) {
                                           setErrors(prev => ({ ...prev, 'customVenue.province': '' }));
@@ -4238,46 +4388,6 @@ export default function CreateEventForm() {
                               )}
                             </div>
                             {errors['customVenue.province'] && <span className="error-message">{errors['customVenue.province']}</span>}
-                          </div>
-                          <div className="address-field">
-                            <label className="form-label">Quận/Huyện</label>
-                            <select
-                              className="form-input"
-                              value={formData.customVenue.district}
-                              onChange={(e) => {
-                                handleInputChange('customVenue', {
-                                  ...formData.customVenue,
-                                  district: e.target.value,
-                                  ward: '',
-                                });
-                              }}
-                              disabled={!formData.customVenue.province}
-                            >
-                              <option value="">Quận/Huyện</option>
-                              {selectedProvince?.districts.map(dist => (
-                                <option key={dist.district} value={dist.district}>{dist.district}</option>
-                              ))}
-                            </select>
-                          </div>
-                        </div>
-
-                        <div className="address-row">
-                          <div className="address-field">
-                            <label className="form-label">Phường/Xã</label>
-                            <select
-                              className="form-input"
-                              value={formData.customVenue.ward}
-                              onChange={(e) => handleInputChange('customVenue', {
-                                ...formData.customVenue,
-                                ward: e.target.value,
-                              })}
-                              disabled={!formData.customVenue.district}
-                            >
-                              <option value="">Phường/Xã</option>
-                              {selectedDistrict?.wards.map(ward => (
-                                <option key={ward} value={ward}>{ward}</option>
-                              ))}
-                            </select>
                           </div>
                           <div className="address-field">
                             <label className="form-label">
@@ -4296,6 +4406,8 @@ export default function CreateEventForm() {
                                   if (errors['customVenue.street']) {
                                     setErrors(prev => ({ ...prev, 'customVenue.street': '' }));
                                   }
+                                  
+                                  // Clear existing geocode timeout
                                 }}
                                 placeholder="Số nhà, đường"
                                 maxLength={80}
@@ -4307,6 +4419,18 @@ export default function CreateEventForm() {
                         </div>
                           </div>
                         </>
+                      )}
+
+                      {/* Google Map - Hiển thị cho cả địa điểm phổ biến và địa chỉ tùy chỉnh */}
+                      {hasValidAddress && (
+                        <div className="form-group" style={{ marginTop: '1.5rem' }}>
+                          <label className="form-label">Bản đồ địa điểm</label>
+                          <GoogleMap 
+                            address={fullAddress}
+                            height="400px"
+                            className="event-address-map"
+                          />
+                        </div>
                       )}
                   </>
                 </div>
@@ -4805,269 +4929,6 @@ export default function CreateEventForm() {
               </div>
             )}
 
-            {/* Step 4: Payment Information */}
-            {currentStep === 4 && (
-              <div className="form-section payment-info-section">
-                {/* Payment Information Section */}
-                <div className="payment-subsection">
-                  <h2 className="payment-section-title">Thông tin thanh toán</h2>
-                  <p className="payment-description">
-                    Ticketbox sẽ chuyển tiền bán vé đến tài khoản của bạn. Tiền bán vé (sau khi trừ phí dịch vụ cho Ticketbox) sẽ vào tài khoản của bạn sau khi xác nhận sale report từ 7 - 10 ngày. Nếu bạn muốn nhận được tiền sớm hơn, vui lòng liên hệ chúng tôi qua số 1900.6408 hoặc info@ticketbox.vn
-                  </p>
-                  
-                  <div className="payment-form-grid">
-                    <div className="form-group">
-                      <label className="form-label">
-                        <span className="required">*</span> Chủ tài khoản:
-                      </label>
-                      <div className="input-with-counter">
-                        <input
-                          type="text"
-                          className={`form-input ${errors['payment.accountHolder'] ? 'error' : ''}`}
-                          value={paymentInfo.accountHolder}
-                          onChange={(e) => {
-                            const newValue = e.target.value;
-                            setPaymentInfo({ ...paymentInfo, accountHolder: newValue });
-                            // Real-time validation
-                            if (!newValue || !newValue.trim()) {
-                              setErrors(prev => ({ ...prev, 'payment.accountHolder': 'Vui lòng nhập chủ tài khoản' }));
-                            } else {
-                              setErrors(prev => {
-                                const newErrors = { ...prev };
-                                delete newErrors['payment.accountHolder'];
-                                return newErrors;
-                              });
-                            }
-                            if (validationError) setValidationError('');
-                          }}
-                          placeholder="Chủ tài khoản"
-                          maxLength={100}
-                          data-field="payment.accountHolder"
-                        />
-                        <span className="char-counter">{paymentInfo.accountHolder.length}/100</span>
-                      </div>
-                      {errors['payment.accountHolder'] && <span className="error-message">{errors['payment.accountHolder']}</span>}
-                    </div>
-
-                    <div className="form-group">
-                      <label className="form-label">
-                        <span className="required">*</span> Số tài khoản:
-                      </label>
-                      <div className="input-with-counter">
-                        <input
-                          type="text"
-                          className={`form-input ${errors['payment.accountNumber'] ? 'error' : ''}`}
-                          value={paymentInfo.accountNumber}
-                          onChange={(e) => {
-                            const newValue = e.target.value;
-                            setPaymentInfo({ ...paymentInfo, accountNumber: newValue });
-                            // Real-time validation
-                            if (!newValue || !newValue.trim() || newValue === '0') {
-                              setErrors(prev => ({ ...prev, 'payment.accountNumber': 'Vui lòng nhập số tài khoản' }));
-                            } else {
-                              setErrors(prev => {
-                                const newErrors = { ...prev };
-                                delete newErrors['payment.accountNumber'];
-                                return newErrors;
-                              });
-                            }
-                            if (validationError) setValidationError('');
-                          }}
-                          placeholder="Số tài khoản"
-                          maxLength={100}
-                          data-field="payment.accountNumber"
-                        />
-                        <span className="char-counter">{paymentInfo.accountNumber.length}/100</span>
-                      </div>
-                      {errors['payment.accountNumber'] && <span className="error-message">{errors['payment.accountNumber']}</span>}
-                    </div>
-
-                    <div className="form-group">
-                      <label className="form-label">
-                        <span className="required">*</span> Tên ngân hàng:
-                      </label>
-                      <div className="input-with-counter">
-                        <input
-                          type="text"
-                          className={`form-input ${errors['payment.bankName'] ? 'error' : ''}`}
-                          value={paymentInfo.bankName}
-                          onChange={(e) => {
-                            const newValue = e.target.value;
-                            setPaymentInfo({ ...paymentInfo, bankName: newValue });
-                            // Real-time validation
-                            if (!newValue || !newValue.trim()) {
-                              setErrors(prev => ({ ...prev, 'payment.bankName': 'Vui lòng nhập tên ngân hàng' }));
-                            } else {
-                              setErrors(prev => {
-                                const newErrors = { ...prev };
-                                delete newErrors['payment.bankName'];
-                                return newErrors;
-                              });
-                            }
-                            if (validationError) setValidationError('');
-                          }}
-                          placeholder="Tên ngân hàng"
-                          maxLength={100}
-                          data-field="payment.bankName"
-                        />
-                        <span className="char-counter">{paymentInfo.bankName.length}/100</span>
-                      </div>
-                      {errors['payment.bankName'] && <span className="error-message">{errors['payment.bankName']}</span>}
-                    </div>
-
-                    <div className="form-group">
-                      <label className="form-label">
-                        <span className="required">*</span> Chi nhánh:
-                      </label>
-                      <div className="input-with-counter">
-                        <input
-                          type="text"
-                          className={`form-input ${errors['payment.branch'] ? 'error' : ''}`}
-                          value={paymentInfo.branch}
-                          onChange={(e) => {
-                            const newValue = e.target.value;
-                            setPaymentInfo({ ...paymentInfo, branch: newValue });
-                            // Real-time validation
-                            if (!newValue || !newValue.trim()) {
-                              setErrors(prev => ({ ...prev, 'payment.branch': 'Vui lòng nhập chi nhánh' }));
-                            } else {
-                              setErrors(prev => {
-                                const newErrors = { ...prev };
-                                delete newErrors['payment.branch'];
-                                return newErrors;
-                              });
-                            }
-                            if (validationError) setValidationError('');
-                          }}
-                          placeholder="Chi nhánh"
-                          maxLength={100}
-                          data-field="payment.branch"
-                        />
-                        <span className="char-counter">{paymentInfo.branch.length}/100</span>
-                      </div>
-                      {errors['payment.branch'] && <span className="error-message">{errors['payment.branch']}</span>}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Red Invoice Section */}
-                <div className="payment-subsection">
-                  <h2 className="payment-section-title">Hoá đơn đỏ</h2>
-                  
-                  <div className="payment-form-grid">
-                    <div className="form-group">
-                      <label className="form-label">
-                        <span className="required">*</span> Loại hình kinh doanh:
-                      </label>
-                      <select
-                        className="form-input"
-                        value={redInvoice.businessType}
-                        onChange={(e) => setRedInvoice({ ...redInvoice, businessType: e.target.value })}
-                        data-field="redInvoice.businessType"
-                      >
-                        <option value="individual">Cá nhân</option>
-                        <option value="company">Doanh nghiệp</option>
-                      </select>
-                    </div>
-
-                    <div className="form-group">
-                      <label className="form-label">
-                        <span className="required">*</span> Họ tên:
-                      </label>
-                      <div className="input-with-counter">
-                        <input
-                          type="text"
-                          className={`form-input ${errors['redInvoice.fullName'] ? 'error' : ''}`}
-                          value={redInvoice.fullName}
-                          onChange={(e) => {
-                            const newValue = e.target.value;
-                            setRedInvoice({ ...redInvoice, fullName: newValue });
-                            // Real-time validation
-                            if (!newValue || !newValue.trim()) {
-                              setErrors(prev => ({ ...prev, 'redInvoice.fullName': 'Vui lòng nhập họ tên' }));
-                            } else {
-                              setErrors(prev => {
-                                const newErrors = { ...prev };
-                                delete newErrors['redInvoice.fullName'];
-                                return newErrors;
-                              });
-                            }
-                            if (validationError) setValidationError('');
-                          }}
-                          placeholder="Họ tên"
-                          maxLength={100}
-                          data-field="redInvoice.fullName"
-                        />
-                        <span className="char-counter">{redInvoice.fullName.length}/100</span>
-                      </div>
-                      {errors['redInvoice.fullName'] && <span className="error-message">{errors['redInvoice.fullName']}</span>}
-                    </div>
-
-                    <div className="form-group">
-                      <label className="form-label">
-                        <span className="required">*</span> Địa chỉ:
-                      </label>
-                      <div className="input-with-counter">
-                        <input
-                          type="text"
-                          className={`form-input ${errors['redInvoice.address'] ? 'error' : ''}`}
-                          value={redInvoice.address}
-                          onChange={(e) => {
-                            const newValue = e.target.value;
-                            setRedInvoice({ ...redInvoice, address: newValue });
-                            // Real-time validation
-                            if (!newValue || !newValue.trim()) {
-                              setErrors(prev => ({ ...prev, 'redInvoice.address': 'Vui lòng nhập địa chỉ' }));
-                            } else {
-                              setErrors(prev => {
-                                const newErrors = { ...prev };
-                                delete newErrors['redInvoice.address'];
-                                return newErrors;
-                              });
-                            }
-                            if (validationError) setValidationError('');
-                          }}
-                          placeholder="Địa chỉ"
-                          maxLength={100}
-                          data-field="redInvoice.address"
-                        />
-                        <span className="char-counter">{redInvoice.address.length}/100</span>
-                      </div>
-                      {errors['redInvoice.address'] && <span className="error-message">{errors['redInvoice.address']}</span>}
-                    </div>
-
-                    <div className="form-group">
-                      <label className="form-label">
-                        <span className="required">*</span> Mã số thuế:
-                      </label>
-                      <input
-                        type="text"
-                        className={`form-input ${errors['redInvoice.taxCode'] ? 'error' : ''}`}
-                        value={redInvoice.taxCode}
-                        onChange={(e) => {
-                          const newValue = e.target.value;
-                          setRedInvoice({ ...redInvoice, taxCode: newValue });
-                          // Real-time validation
-                          if (!newValue || !newValue.trim() || newValue === '0') {
-                            setErrors(prev => ({ ...prev, 'redInvoice.taxCode': 'Vui lòng nhập mã số thuế' }));
-                          } else {
-                            setErrors(prev => {
-                              const newErrors = { ...prev };
-                              delete newErrors['redInvoice.taxCode'];
-                              return newErrors;
-                            });
-                          }
-                          if (validationError) setValidationError('');
-                        }}
-                        placeholder="Mã số thuế"
-                        data-field="redInvoice.taxCode"
-                      />
-                      {errors['redInvoice.taxCode'] && <span className="error-message">{errors['redInvoice.taxCode']}</span>}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
 
             {/* Step 4: Tickets - OLD - TO BE REMOVED */}
             {false && currentStep === 4 && (
@@ -5145,7 +5006,7 @@ export default function CreateEventForm() {
               onClick={handleNext}
               disabled={loading}
             >
-              Tiếp tục
+              {currentStep === STEPS.length ? (loading ? 'Đang tạo...' : 'Tạo sự kiện') : 'Tiếp tục'}
             </button>
           ) : (
             <button
@@ -5308,7 +5169,7 @@ export default function CreateEventForm() {
       )}
 
       {/* Save Draft Confirmation Modal - For New Event */}
-      {showSaveDraftModal && !isEditingMode && (
+      {showSaveDraftModal && (
         <div 
           className="save-draft-modal-overlay"
           onClick={(e) => {
@@ -5341,7 +5202,7 @@ export default function CreateEventForm() {
                   className="save-draft-btn continue-btn"
                   onClick={handleCancelLeave}
                 >
-                  Có
+                  Tiếp tục
                 </button>
                 <button
                   type="button"
@@ -5363,61 +5224,6 @@ export default function CreateEventForm() {
         </div>
       )}
 
-      {/* Save Changes Confirmation Modal - For Editing Event */}
-      {showSaveDraftModal && isEditingMode && (
-        <div 
-          className="save-draft-modal-overlay"
-          onClick={(e) => {
-            e.stopPropagation();
-            handleCancelLeave();
-          }}
-        >
-          <div 
-            className="save-draft-modal"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="save-draft-modal-content">
-              {/* Icon */}
-              <div className="save-draft-icon">
-                <Edit size={40} />
-              </div>
-              
-              {/* Title */}
-              <h2 className="save-draft-title">Bạn có muốn rời khỏi trang này?</h2>
-              
-              {/* Message */}
-              <p className="save-draft-message">
-                Bạn đang có thay đổi chưa lưu. Bạn có muốn lưu các thay đổi trước khi rời khỏi trang này không?
-              </p>
-              
-              {/* Action Buttons */}
-              <div className="save-draft-actions">
-                <button
-                  type="button"
-                  className="save-draft-btn continue-btn"
-                  onClick={handleCancelLeave}
-                >
-                  Ở lại
-                </button>
-                <button
-                  type="button"
-                  className="save-draft-btn leave-btn"
-                  onClick={handleLeaveWithoutSaving}
-                >
-                  Rời khỏi
-                </button>
-                <button
-                  type="button"
-                  className="save-draft-btn save-btn"
-                  onClick={handleSaveChangesAndLeave}
-                >
-                  Lưu vào nháp
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

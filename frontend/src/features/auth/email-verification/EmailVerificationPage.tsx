@@ -19,22 +19,35 @@ const EmailVerificationPage: React.FC = () => {
         params.set('email_verified', 'false');
         if (message) {
           params.set('error', message);
+<<<<<<< HEAD
         }
       }
+=======
+            }
+          }
+>>>>>>> 90dca7ea5664c8aeb5b5372aa2e37b79e5ac140d
       navigate(`/?${params.toString()}`, { replace: true });
     };
 
     const verify = async () => {
       if (emailParam) {
         sessionStorage.setItem('verified_email', emailParam);
+<<<<<<< HEAD
       }
+=======
+          }
+>>>>>>> 90dca7ea5664c8aeb5b5372aa2e37b79e5ac140d
 
       try {
         if (verified === 'true') {
           redirectWithStatus('success');
           return;
         }
+<<<<<<< HEAD
 
+=======
+        
+>>>>>>> 90dca7ea5664c8aeb5b5372aa2e37b79e5ac140d
         if (!token) {
           redirectWithStatus('error', 'Thiếu mã xác thực email');
           return;

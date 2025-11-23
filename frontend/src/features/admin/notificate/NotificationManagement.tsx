@@ -302,6 +302,7 @@ const NotificationManagement: React.FC = () => {
     <div className="notification-management">
       <AdminPageHeader 
         title={t('notification.management')}
+        showBackButton={false}
         rightContent={
           <button 
             className="btn btn-primary"
