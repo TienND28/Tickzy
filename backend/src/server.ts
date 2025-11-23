@@ -4,8 +4,10 @@ import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import rateLimit from "express-rate-limit";
+import { createServer } from "http";
 import { connectDB } from "./configs/db";
 import { ENV } from "./configs/env";
+import { initSocketIO } from "./configs/socket";
 
 // Routers
 import authRouter from "./routes/auth.route";
@@ -17,10 +19,22 @@ import organizationRoutes from "./routes/organizer/organization.route";
 import venueRoutes from "./routes/venue.routes";
 import eventTypeRouter from "./routes/eventType.route";
 import eventRouter from "./routes/event.route";
+
 import walletRoutes from "./routes/user/wallet.route";
 import { payosRoutes } from "./routes/payos.routes";
+=======
+import provinceRoutes from "./routes/location/province.route";
+import districtRoutes from "./routes/location/district.route";
+import wardRoutes from "./routes/location/ward.route";
+import emailRouter from "./routes/email.route";
+import chatRouter from "./routes/chat.routes";
+import sessionRouter from "./routes/session.route";
 
 const app = express();
+const httpServer = createServer(app);
+
+// Initialize Socket.IO
+initSocketIO(httpServer);
 
 app.use(helmet());
 app.use(cookieParser());
@@ -42,6 +56,10 @@ const authLimiter = rateLimit({
 
 app.use("/api/auth", authLimiter, authRouter);
 
+=======
+app.use("/api/email", emailRouter);
+app.use("/api/chat", chatRouter);
+
 app.use("/api/admin/users", adminUserRoutes);
 app.use("/api/admin/organizations", adminOrganizationRoutes);
 app.use("/api/admin/events", adminEventRoutes);
@@ -51,6 +69,8 @@ app.use("/api/venues", venueRoutes);
 app.use("/api/event-types", eventTypeRouter);
 app.use("/api/events", eventRouter);
 app.use("/api/user", walletRoutes);
+=======
+app.use("/api/sessions", sessionRouter);
 
 app.get("/", (_req, res) => {
   res.send("Event Management System API is running");
@@ -60,7 +80,7 @@ const PORT = ENV.PORT || 8000;
 
 connectDB()
   .then(() => {
-    app.listen(PORT, () => {
+    httpServer.listen(PORT, () => {
       console.log("Server running on port:" + PORT);
       console.log("Environment:", ENV.NODE_ENV);
       console.log("Client URL:", ENV.CLIENT_URL);

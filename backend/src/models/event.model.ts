@@ -1,9 +1,9 @@
 import { Schema, model, Document, Types } from "mongoose";
 
 export interface IEvent extends Document {
-  name: string;
+  name?: string;
   description?: string;
-  venue: Types.ObjectId | string;
+  venue?: Types.ObjectId | string;
   customVenue?: {
     country: string;
     province: string;
@@ -13,17 +13,20 @@ export interface IEvent extends Document {
     mapUrl?: string;
     coordinates?: { lat: number; lng: number };
   };
-  eventType: Types.ObjectId | string;
+  eventType?: Types.ObjectId | string;
   eventImage?: string; // optional 720x958
-  coverImage: string; // 1280x720
-  organizer: {
+  coverImage?: string; // 1280x720
+  organizer?: {
     name: string;
     logo: string;
     description?: string;
   };
+  draftTitle?: string;
   organizerId: Types.ObjectId; // NEW: reference to User (organizer)
-  startTime: Date;
-  endTime: Date;
+  startTime?: Date;
+  endTime?: Date;
+  ticketSaleStartDate?: Date;
+  ticketSaleEndDate?: Date;
   ticketTypes: Array<{
     name: string;
     price: number;
@@ -36,7 +39,7 @@ export interface IEvent extends Document {
 
 const EventSchema = new Schema<IEvent>(
   {
-    name: { type: String, required: true, trim: true },
+    name: { type: String, trim: true },
     description: { type: String, trim: true },
     venue: { type: Schema.Types.ObjectId, ref: "Venue" },
     customVenue: {
@@ -54,25 +57,30 @@ const EventSchema = new Schema<IEvent>(
     eventType: {
       type: Schema.Types.ObjectId,
       ref: "EventType",
-      required: true,
     },
     eventImage: { type: String },
-    coverImage: { type: String, required: true },
+    coverImage: { type: String },
     organizer: {
-      name: { type: String, required: true },
-      logo: { type: String, required: true },
+      name: { type: String },
+      logo: { type: String },
       description: String,
     },
-  organizerId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
-  startTime: { type: Date, required: true },
-  endTime: { type: Date, required: true },
-  ticketTypes: [
-      {
-        name: { type: String, required: true },
-        price: { type: Number, required: true },
-        quantity: { type: Number, required: true },
-      },
-    ],
+    draftTitle: { type: String, trim: true },
+    organizerId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    startTime: { type: Date },
+    endTime: { type: Date },
+    ticketSaleStartDate: { type: Date },
+    ticketSaleEndDate: { type: Date },
+    ticketTypes: {
+      type: [
+        {
+          name: { type: String, required: true },
+          price: { type: Number, required: true },
+          quantity: { type: Number, required: true },
+        },
+      ],
+      default: [],
+    },
   // Whether the event is visible to the public. Events created by organizers
   // and pending admin approval should remain unpublished (false) until
   // an admin approves them.
