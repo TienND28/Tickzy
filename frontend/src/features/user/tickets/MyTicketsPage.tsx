@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Ticket as TicketIcon, Calendar, Clock, MapPin, X, XCircle, CheckCircle2, Loader2, Star, Eye } from "lucide-react";
+import { Ticket as TicketIcon, Calendar, Clock, MapPin, CheckCircle2, Loader2, Star, Eye, XCircle } from "lucide-react";
+import { TicketDetailModals } from "./TicketDetailPage";
 import "./MyTicketsPage.scss";
 
 // Try to import QRCode from react-qrcode-logo
@@ -35,11 +36,11 @@ const MyTicketsPage: React.FC = () => {
   const location = useLocation();
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [timeFilter, setTimeFilter] = useState<string>("upcoming");
-  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
-  const [ticketToCancel, setTicketToCancel] = useState<Ticket | null>(null);
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [ticketToCancel, setTicketToCancel] = useState<Ticket | null>(null);
 
   // Nhận filter từ navigation state
   useEffect(() => {
@@ -125,40 +126,52 @@ const MyTicketsPage: React.FC = () => {
       hasReviewed: false, // Chưa thể đánh giá vì chưa kết thúc
       eventId: "EVT999", // ID sự kiện
     },
+    {
+      id: "TK005",
+      eventName: "Tech Conference 2025",
+      eventDate: "25/06/2025",
+      eventTime: "09:00",
+      location: "Trung tâm Hội nghị Quốc tế",
+      quantity: 1,
+      totalPrice: 2000000,
+      status: "success",
+      orderDate: "15/03/2025",
+      ticketType: "Premium",
+      endDate: "2025-06-25", // Sắp diễn ra - chưa kết thúc, có thể hủy
+      hasReviewed: false,
+      eventId: "EVT888", // ID sự kiện
+    },
   ];
 
   // Initialize tickets state - ưu tiên localStorage, fallback to mock data
   useEffect(() => {
     const storageTickets = getTicketsFromStorage();
-    const initialTickets = storageTickets.length > 0 ? storageTickets : defaultMockTickets;
+    let initialTickets;
+    
+    if (storageTickets.length > 0) {
+      // Kiểm tra xem vé TK005 đã có chưa, nếu chưa thì thêm vào
+      const hasTK005 = storageTickets.some(ticket => ticket.id === "TK005");
+      if (!hasTK005) {
+        // Tìm vé TK005 trong mock data và thêm vào
+        const tk005 = defaultMockTickets.find(ticket => ticket.id === "TK005");
+        if (tk005) {
+          initialTickets = [...storageTickets, tk005];
+          // Cập nhật localStorage với vé mới
+          localStorage.setItem("user_tickets", JSON.stringify(initialTickets));
+        } else {
+          initialTickets = storageTickets;
+        }
+      } else {
+        initialTickets = storageTickets;
+      }
+    } else {
+      initialTickets = defaultMockTickets;
+    }
+    
     setTickets(initialTickets);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleCancelClick = (ticket: Ticket) => {
-    setTicketToCancel(ticket);
-    setShowCancelConfirm(true);
-  };
-
-  const handleConfirmCancel = () => {
-    if (ticketToCancel) {
-      // Update ticket status to cancelled
-      setTickets(prevTickets =>
-        prevTickets.map(ticket =>
-          ticket.id === ticketToCancel.id
-            ? { ...ticket, status: "cancelled" as const }
-            : ticket
-        )
-      );
-      setShowCancelConfirm(false);
-      setTicketToCancel(null);
-    }
-  };
-
-  const handleCloseCancelConfirm = () => {
-    setShowCancelConfirm(false);
-    setTicketToCancel(null);
-  };
 
   const getStatusInfo = (status: string) => {
     switch (status) {
@@ -236,6 +249,45 @@ const MyTicketsPage: React.FC = () => {
     setSelectedTicket(null);
   };
 
+  // Handle cancel click
+  const handleCancelClick = (ticket: Ticket) => {
+    setTicketToCancel(ticket);
+    setShowCancelModal(true);
+  };
+
+  // Handle close cancel modal
+  const handleCloseCancelModal = () => {
+    setShowCancelModal(false);
+    setTicketToCancel(null);
+  };
+
+  // Handle confirm cancel
+  const handleConfirmCancel = () => {
+    if (ticketToCancel) {
+      // Update ticket status to cancelled
+      setTickets(prevTickets =>
+        prevTickets.map(ticket =>
+          ticket.id === ticketToCancel.id
+            ? { ...ticket, status: "cancelled" as const }
+            : ticket
+        )
+      );
+      
+      // Update localStorage if tickets are stored there
+      const updatedTickets = tickets.map(ticket =>
+        ticket.id === ticketToCancel.id
+          ? { ...ticket, status: "cancelled" as const }
+          : ticket
+      );
+      localStorage.setItem("user_tickets", JSON.stringify(updatedTickets));
+      
+      // Close modal
+      setShowCancelModal(false);
+      setTicketToCancel(null);
+    }
+  };
+
+
   // Filter tickets based on status and time
   const filteredTickets = tickets.filter((ticket) => {
     // Filter by status
@@ -245,6 +297,9 @@ const MyTicketsPage: React.FC = () => {
     // Filter by time (only apply when statusFilter is "all" or "success")
     // Note: timeFilter chỉ hiển thị khi statusFilter là "all" hoặc "success"
     if (statusFilter === "all" || statusFilter === "success") {
+      // Vé đã hủy không được hiển thị trong "Sắp diễn ra" hoặc "Đã kết thúc"
+      if (ticket.status === "cancelled") return false;
+      
       const eventEnded = isEventEnded(ticket.endDate);
       if (timeFilter === "upcoming" && eventEnded) return false;
       if (timeFilter === "finished" && !eventEnded) return false;
@@ -572,172 +627,18 @@ const MyTicketsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Detail Modal */}
-      {showDetailModal && selectedTicket && (
-        <div className="modal-overlay" onClick={handleCloseDetailModal}>
-          <div className="modal-content detail-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h2 className="modal-title">Thông tin sự kiện: {selectedTicket.eventName}</h2>
-              <button className="modal-close-btn" onClick={handleCloseDetailModal}>
-                <X size={24} />
-              </button>
-            </div>
-            <div className="modal-body detail-modal-body">
-              <div className="detail-info-card">
-                <div className="detail-label">TÊN SỰ KIỆN:</div>
-                <div className="detail-value event-name-value">{selectedTicket.eventName}</div>
-              </div>
+      {/* Ticket Detail Modals Component */}
+      <TicketDetailModals
+        showDetailModal={showDetailModal}
+        selectedTicket={selectedTicket}
+        showCancelModal={showCancelModal}
+        ticketToCancel={ticketToCancel}
+        onCloseDetailModal={handleCloseDetailModal}
+        onCloseCancelModal={handleCloseCancelModal}
+        onConfirmCancel={handleConfirmCancel}
+        getStatusInfo={getStatusInfo}
+      />
 
-              <div className="detail-info-card">
-                <div className="detail-label">NGÀY:</div>
-                <div className="detail-value">
-                  <Calendar size={18} style={{ display: 'inline', marginRight: '8px', verticalAlign: 'middle' }} />
-                  {selectedTicket.eventDate}
-                </div>
-              </div>
-
-              <div className="detail-info-card">
-                <div className="detail-label">GIỜ:</div>
-                <div className="detail-value">
-                  <Clock size={18} style={{ display: 'inline', marginRight: '8px', verticalAlign: 'middle' }} />
-                  {selectedTicket.eventTime}
-                </div>
-              </div>
-
-              <div className="detail-info-card">
-                <div className="detail-label">ĐỊA ĐIỂM:</div>
-                <div className="detail-value">
-                  <MapPin size={18} style={{ display: 'inline', marginRight: '8px', verticalAlign: 'middle' }} />
-                  {selectedTicket.location}
-                </div>
-              </div>
-
-              <div className="detail-info-card">
-                <div className="detail-label">LOẠI VÉ:</div>
-                <div className="detail-value ticket-type-value">{selectedTicket.ticketType}</div>
-              </div>
-
-              <div className="detail-info-card">
-                <div className="detail-label">SỐ LƯỢNG:</div>
-                <div className="detail-value">{selectedTicket.quantity} vé</div>
-              </div>
-
-              <div className="detail-info-card">
-                <div className="detail-label">TỔNG TIỀN:</div>
-                <div className="detail-value price-value">{selectedTicket.totalPrice.toLocaleString("vi-VN")} đ</div>
-              </div>
-
-              <div className="detail-info-card">
-                <div className="detail-label">MÃ VÉ:</div>
-                <div className="detail-value ticket-id-value">{selectedTicket.id}</div>
-              </div>
-
-              <div className="detail-info-card">
-                <div className="detail-label">NGÀY ĐẶT:</div>
-                <div className="detail-value">{selectedTicket.orderDate}</div>
-              </div>
-
-              <div className="detail-info-card">
-                <div className="detail-label">TRẠNG THÁI:</div>
-                <div className={`detail-value status-badge status-${selectedTicket.status}`}>
-                  {getStatusInfo(selectedTicket.status).label}
-                </div>
-              </div>
-
-              <div className="detail-info-card qr-card">
-                <div className="detail-label">QR CODE:</div>
-                <div className="qr-code-container">
-                  {QRCode ? (
-                    <QRCode
-                      value={`${window.location.origin}/verify?ticket=${selectedTicket.id}`}
-                      size={200}
-                      qrStyle="dots"
-                      eyeRadius={10}
-                      fgColor="#000000"
-                      bgColor="transparent"
-                    />
-                  ) : (
-                    <div className="qr-fallback">
-                      <svg width="200" height="200" viewBox="0 0 100 100" fill="none">
-                        <rect x="10" y="10" width="10" height="10" fill="#1a1a1a"/>
-                        <rect x="25" y="10" width="5" height="5" fill="#1a1a1a"/>
-                        <rect x="35" y="10" width="10" height="10" fill="#1a1a1a"/>
-                        <rect x="10" y="25" width="5" height="5" fill="#1a1a1a"/>
-                        <rect x="20" y="25" width="10" height="10" fill="#1a1a1a"/>
-                        <rect x="35" y="25" width="5" height="5" fill="#1a1a1a"/>
-                        <rect x="10" y="35" width="10" height="10" fill="#1a1a1a"/>
-                        <rect x="25" y="35" width="5" height="5" fill="#1a1a1a"/>
-                        <rect x="35" y="35" width="10" height="10" fill="#1a1a1a"/>
-                        <rect x="50" y="10" width="5" height="5" fill="#1a1a1a"/>
-                        <rect x="60" y="10" width="10" height="10" fill="#1a1a1a"/>
-                        <rect x="75" y="10" width="5" height="5" fill="#1a1a1a"/>
-                        <rect x="50" y="25" width="10" height="10" fill="#1a1a1a"/>
-                        <rect x="65" y="25" width="5" height="5" fill="#1a1a1a"/>
-                        <rect x="75" y="25" width="5" height="5" fill="#1a1a1a"/>
-                        <rect x="50" y="35" width="5" height="5" fill="#1a1a1a"/>
-                        <rect x="60" y="35" width="10" height="10" fill="#1a1a1a"/>
-                        <rect x="75" y="35" width="5" height="5" fill="#1a1a1a"/>
-                        <rect x="10" y="50" width="5" height="5" fill="#1a1a1a"/>
-                        <rect x="20" y="50" width="10" height="10" fill="#1a1a1a"/>
-                        <rect x="35" y="50" width="5" height="5" fill="#1a1a1a"/>
-                        <rect x="10" y="65" width="10" height="10" fill="#1a1a1a"/>
-                        <rect x="25" y="65" width="5" height="5" fill="#1a1a1a"/>
-                        <rect x="35" y="65" width="10" height="10" fill="#1a1a1a"/>
-                        <rect x="10" y="75" width="5" height="5" fill="#1a1a1a"/>
-                        <rect x="20" y="75" width="10" height="10" fill="#1a1a1a"/>
-                        <rect x="35" y="75" width="5" height="5" fill="#1a1a1a"/>
-                        <rect x="50" y="50" width="10" height="10" fill="#1a1a1a"/>
-                        <rect x="65" y="50" width="5" height="5" fill="#1a1a1a"/>
-                        <rect x="75" y="50" width="5" height="5" fill="#1a1a1a"/>
-                        <rect x="50" y="65" width="5" height="5" fill="#1a1a1a"/>
-                        <rect x="60" y="65" width="10" height="10" fill="#1a1a1a"/>
-                        <rect x="75" y="65" width="5" height="5" fill="#1a1a1a"/>
-                        <rect x="50" y="75" width="10" height="10" fill="#1a1a1a"/>
-                        <rect x="65" y="75" width="5" height="5" fill="#1a1a1a"/>
-                        <rect x="75" y="75" width="5" height="5" fill="#1a1a1a"/>
-                      </svg>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Cancel Confirmation Modal */}
-      {showCancelConfirm && ticketToCancel && (
-        <div className="modal-overlay" onClick={handleCloseCancelConfirm}>
-          <div className="modal-content cancel-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h2 className="modal-title">Xác nhận hủy đơn</h2>
-              <button className="modal-close-btn" onClick={handleCloseCancelConfirm}>
-                <X size={24} />
-              </button>
-            </div>
-            <div className="modal-body">
-              <div className="cancel-warning">
-                <XCircle size={48} className="warning-icon" />
-                <p className="warning-text">
-                  Bạn có chắc chắn muốn hủy đơn vé <strong>{ticketToCancel.id}</strong> cho sự kiện <strong>{ticketToCancel.eventName}</strong>?
-                </p>
-                <p className="warning-subtext">
-                  Hành động này không thể hoàn tác. Số tiền sẽ được hoàn lại trong vòng 3-5 ngày làm việc.
-                </p>
-              </div>
-            </div>
-            <div className="modal-footer">
-              <button className="modal-btn secondary" onClick={handleCloseCancelConfirm}>
-                Không, giữ lại
-              </button>
-              <button className="modal-btn danger" onClick={handleConfirmCancel}>
-                <XCircle size={18} />
-                Có, hủy đơn
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

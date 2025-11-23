@@ -15,7 +15,7 @@ import {
   Upload,
   Move,
 } from 'lucide-react';
-import { submitEventReview } from '../../../../services/reviewService';
+import { submitEventReview, getEventById } from '../../../../services/reviewService';
 import Toast from '../../../../components/common/Toast/Toast';
 import './EventReviewDetailPage.scss';
 
@@ -325,21 +325,37 @@ const EventReviewDetailPage: React.FC = () => {
   const { id: eventId } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  // Mock data - khởi tạo ngay như trang "Vé của tôi"
-  const [eventData] = useState<EventData>({
-    id: eventId || 'EVT123',
-    title: 'Lễ hội âm thanh Hà Nội 2025',
-    date: '2025-03-15',
-    venue: 'Nhà hát lớn Hà Nội',
-    cover: 'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=1200&h=600&fit=crop',
-    organizer: {
-      name: 'Công ty Tổ chức Sự kiện ABC',
-      logo: 'https://images.unsplash.com/photo-1560179707-f14e90ef3623?w=200&h=200&fit=crop',
-    },
-  });
+  const [eventData, setEventData] = useState<EventData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error'; isVisible: boolean } | null>(null);
+
+  // Load event data based on eventId
+  useEffect(() => {
+    const loadEventData = async () => {
+      if (!eventId) {
+        setError('Event ID không hợp lệ');
+        setLoading(false);
+        return;
+      }
+
+      try {
+        setLoading(true);
+        setError(null);
+        const event = await getEventById(eventId);
+        setEventData(event);
+      } catch (err: any) {
+        console.error('Error loading event:', err);
+        setError(err.message || 'Không thể tải thông tin sự kiện');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadEventData();
+  }, [eventId]);
 
   const {
     register,
@@ -388,6 +404,24 @@ const EventReviewDetailPage: React.FC = () => {
 
     try {
       await submitEventReview(eventId!, formData);
+      
+      // Cập nhật hasReviewed trong localStorage
+      const ticketsStr = localStorage.getItem("user_tickets");
+      if (ticketsStr) {
+        try {
+          const tickets = JSON.parse(ticketsStr);
+          const updatedTickets = tickets.map((ticket: any) => {
+            if (ticket.eventId === eventId) {
+              return { ...ticket, hasReviewed: true };
+            }
+            return ticket;
+          });
+          localStorage.setItem("user_tickets", JSON.stringify(updatedTickets));
+        } catch (e) {
+          console.error("Error updating tickets in localStorage:", e);
+        }
+      }
+      
       setShowSubmitModal(false);
       setToast({ message: 'Đánh giá đã được gửi thành công!', type: 'success', isVisible: true });
       
@@ -406,6 +440,33 @@ const EventReviewDetailPage: React.FC = () => {
       setSubmitting(false);
     }
   };
+
+  // Loading state
+  if (loading) {
+    return (
+      <div className="event-review-page loading">
+        <div className="loading-spinner">
+          <Loader2 size={48} className="spinner" />
+          <p>Đang tải thông tin sự kiện...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Error state
+  if (error || !eventData) {
+    return (
+      <div className="event-review-page error">
+        <div className="error-message">
+          <X size={48} />
+          <p>{error || 'Không tìm thấy sự kiện'}</p>
+          <button onClick={() => navigate('/dashboard/tickets')}>
+            Quay lại danh sách vé
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="event-review-page">

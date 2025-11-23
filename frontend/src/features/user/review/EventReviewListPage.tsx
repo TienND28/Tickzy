@@ -49,6 +49,18 @@ const EventReviewListPage: React.FC = () => {
       },
       hasReviewed: true,
     },
+    {
+      id: 'EVT888',
+      title: 'Tech Conference 2025',
+      date: '2025-06-25',
+      venue: 'Trung tâm Hội nghị Quốc tế',
+      cover: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=1200&h=600&fit=crop',
+      organizer: {
+        name: 'Global Tech Solutions',
+        logo: 'https://images.unsplash.com/photo-1518770660439-463619088552?w=200&h=200&fit=crop',
+      },
+      hasReviewed: false,
+    },
   ]);
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [reviewFilter, setReviewFilter] = useState<string>('all');
