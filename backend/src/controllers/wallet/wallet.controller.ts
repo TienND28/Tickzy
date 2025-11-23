@@ -1,6 +1,5 @@
 import type { Request, Response } from "express";
 import { WalletService } from "../../services/wallet.service";
-import { processWalletDeposit } from "../../services/payos.service";
 
 export const WalletController = {
   async getWallet(req: Request, res: Response) {
@@ -61,32 +60,6 @@ export const WalletController = {
         });
       }
       return res.status(500).json({ message: err.message });
-    }
-  },
-
-  async verifyDeposit(req: Request, res: Response) {
-    try {
-      const { orderCode, amount } = req.body;
-      const userId = (req as any).user?._id?.toString();
-
-      if (!orderCode || !userId) {
-        return res.status(400).json({ success: false, message: "Missing required fields" });
-      }
-
-      const result = await processWalletDeposit({
-        orderCode,
-        amount: Number(amount),
-        userId,
-      });
-
-      return res.status(200).json(result);
-    } catch (error: any) {
-      console.error("[verifyDeposit]", error);
-      return res.status(500).json({
-        success: false,
-        message: error.message || "Internal server error",
-        code: "DEPOSIT_FAILED",
-      });
     }
   },
 };

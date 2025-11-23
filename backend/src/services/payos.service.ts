@@ -20,15 +20,16 @@ function parseOrderCode(code: string | number): number {
     return typeof code === 'string' ? parseInt(code.split('-').pop() || String(Date.now())) : code;
 }
 
-function getReturnUrls(kind: string, orderCode: number) {
-    const base = "http://localhost:3000";
-    const urls: Record<string, [string, string]> = {
-        DEPOSIT: [`${base}/wallet?deposit=success&orderCode=${orderCode}`, `${base}/wallet?deposit=cancelled&orderCode=${orderCode}`],
-        ORDER: [`${base}/order?success=1&orderCode=${orderCode}`, `${base}/order?cancelled=1&orderCode=${orderCode}`],
-        LISTING: [`${base}/event?listing=success&orderCode=${orderCode}`, `${base}/event?listing=cancelled&orderCode=${orderCode}`],
-        UPGRADE: [`${base}/upgrade?success=1&orderCode=${orderCode}`, `${base}/upgrade?cancelled=1&orderCode=${orderCode}`],
-    };
-    return urls[kind] || [`${base}/payment/return?orderCode=${orderCode}`, `${base}/payment/cancel?orderCode=${orderCode}`];
+function getReturnUrls(_kind: string, orderCode: number) {
+    // Frontend URL phải được config trong .env, không hardcode
+    const baseUrl = ENV.CLIENT_URL;
+    if (!baseUrl) {
+        throw new Error("CLIENT_URL not configured in environment variables");
+    }
+    return [
+        `${baseUrl}/payment/success?orderCode=${orderCode}`,
+        `${baseUrl}/payment/cancel?orderCode=${orderCode}`
+    ];
 }
 
 export async function createPayOSPaymentIntent(params: { orderCode: string | number; amount: number; description: string; buyerName?: string; buyerEmail?: string; buyerPhone?: string; metadata?: Record<string, any>; returnUrl?: string; cancelUrl?: string; }) {
@@ -75,32 +76,6 @@ export async function createPaymentLog(params: { orderCode: string | number; kin
     await PaymentLog.create({ ...params, raw: params.raw || { timestamp: new Date() } });
 }
 
-export async function processWalletDeposit(params: { orderCode: string | number; amount: number; userId: string }) {
-    const { orderCode, amount, userId } = params;
-    const { processed, paymentLog } = await isPaymentProcessed(orderCode);
-
-    if (processed) return { success: true, data: { status: "PAID", orderCode, amount: paymentLog.amount, message: "Deposit successful" } };
-
-    const validation = validatePaymentAmount(amount);
-    if (!validation.valid) throw new Error(validation.error);
-
-    const userObjectId = new mongoose.Types.ObjectId(userId);
-    let wallet = await WalletService.getWalletByUserId(userObjectId);
-    if (!wallet) wallet = await WalletService.createWallet(userObjectId, 0, "VND");
-
-    await WalletService.updateBalance(userObjectId, amount);
-
-    try {
-        await Transaction.create({ toWallet: wallet._id, type: "deposit", amount, currency: "VND", status: "completed", description: `Deposit ${amount.toLocaleString("vi-VN")} VND - Order ${orderCode}`, paymentReference: orderCode, completedAt: new Date(), });
-    } catch (err) {
-        await WalletService.updateBalance(userObjectId, -amount);
-        throw new Error("Failed to create transaction record");
-    }
-
-    await createPaymentLog({ orderCode, kind: "DEPOSIT", refId: userId, amount, status: "PAID", raw: { manualVerify: true } });
-    return { success: true, data: { status: "PAID", orderCode, amount, message: "Deposit successful" } };
-}
-
 export async function processOrderPayment(orderCode: string | number) {
     const order = await Order.findOne({ paymentOrderCode: { $regex: orderCode.toString() } });
     if (!order) throw new Error("Order not found");
@@ -127,10 +102,27 @@ export async function processWebhookPayment(params: { orderCode: string | number
     if (status === "PAID") {
         if (kind === "DEPOSIT") {
             if (!refId) throw new Error("MISSING_USER_ID");
+            // Webhook tự xử lý deposit (vì không có verify endpoint nữa)
             const uid = new mongoose.Types.ObjectId(refId);
             let wallet = await WalletService.getWalletByUserId(uid);
-            if (!wallet) wallet = await WalletService.createWallet(uid);
-            await WalletService.deposit(uid, amount, `Deposit ${amount.toLocaleString("vi-VN")} VND - Order ${orderCode}`);
+            if (!wallet) wallet = await WalletService.createWallet(uid, 0, "VND");
+            
+            await WalletService.updateBalance(uid, amount);
+            try {
+                await Transaction.create({
+                    toWallet: wallet._id,
+                    type: "deposit",
+                    amount,
+                    currency: "VND",
+                    status: "completed",
+                    description: `Deposit ${amount.toLocaleString("vi-VN")} VND - Order ${orderCode}`,
+                    paymentReference: String(orderCode),
+                    completedAt: new Date(),
+                });
+            } catch (err) {
+                await WalletService.updateBalance(uid, -amount);
+                throw new Error("Failed to create transaction record");
+            }
         } else if (kind === "LISTING") {
             if (!refId) throw new Error("MISSING_EVENT_ID");
             await Event.findByIdAndUpdate(refId, { isPublished: true });

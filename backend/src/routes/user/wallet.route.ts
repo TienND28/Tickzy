@@ -10,6 +10,5 @@ router.use(protectRoute);
 router.get("/wallet", WalletController.getWallet);
 router.post("/wallet/deposit", WalletController.deposit);
 router.post("/wallet/payment", WalletController.payment);
-router.post("/wallet/verify-deposit", WalletController.verifyDeposit);
 
 export default router;

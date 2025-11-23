@@ -19,16 +19,14 @@ import organizationRoutes from "./routes/organizer/organization.route";
 import venueRoutes from "./routes/venue.routes";
 import eventTypeRouter from "./routes/eventType.route";
 import eventRouter from "./routes/event.route";
-
-import walletRoutes from "./routes/user/wallet.route";
-import { payosRoutes } from "./routes/payos.routes";
-=======
 import provinceRoutes from "./routes/location/province.route";
 import districtRoutes from "./routes/location/district.route";
 import wardRoutes from "./routes/location/ward.route";
 import emailRouter from "./routes/email.route";
 import chatRouter from "./routes/chat.routes";
 import sessionRouter from "./routes/session.route";
+import walletRoutes from "./routes/user/wallet.route";
+import { payosRoutes } from "./routes/payos.routes";
 
 const app = express();
 const httpServer = createServer(app);
@@ -55,21 +53,20 @@ const authLimiter = rateLimit({
 });
 
 app.use("/api/auth", authLimiter, authRouter);
-
-=======
 app.use("/api/email", emailRouter);
 app.use("/api/chat", chatRouter);
-
 app.use("/api/admin/users", adminUserRoutes);
 app.use("/api/admin/organizations", adminOrganizationRoutes);
 app.use("/api/admin/events", adminEventRoutes);
 app.use("/api/organizer/organizations", organizationRoutes);
 app.use("/api/user", userProfileRoutes);
 app.use("/api/venues", venueRoutes);
+app.use("/api/provinces", provinceRoutes);
+app.use("/api/districts", districtRoutes);
+app.use("/api/wards", wardRoutes);
 app.use("/api/event-types", eventTypeRouter);
 app.use("/api/events", eventRouter);
 app.use("/api/user", walletRoutes);
-=======
 app.use("/api/sessions", sessionRouter);
 
 app.get("/", (_req, res) => {

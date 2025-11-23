@@ -14,10 +14,8 @@ export const PAYOS_CLIENT_ID = requireEnv("PAYOS_CLIENT_ID");
 export const PAYOS_API_KEY = requireEnv("PAYOS_API_KEY");
 export const PAYOS_CHECKSUM_KEY = requireEnv("PAYOS_CHECKSUM_KEY");
 
-export const PAYOS_RETURN_URL =
-    (ENV as any).PAYOS_RETURN_URL || process.env.PAYOS_RETURN_URL || "http://localhost:3000/payment/return";
-export const PAYOS_CANCEL_URL =
-    (ENV as any).PAYOS_CANCEL_URL || process.env.PAYOS_CANCEL_URL || "http://localhost:3000/payment/cancel";
+export const PAYOS_RETURN_URL = requireEnv("PAYOS_RETURN_URL");
+export const PAYOS_CANCEL_URL = requireEnv("PAYOS_CANCEL_URL");
 
 /** --- Robust ESM/CJS interop cho @payos/node --- */
 function resolveCtor(mod: any) {
