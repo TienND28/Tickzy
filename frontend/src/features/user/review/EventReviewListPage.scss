@@ -18,7 +18,7 @@
   // Review Header Bar - giống Vé của tôi
   .review-header-bar {
     width: 100%;
-    padding: clamp(1.75rem, 2.5vw, 2.5rem) clamp(2rem, 3vw, 3rem);
+    padding: clamp(1.25rem, 2vw, 1.75rem) clamp(1.5rem, 2.5vw, 2.5rem);
     margin-bottom: 2rem;
     background: linear-gradient(90deg, #000000 0%, #1a1a1a 50%, #2d2d2d 100%);
     border-radius: 20px;
@@ -29,7 +29,7 @@
     justify-content: space-between;
     align-items: center;
     gap: 1.5rem;
-    min-height: clamp(110px, 10vw, 140px);
+    min-height: clamp(90px, 8vw, 110px);
     position: relative;
     overflow: hidden;
 
@@ -140,8 +140,8 @@
       flex: 1;
 
       .header-icon-wrapper {
-        width: 48px;
-        height: 48px;
+        width: 40px;
+        height: 40px;
         border-radius: 50%;
         background: rgba(255, 255, 255, 0.2);
         backdrop-filter: blur(10px);
@@ -151,7 +151,7 @@
         flex-shrink: 0;
 
         .header-icon {
-          font-size: 1.5rem;
+          font-size: 1.25rem;
           color: #ffffff;
         }
       }
@@ -159,10 +159,10 @@
       .header-text {
         display: flex;
         flex-direction: column;
-        gap: 0.25rem;
+        gap: 0.2rem;
 
         .page-title {
-          font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+          font-size: clamp(1.1rem, 2vw, 1.5rem);
           font-weight: 700;
           color: #ffffff;
           margin: 0;
@@ -171,9 +171,9 @@
         }
 
         .page-description {
-          font-size: 0.875rem;
+          font-size: 0.8rem;
           color: rgba(255, 255, 255, 0.85);
-          line-height: 1.5;
+          line-height: 1.4;
           margin: 0;
         }
       }

@@ -88,7 +88,7 @@ const EventReviewListPage: React.FC = () => {
           <div className="header-text">
             <h1 className="page-title">Đánh giá sự kiện</h1>
             <p className="page-description">
-              Chia sẻ ý kiến của bạn để giúp tổ chức cải thiện các sự kiện tới
+              Chia sẻ ý kiến của bạn với nhà tổ chức để giúp họ cải thiện chất lượng sự kiện
             </p>
           </div>
         </div>
