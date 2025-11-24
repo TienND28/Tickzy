@@ -43,7 +43,6 @@ const GoogleCallbackPage: React.FC = () => {
     navigate(returnUrl, { replace: true });
   }, [navigate]);
 
-
   const hydrateUserProfile = useCallback(async (token: string, fallbackUser?: any) => {
     if (!token) return fallbackUser ?? null;
 
@@ -82,7 +81,6 @@ const GoogleCallbackPage: React.FC = () => {
       return null;
     }
   }, [dispatch]);
-
 
   useEffect(() => {
     const handleGoogleCallback = async () => {
@@ -338,13 +336,11 @@ const GoogleCallbackPage: React.FC = () => {
               
               // Redirect với logic xử lý pending ticket
               console.log('✅ [GoogleCallback] New tab from email - redirecting with pending ticket check');
-
-              handleSuccessfulLogin(user);
+              handleSuccessfulLogin(finalUser || user);
             } else {
               // Same tab - redirect với logic xử lý pending ticket  
               console.log('✅ [GoogleCallback] Same tab mode - redirecting with pending ticket check');
-              handleSuccessfulLogin(user);
-
+              handleSuccessfulLogin(finalUser || user);
             }
             return;
           } catch (parseError) {

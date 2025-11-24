@@ -86,75 +86,10 @@ const Header: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isAvatarMenuOpen]);
 
-// <<<<<<< HEAD
-//   // --- HÀM MỚI: Xử lý logic tìm kiếm thông minh ---
-//   const handleSearchAction = () => {
-//     const trimmedQuery = searchQuery.trim();
-//     if (!trimmedQuery) return;
-
-//     const lowerCaseQuery = trimmedQuery.toLowerCase();
-
-//     // Logic điều hướng tùy theo từ khóa
-//     if (lowerCaseQuery === 'trang chủ' || lowerCaseQuery === 'home' || lowerCaseQuery === 'homepage'|| lowerCaseQuery === 'Sự kiện sắp diễn ra' || lowerCaseQuery === 'Top sự kiện đang hot' || lowerCaseQuery === 'sự kiện nổi bật') {
-//       navigate('/');
-//     } 
-//     else if (lowerCaseQuery === 'sự kiện' || lowerCaseQuery === 'khám phá' || lowerCaseQuery === 'events' || lowerCaseQuery === 'discover') {
-//       navigate('/discover');
-//     } 
-//     else {
-//       // Mặc định: Tìm kiếm tại trang Discover
-//       navigate(`/discover?search=${encodeURIComponent(trimmedQuery)}`);
-//     }
-//   };
-//   // ------------------------------------------------
-
-//   const handleLogout = (e: React.MouseEvent) => {
-//     // QUAN TRỌNG: Prevent default và stop propagation NGAY LẬP TỨC
-//     e.preventDefault();
-//     e.stopPropagation();
-//     e.nativeEvent.stopImmediatePropagation();
-    
-//     console.log('🚪 [Header] Logging out...', {
-//       timestamp: new Date().toISOString()
-//     });
-    
-//     // QUAN TRỌNG: Tạo một function logout độc lập, không phụ thuộc vào React
-//     const performLogout = () => {
-//       console.log('🔄 [Header] Performing logout cleanup...');
-      
-//       // Xóa tất cả localStorage liên quan đến auth
-//       const keysToRemove = [
-//         'auth_token',
-//         'auth_user',
-//         'google_login_pending_token',
-//         'google_login_pending_user',
-//         'google_login_pending_time',
-//         'google_login_popup_active',
-//         'google_login_popup_timestamp'
-//       ];
-      
-//       keysToRemove.forEach(key => {
-//         try {
-//           localStorage.removeItem(key);
-//           console.log(`✅ [Header] Removed localStorage: ${key}`);
-//         } catch (err) {
-//           console.error(`❌ [Header] Error removing ${key}:`, err);
-//         }
-//       });
-      
-//       // Xóa sessionStorage
-//       try {
-//         sessionStorage.removeItem('pending_google_email');
-//         sessionStorage.setItem('is_logging_out', 'true');
-//         console.log('✅ [Header] Removed sessionStorage and set logout flag');
-//       } catch (err) {
-//         console.error('❌ [Header] Error with sessionStorage:', err);
-// =======
   useEffect(() => {
     const handleClickOutsideSearch = (e: MouseEvent) => {
       if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
         setShowDropdown(false);
-
       }
     };
     document.addEventListener("mousedown", handleClickOutsideSearch);
@@ -218,10 +153,8 @@ const Header: React.FC = () => {
           <Link to="/news" className={`nav-link ${location.pathname === "/news" ? "active" : ""}`}>Tin tức</Link>
           <Link to="/contact" className={`nav-link ${location.pathname === "/contact" ? "active" : ""}`}>Liên hệ</Link>
 
-
           <div className="search-container" ref={searchRef}>
             <button className="search-icon" onClick={() => handleSearchAction()}>
-
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <circle cx="11" cy="11" r="8" /> <path d="m21 21-4.35-4.35" />
               </svg>
@@ -232,62 +165,12 @@ const Header: React.FC = () => {
               placeholder=""
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-// <<<<<<< HEAD
-//               onKeyDown={(e) => {
-//                 if (e.key === "Enter") {
-//                   handleSearchAction(); // Cập nhật sự kiện Enter
-//                 }
-//               }}
-//               className="search-input"
-//             />
-//             <button
-//               className={`mic-button ${isListening ? 'listening' : ''}`}
-//               onClick={() => {
-//                 // Kiểm tra browser support
-//                 if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
-//                   const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-//                   const recognition = new SpeechRecognition();
-
-//                   recognition.continuous = false;
-//                   recognition.interimResults = false;
-//                   recognition.lang = 'vi-VN'; // Tiếng Việt
-
-//                   recognition.onstart = () => {
-//                     setIsListening(true);
-//                     console.log('Bắt đầu nghe...');
-//                   };
-
-//                   recognition.onresult = (event: any) => {
-//                     const transcript = event.results[0][0].transcript;
-//                     setSearchQuery(transcript);
-//                     setIsListening(false);
-//                     // Tự động tìm kiếm sau khi nói xong (nếu muốn)
-//                     // handleSearchAction(); 
-//                   };
-
-//                   recognition.onerror = (event: any) => {
-//                     console.error('Lỗi nhận diện giọng nói:', event.error);
-//                     setIsListening(false);
-//                   };
-
-//                   recognition.onend = () => {
-//                     setIsListening(false);
-//                   };
-
-//                   recognition.start();
-//                 } else {
-//                   alert('Trình duyệt của bạn không hỗ trợ nhận diện giọng nói');
-//                 }
-//               }}
-//             >
-// =======
               onFocus={() => setShowDropdown(true)}
               onKeyDown={(e) => { if (e.key === "Enter") handleSearchAction(); }}
               className="search-input"
             />
             
             <button className={`mic-button ${isListening ? 'listening' : ''}`} onClick={() => {}}>
-
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" /> <path d="M19 10v2a7 7 0 0 1-14 0v-2" /> <line x1="12" y1="19" x2="12" y2="23" /> <line x1="8" y1="23" x2="16" y2="23" />
               </svg>
@@ -373,58 +256,6 @@ const Header: React.FC = () => {
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="btn-icon"><polygon points="13,2 3,14 12,14 11,22 21,10 12,10"/></svg> Nâng cấp
              </button>
 
-
-                {/* Dropdown Menu */}
-                {isAvatarMenuOpen && (
-                  <div className="user-dropdown">
-                    <div className="dropdown-menu">
-                      <div
-                        className="dropdown-item"
-                        onClick={() => {
-                          navigate("/dashboard");
-                          setIsAvatarMenuOpen(false);
-                        }}
-                      >
-                        <span>Tài khoản của tôi</span>
-                      </div>
-                      <div
-                        className="dropdown-item"
-                        onClick={() => {
-                          navigate("/dashboard/settings");
-                          setIsAvatarMenuOpen(false);
-                        }}
-                      >
-                        <span>Cài đặt</span>
-                      </div>
-                      <div
-                        className="dropdown-item"
-                        onClick={() => {
-                          navigate("/wallet");
-                          setIsAvatarMenuOpen(false);
-                        }}
-                      >
-                        <span>Ví của tôi</span>
-                      </div>
-                      <div className="dropdown-divider"></div>
-                      <div
-                        className="dropdown-item logout-item"
-                        onClick={handleLogout}
-                        onMouseDown={(e) => {
-                          // Prevent default ngay cả khi mousedown
-                          e.preventDefault();
-                        }}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            handleLogout(e as any);
-                          }
-                        }}
-                        style={{ cursor: 'pointer' }}
-                      >
-                        <span>Đăng xuất</span>
-
              {user ? (
                 <div className="user-menu-wrapper">
                   <button 
@@ -447,7 +278,6 @@ const Header: React.FC = () => {
                         <div className="dropdown-item" onClick={() => { navigate("/wallet"); setIsAvatarMenuOpen(false); }}><span>Ví</span></div>
                         <div className="dropdown-divider"></div>
                         <div className="dropdown-item logout-item" onClick={handleLogout}><span>Đăng xuất</span></div>
-
                       </div>
                     </div>
                   )}

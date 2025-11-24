@@ -152,7 +152,6 @@ const AdminHeader: React.FC<AdminHeaderProps> = ({
 
           {showUserMenu && (
             <div className="dropdown-menu user-menu">
-
               <div className="menu-header">
                 <div className="user-avatar-large">
                   {profile.avatar ? (
@@ -173,9 +172,8 @@ const AdminHeader: React.FC<AdminHeaderProps> = ({
                 </div>
               </div>
 
-
               <div className="menu-items">
-                <button className="menu-item" onClick={handleLogout}>
+                <button className="menu-item logout" onClick={handleLogout}>
                   <span className="item-icon">🚪</span>
                   <span className="item-text">{t('common.logout')}</span>
                 </button>

@@ -71,9 +71,7 @@ const RegisterPage: React.FC<RegisterPageProps> = ({
   onSwitchToLogin
 }) => {
   const dispatch = useAppDispatch();
-
   const emailCheckIdRef = useRef(0);
-
   
   const [isLoading, setIsLoading] = useState(false);
   const [emailConflict, setEmailConflict] = useState<string | null>(null);
@@ -134,39 +132,35 @@ const RegisterPage: React.FC<RegisterPageProps> = ({
     const currentRequestId = ++emailCheckIdRef.current;
 
     const checkEmail = async () => {
+        try {
+        const emailCheck = await checkEmailExists(emailToCheck);
 
-      if (!emailValue) {
-        setEmailConflict(null);
-        return;
-      }
+        const latestEmail = (getValues("email") || "").trim();
+        const latestValid = latestEmail && isValidEmail(latestEmail);
+        if (
+          emailCheckIdRef.current !== currentRequestId ||
+          latestEmail !== emailToCheck ||
+          !latestValid
+        ) {
+          return;
+        }
 
-      if (!isValidEmail(emailValue)) {
-        // Không check DB nếu email chưa hợp lệ
-        setEmailConflict(null);
-        return;
-      }
-
-      try {
-        // Dùng API thật để check email (không dùng mock authAPI)
-        const emailCheck = await checkEmailExists(emailValue);
-
-        if (emailCheck.exists) {
-          if (emailCheck.hasGoogleId && !emailCheck.hasPassword) {
-            // Case 1: Email đã đăng ký bằng Google → Hiển thị warning
-            setEmailConflict('Email này đã được đăng ký bằng tài khoản Google. Vui lòng đăng nhập bằng Google hoặc sử dụng email khác.');
-          } else if (emailCheck.hasPassword) {
-            // Email đã đăng ký bằng password → Hiển thị warning
-            setEmailConflict('Email này đã được đăng ký. Vui lòng đăng nhập hoặc sử dụng email khác.');
+          if (emailCheck.exists) {
+            if (emailCheck.hasGoogleId && !emailCheck.hasPassword) {
+            setEmailConflict(
+              "Email này đã được đăng ký bằng tài khoản Google. Vui lòng đăng nhập bằng Google hoặc sử dụng email khác."
+            );
+            } else if (emailCheck.hasPassword) {
+            setEmailConflict(
+              "Email này đã được đăng ký. Vui lòng đăng nhập hoặc sử dụng email khác."
+            );
           } else {
-            // Email đã tồn tại nhưng không rõ loại → Chỉ hiển thị warning, không block
-            setEmailConflict('Email này có thể đã được sử dụng. Vui lòng kiểm tra lại.');
-
+            setEmailConflict("Email này có thể đã được sử dụng. Vui lòng kiểm tra lại.");
           }
         } else {
           setEmailConflict(null);
         }
       } catch (error) {
-
         setEmailConflict(null);
       }
     };
@@ -412,16 +406,13 @@ const RegisterPage: React.FC<RegisterPageProps> = ({
                         className={errors.email || validationErrors.email || emailConflict ? "error" : ""}
                       />
                     </div>
-
-                    {errors.email && <p className="error-message">{errors.email.message}</p>}
-                    {!errors.email && validationErrors.email && emailValue && (
-                      <div className="error-message realtime-error">
-                        ⚠️ {validationErrors.email}
+                    {emailFormatErrorMessage && (
+                      <div className={`error-message ${errors.email ? "" : "realtime-error"}`}>
+                        {errors.email ? emailFormatErrorMessage : `⚠️ ${emailFormatErrorMessage}`}
                       </div>
                     )}
-                    {emailConflict && (
-                      <div className="alert-error email-conflict-warning"> {/* Áp dụng alert-error */}
-
+                    {!emailFormatErrorMessage && emailConflict && (
+                      <div className="alert-error email-conflict-warning">
                         ⚠️ {emailConflict}
                       </div>
                     )}

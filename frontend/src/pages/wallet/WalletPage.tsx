@@ -16,8 +16,7 @@ interface Transaction {
 }
 
 const WalletPage: React.FC = () => {
-  // user is available from auth slice if needed in the future
-  // const user = useAppSelector((state) => state.auth.user);
+  const user = useAppSelector((state) => state.auth.user);
   const [activeTab, setActiveTab] = useState<"deposit" | "withdraw" | "history">("deposit");
   const [depositAmount, setDepositAmount] = useState<string>("");
   const [withdrawAmount, setWithdrawAmount] = useState<string>("");
@@ -30,7 +29,7 @@ const WalletPage: React.FC = () => {
   const [showVNPayModal, setShowVNPayModal] = useState(false);
   const [isBalanceVisible, setIsBalanceVisible] = useState<boolean>(true);
   const [imageError, setImageError] = useState<boolean>(false);
-
+  
   // Reset image error khi component mount để thử load lại hình ảnh
   useEffect(() => {
     setImageError(false);
@@ -40,7 +39,7 @@ const WalletPage: React.FC = () => {
   const getBalance = (): number => {
     const balanceStr = localStorage.getItem("wallet_balance");
     const defaultBalance = 100000000; // 100 triệu
-
+    
     if (balanceStr) {
       const currentBalance = parseFloat(balanceStr);
       // Nếu số dư hiện tại < 100 triệu, cập nhật lên 100 triệu một lần
@@ -51,26 +50,26 @@ const WalletPage: React.FC = () => {
       // Nếu đã >= 100 triệu, giữ nguyên số dư
       return currentBalance;
     }
-
+    
     // Nếu chưa có số dư, set mặc định 100 triệu
     localStorage.setItem("wallet_balance", defaultBalance.toString());
     return defaultBalance;
   };
-
+  
   const [balance, setBalance] = useState<number>(getBalance());
-
+  
   // Cập nhật số dư khi component mount hoặc khi có thay đổi
   useEffect(() => {
     const updateBalance = () => {
       setBalance(getBalance());
     };
-
+    
     // Lắng nghe sự kiện storage để cập nhật số dư khi có thay đổi từ tab khác
     window.addEventListener("storage", updateBalance);
-
+    
     // Kiểm tra lại số dư mỗi giây (để đồng bộ với các tab khác)
     const interval = setInterval(updateBalance, 1000);
-
+    
     return () => {
       window.removeEventListener("storage", updateBalance);
       clearInterval(interval);
@@ -128,13 +127,13 @@ const WalletPage: React.FC = () => {
       alert("Vui lòng chọn phương thức thanh toán");
       return;
     }
-
+    
     // Nếu chọn VNPay thì hiển thị VNPayModal
     if (selectedPaymentMethod === "vnpay") {
       setShowVNPayModal(true);
       return;
     }
-
+    
     // Nếu chọn VietQR, ShopeePay, hoặc Zalopay thì hiển thị PaymentModal
     if (selectedPaymentMethod === "vietqr" || selectedPaymentMethod === "shopeepay" || selectedPaymentMethod === "zalopay") {
       setShowPaymentModal(true);
@@ -206,9 +205,9 @@ const WalletPage: React.FC = () => {
           <div className="header-content">
             <div className="header-icon">
               {!imageError ? (
-                <img
+                <img 
                   src={`${process.env.PUBLIC_URL || ''}/logo%20wallet.png`}
-                  alt="Ví của tôi"
+                  alt="Ví của tôi" 
                   className="wallet-image"
                   onLoad={() => {
                     console.log("✅ Wallet image loaded successfully");
@@ -220,7 +219,7 @@ const WalletPage: React.FC = () => {
                   }}
                 />
               ) : (
-                <div className="wallet-fallback">
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%' }}>
                   <Wallet size={48} />
                 </div>
               )}
@@ -236,8 +235,8 @@ const WalletPage: React.FC = () => {
         <div className="balance-card">
           <div className="balance-header">
             <span className="balance-label">Số dư hiện tại</span>
-            <button
-              className="eye-toggle"
+            <button 
+              className="eye-toggle" 
               title={isBalanceVisible ? "Ẩn số dư" : "Hiện số dư"}
               onClick={() => setIsBalanceVisible(!isBalanceVisible)}
             >
@@ -315,7 +314,7 @@ const WalletPage: React.FC = () => {
                 <div className="payment-methods">
                   <h3>Phương thức thanh toán</h3>
                   <div className="method-list">
-                    <div
+                    <div 
                       className={`method-item ${selectedPaymentMethod === "vnpay" ? "selected" : ""}`}
                       onClick={() => setSelectedPaymentMethod("vnpay")}
                     >
@@ -327,7 +326,7 @@ const WalletPage: React.FC = () => {
                       </div>
                       <span className="method-name">VNPAY/Ứng dụng ngân hàng</span>
                     </div>
-                    <div
+                    <div 
                       className={`method-item ${selectedPaymentMethod === "vietqr" ? "selected" : ""}`}
                       onClick={() => setSelectedPaymentMethod("vietqr")}
                     >
@@ -339,7 +338,7 @@ const WalletPage: React.FC = () => {
                       </div>
                       <span className="method-name">VietQR</span>
                     </div>
-                    <div
+                    <div 
                       className={`method-item ${selectedPaymentMethod === "shopeepay" ? "selected" : ""}`}
                       onClick={() => setSelectedPaymentMethod("shopeepay")}
                     >
@@ -351,7 +350,7 @@ const WalletPage: React.FC = () => {
                       </div>
                       <span className="method-name">ShopeePay</span>
                     </div>
-                    <div
+                    <div 
                       className={`method-item ${selectedPaymentMethod === "zalopay" ? "selected" : ""}`}
                       onClick={() => setSelectedPaymentMethod("zalopay")}
                     >
@@ -405,7 +404,6 @@ const WalletPage: React.FC = () => {
                 <div className="form-group">
                   <label>Ngân hàng</label>
                   <select
-                    aria-label="Chọn ngân hàng"
                     value={bankName}
                     onChange={(e) => setBankName(e.target.value)}
                   >
@@ -509,8 +507,8 @@ const WalletPage: React.FC = () => {
                         </div>
                         <div className="transaction-status">
                           <span className={`status-badge ${transaction.status}`}>
-                            {transaction.status === "completed" ? "Hoàn thành" :
-                              transaction.status === "pending" ? "Đang xử lý" : "Thất bại"}
+                            {transaction.status === "completed" ? "Hoàn thành" : 
+                             transaction.status === "pending" ? "Đang xử lý" : "Thất bại"}
                           </span>
                         </div>
                       </div>

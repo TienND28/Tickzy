@@ -8,7 +8,6 @@ import EventTypeManagement from '../features/admin/eventTypeManagement/EventType
 import NotificationManagement from '../features/admin/notificate/NotificationManagement';
 import AdminSettings from '../features/admin/setting/AdminSettings';
 import ActivityLogManager from '../components/admin/ActivityLogManager';
-
 const AdminRouter: React.FC = () => {
   return (
     <AdminLayout>

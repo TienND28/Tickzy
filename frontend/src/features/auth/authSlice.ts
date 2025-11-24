@@ -233,28 +233,12 @@ export const authSlice = createSlice({
       })
       .addCase(registerUser.fulfilled, (state, action) => {
         state.status = "succeeded";
-// <<<<<<< HEAD
-//         state.token = action.payload.token || null;
-//         state.user = action.payload.user ?? null;
-//         state.isAuthenticated = Boolean(action.payload.token);
-
-//         if (action.payload.token) {
-//           localStorage.setItem("auth_token", action.payload.token);
-//           if (action.payload.user) {
-//             localStorage.setItem("auth_user", JSON.stringify(action.payload.user));
-//           }
-//         } else {
-//           localStorage.removeItem("auth_token");
-//           localStorage.removeItem("auth_user");
-//         }
-// =======
         // Register không trả token => không tự đăng nhập
         state.token = null;
         state.user = null;
         state.isAuthenticated = false;
           localStorage.removeItem("auth_token");
           localStorage.removeItem("auth_user");
-
       })
       .addCase(registerUser.rejected, (state, action) => {
         state.status = "failed";

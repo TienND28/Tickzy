@@ -277,7 +277,7 @@ export const getAdminEvents = async (params?: {
 };
 
 /**
-
+ * Admin tạo event mới 
  * POST /api/events (admin có quyền tạo event, sẽ tự động publish)
  */
 export const createAdminEvent = async (eventData: any): Promise<any> => {
@@ -298,8 +298,10 @@ export const createAdminEvent = async (eventData: any): Promise<any> => {
   }
 };
 
-
-
+/**
+ * Admin cập nhật event 
+ * PUT /api/events/:id
+ */
 export const updateAdminEvent = async (eventId: string, eventData: any): Promise<any> => {
   try {
     console.log('📤 [eventService] Updating admin event:', eventId, eventData);
@@ -319,9 +321,7 @@ export const updateAdminEvent = async (eventId: string, eventData: any): Promise
 };
 
 /**
-
  * Admin xóa event 
-
  * DELETE /api/events/:id
  */
 export const deleteAdminEvent = async (eventId: string): Promise<void> => {
@@ -339,9 +339,7 @@ export const deleteAdminEvent = async (eventId: string): Promise<void> => {
 };
 
 /**
-
  * Admin phê duyệt event 
-
  * POST /api/admin/events/:id/approve
  * 
  * Lưu ý: Backend sử dụng POST /approve thay vì PUT với status

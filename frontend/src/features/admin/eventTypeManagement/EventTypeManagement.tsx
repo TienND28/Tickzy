@@ -246,9 +246,7 @@ const EventTypeManagement: React.FC = () => {
     <div className={`event-type-management ${isDarkMode ? 'dark-theme' : ''}`}>
       <AdminPageHeader 
         title="Quản lý Loại Sự kiện"
-
         showBackButton={false}
-
         rightContent={
           <button className="btn btn-primary" onClick={openCreate}>
             <span className="btn-icon">➕</span>

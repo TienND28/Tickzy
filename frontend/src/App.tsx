@@ -22,7 +22,6 @@ const AppContent: React.FC = () => {
   const user = useAppSelector(state => state.auth.user);
   const token = useAppSelector(state => state.auth.token);
   const location = useLocation();
-
   const { isUser, isAdmin } = useRole();
   
   // Ẩn Header khi attendee ở dashboard hoặc admin ở khu vực admin
@@ -30,7 +29,6 @@ const AppContent: React.FC = () => {
   const shouldHideHeader =
     (isUser && location.pathname.startsWith('/dashboard')) ||
     (isAdmin && isAdminRoute);
-
   
   useEffect(() => {
     const broadcastChannel = new BroadcastChannel('google_login_channel');

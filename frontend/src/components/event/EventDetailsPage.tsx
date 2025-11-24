@@ -407,9 +407,6 @@ const EventDetailsPage: React.FC = () => {
               <button 
                 className="buy-ticket-btn" 
                 onClick={() => {
-<<<<<<< HEAD
-                  // Tạo thông tin vé để lưu
-
                   const ticketInfo = {
                     eventInfo: {
                       id: id || "",
@@ -432,11 +429,9 @@ const EventDetailsPage: React.FC = () => {
                   console.log('🎫 [EventDetailsPage] Ticket info:', ticketInfo);
                   
                   if (user) {
-
                     console.log('✅ [EventDetailsPage] User logged in, navigating to checkout');
                     navigate("/checkout", { state: ticketInfo });
                   } else {
-
                     console.log('🔒 [EventDetailsPage] User not logged in, saving ticket and opening modal');
                     sessionStorage.setItem('pending_ticket_purchase', JSON.stringify(ticketInfo));
                     sessionStorage.setItem('auth_return_url', '/checkout');

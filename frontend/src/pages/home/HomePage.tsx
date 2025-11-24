@@ -31,28 +31,6 @@ const HomePage: React.FC = () => {
     }
     
     if (emailVerified === 'true' && !user) {
-<<<<<<< HEAD
-      console.log('✅ [HomePage] Email verified - prompting user to login');
-      const verifiedEmail = sessionStorage.getItem('verified_email') || undefined;
-
-      setShowVerificationNotification(true);
-
-      setTimeout(() => {
-        console.log('🚪 [HomePage] Opening login modal after verification');
-        openLoginModal(verifiedEmail);
-      }, 1500);
-
-      setTimeout(() => {
-        setShowVerificationNotification(false);
-      }, 8000);
-    } else if (emailVerified === 'true' && autoLogin === 'true' && !user) {
-      console.log('✅ [HomePage] Legacy auto-login flow detected');
-      const verifiedEmail = sessionStorage.getItem('verified_email');
-      setShowVerificationNotification(true);
-      setTimeout(() => {
-        openLoginModal(verifiedEmail || undefined);
-      }, 1500);
-=======
       console.log('✅ [HomePage] Email verified - prompting user to login manually');
       const savedEmail = sessionStorage.getItem('verified_email');
       if (savedEmail) {
@@ -60,7 +38,6 @@ const HomePage: React.FC = () => {
       }
       setShowVerificationNotification(true);
       
->>>>>>> 90dca7ea5664c8aeb5b5372aa2e37b79e5ac140d
       setTimeout(() => {
         setShowVerificationNotification(false);
         setVerifiedEmail(null);
@@ -631,14 +608,6 @@ const HomePage: React.FC = () => {
                       </div>
                     </div>
 
-<<<<<<< HEAD
-                    <button 
-                      className="buy-ticket-btn"
-                      onClick={(e) => {
-                        e.stopPropagation(); // Ngăn event bubbling lên div cha
-                        
-                        // Tạo thông tin vé để lưu
-=======
                     {/* --- 2. NEW UI: COMMENT SNIPPET --- */}
                     {event.topComment && (
                       <div className="event-social-proof">
@@ -660,18 +629,13 @@ const HomePage: React.FC = () => {
                       onClick={(e) => {
                         e.stopPropagation(); 
                         
->>>>>>> 90dca7ea5664c8aeb5b5372aa2e37b79e5ac140d
                         const ticketInfo = {
                           eventInfo: {
                             id: event.id,
                             title: event.title,
                             date: event.date,
                             location: event.location,
-<<<<<<< HEAD
-                            address: event.location, // HomePage không có address riêng
-=======
                             address: event.location,
->>>>>>> 90dca7ea5664c8aeb5b5372aa2e37b79e5ac140d
                             poster: event.image
                           },
                           ticketInfo: {
@@ -684,25 +648,10 @@ const HomePage: React.FC = () => {
                         };
 
                         if (user) {
-<<<<<<< HEAD
-                          // Đã login -> Chuyển thẳng đến trang thanh toán
-                          navigate("/checkout", { state: ticketInfo });
-                        } else {
-                          // Chưa login -> Lưu thông tin vé và mở login modal
-                          console.log('💾 [HomePage] Saving ticket to sessionStorage:', ticketInfo);
-                          sessionStorage.setItem('pending_ticket_purchase', JSON.stringify(ticketInfo));
-                          sessionStorage.setItem('auth_return_url', '/checkout');
-                          
-                          // Verify data was saved
-                          const saved = sessionStorage.getItem('pending_ticket_purchase');
-                          console.log('✅ [HomePage] Verified saved data:', saved);
-                          
-=======
                           navigate("/checkout", { state: ticketInfo });
                         } else {
                           sessionStorage.setItem('pending_ticket_purchase', JSON.stringify(ticketInfo));
                           sessionStorage.setItem('auth_return_url', '/checkout');
->>>>>>> 90dca7ea5664c8aeb5b5372aa2e37b79e5ac140d
                           openLoginModal();
                         }
                       }}
