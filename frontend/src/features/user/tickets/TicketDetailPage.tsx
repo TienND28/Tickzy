@@ -1,7 +1,16 @@
 import React from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { MapPin, Mail, Phone } from "lucide-react";
+import { MapPin, Mail, Phone, Calendar, Clock, X, XCircle } from "lucide-react";
 import "./TicketDetailPage.scss";
+import "./MyTicketsPage.scss";
+
+// Try to import QRCode from react-qrcode-logo
+let QRCode: any = null;
+try {
+  QRCode = require("react-qrcode-logo").QRCode;
+} catch (e) {
+  console.warn("react-qrcode-logo not installed. Please run: npm install react-qrcode-logo");
+}
 
 const TicketDetailPage: React.FC = () => {
   const { id } = useParams();
@@ -202,4 +211,257 @@ const TicketDetailPage: React.FC = () => {
 };
 
 export default TicketDetailPage;
+
+// ============================================
+// Ticket Detail Modals Component
+// ============================================
+
+export interface Ticket {
+  id: string;
+  eventName: string;
+  eventDate: string;
+  eventTime: string;
+  location: string;
+  quantity: number;
+  totalPrice: number;
+  status: "processing" | "success" | "cancelled";
+  orderDate: string;
+  ticketType: string;
+  endDate?: string;
+  hasReviewed?: boolean;
+  eventId?: string;
+}
+
+interface TicketDetailModalsProps {
+  showDetailModal: boolean;
+  selectedTicket: Ticket | null;
+  showCancelModal: boolean;
+  ticketToCancel: Ticket | null;
+  onCloseDetailModal: () => void;
+  onCloseCancelModal: () => void;
+  onConfirmCancel: () => void;
+  getStatusInfo: (status: string) => {
+    label: string;
+    dotClass: string;
+    badgeClass: string;
+    icon: React.ComponentType<{ size?: number; className?: string }>;
+  };
+}
+
+export const TicketDetailModals: React.FC<TicketDetailModalsProps> = ({
+  showDetailModal,
+  selectedTicket,
+  showCancelModal,
+  ticketToCancel,
+  onCloseDetailModal,
+  onCloseCancelModal,
+  onConfirmCancel,
+  getStatusInfo,
+}) => {
+  return (
+    <>
+      {/* Luxury Detail Modal - Dark Mode with Gold Accents */}
+      {showDetailModal && selectedTicket && (
+        <div className="luxury-modal-overlay" onClick={onCloseDetailModal}>
+          <div className="luxury-modal-content" onClick={(e) => e.stopPropagation()}>
+            {/* Close Button */}
+            <button className="luxury-modal-close" onClick={onCloseDetailModal}>
+              <X size={24} />
+            </button>
+
+            {/* Two Column Layout */}
+            <div className="luxury-modal-body">
+              {/* Left Column - Event Information */}
+              <div className="luxury-column luxury-column-left">
+                <div className="luxury-event-info">
+                  <h2 className="luxury-event-name">{selectedTicket.eventName}</h2>
+                  
+                  <div className="luxury-info-group">
+                    <div className="luxury-info-item">
+                      <div className="luxury-icon-wrapper">
+                        <Calendar size={20} />
+                      </div>
+                      <div className="luxury-info-content">
+                        <span className="luxury-info-label">Ngày</span>
+                        <span className="luxury-info-value">{selectedTicket.eventDate}</span>
+                      </div>
+                    </div>
+
+                    <div className="luxury-info-item">
+                      <div className="luxury-icon-wrapper">
+                        <Clock size={20} />
+                      </div>
+                      <div className="luxury-info-content">
+                        <span className="luxury-info-label">Giờ</span>
+                        <span className="luxury-info-value">{selectedTicket.eventTime}</span>
+                      </div>
+                    </div>
+
+                    <div className="luxury-info-item">
+                      <div className="luxury-icon-wrapper">
+                        <MapPin size={20} />
+                      </div>
+                      <div className="luxury-info-content">
+                        <span className="luxury-info-label">Địa điểm</span>
+                        <span className="luxury-info-value">{selectedTicket.location}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Additional Info Section */}
+                  <div className="luxury-additional-info">
+                    <div className="luxury-detail-row">
+                      <span className="luxury-detail-label">TRẠNG THÁI:</span>
+                      <span className={`luxury-detail-value luxury-status-text luxury-status-${selectedTicket.status}`}>
+                        {getStatusInfo(selectedTicket.status).label}
+                      </span>
+                    </div>
+
+                    <div className="luxury-detail-row">
+                      <span className="luxury-detail-label">NGÀY ĐẶT:</span>
+                      <span className="luxury-detail-value">{selectedTicket.orderDate}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Column - Ticket Details & QR */}
+              <div className="luxury-column luxury-column-right">
+                <div className="luxury-ticket-details">
+                  {/* QR Code Section */}
+                  <div className="luxury-qr-section">
+                    <div className="luxury-qr-wrapper">
+                      {QRCode ? (
+                        <QRCode
+                          value={`${window.location.origin}/verify?ticket=${selectedTicket.id}`}
+                          size={160}
+                          qrStyle="dots"
+                          eyeRadius={8}
+                          fgColor="#000000"
+                          bgColor="transparent"
+                        />
+                      ) : (
+                        <div className="luxury-qr-fallback">
+                          <svg width="160" height="160" viewBox="0 0 100 100" fill="none">
+                            <rect x="10" y="10" width="10" height="10" fill="#1a1a1a"/>
+                            <rect x="25" y="10" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="35" y="10" width="10" height="10" fill="#1a1a1a"/>
+                            <rect x="10" y="25" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="20" y="25" width="10" height="10" fill="#1a1a1a"/>
+                            <rect x="35" y="25" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="10" y="35" width="10" height="10" fill="#1a1a1a"/>
+                            <rect x="25" y="35" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="35" y="35" width="10" height="10" fill="#1a1a1a"/>
+                            <rect x="50" y="10" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="60" y="10" width="10" height="10" fill="#1a1a1a"/>
+                            <rect x="75" y="10" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="50" y="25" width="10" height="10" fill="#1a1a1a"/>
+                            <rect x="65" y="25" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="75" y="25" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="50" y="35" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="60" y="35" width="10" height="10" fill="#1a1a1a"/>
+                            <rect x="75" y="35" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="10" y="50" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="20" y="50" width="10" height="10" fill="#1a1a1a"/>
+                            <rect x="35" y="50" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="10" y="65" width="10" height="10" fill="#1a1a1a"/>
+                            <rect x="25" y="65" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="35" y="65" width="10" height="10" fill="#1a1a1a"/>
+                            <rect x="10" y="75" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="20" y="75" width="10" height="10" fill="#1a1a1a"/>
+                            <rect x="35" y="75" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="50" y="50" width="10" height="10" fill="#1a1a1a"/>
+                            <rect x="65" y="50" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="75" y="50" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="50" y="65" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="60" y="65" width="10" height="10" fill="#1a1a1a"/>
+                            <rect x="75" y="65" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="50" y="75" width="10" height="10" fill="#1a1a1a"/>
+                            <rect x="65" y="75" width="5" height="5" fill="#1a1a1a"/>
+                            <rect x="75" y="75" width="5" height="5" fill="#1a1a1a"/>
+                          </svg>
+                        </div>
+                      )}
+                    </div>
+                    <div className="luxury-ticket-id">{selectedTicket.id}</div>
+                  </div>
+
+                  {/* Ticket Details Section */}
+                  <div className="luxury-details-section">
+                    <div className="luxury-detail-row">
+                      <span className="luxury-detail-label">LOẠI VÉ:</span>
+                      <span className="luxury-detail-value luxury-gold">{selectedTicket.ticketType}</span>
+                    </div>
+
+                    <div className="luxury-detail-row">
+                      <span className="luxury-detail-label">TỔNG TIỀN:</span>
+                      <span className="luxury-detail-value luxury-gold">
+                        {selectedTicket.totalPrice.toLocaleString("vi-VN")} đ
+                      </span>
+                    </div>
+
+                    <div className="luxury-detail-row">
+                      <span className="luxury-detail-label">SỐ LƯỢNG:</span>
+                      <span className="luxury-detail-value">{selectedTicket.quantity} vé</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Cancel Confirmation Modal - Luxury Dark Mode */}
+      {showCancelModal && ticketToCancel && (
+        <div className="luxury-modal-overlay" onClick={onCloseCancelModal}>
+          <div className="luxury-cancel-modal-content" onClick={(e) => e.stopPropagation()}>
+            {/* Close Button */}
+            <button className="luxury-modal-close" onClick={onCloseCancelModal}>
+              <X size={24} />
+            </button>
+
+            {/* Modal Header */}
+            <div className="luxury-cancel-header">
+              <h2 className="luxury-cancel-title">Xác Nhận Hủy Vé</h2>
+            </div>
+
+            {/* Modal Body */}
+            <div className="luxury-cancel-body">
+              {/* Main Question */}
+              <p className="luxury-cancel-question">
+                Bạn chắc chắn muốn hủy vé <strong>{ticketToCancel.eventName}</strong> (Mã vé <strong>{ticketToCancel.id}</strong>) không?
+              </p>
+
+              {/* Warning Message */}
+              <div className="luxury-cancel-warning">
+                <XCircle size={20} className="warning-icon" />
+                <span className="warning-text">
+                  Quyết định này không thể hoàn tác và vé sẽ chuyển sang trạng thái Đã Hủy.
+                </span>
+              </div>
+            </div>
+
+            {/* Modal Footer - Action Buttons */}
+            <div className="luxury-cancel-footer">
+              <button 
+                className="luxury-cancel-btn luxury-keep-btn"
+                onClick={onCloseCancelModal}
+              >
+                Giữ Vé
+              </button>
+              <button 
+                className="luxury-cancel-btn luxury-confirm-cancel-btn"
+                onClick={onConfirmCancel}
+              >
+                <XCircle size={18} />
+                Hủy Bỏ Vé
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+};
 
