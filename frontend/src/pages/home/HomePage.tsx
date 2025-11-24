@@ -4,6 +4,10 @@ import { useAppSelector } from "../../hooks/reduxHooks";
 import { useLoginModal } from "../../contexts/LoginModalContext";
 import "./Homepage.scss";
 
+// --- [NEW IMPORT] Service API ---
+import eventService from '../../services/eventService';
+import eventTypesService from '../../services/eventTypesService';
+
 const HomePage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -31,7 +35,6 @@ const HomePage: React.FC = () => {
     }
     
     if (emailVerified === 'true' && !user) {
-      console.log('✅ [HomePage] Email verified - prompting user to login manually');
       const savedEmail = sessionStorage.getItem('verified_email');
       if (savedEmail) {
         setVerifiedEmail(savedEmail);
@@ -58,12 +61,8 @@ const HomePage: React.FC = () => {
     }
   }, [isAdmin, navigate]);
 
-  if (isAdmin) {
-    return null;
-  }
-
-  // --- 1. UPDATE DATA: Upcoming Events với Comment ---
-  const upcomingEvents = [
+  // --- DATA GỐC (GIỮ NGUYÊN ĐỂ LÀM MOCK/FALLBACK) ---
+  const mockUpcomingEvents = [
     {
       id: 1,
       title: "BLACKPINK WORLD TOUR 2025",
@@ -77,7 +76,6 @@ const HomePage: React.FC = () => {
       ticketsLeft: 1250,
       totalTickets: 5000,
       isHot: true,
-      // NEW: Top Comment Data
       topComment: {
         user: "Bảo Hân",
         avatar: "https://ui-avatars.com/api/?name=Bao+Han&background=random",
@@ -98,7 +96,6 @@ const HomePage: React.FC = () => {
       ticketsLeft: 800,
       totalTickets: 2000,
       isHot: false,
-      // NEW: Top Comment Data
       topComment: {
         user: "Tuấn Dev",
         avatar: "https://ui-avatars.com/api/?name=Tuan+Dev&background=0D8ABC&color=fff",
@@ -107,88 +104,87 @@ const HomePage: React.FC = () => {
       }
     },
     {
-      id: 3,
-      title: "MONSOON MUSIC FESTIVAL",
-      subtitle: "ELECTRONIC DANCE MUSIC",
-      date: "22.12.2025",
-      time: "18:00",
-      location: "Landmark 81, TP.HCM",
-      price: "Từ 800.000₫",
-      image: "https://images.unsplash.com/photo-1571330735066-03aaa9429d89?w=600&h=400&fit=crop",
-      category: "EDM",
-      ticketsLeft: 2100,
-      totalTickets: 3000,
-      isHot: true,
-      topComment: {
-        user: "DJ Link",
-        avatar: "https://ui-avatars.com/api/?name=DJ+Link&background=random",
-        text: "Line-up năm nay cháy quá, không đi hơi phí 🎵",
-        rating: 5
-      }
-    },
-    {
-      id: 4,
-      title: "VIETNAM INTERNATIONAL FILM FESTIVAL",
-      subtitle: "CELEBRATING CINEMA",
-      date: "05.02.2026",
-      time: "19:30",
-      location: "Opera House, Hà Nội",
-      price: "Từ 300.000₫",
-      image: "https://images.unsplash.com/photo-1489599558718-f4b40f0dd2d6?w=600&h=400&fit=crop",
-      category: "Film",
-      ticketsLeft: 450,
-      totalTickets: 800,
-      isHot: false,
-       topComment: {
-        user: "Cinephile VN",
-        avatar: "https://ui-avatars.com/api/?name=Cine+VN&background=random",
-        text: "Hóng phim indie Việt Nam năm nay quá.",
-        rating: 5
-      }
-    },
-    {
-      id: 5,
-      title: "SAIGON FOOD & WINE FESTIVAL",
-      subtitle: "CULINARY EXPERIENCE",
-      date: "18.01.2026",
-      time: "17:00",
-      location: "Saigon Exhibition Center",
-      price: "Từ 250.000₫",
-      image: "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=600&h=400&fit=crop",
-      category: "Food",
-      ticketsLeft: 1800,
-      totalTickets: 2500,
-      isHot: true,
-      topComment: {
-        user: "Food Reviewer",
-        avatar: "https://ui-avatars.com/api/?name=Food+Rev&background=random",
-        text: "Vé rẻ mà được thử nhiều món ngon, duyệt! 😋",
-        rating: 4
-      }
-    },
-    {
-      id: 6,
-      title: "VIETNAM COMIC CON 2025",
-      subtitle: "POP CULTURE CONVENTION",
-      date: "28.12.2025",
-      time: "10:00",
-      location: "SECC, TP.HCM",
-      price: "Từ 150.000₫",
-      image: "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=600&h=400&fit=crop",
-      category: "Entertainment",
-      ticketsLeft: 3200,
-      totalTickets: 4000,
-      isHot: false,
-      topComment: {
-        user: "Otaku Boy",
-        avatar: "https://ui-avatars.com/api/?name=Otaku&background=random",
-        text: "Có ai cosplay Genshin Impact không, đi chung cho vui!",
-        rating: 5
-      }
-    },
+        id: 3,
+        title: "MONSOON MUSIC FESTIVAL",
+        subtitle: "ELECTRONIC DANCE MUSIC",
+        date: "22.12.2025",
+        time: "18:00",
+        location: "Landmark 81, TP.HCM",
+        price: "Từ 800.000₫",
+        image: "https://images.unsplash.com/photo-1571330735066-03aaa9429d89?w=600&h=400&fit=crop",
+        category: "EDM",
+        ticketsLeft: 2100,
+        totalTickets: 3000,
+        isHot: true,
+        topComment: {
+          user: "DJ Link",
+          avatar: "https://ui-avatars.com/api/?name=DJ+Link&background=random",
+          text: "Line-up năm nay cháy quá, không đi hơi phí 🎵",
+          rating: 5
+        }
+      },
+      {
+        id: 4,
+        title: "VIETNAM INTERNATIONAL FILM FESTIVAL",
+        subtitle: "CELEBRATING CINEMA",
+        date: "05.02.2026",
+        time: "19:30",
+        location: "Opera House, Hà Nội",
+        price: "Từ 300.000₫",
+        image: "https://images.unsplash.com/photo-1489599558718-f4b40f0dd2d6?w=600&h=400&fit=crop",
+        category: "Film",
+        ticketsLeft: 450,
+        totalTickets: 800,
+        isHot: false,
+        topComment: {
+          user: "Cinephile VN",
+          avatar: "https://ui-avatars.com/api/?name=Cine+VN&background=random",
+          text: "Hóng phim indie Việt Nam năm nay quá.",
+          rating: 5
+        }
+      },
+      {
+        id: 5,
+        title: "SAIGON FOOD & WINE FESTIVAL",
+        subtitle: "CULINARY EXPERIENCE",
+        date: "18.01.2026",
+        time: "17:00",
+        location: "Saigon Exhibition Center",
+        price: "Từ 250.000₫",
+        image: "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=600&h=400&fit=crop",
+        category: "Food",
+        ticketsLeft: 1800,
+        totalTickets: 2500,
+        isHot: true,
+        topComment: {
+          user: "Food Reviewer",
+          avatar: "https://ui-avatars.com/api/?name=Food+Rev&background=random",
+          text: "Vé rẻ mà được thử nhiều món ngon, duyệt! 😋",
+          rating: 4
+        }
+      },
+      {
+        id: 6,
+        title: "VIETNAM COMIC CON 2025",
+        subtitle: "POP CULTURE CONVENTION",
+        date: "28.12.2025",
+        time: "10:00",
+        location: "SECC, TP.HCM",
+        price: "Từ 150.000₫",
+        image: "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=600&h=400&fit=crop",
+        category: "Entertainment",
+        ticketsLeft: 3200,
+        totalTickets: 4000,
+        isHot: false,
+        topComment: {
+          user: "Otaku Boy",
+          avatar: "https://ui-avatars.com/api/?name=Otaku&background=random",
+          text: "Có ai cosplay Genshin Impact không, đi chung cho vui!",
+          rating: 5
+        }
+      },
   ];
 
-  // Hot Trending Events Data (Giữ nguyên)
   const hotEvents = [
     {
       id: 1,
@@ -257,7 +253,6 @@ const HomePage: React.FC = () => {
     },
   ];
 
-  // --- 1. UPDATE DATA: Experience Venues với Featured Review ---
   const experienceVenues = [
     {
       id: 1,
@@ -268,7 +263,6 @@ const HomePage: React.FC = () => {
       eventCount: 25,
       rating: 4.8,
       description: "Sân vận động quốc gia lớn nhất Việt Nam",
-      // NEW: Review Data
       featuredReview: {
         user: "Minh Cầu Thủ",
         content: "Không khí ở đây cực nhiệt, âm thanh vang dội!"
@@ -318,7 +312,7 @@ const HomePage: React.FC = () => {
     },
   ];
 
-  const discoverCategories = [
+  const mockDiscoverCategories = [
     {
       id: "am-nhac",
       name: "Âm nhạc",
@@ -356,7 +350,74 @@ const HomePage: React.FC = () => {
     },
   ];
 
+  // --- [NEW LOGIC] API INTEGRATION & DATA MAPPING ---
+  // Khởi tạo state bằng dữ liệu Mock, sau đó sẽ update bằng API
+  const [upcomingEvents, setUpcomingEvents] = useState<any[]>(mockUpcomingEvents);
+  const [discoverCategories, setDiscoverCategories] = useState<any[]>(mockDiscoverCategories);
+
+  useEffect(() => {
+    const fetchHomeData = async () => {
+        try {
+            // 1. Get Categories
+            const cats = await eventTypesService.getAllEventTypes();
+            if (cats && cats.length > 0) {
+                const mappedCats = cats.map(c => ({
+                    id: c._id || c.id,
+                    name: c.name,
+                    icon: c.icon || getIconForCategory(c.name), // Helper function below or default
+                    image: c.image || "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=600&q=80",
+                    eventCount: Math.floor(Math.random() * 100) + 10 // Fake count
+                }));
+                setDiscoverCategories(mappedCats);
+            }
+
+            // 2. Get Upcoming Events (Public)
+const events = await eventService.getPublicEvents({ limit: 8, sort: 'newest' });
+            if (events && events.length > 0) {
+                // 👇 SỬA Ở ĐÂY: Thêm (e: any) để bỏ qua lỗi kiểm tra kiểu
+                const mappedEvents = events.map((e: any) => ({
+                    id: e._id,
+                    title: e.name || e.title,
+                    subtitle: e.description ? e.description.substring(0, 40) + "..." : "Sự kiện hấp dẫn",
+                    date: e.startTime ? new Date(e.startTime).toLocaleDateString('vi-VN') : e.date || "Sắp diễn ra",
+                    time: e.startTime ? new Date(e.startTime).toLocaleTimeString('vi-VN', {hour: '2-digit', minute:'2-digit'}) : "00:00",
+                    
+                    // Vì e là any nên các dòng dưới sẽ không bị báo đỏ nữa
+                    location: typeof e.venue === 'object' ? e.venue?.name : (e.venue || "Chưa cập nhật"),
+                    price: "Liên hệ", 
+                    image: e.coverImage || e.imageUrl || "https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=600&q=80",
+                    
+                    // Dòng này sẽ hết lỗi
+                    category: typeof e.eventType === 'object' ? e.eventType?.name : "Sự kiện",
+                    
+                    ticketsLeft: 100, 
+                    totalTickets: 200, 
+                    isHot: Math.random() < 0.3,
+                    topComment: null 
+                }));
+                setUpcomingEvents(mappedEvents);
+            }
+        } catch (error) {
+            console.error("Home data fetch failed, using mock data", error);
+        }
+    };
+    fetchHomeData();
+  }, []);
+
+  // Helper để random icon nếu API thiếu
+  const getIconForCategory = (name: string) => {
+      const n = name.toLowerCase();
+      if(n.includes('nhạc')) return "🎵";
+      if(n.includes('thể thao')) return "⚽";
+      if(n.includes('nghệ thuật')) return "🎨";
+      if(n.includes('công nghệ')) return "💻";
+      return "✨";
+  };
+  // ----------------------------------------------------
+
   // Navigation functions
+  if (isAdmin) return null;
+
   const nextUpcomingSlide = () => {
     const maxSlide = Math.ceil(upcomingEvents.length / 3) - 1;
     setCurrentSlide((prev) => (prev < maxSlide ? prev + 1 : prev));
@@ -376,7 +437,8 @@ const HomePage: React.FC = () => {
   };
 
   const isUpcomingPrevDisabled = currentSlide === 0;
-  const isUpcomingNextDisabled = currentSlide >= Math.ceil(upcomingEvents.length / 3) - 1;
+  // Fix logic disable button next khi số lượng item ít
+  const isUpcomingNextDisabled = currentSlide >= Math.ceil(upcomingEvents.length / 3) - 1 || upcomingEvents.length <= 3;
   const isVenuePrevDisabled = forYouSlide === 0;
   const isVenueNextDisabled = forYouSlide >= Math.ceil(experienceVenues.length / 2) - 1;
 
@@ -608,7 +670,7 @@ const HomePage: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* --- 2. NEW UI: COMMENT SNIPPET --- */}
+                    {/* --- COMMENT SNIPPET (CHECK NULL CHO API DATA) --- */}
                     {event.topComment && (
                       <div className="event-social-proof">
                         <div className="comment-bubble">
@@ -790,7 +852,6 @@ const HomePage: React.FC = () => {
                     </div>
                     <p className="venue-description">{venue.description}</p>
 
-                    {/* --- 3. NEW UI: VENUE REVIEW --- */}
                     {venue.featuredReview && (
                       <div className="venue-review-snippet">
                         <div className="review-icon">💬</div>
@@ -830,7 +891,7 @@ const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* Category Section (GIỮ NGUYÊN) */}
+      {/* Category Section */}
       <section className="category-section">
         <div className="container">
           <div className="section-header">
