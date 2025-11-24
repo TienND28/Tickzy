@@ -43,13 +43,6 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
       tooltip: t('sidebar.events.tooltip')
     },
     {
-      id: 'activity-logs',
-      title: 'Quản lý log',
-      icon: '📜', // Activity log / history icon
-      path: '/admin/activity-logs',
-      tooltip: 'Xem hoạt động, đăng ký mới và API đã test'
-    },
-    {
       id: 'event-types',
       title: 'Loại Sự kiện',
       icon: '🏷️', // Tag icon for event types
@@ -76,10 +69,10 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
     <aside className={`admin-sidebar ${collapsed ? 'collapsed' : ''}`}>
       <div className="sidebar-header">
         <div className="logo">
-          <span className="logo-icon">🎉</span>
+          <img src="/Logo.png" alt="Tickzy" className="logo-image" />
           {!collapsed && (
             <div className="logo-text">
-              <span className="logo-title">EventHub</span>
+              <span className="logo-title">Tickzy</span>
               <span className="logo-subtitle">Admin Panel</span>
             </div>
           )}
@@ -152,7 +145,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
       {!collapsed && <Clock />}
 
       <div className="sidebar-footer">
-        <button
+        <button 
           className="collapse-btn"
           onClick={onToggle}
           title={collapsed ? t('sidebar.expand') : t('sidebar.collapse')}
@@ -160,6 +153,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
           <span className="collapse-icon">
             {collapsed ? '▶' : '◀'}
           </span>
+          {!collapsed && <span className="collapse-text">{t('sidebar.collapse')}</span>}
         </button>
       </div>
     </aside>
