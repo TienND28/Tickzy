@@ -253,7 +253,7 @@ const AdminDashboard: React.FC = () => {
   return (
     <div className="admin-dashboard">
       <AdminPageHeader 
-        title="Admin Dashboard"
+        title="Bảng điều khiển "
         showBackButton={false}
         rightContent={
           <div className="time-filter-dropdown">

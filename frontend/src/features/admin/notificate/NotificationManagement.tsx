@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Calendar, Send, Users, Pencil, Trash2, Search, FileText, CheckCircle2 } from 'lucide-react';
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
 import './NotificationManagement.scss';
 
@@ -18,10 +18,8 @@ interface Notification {
 }
 
 const NotificationManagement: React.FC = () => {
-  const { t } = useTranslation();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [typeFilter, setTypeFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [selectedNotifications, setSelectedNotifications] = useState<string[]>([]);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -31,7 +29,6 @@ const NotificationManagement: React.FC = () => {
   const [form, setForm] = useState({
     title: '',
     content: '',
-    type: 'info' as Notification['type'],
     image: '',
     targetAll: true,
     selectedUsers: [] as string[],
@@ -104,10 +101,9 @@ const NotificationManagement: React.FC = () => {
   const filteredNotifications = notifications.filter(notification => {
     const matchesSearch = notification.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          notification.content.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesType = typeFilter === 'all' || notification.type === typeFilter;
     const matchesStatus = statusFilter === 'all' || notification.status === statusFilter;
     
-    return matchesSearch && matchesType && matchesStatus;
+    return matchesSearch && matchesStatus;
   });
 
   const handleSelectNotification = (notificationId: string) => {
@@ -152,7 +148,6 @@ const NotificationManagement: React.FC = () => {
       setForm({ 
         title: selectedNotification.title, 
         content: selectedNotification.content, 
-        type: selectedNotification.type, 
         image: selectedNotification.image || '', 
         targetAll: selectedNotification.target === 'all',
         selectedUsers: selectedNotification.recipients || []
@@ -174,7 +169,7 @@ const NotificationManagement: React.FC = () => {
 
   const openCreate = () => {
     setEditingNotification(null);
-    setForm({ title: '', content: '', type: 'info', image: '', targetAll: true, selectedUsers: [] });
+    setForm({ title: '', content: '', image: '', targetAll: true, selectedUsers: [] });
     setImagePreview('');
     setImageFile(null);
     setShowAddModal(true);
@@ -186,7 +181,6 @@ const NotificationManagement: React.FC = () => {
     setForm({ 
       title: n.title, 
       content: n.content, 
-      type: n.type, 
       image: n.image || '', 
       targetAll: n.target === 'all',
       selectedUsers: n.recipients || []
@@ -207,7 +201,7 @@ const NotificationManagement: React.FC = () => {
         ...n,
         title: form.title,
         content: form.content,
-        type: form.type,
+        type: editingNotification.type, // Giữ type cũ khi edit
         image: finalImage,
         target: form.targetAll ? 'all' : 'specific',
         recipients: form.targetAll ? [] : form.selectedUsers,
@@ -218,7 +212,7 @@ const NotificationManagement: React.FC = () => {
         title: form.title,
         content: form.content,
         image: finalImage,
-        type: form.type,
+        type: 'info', // Mặc định là 'info' khi tạo mới
         target: form.targetAll ? 'all' : 'specific',
         recipients: form.targetAll ? [] : form.selectedUsers,
         status: 'draft',
@@ -229,10 +223,6 @@ const NotificationManagement: React.FC = () => {
     setShowAddModal(false);
     setImageFile(null);
     setImagePreview('');
-  };
-
-  const deleteOne = (id: string) => {
-    setNotifications(prev => prev.filter(n => n.id !== id));
   };
 
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -263,45 +253,32 @@ const NotificationManagement: React.FC = () => {
     }));
   };
 
-
-
-  const getTypeBadge = (type: string) => {
-    switch (type) {
-      case 'info':
-        return { text: t('notification.typeInfo'), color: '#3b82f6', icon: 'ℹ️' };
-      case 'warning':
-        return { text: t('notification.typeWarning'), color: '#f59e0b', icon: '⚠️' };
-      case 'success':
-        return { text: t('notification.typeSuccess'), color: '#10b981', icon: '✅' };
-      case 'error':
-        return { text: t('notification.typeError'), color: '#ef4444', icon: '❌' };
-      default:
-        return { text: t('notification.typeInfo'), color: '#3b82f6', icon: 'ℹ️' };
-    }
-  };
-
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'draft':
-        return { text: t('notification.statusDraft'), color: '#6b7280', icon: '📝' };
+        return { text: 'Bản nháp', color: '#6b7280', icon: '📝' };
       case 'sent':
-        return { text: t('notification.statusSent'), color: '#10b981', icon: '📤' };
+        return { text: 'Đã gửi', color: '#10b981', icon: '📤' };
       case 'scheduled':
-        return { text: t('notification.statusScheduled'), color: '#f59e0b', icon: '⏰' };
+        return { text: 'Đã lên lịch', color: '#f59e0b', icon: '⏰' };
       default:
-        return { text: t('notification.statusDraft'), color: '#6b7280', icon: '📝' };
+        return { text: 'Bản nháp', color: '#6b7280', icon: '📝' };
     }
   };
 
+  const deleteOne = (id: string) => {
+    setNotifications(prev => prev.filter(n => n.id !== id));
+  };
+
   const getTargetText = (target: string, recipients: string[]) => {
-    if (target === 'all') return t('notification.allUsers');
-    return t('notification.specificUsers', { count: recipients.length });
+    if (target === 'all') return 'Tất cả người dùng';
+    return `${recipients.length} người dùng cụ thể`;
   };
 
   return (
     <div className="notification-management">
       <AdminPageHeader 
-        title={t('notification.management')}
+        title="Quản lý thông báo"
         showBackButton={false}
         rightContent={
           <button 
@@ -309,45 +286,35 @@ const NotificationManagement: React.FC = () => {
             onClick={openCreate}
           >
             <span className="btn-icon">➕</span>
-            <span>{t('notification.createNotification')}</span>
+            <span>Tạo thông báo</span>
           </button>
         }
       />
 
-      <div className="filters-section">
+      <div className="search-filter-wrapper">
         <div className="search-box">
           <input
             type="text"
-            placeholder={t('notification.searchPlaceholder')}
+            placeholder="Tìm kiếm thông báo..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="search-input"
           />
-          <span className="search-icon">🔍</span>
+          <span className="search-icon">
+            <Search size={16} />
+          </span>
         </div>
         
         <div className="filter-group">
-          <select 
-            value={typeFilter} 
-            onChange={(e) => setTypeFilter(e.target.value)}
-            className="filter-select"
-          >
-            <option value="all">{t('notification.allTypes')}</option>
-            <option value="info">{t('notification.typeInfo')}</option>
-            <option value="warning">{t('notification.typeWarning')}</option>
-            <option value="success">{t('notification.typeSuccess')}</option>
-            <option value="error">{t('notification.typeError')}</option>
-          </select>
-          
           <select 
             value={statusFilter} 
             onChange={(e) => setStatusFilter(e.target.value)}
             className="filter-select"
           >
-            <option value="all">{t('notification.allStatuses')}</option>
-            <option value="draft">{t('notification.statusDraft')}</option>
-            <option value="sent">{t('notification.statusSent')}</option>
-            <option value="scheduled">{t('notification.statusScheduled')}</option>
+            <option value="all">Tất cả trạng thái</option>
+            <option value="draft">Bản nháp</option>
+            <option value="sent">Đã gửi</option>
+            <option value="scheduled">Đã lên lịch</option>
           </select>
         </div>
       </div>
@@ -356,8 +323,8 @@ const NotificationManagement: React.FC = () => {
         <div className="selection-info">
           <span>
             {selectedNotifications.length > 0 
-              ? t('notification.selectedCount', { count: selectedNotifications.length })
-              : t('notification.selectToAction')
+              ? `Đã chọn ${selectedNotifications.length} thông báo`
+              : 'Chọn để thực hiện hành động'
             }
           </span>
         </div>
@@ -367,8 +334,10 @@ const NotificationManagement: React.FC = () => {
             onClick={handleDeleteNotifications}
             disabled={selectedNotifications.length === 0}
           >
-            <span className="btn-icon">🗑️</span>
-            <span>{t('notification.deleteSelected')}</span>
+            <span className="btn-icon">
+              <Trash2 size={14} />
+            </span>
+            <span>Xóa đã chọn</span>
           </button>
         </div>
       </div>
@@ -392,90 +361,105 @@ const NotificationManagement: React.FC = () => {
                   }}
                 />
               </div>
-              
-              {!notification.image && (
-                <div className="notification-icon">
-                  <span className="icon-megaphone">📢</span>
-                </div>
-              )}
 
-              <div className="notification-info">
-                <h3 className="notification-title">{notification.title}</h3>
-                <p className="notification-description">{notification.content}</p>
-                
-                {notification.image && (
-                  <div className="notification-image">
-                    <img 
-                      src={notification.image} 
-                      alt={notification.title}
-                      onError={(e) => {
-                        const target = e.currentTarget as HTMLImageElement;
-                        if (target.src.indexOf('/Logo.png') === -1) {
-                          target.src = '/Logo.png';
-                        }
-                      }}
-                    />
+              <div className="card-main">
+                <div className="card-header">
+                  <div className="card-header-left">
+                    {notification.image ? (
+                      <div className="card-header-icon">
+                        <img 
+                          src={notification.image} 
+                          alt={notification.title}
+                          onError={(e) => {
+                            const target = e.currentTarget as HTMLImageElement;
+                            if (target.src.indexOf('/Logo.png') === -1) {
+                              target.src = '/Logo.png';
+                            }
+                          }}
+                        />
+                      </div>
+                    ) : (
+                      <div className="card-header-icon">
+                        <span className="icon-megaphone">📢</span>
+                      </div>
+                    )}
+                    <div className="card-header-text">
+                      <span>Thông báo hệ thống</span>
+                    </div>
                   </div>
-                )}
-                
-                <div className="notification-details">
-                  <div className="detail-item">
-                    <span className="detail-icon">👥</span>
-                    <span className="detail-text">{getTargetText(notification.target, notification.recipients)}</span>
-                  </div>
-                  <div className="detail-item">
-                    <span className="detail-icon">📅</span>
-                    <span className="detail-text">
-                      {t('notification.created')}: {new Date(notification.createdAt).toLocaleDateString('vi-VN')}
-                    </span>
-                  </div>
-                  {notification.sentAt && (
+                </div>
+
+                <div className="notification-info">
+                  <h3 className="notification-title">{notification.title}</h3>
+                  
+                  <div className="notification-details">
                     <div className="detail-item">
-                      <span className="detail-icon">📤</span>
+                      <span className="detail-icon">
+                        <Calendar size={16} />
+                      </span>
                       <span className="detail-text">
-                        {t('notification.sent')}: {new Date(notification.sentAt).toLocaleDateString('vi-VN')}
+                        {new Date(notification.createdAt).toLocaleDateString('vi-VN')}
                       </span>
                     </div>
-                  )}
+                    {notification.sentAt ? (
+                      <div className="detail-item">
+                        <span className="detail-icon">
+                          <Send size={16} />
+                        </span>
+                        <span className="detail-text">
+                          {new Date(notification.sentAt).toLocaleDateString('vi-VN')}
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="detail-item" style={{ visibility: 'hidden' }}>
+                        <span className="detail-icon">
+                          <Send size={16} />
+                        </span>
+                        <span className="detail-text">-</span>
+                      </div>
+                    )}
+                    <div className="detail-item">
+                      <span className="detail-icon">
+                        <Users size={16} />
+                      </span>
+                      <span className="detail-text">{getTargetText(notification.target, notification.recipients)}</span>
+                    </div>
+                  </div>
                 </div>
-              </div>
 
-              <div className="card-badges">
-                <span 
-                  className="type-badge"
-                  style={{ backgroundColor: getTypeBadge(notification.type).color }}
-                >
-                  {getTypeBadge(notification.type).text}
-                </span>
-                <span 
-                  className="status-badge"
-                  style={{ backgroundColor: getStatusBadge(notification.status).color }}
-                >
-                  {getStatusBadge(notification.status).text}
-                </span>
-              </div>
-
-              <div className="card-actions">
-                <button 
-                  className="action-btn edit-btn" 
-                  title={t('notification.edit')} 
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openEdit(notification);
-                  }}
-                >
-                  ✏️
-                </button>
-                <button 
-                  className="action-btn delete-btn" 
-                  title={t('notification.delete')} 
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    deleteOne(notification.id);
-                  }}
-                >
-                  🗑️
-                </button>
+                <div className="card-footer">
+                  <div className="card-badges">
+                    <span 
+                      className="status-badge"
+                      style={{ backgroundColor: getStatusBadge(notification.status).color }}
+                    >
+                      {getStatusBadge(notification.status).text}
+                    </span>
+                  </div>
+                  
+                  <div className="card-actions">
+                    <button 
+                      className="action-btn edit-btn" 
+                      title="Chỉnh sửa" 
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openEdit(notification);
+                      }}
+                    >
+                      <Pencil size={16} />
+                    </button>
+                    <button 
+                      className="action-btn delete-btn" 
+                      title="Xóa" 
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        deleteOne(notification.id);
+                      }}
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -497,8 +481,8 @@ const NotificationManagement: React.FC = () => {
               <div className="modal-title-section">
                 <div className="modal-icon">📢</div>
                 <div className="modal-title-content">
-                  <h3>{editingNotification ? t('notification.updateNotification') : t('notification.createNewNotification')}</h3>
-                  <p>{editingNotification ? t('notification.updateNotificationSubtitle') : t('notification.createNotificationSubtitle')}</p>
+                  <h3>{editingNotification ? 'Cập nhật thông báo' : 'Tạo thông báo mới'}</h3>
+                  <p>{editingNotification ? 'Chỉnh sửa thông tin thông báo' : 'Tạo và gửi thông báo mới đến người dùng'}</p>
                 </div>
               </div>
               <button className="close-btn" onClick={() => setShowAddModal(false)}>
@@ -510,12 +494,12 @@ const NotificationManagement: React.FC = () => {
               <div className="form-section">
                 <div className="form-group">
                   <label className="form-label">
-                    {t('notification.title')}
+                    Tiêu đề
                   </label>
                   <div className="input-wrapper">
                     <input 
                       className="form-input" 
-                      placeholder={t('notification.title')}
+                      placeholder="Nhập tiêu đề thông báo"
                       value={form.title} 
                       onChange={e => setForm({ ...form, title: e.target.value })} 
                     />
@@ -525,13 +509,13 @@ const NotificationManagement: React.FC = () => {
                 
                 <div className="form-group">
                   <label className="form-label">
-                    {t('notification.content')}
+                    Nội dung
                   </label>
                   <div className="input-wrapper">
                     <textarea 
                       className="form-textarea" 
                       rows={4} 
-                      placeholder={t('notification.content')}
+                      placeholder="Nhập nội dung thông báo"
                       value={form.content} 
                       onChange={e => setForm({ ...form, content: e.target.value })} 
                     />
@@ -539,47 +523,27 @@ const NotificationManagement: React.FC = () => {
                   </div>
                 </div>
                 
-                <div className="form-row">
-                  <div className="form-group">
-                    <label className="form-label">
-                      {t('notification.type')}
-                    </label>
-                    <div className="select-wrapper">
-                      <select 
-                        className="form-select" 
-                        value={form.type} 
-                        onChange={e => setForm({ ...form, type: e.target.value as any })}
-                      >
-                        <option value="info">{t('notification.typeInfo')}</option>
-                        <option value="warning">{t('notification.typeWarning')}</option>
-                        <option value="success">{t('notification.typeSuccess')}</option>
-                        <option value="error">{t('notification.typeError')}</option>
-                      </select>
-                      <div className="select-arrow">▼</div>
-                    </div>
-                  </div>
-                  <div className="form-group">
-                    <label className="form-label">
-                      {t('notification.target')}
-                    </label>
-                    <div className="select-wrapper">
-                      <select 
-                        className="form-select" 
-                        value={form.targetAll ? 'all' : 'specific'} 
-                        onChange={e => setForm({ ...form, targetAll: e.target.value === 'all' })}
-                      >
-                        <option value="all">{t('notification.allUsers')}</option>
-                        <option value="specific">{t('notification.selectUsers')}</option>
-                      </select>
-                      <div className="select-arrow">▼</div>
-                    </div>
+                <div className="form-group">
+                  <label className="form-label">
+                    Đối tượng
+                  </label>
+                  <div className="select-wrapper">
+                    <select 
+                      className="form-select" 
+                      value={form.targetAll ? 'all' : 'specific'} 
+                      onChange={e => setForm({ ...form, targetAll: e.target.value === 'all' })}
+                    >
+                      <option value="all">Tất cả người dùng</option>
+                      <option value="specific">Chọn người dùng</option>
+                    </select>
+                    <div className="select-arrow">▼</div>
                   </div>
                 </div>
 
                 {!form.targetAll && (
                   <div className="form-group">
                     <label className="form-label">
-                      {t('notification.selectUsers')}
+                      Chọn người dùng
                     </label>
                     <div className="user-selection">
                       <div className="user-list">
@@ -590,12 +554,12 @@ const NotificationManagement: React.FC = () => {
                               checked={form.selectedUsers.includes(userId)}
                               onChange={() => handleUserSelection(userId)}
                             />
-                            <span className="user-name">{t('notification.selectUsers')} {userId}</span>
+                            <span className="user-name">Người dùng {userId}</span>
                           </label>
                         ))}
                       </div>
                       <div className="selected-count">
-                        {t('notification.selectedCount', { count: form.selectedUsers.length })}
+                        Đã chọn {form.selectedUsers.length} người dùng
                       </div>
                     </div>
                   </div>
@@ -603,7 +567,7 @@ const NotificationManagement: React.FC = () => {
                 
                 <div className="form-group">
                   <label className="form-label">
-                    {t('notification.image')}
+                    Hình ảnh
                   </label>
                   <div className="file-upload-wrapper">
                     <input 
@@ -631,7 +595,7 @@ const NotificationManagement: React.FC = () => {
                         </div>
                       ) : (
                         <div className="file-upload-placeholder">
-                          <span className="file-text">{t('notification.noFileSelected')}</span>
+                          <span className="file-text">Chưa chọn file</span>
                         </div>
                       )}
                     </label>
@@ -643,10 +607,10 @@ const NotificationManagement: React.FC = () => {
             <div className="modal-footer notification-modal-footer">
               <div className="footer-actions">
                 <button className="btn btn-cancel" onClick={() => setShowAddModal(false)}>
-                  {t('notification.cancel')}
+                  Hủy
                 </button>
                 <button className="btn btn-save" onClick={saveNotification}>
-                  {editingNotification ? t('notification.update') : t('notification.create')}
+                  {editingNotification ? 'Cập nhật' : 'Tạo'}
                 </button>
               </div>
             </div>
@@ -657,22 +621,67 @@ const NotificationManagement: React.FC = () => {
       {showDetailModal && selectedNotification && (
         <div className="modal-overlay notification-detail-overlay">
           <div className="modal notification-detail-modal">
-            <div className="modal-header notification-detail-header">
-              <div className="modal-title-section">
-                <div className="modal-title-content">
-                  <h3>{t('notification.detailTitle')}</h3>
-                  <p>{selectedNotification.title}</p>
-                </div>
-              </div>
+            <div className="modal-body notification-detail-body">
               <button className="close-btn" onClick={closeDetailModal}>
                 <span className="close-icon">✖</span>
               </button>
-            </div>
-            
-            <div className="modal-body notification-detail-body">
               <div className="form-section">
                 <div className="detail-section">
                   <div className="detail-left">
+                    <h2 className="notification-title-large">{selectedNotification.title}</h2>
+                    
+                    <div className="form-group">
+                      <label className="form-label">
+                        <CheckCircle2 size={18} className="label-icon" />
+                        <span className="label-text">TRẠNG THÁI:</span>
+                        <span className="label-value">
+                          {selectedNotification.status === 'draft' && 'BẢN NHÁP'}
+                          {selectedNotification.status === 'sent' && 'ĐÃ GỬI'}
+                          {selectedNotification.status === 'scheduled' && 'ĐÃ LÊN LỊCH'}
+                        </span>
+                      </label>
+                    </div>
+                    
+                    <div className="form-group">
+                      <label className="form-label">
+                        <Users size={18} className="label-icon" />
+                        ĐỐI TƯỢNG:
+                      </label>
+                      <div className="info-value-wrapper">
+                        <span className="info-value">
+                          {selectedNotification.target === 'all' ? 'Tất cả người dùng' : `${selectedNotification.recipients.length} người dùng cụ thể`}
+                        </span>
+                      </div>
+                    </div>
+                    
+                    <div className="form-group">
+                      <label className="form-label">
+                        <Calendar size={18} className="label-icon" />
+                        NGÀY TẠO:
+                      </label>
+                      <div className="info-value-wrapper">
+                        <span className="info-value">
+                          {new Date(selectedNotification.createdAt).toLocaleDateString('vi-VN')}
+                        </span>
+                      </div>
+                    </div>
+                    
+                    {selectedNotification.sentAt && (
+                      <div className="form-group">
+                        <label className="form-label">
+                          <Send size={18} className="label-icon" />
+                          NGÀY GỬI:
+                        </label>
+                        <div className="info-value-wrapper">
+                          <span className="info-value">
+                            {new Date(selectedNotification.sentAt).toLocaleDateString('vi-VN')}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="detail-right">
                     {selectedNotification.image && (
                       <div className="detail-image">
                         <img 
@@ -689,97 +698,11 @@ const NotificationManagement: React.FC = () => {
                     )}
                     <div className="form-group">
                       <label className="form-label">
-                        {t('notification.content')}
+                        <FileText size={18} className="label-icon" />
+                        NỘI DUNG:
                       </label>
                       <div className="content-wrapper">
                         <p className="content-text">{selectedNotification.content}</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="detail-right">
-                    <div className="form-group">
-                      <label className="form-label">
-                        {t('notification.type')}
-                      </label>
-                      <div className="info-value-wrapper">
-                        <span className={`type-badge ${selectedNotification.type}`}>
-                          {selectedNotification.type === 'info' && t('notification.typeInfo')}
-                          {selectedNotification.type === 'warning' && t('notification.typeWarning')}
-                          {selectedNotification.type === 'success' && t('notification.typeSuccess')}
-                          {selectedNotification.type === 'error' && t('notification.typeError')}
-                        </span>
-                      </div>
-                    </div>
-                    
-                    <div className="form-group">
-                      <label className="form-label">
-                        {t('notification.status')}
-                      </label>
-                      <div className="info-value-wrapper">
-                        <span className={`status-badge ${selectedNotification.status}`}>
-                          {selectedNotification.status === 'draft' && t('notification.statusDraft')}
-                          {selectedNotification.status === 'sent' && t('notification.statusSent')}
-                          {selectedNotification.status === 'scheduled' && t('notification.statusScheduled')}
-                        </span>
-                      </div>
-                    </div>
-                    
-                    <div className="form-group">
-                      <label className="form-label">
-                        {t('notification.target')}
-                      </label>
-                      <div className="info-value-wrapper">
-                        <span className="info-value">
-                          {selectedNotification.target === 'all' ? t('notification.allUsers') : t('notification.specificUsers', { count: selectedNotification.recipients.length })}
-                        </span>
-                      </div>
-                    </div>
-                    
-                    <div className="form-group">
-                      <label className="form-label">
-                        {t('notification.createdAt')}
-                      </label>
-                      <div className="info-value-wrapper">
-                        <span className="info-value">
-                          {new Date(selectedNotification.createdAt).toLocaleDateString('vi-VN')}
-                        </span>
-                      </div>
-                    </div>
-                    
-                    {selectedNotification.sentAt && (
-                      <div className="form-group">
-                        <label className="form-label">
-                          {t('notification.sentAt')}
-                        </label>
-                        <div className="info-value-wrapper">
-                          <span className="info-value">
-                            {new Date(selectedNotification.sentAt).toLocaleDateString('vi-VN')}
-                          </span>
-                        </div>
-                      </div>
-                    )}
-                    
-                    {selectedNotification.scheduledAt && (
-                      <div className="form-group">
-                        <label className="form-label">
-                          {t('notification.scheduledAt')}
-                        </label>
-                        <div className="info-value-wrapper">
-                          <span className="info-value">
-                            {new Date(selectedNotification.scheduledAt).toLocaleDateString('vi-VN')}
-                          </span>
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="form-group">
-                      <div className={`status-message ${selectedNotification.status}`}>
-                        <span className="message-text">
-                          {selectedNotification.status === 'sent' && t('notification.notificationSent')}
-                          {selectedNotification.status === 'scheduled' && t('notification.notificationScheduled')}
-                          {selectedNotification.status === 'draft' && t('notification.notificationDraft')}
-                        </span>
                       </div>
                     </div>
                   </div>
@@ -791,11 +714,11 @@ const NotificationManagement: React.FC = () => {
               <div className="footer-actions">
                 <button className="btn btn-cancel" onClick={closeDetailModal}>
                   <span className="btn-icon">❌</span>
-                  {t('notification.cancel')}
+                  Hủy
                 </button>
                 <button className="btn btn-primary" onClick={handleEditFromDetail}>
                   <span className="btn-icon">✏️</span>
-                  {t('notification.edit')}
+                  Chỉnh sửa
                 </button>
               </div>
             </div>
