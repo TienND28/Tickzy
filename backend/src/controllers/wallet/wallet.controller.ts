@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { WalletService } from "../../services/wallet.service";
+import { validatePaymentAmount } from "../../services/payos.service";
 
 export const WalletController = {
   async getWallet(req: Request, res: Response) {
@@ -22,6 +23,11 @@ export const WalletController = {
       const { amount, description } = req.body;
       if (!amount || amount <= 0) {
         return res.status(400).json({ message: "Invalid amount" });
+      }
+
+      const validation = validatePaymentAmount(amount);
+      if (!validation.valid) {
+        return res.status(400).json({ message: validation.error });
       }
 
       const data = await WalletService.createDepositIntent(userId, amount, description);
@@ -58,9 +64,16 @@ export const WalletController = {
       if (!userId) return res.status(401).json({ message: "Unauthorized" });
 
       const { amount, description, eventId } = req.body;
+      if (!amount || amount <= 0) {
+        return res.status(400).json({ message: "Invalid amount" });
+      }
+
       const result = await WalletService.payment(userId, amount, description, eventId);
       return res.status(200).json(result);
     } catch (err: any) {
+      if (err.message === "Wallet not found") {
+        return res.status(404).json({ message: err.message });
+      }
       if (err.message === "Insufficient balance") {
         return res.status(400).json({ message: err.message });
       }

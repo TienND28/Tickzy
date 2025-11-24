@@ -1,6 +1,7 @@
 import { Types } from "mongoose";
 import { Wallet } from "../models/wallet.model";
 import { TransactionService } from "./transaction.service";
+import { createPayOSPaymentIntent } from "./payos.service";
 
 export const WalletService = {
   async getOrCreateWallet(userId: string | Types.ObjectId) {
@@ -33,7 +34,6 @@ export const WalletService = {
       paymentReference: String(orderCode),
     });
 
-    const { createPayOSPaymentIntent } = await import("./payos.service");
     const paymentData = await createPayOSPaymentIntent({
       orderCode,
       amount,
@@ -90,7 +90,10 @@ export const WalletService = {
 
   async payment(userId: string | Types.ObjectId, amount: number, description?: string, eventId?: string) {
     const wallet = await Wallet.findOne({ userId });
-    if (!wallet || wallet.balance < amount) {
+    if (!wallet) {
+      throw new Error("Wallet not found");
+    }
+    if (wallet.balance < amount) {
       throw new Error("Insufficient balance");
     }
 

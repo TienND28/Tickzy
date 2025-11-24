@@ -71,7 +71,7 @@ app.use("/api/user", walletRoutes);
 app.use("/api/sessions", sessionRouter);
 
 app.get("/", (_req, res) => {
-  res.send("Event Management System API is running");
+  res.json({ message: "Event Management System API is running" });
 });
 
 const PORT = ENV.PORT || 8000;

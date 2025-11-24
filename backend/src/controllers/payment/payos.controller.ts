@@ -34,6 +34,6 @@ export async function payOSWebhook(req: Request, res: Response) {
         return res.status(200).json({ success: true });
     } catch (err: any) {
         console.error("[Webhook] Error:", err.message);
-        return res.status(200).json({ success: false, error: "Internal error" });
+        return res.status(500).json({ success: false, error: "Internal error" });
     }
 }
