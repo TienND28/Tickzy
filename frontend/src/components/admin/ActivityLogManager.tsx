@@ -14,9 +14,9 @@ const ActivityLogManager: React.FC = () => {
     const [activeUserCount, setActiveUserCount] = useState<number>(0);
     const [newRegistrationsCount, setNewRegistrationsCount] = useState<number | null>(null);
     const [testedAPIs, setTestedAPIs] = useState<string[]>([]);
-    const [showCount, setShowCount] = useState<number>(10);
+
     const [page, setPage] = useState<number>(1);
-    const [limit, setLimit] = useState<number>(20);
+    const [limit, setLimit] = useState<number>(10);
     const [total, setTotal] = useState<number | null>(null);
     const [totalPages, setTotalPages] = useState<number | null>(null);
     const [searchTerm, setSearchTerm] = useState<string>('');
@@ -141,16 +141,10 @@ const ActivityLogManager: React.FC = () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    const INITIAL_SHOW = 10;
+
     const navigate = useNavigate();
 
-    const loadMore = () => {
-        setShowCount((c) => Math.min((c || 0) + 10, sessions.length || INITIAL_SHOW));
-    };
 
-    const collapseList = () => {
-        setShowCount(INITIAL_SHOW);
-    };
 
     const [confirmState, setConfirmState] = useState<{ visible: boolean; title?: string; message?: string; action?: () => Promise<void> }>({ visible: false });
     const [deleteChoice, setDeleteChoice] = useState<{ visible: boolean; sessionId?: string | null; userId?: string | null; userDisplay?: string | null }>({ visible: false });
@@ -383,7 +377,7 @@ const ActivityLogManager: React.FC = () => {
                                 </tr>
                             </thead>
                             <tbody>
-                                {filteredSessions.slice(0, showCount).map((s: any, idx: number) => {
+                                {filteredSessions.map((s: any, idx: number) => {
                                     const rowKey = s._id || s._userId || s._lastActive || idx;
 
                                     return (
@@ -421,17 +415,7 @@ const ActivityLogManager: React.FC = () => {
                                 })}
                             </tbody>
                         </table>
-                        {filteredSessions.length > showCount && (
-                            <div className="load-more">
-                                <button className="btn btn-primary" onClick={loadMore}>Xem thêm ({filteredSessions.length - showCount})</button>
-                            </div>
-                        )}
-
-                        {filteredSessions.length > INITIAL_SHOW && showCount >= filteredSessions.length && (
-                            <div className="load-more">
-                                <button className="btn btn-secondary" onClick={collapseList}>Thu gọn</button>
-                            </div>
-                        )}
+                        {/* Client-side "load more" removed — pagination handled by server */}
 
                         {/* pagination controls */}
                         <div className="pagination">
