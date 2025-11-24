@@ -1,12 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Sparkles, Star, Calendar, MapPin, ArrowRight } from 'lucide-react';
-import { FiMoon, FiSun } from 'react-icons/fi';
+import { Star, Calendar, MapPin, ArrowRight } from 'lucide-react';
 import './EventReviewListPage.scss';
-
-// Type assertion for React 19 compatibility
-const IconMoon = FiMoon as React.ComponentType<{ className?: string }>;
-const IconSun = FiSun as React.ComponentType<{ className?: string }>;
 
 interface ReviewableEvent {
   id: string;
@@ -49,36 +44,20 @@ const EventReviewListPage: React.FC = () => {
       },
       hasReviewed: true,
     },
+    {
+      id: 'EVT888',
+      title: 'Tech Conference 2025',
+      date: '2025-06-25',
+      venue: 'Trung tâm Hội nghị Quốc tế',
+      cover: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=1200&h=600&fit=crop',
+      organizer: {
+        name: 'Global Tech Solutions',
+        logo: 'https://images.unsplash.com/photo-1518770660439-463619088552?w=200&h=200&fit=crop',
+      },
+      hasReviewed: false,
+    },
   ]);
-  const [isDarkMode, setIsDarkMode] = useState(false);
   const [reviewFilter, setReviewFilter] = useState<string>('all');
-
-  // Check for dark mode and sync with document
-  useEffect(() => {
-    const checkDarkMode = () => {
-      const theme = document.documentElement.getAttribute('data-theme');
-      const isDark = theme === 'dark';
-      setIsDarkMode(isDark);
-    };
-
-    // Check initial theme
-    checkDarkMode();
-
-    // Listen for theme changes from other components
-    const observer = new MutationObserver(checkDarkMode);
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-theme']
-    });
-
-    return () => observer.disconnect();
-  }, []);
-
-  const toggleDarkMode = () => {
-    const newTheme = isDarkMode ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', newTheme);
-    setIsDarkMode(!isDarkMode);
-  };
 
   const handleReviewClick = (eventId: string) => {
     navigate(`/dashboard/review/${eventId}`);
@@ -104,27 +83,14 @@ const EventReviewListPage: React.FC = () => {
       <div className="review-header-bar">
         <div className="header-left">
           <div className="header-icon-wrapper">
-            <Sparkles size={24} className="header-icon" />
+            <Star size={24} className="header-icon" />
           </div>
           <div className="header-text">
-            <h1 className="page-title">Gửi Feedback cho Tổ chức</h1>
+            <h1 className="page-title">Đánh giá sự kiện</h1>
             <p className="page-description">
-              Chia sẻ ý kiến của bạn để giúp tổ chức cải thiện các sự kiện tới
+              Chia sẻ ý kiến của bạn với nhà tổ chức để giúp họ cải thiện chất lượng sự kiện
             </p>
           </div>
-        </div>
-        <div className="header-actions">
-          <button
-            className="header-action-btn"
-            onClick={toggleDarkMode}
-            aria-label="Toggle dark mode"
-          >
-            {isDarkMode ? (
-              <IconSun className="action-icon" />
-            ) : (
-              <IconMoon className="action-icon" />
-            )}
-          </button>
         </div>
       </div>
 
@@ -143,7 +109,7 @@ const EventReviewListPage: React.FC = () => {
 
       {filteredEvents.length === 0 ? (
         <div className="empty-state">
-          <Sparkles size={64} />
+          <Star size={64} />
           <h2>
             {reviewFilter === 'notReviewed'
               ? 'Chưa có sự kiện nào cần đánh giá'
@@ -161,19 +127,40 @@ const EventReviewListPage: React.FC = () => {
               className={`event-card ${event.hasReviewed ? 'reviewed' : ''}`}
               onClick={() => !event.hasReviewed && handleReviewClick(event.id)}
             >
-              <div className="event-cover">
-                <img src={event.cover} alt={event.title} />
-                <div className="cover-overlay" />
-                {event.hasReviewed && (
-                  <div className="reviewed-badge">
-                    <Star size={16} fill="currentColor" />
-                    <span>Đã đánh giá</span>
-                  </div>
-                )}
-              </div>
+              {event.hasReviewed && (
+                <div className="reviewed-badge">
+                  <Star size={16} fill="currentColor" />
+                  <span>Đã đánh giá</span>
+                </div>
+              )}
               <div className="event-content">
                 <div className="organizer-info">
-                  <img src={event.organizer.logo} alt={event.organizer.name} className="organizer-logo" />
+                  <div className="logo-container">
+                    {event.organizer.logo && (
+                      <img 
+                        src={event.organizer.logo} 
+                        alt={event.organizer.name} 
+                        className="organizer-logo"
+                        onError={(e) => {
+                          const target = e.target as HTMLImageElement;
+                          target.style.display = 'none';
+                          const container = target.parentElement;
+                          if (container) {
+                            const placeholder = container.querySelector('.organizer-logo-placeholder') as HTMLElement;
+                            if (placeholder) {
+                              placeholder.style.display = 'flex';
+                            }
+                          }
+                        }}
+                      />
+                    )}
+                    <div 
+                      className="organizer-logo-placeholder"
+                      style={{ display: event.organizer.logo ? 'none' : 'flex' }}
+                    >
+                      {event.organizer.name.charAt(0).toUpperCase()}
+                    </div>
+                  </div>
                   <span className="organizer-name">{event.organizer.name}</span>
                 </div>
                 <h3 className="event-title">{event.title}</h3>

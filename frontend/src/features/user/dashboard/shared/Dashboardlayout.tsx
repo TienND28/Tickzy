@@ -1,11 +1,9 @@
 import React from "react";
-import Sidebar from "../sidebar/Sidebar";
-import Header from "../../../components/layout/home/header/Header";
-import { useRole } from "../../../hooks/useRole";
-import AdminChat from "../../../components/common/AdminChat/AdminChat";
-
-import "./dashboardlayout.scss";
-
+import Sidebar from "../../sidebar/Sidebar";
+import Header from "../../../../components/layout/home/header/Header";
+import { useRole } from "../../../../hooks/useRole";
+import AdminChat from "../../../../components/common/adminChat/AdminChat";
+import "./Dashboardlayout.scss";
 
 interface DashboardLayoutProps {
   children?: React.ReactNode;

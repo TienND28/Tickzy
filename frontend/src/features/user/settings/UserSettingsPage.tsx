@@ -1,4 +1,5 @@
 import React, { useState, useRef } from "react";
+import { Settings, Camera } from "lucide-react";
 import { useAppSelector, useAppDispatch } from "../../../hooks/reduxHooks";
 import { updateUserProfile } from "../../../features/auth/authSlice";
 import Toast from "../../../components/common/Toast/Toast";
@@ -9,16 +10,20 @@ const UserSettingsPage: React.FC = () => {
   const user = useAppSelector((state) => state.auth.user);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const userName = user?.fullName || user?.name || "User";
+  const userAvatar = user?.avatar || user?.picture || null;
+  const userInitials = userName.charAt(0).toUpperCase();
+
   const [formData, setFormData] = useState({
     fullName: user?.fullName || user?.name || "",
-    phoneNumber: (user as any)?.phoneNumber || "",
+    phoneNumber: (user as any)?.phoneNumber || (user as any)?.phone || "",
     countryCode: (user as any)?.countryCode || "+84",
     email: user?.email || "",
     dateOfBirth: (user as any)?.dateOfBirth || user?.birthday || "",
-    gender: user?.gender || "male",
+    gender: user?.gender || "Male",
   });
 
-  const [avatarPreview, setAvatarPreview] = useState<string | null>(
+   const [avatarPreview, setAvatarPreview] = useState<string | null>(
     user?.avatar || user?.picture || null
   );
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
@@ -27,7 +32,7 @@ const UserSettingsPage: React.FC = () => {
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
 
-  // --- Avatar Handlers ---
+  // Avatar handlers
   const handleAvatarClick = () => fileInputRef.current?.click();
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -48,19 +53,7 @@ const UserSettingsPage: React.FC = () => {
     reader.readAsDataURL(file);
   };
 
-  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => e.preventDefault();
-  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    const file = e.dataTransfer.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) return;
-    setAvatarFile(file);
-    const reader = new FileReader();
-    reader.onloadend = () => setAvatarPreview(reader.result as string);
-    reader.readAsDataURL(file);
-  };
-
-  // --- Form Handlers ---
+  // Form handlers
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
@@ -75,48 +68,17 @@ const UserSettingsPage: React.FC = () => {
     }
   };
 
-  const calculateAge = (dob: string) => {
-    if (!dob) return 0;
-    const birth = new Date(dob);
-    const today = new Date();
-    let age = today.getFullYear() - birth.getFullYear();
-    const m = today.getMonth() - birth.getMonth();
-    if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
-    return age;
-  };
-
-  const validateDateOfBirth = (dob: string): string | null => {
-    if (!dob) return "Ngày sinh không được để trống";
-    const birth = new Date(dob);
-    if (isNaN(birth.getTime())) return "Ngày sinh không hợp lệ";
-    if (birth > new Date()) return "Ngày sinh không thể là tương lai";
-    const age = calculateAge(dob);
-    if (age < 12 || age > 80) return "Vui lòng chọn tuổi 12-80";
-    return null;
-  };
-
-  const validateForm = () => {
-    const newErrors: Record<string, string> = {};
-    if (!formData.fullName.trim()) newErrors.fullName = "Họ tên không được trống";
-    if (!formData.email.trim()) newErrors.email = "Email không được trống";
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email))
-      newErrors.email = "Email không hợp lệ";
-    if (!formData.phoneNumber.trim()) newErrors.phoneNumber = "SĐT không được trống";
-    else if (!/^[0-9]{9,11}$/.test(formData.phoneNumber.replace(/\s/g, "")))
-      newErrors.phoneNumber = "SĐT không hợp lệ";
-    const dobErr = validateDateOfBirth(formData.dateOfBirth);
-    if (dobErr) newErrors.dateOfBirth = dobErr;
-    if (!formData.gender) newErrors.gender = "Vui lòng chọn giới tính";
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validateForm()) return;
     setIsLoading(true);
     try {
-      const data: any = { ...formData, avatar: avatarPreview };
+      const data: any = { 
+        ...formData, 
+        avatar: avatarPreview,
+        name: formData.fullName,
+        phone: formData.phoneNumber,
+        birthday: formData.dateOfBirth,
+      };
       await dispatch(updateUserProfile(data)).unwrap();
       setToastMessage("Cập nhật thông tin thành công!");
       setShowToast(true);
@@ -126,10 +88,6 @@ const UserSettingsPage: React.FC = () => {
       setIsLoading(false);
     }
   };
-
-  const userInitials = formData.fullName
-    ? formData.fullName.charAt(0).toUpperCase()
-    : "NA";
 
   return (
     <div className="user-settings-page">
@@ -141,122 +99,176 @@ const UserSettingsPage: React.FC = () => {
         duration={3000}
       />
 
-      {/* Header Card */}
-      <div className="header-card">
-        <div
-          className="avatar-container"
-          onClick={handleAvatarClick}
-          onDragOver={handleDragOver}
-          onDrop={handleDrop}
-        >
-          {avatarPreview ? (
-            <img src={avatarPreview} alt="avatar" />
-          ) : (
-            <div className="avatar-placeholder">{userInitials}</div>
-          )}
-          <div className="camera-overlay">📷</div>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handleFileChange}
-            style={{ display: "none" }}
-          />
-        </div>
-        <div className="user-info">
-          <div className="name">{formData.fullName}</div>
-          <div className="role">Organizer</div>
-          <div className="badge">Pro Member</div>
+      {/* Header Bar */}
+      <div className="settings-header-bar">
+        <div className="header-left">
+          <div className="header-icon-wrapper">
+            <Settings className="header-icon" size={24} />
+          </div>
+          <div className="header-text">
+            <h1 className="page-title">Cài đặt tài khoản</h1>
+            <p className="page-description">
+              Quản lý thông tin cá nhân và cài đặt tài khoản của bạn
+            </p>
+          </div>
         </div>
       </div>
 
-      {/* Form Section */}
-      <form onSubmit={handleSubmit} className="form-section">
-        <div className="form-group">
-          <label htmlFor="fullName">Họ và tên</label>
-          <input
-            type="text"
-            name="fullName"
-            value={formData.fullName}
-            onChange={handleChange}
-            className={errors.fullName ? "error" : ""}
-          />
-          {errors.fullName && <span className="error-text">{errors.fullName}</span>}
-        </div>
-
-        <div className="form-group">
-          <label htmlFor="phoneNumber">Số điện thoại</label>
-          <div className="phone-input-group">
-            <select
-              name="countryCode"
-              value={formData.countryCode}
-              onChange={handleChange}
-            >
-              <option value="+84">+84</option>
-              <option value="+1">+1</option>
-              <option value="+44">+44</option>
-              <option value="+86">+86</option>
-            </select>
-            <input
-              type="text"
-              name="phoneNumber"
-              value={formData.phoneNumber}
-              onChange={handleChange}
-              className={errors.phoneNumber ? "error" : ""}
-            />
+      {/* Main Content */}
+      <div className="settings-main-content">
+        {/* Profile Card */}
+        <div className="profile-card">
+          <div className="profile-avatar-section">
+            <div className="avatar-wrapper">
+              {avatarPreview ? (
+                <img src={avatarPreview} alt={userName} className="avatar-image" />
+              ) : (
+                <div className="avatar-placeholder">{userInitials}</div>
+              )}
+              <button
+                type="button"
+                className="avatar-edit-button"
+                onClick={handleAvatarClick}
+                title="Chỉnh sửa ảnh đại diện"
+              >
+                <Camera size={14} />
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleFileChange}
+                style={{ display: "none" }}
+              />
+            </div>
+            <div className="profile-name">{userName}</div>
+            <div className="profile-role">Attendee</div>
           </div>
-          {errors.phoneNumber && <span className="error-text">{errors.phoneNumber}</span>}
         </div>
 
-        <div className="form-group">
-          <label htmlFor="email">Email</label>
-          <input
-            type="email"
-            name="email"
-            value={formData.email}
-            onChange={handleChange}
-            className={errors.email ? "error" : ""}
-          />
-          {errors.email && <span className="error-text">{errors.email}</span>}
-        </div>
+        {/* Form Card */}
+        <div className="form-card">
+          <form onSubmit={handleSubmit} className="settings-form">
+            {/* Họ và tên */}
+            <div className="form-group">
+              <label htmlFor="fullName">Họ và tên</label>
+              <input
+                type="text"
+                id="fullName"
+                name="fullName"
+                value={formData.fullName}
+                onChange={handleChange}
+                className={errors.fullName ? "error" : ""}
+              />
+              {errors.fullName && (
+                <span className="error-text">{errors.fullName}</span>
+              )}
+            </div>
 
-        <div className="form-group">
-          <label htmlFor="dateOfBirth">Ngày sinh</label>
-          <input
-            type="date"
-            name="dateOfBirth"
-            value={formData.dateOfBirth}
-            onChange={handleChange}
-            className={errors.dateOfBirth ? "error" : ""}
-          />
-          {errors.dateOfBirth && <span className="error-text">{errors.dateOfBirth}</span>}
-        </div>
-
-        <div className="form-group gender-group">
-          <label>Giới tính</label>
-          <div className="gender-options">
-            {["male", "female", "other"].map((g) => (
-              <label key={g} className="gender-option">
-                <input
-                  type="radio"
-                  name="gender"
-                  value={g}
-                  checked={formData.gender === g}
+            {/* Số điện thoại */}
+            <div className="form-group">
+              <label htmlFor="phoneNumber">Số điện thoại</label>
+              <div className="phone-input-wrapper">
+                <select
+                  name="countryCode"
+                  value={formData.countryCode}
                   onChange={handleChange}
+                  className="country-code-select"
+                >
+                  <option value="+84">+84</option>
+                  <option value="+1">+1</option>
+                  <option value="+44">+44</option>
+                  <option value="+86">+86</option>
+                </select>
+                <input
+                  type="text"
+                  id="phoneNumber"
+                  name="phoneNumber"
+                  value={formData.phoneNumber}
+                  onChange={handleChange}
+                  className={errors.phoneNumber ? "error" : ""}
                 />
-                <span>{g === "male" ? "Nam" : g === "female" ? "Nữ" : "Khác"}</span>
-              </label>
-            ))}
-          </div>
-          {errors.gender && <span className="error-text">{errors.gender}</span>}
+              </div>
+              {errors.phoneNumber && (
+                <span className="error-text">{errors.phoneNumber}</span>
+              )}
+            </div>
+
+            {/* Email */}
+            <div className="form-group">
+              <label htmlFor="email">Email</label>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                value={formData.email}
+                readOnly
+                className="readonly"
+              />
+            </div>
+
+            {/* Ngày sinh */}
+            <div className="form-group">
+              <label htmlFor="dateOfBirth">Ngày sinh</label>
+              <input
+                type="date"
+                id="dateOfBirth"
+                name="dateOfBirth"
+                value={formData.dateOfBirth}
+                onChange={handleChange}
+                className={errors.dateOfBirth ? "error" : ""}
+              />
+              {errors.dateOfBirth && (
+                <span className="error-text">{errors.dateOfBirth}</span>
+              )}
+            </div>
+
+            {/* Giới tính */}
+            <div className="form-group">
+              <label>Giới tính</label>
+              <div className="gender-options">
+                {[
+                  { value: "Male", label: "Nam" },
+                  { value: "Female", label: "Nữ" },
+                  { value: "Other", label: "Khác" },
+                ].map((option) => (
+                  <label
+                    key={option.value}
+                    className={`gender-option ${
+                      formData.gender === option.value ? "active" : ""
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="gender"
+                      value={option.value}
+                      checked={formData.gender === option.value}
+                      onChange={handleChange}
+                    />
+                    <span>{option.label}</span>
+                  </label>
+                ))}
+              </div>
+              {errors.gender && (
+                <span className="error-text">{errors.gender}</span>
+              )}
+            </div>
+
+            {errors.submit && (
+              <div className="error-message">{errors.submit}</div>
+            )}
+
+            {/* Submit Button */}
+            <button
+              type="submit"
+              className="submit-button"
+              disabled={isLoading}
+            >
+              {isLoading ? "Đang lưu..." : "Lưu"}
+            </button>
+          </form>
         </div>
-
-        {errors.submit && <div className="error-message">{errors.submit}</div>}
-
-        <button type="submit" className="submit-button" disabled={isLoading}>
-          {isLoading ? "Đang cập nhật..." : "Hoàn thành"}
-        </button>
-      </form>
+      </div>
     </div>
   );
 };
