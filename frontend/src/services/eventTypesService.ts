@@ -54,7 +54,7 @@ export const getEventTypeById = async (id: string): Promise<EventType> => {
   try {
     const response = await axiosClient.get(`/api/event-types/${id}`);
     const data = response.data as any;
-    
+
     // Handle both direct object and wrapped response
     if (data.data) {
       return data.data;
