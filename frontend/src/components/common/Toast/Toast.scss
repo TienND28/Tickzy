@@ -1,12 +1,12 @@
 .toast {
   position: fixed;
-  top: 100px; // 80px header height + 20px spacing
+  top: 20px;
   right: 20px;
   z-index: 10000;
-  min-width: 300px;
-  max-width: 400px;
-  border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  min-width: 220px;
+  max-width: 300px;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
   opacity: 0;
   transform: translateX(400px);
   transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
@@ -21,9 +21,9 @@
   .toast-content {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    padding: 1rem 1.25rem;
-    border-radius: 12px;
+    gap: 0.5rem;
+    padding: 0.625rem 0.875rem;
+    border-radius: 8px;
     position: relative;
   }
 
@@ -33,15 +33,15 @@
     color: #fff;
 
     .toast-icon {
-      width: 24px;
-      height: 24px;
+      width: 18px;
+      height: 18px;
       display: flex;
       align-items: center;
       justify-content: center;
       background: rgba(255, 255, 255, 0.2);
       border-radius: 50%;
       font-weight: bold;
-      font-size: 14px;
+      font-size: 11px;
       flex-shrink: 0;
     }
   }
@@ -52,15 +52,15 @@
     color: #fff;
 
     .toast-icon {
-      width: 24px;
-      height: 24px;
+      width: 18px;
+      height: 18px;
       display: flex;
       align-items: center;
       justify-content: center;
       background: rgba(255, 255, 255, 0.2);
       border-radius: 50%;
       font-weight: bold;
-      font-size: 14px;
+      font-size: 11px;
       flex-shrink: 0;
     }
   }
@@ -71,38 +71,38 @@
     color: #fff;
 
     .toast-icon {
-      width: 24px;
-      height: 24px;
+      width: 18px;
+      height: 18px;
       display: flex;
       align-items: center;
       justify-content: center;
       background: rgba(255, 255, 255, 0.2);
       border-radius: 50%;
       font-weight: bold;
-      font-size: 14px;
+      font-size: 11px;
       flex-shrink: 0;
     }
   }
 
   .toast-message {
     flex: 1;
-    font-size: 0.95rem;
-    font-weight: 600;
-    line-height: 1.4;
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1.35;
   }
 
   .toast-close {
     background: rgba(255, 255, 255, 0.2);
     border: none;
     color: #fff;
-    width: 24px;
-    height: 24px;
+    width: 18px;
+    height: 18px;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    font-size: 18px;
+    font-size: 14px;
     font-weight: bold;
     transition: all 0.2s ease;
     flex-shrink: 0;
@@ -129,6 +129,7 @@
 // Mobile responsive
 @media (max-width: 768px) {
   .toast {
+    top: 15px;
     right: 10px;
     left: 10px;
     min-width: auto;

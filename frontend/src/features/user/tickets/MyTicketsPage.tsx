@@ -1,14 +1,15 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Ticket as TicketIcon, Calendar, Clock, MapPin, X, Eye, XCircle, CheckCircle2, Loader2, Star, Download, Printer } from "lucide-react";
+import { Ticket as TicketIcon, Calendar, Clock, MapPin, CheckCircle2, Loader2, Star, Eye, XCircle } from "lucide-react";
+import { TicketDetailModals } from "./TicketDetailPage";
 import "./MyTicketsPage.scss";
 
-// Try to import QRCode, fallback to null if not installed
+// Try to import QRCode from react-qrcode-logo
 let QRCode: any = null;
 try {
-  QRCode = require("qrcode.react").QRCode;
+  QRCode = require("react-qrcode-logo").QRCode;
 } catch (e) {
-  console.warn("qrcode.react not installed. Please run: npm install qrcode.react");
+  console.warn("react-qrcode-logo not installed. Please run: npm install react-qrcode-logo");
 }
 
 // Type assertion for React 19 compatibility
@@ -35,11 +36,11 @@ const MyTicketsPage: React.FC = () => {
   const location = useLocation();
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [timeFilter, setTimeFilter] = useState<string>("upcoming");
-  const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
-  const [showDetailsModal, setShowDetailsModal] = useState(false);
-  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
-  const [ticketToCancel, setTicketToCancel] = useState<Ticket | null>(null);
   const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [showDetailModal, setShowDetailModal] = useState(false);
+  const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [ticketToCancel, setTicketToCancel] = useState<Ticket | null>(null);
 
   // Nhận filter từ navigation state
   useEffect(() => {
@@ -125,50 +126,52 @@ const MyTicketsPage: React.FC = () => {
       hasReviewed: false, // Chưa thể đánh giá vì chưa kết thúc
       eventId: "EVT999", // ID sự kiện
     },
+    {
+      id: "TK005",
+      eventName: "Tech Conference 2025",
+      eventDate: "25/06/2025",
+      eventTime: "09:00",
+      location: "Trung tâm Hội nghị Quốc tế",
+      quantity: 1,
+      totalPrice: 2000000,
+      status: "success",
+      orderDate: "15/03/2025",
+      ticketType: "Premium",
+      endDate: "2025-06-25", // Sắp diễn ra - chưa kết thúc, có thể hủy
+      hasReviewed: false,
+      eventId: "EVT888", // ID sự kiện
+    },
   ];
 
   // Initialize tickets state - ưu tiên localStorage, fallback to mock data
   useEffect(() => {
     const storageTickets = getTicketsFromStorage();
-    const initialTickets = storageTickets.length > 0 ? storageTickets : defaultMockTickets;
+    let initialTickets;
+    
+    if (storageTickets.length > 0) {
+      // Kiểm tra xem vé TK005 đã có chưa, nếu chưa thì thêm vào
+      const hasTK005 = storageTickets.some(ticket => ticket.id === "TK005");
+      if (!hasTK005) {
+        // Tìm vé TK005 trong mock data và thêm vào
+        const tk005 = defaultMockTickets.find(ticket => ticket.id === "TK005");
+        if (tk005) {
+          initialTickets = [...storageTickets, tk005];
+          // Cập nhật localStorage với vé mới
+          localStorage.setItem("user_tickets", JSON.stringify(initialTickets));
+        } else {
+          initialTickets = storageTickets;
+        }
+      } else {
+        initialTickets = storageTickets;
+      }
+    } else {
+      initialTickets = defaultMockTickets;
+    }
+    
     setTickets(initialTickets);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleViewDetails = (ticket: Ticket) => {
-    setSelectedTicket(ticket);
-    setShowDetailsModal(true);
-  };
-
-  const handleCloseDetailsModal = () => {
-    setShowDetailsModal(false);
-    setSelectedTicket(null);
-  };
-
-  const handleCancelClick = (ticket: Ticket) => {
-    setTicketToCancel(ticket);
-    setShowCancelConfirm(true);
-  };
-
-  const handleConfirmCancel = () => {
-    if (ticketToCancel) {
-      // Update ticket status to cancelled
-      setTickets(prevTickets =>
-        prevTickets.map(ticket =>
-          ticket.id === ticketToCancel.id
-            ? { ...ticket, status: "cancelled" as const }
-            : ticket
-        )
-      );
-      setShowCancelConfirm(false);
-      setTicketToCancel(null);
-    }
-  };
-
-  const handleCloseCancelConfirm = () => {
-    setShowCancelConfirm(false);
-    setTicketToCancel(null);
-  };
 
   const getStatusInfo = (status: string) => {
     switch (status) {
@@ -234,6 +237,57 @@ const MyTicketsPage: React.FC = () => {
     navigate(`/dashboard/review/${eventId}`);
   };
 
+  // Handle detail click
+  const handleDetailClick = (ticket: Ticket) => {
+    setSelectedTicket(ticket);
+    setShowDetailModal(true);
+  };
+
+  // Handle close detail modal
+  const handleCloseDetailModal = () => {
+    setShowDetailModal(false);
+    setSelectedTicket(null);
+  };
+
+  // Handle cancel click
+  const handleCancelClick = (ticket: Ticket) => {
+    setTicketToCancel(ticket);
+    setShowCancelModal(true);
+  };
+
+  // Handle close cancel modal
+  const handleCloseCancelModal = () => {
+    setShowCancelModal(false);
+    setTicketToCancel(null);
+  };
+
+  // Handle confirm cancel
+  const handleConfirmCancel = () => {
+    if (ticketToCancel) {
+      // Update ticket status to cancelled
+      setTickets(prevTickets =>
+        prevTickets.map(ticket =>
+          ticket.id === ticketToCancel.id
+            ? { ...ticket, status: "cancelled" as const }
+            : ticket
+        )
+      );
+      
+      // Update localStorage if tickets are stored there
+      const updatedTickets = tickets.map(ticket =>
+        ticket.id === ticketToCancel.id
+          ? { ...ticket, status: "cancelled" as const }
+          : ticket
+      );
+      localStorage.setItem("user_tickets", JSON.stringify(updatedTickets));
+      
+      // Close modal
+      setShowCancelModal(false);
+      setTicketToCancel(null);
+    }
+  };
+
+
   // Filter tickets based on status and time
   const filteredTickets = tickets.filter((ticket) => {
     // Filter by status
@@ -243,9 +297,14 @@ const MyTicketsPage: React.FC = () => {
     // Filter by time (only apply when statusFilter is "all" or "success")
     // Note: timeFilter chỉ hiển thị khi statusFilter là "all" hoặc "success"
     if (statusFilter === "all" || statusFilter === "success") {
+      // Vé đã hủy không được hiển thị trong "Sắp diễn ra" hoặc "Đã kết thúc"
+      if (ticket.status === "cancelled") return false;
+      
       const eventEnded = isEventEnded(ticket.endDate);
       if (timeFilter === "upcoming" && eventEnded) return false;
       if (timeFilter === "finished" && !eventEnded) return false;
+      // Khi filter "finished", chỉ hiển thị vé có status "success" (không hiển thị "processing" dù event đã kết thúc)
+      if (timeFilter === "finished" && ticket.status === "processing") return false;
     }
     // Nếu statusFilter là "processing" hoặc "cancelled", không áp dụng timeFilter
     // (timeFilter chỉ hiển thị khi statusFilter là "all" hoặc "success")
@@ -253,11 +312,7 @@ const MyTicketsPage: React.FC = () => {
     return true;
   });
 
-  // Lấy vé cho bảng (khi ở mục "Đang xử lý") - chỉ lấy vé processing
-  const tableTickets = tickets.filter(t => t.status === "processing");
-
   const hasTickets = filteredTickets.length > 0;
-  const hasTableTickets = tableTickets.length > 0;
 
   return (
     <div className="my-tickets-page">
@@ -305,134 +360,8 @@ const MyTicketsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Tickets Table - Hiển thị bảng khi ở mục "Đang xử lý" */}
-      {statusFilter === "processing" && (
-        <>
-          {hasTableTickets ? (
-            <div className="tickets-table-container">
-              <table className="tickets-table">
-                <thead>
-                  <tr>
-                    <th>Mã vé</th>
-                    <th>Tên sự kiện</th>
-                    <th>Loại vé</th>
-                    <th>Số lượng</th>
-                    <th>Tổng tiền</th>
-                    <th>Ngày đặt</th>
-                    <th>Trạng thái</th>
-                    <th>Thao tác</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {tableTickets.map((ticket) => (
-                    <tr key={ticket.id}>
-                      <td className="ticket-id">{ticket.id}</td>
-                      <td className="event-name">{ticket.eventName}</td>
-                      <td className="ticket-type">{ticket.ticketType}</td>
-                      <td className="quantity">{ticket.quantity} vé</td>
-                      <td className="total-price">
-                        {ticket.totalPrice.toLocaleString("vi-VN")} ₫
-                      </td>
-                      <td className="order-date">{ticket.orderDate}</td>
-                      <td>
-                        <span className={`status-badge ${ticket.status}`}>
-                          {ticket.status === "success"
-                            ? "Thành công"
-                            : ticket.status === "processing"
-                            ? "Đang xử lý"
-                            : "Đã hủy"}
-                        </span>
-                      </td>
-                      <td className="actions">
-                        <button className="action-btn download" title="Tải vé">
-                          <Download size={16} />
-                        </button>
-                        <button className="action-btn print" title="In vé">
-                          <Printer size={16} />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <div className="empty-state">
-              <div className="empty-state-illustration">
-                <svg
-                  width="300"
-                  height="300"
-                  viewBox="0 0 300 300"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <defs>
-                    <linearGradient id="sunsetGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#FF6B35" />
-                      <stop offset="50%" stopColor="#FF8C61" />
-                      <stop offset="70%" stopColor="#FFB99D" />
-                      <stop offset="100%" stopColor="#FFE4CC" />
-                    </linearGradient>
-                    <linearGradient id="sunGradient" x1="0.5" y1="0" x2="0.5" y2="1">
-                      <stop offset="0%" stopColor="#FFD700" />
-                      <stop offset="100%" stopColor="#FFA500" />
-                    </linearGradient>
-                    <filter id="glow">
-                      <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
-                      <feMerge>
-                        <feMergeNode in="coloredBlur"/>
-                        <feMergeNode in="SourceGraphic"/>
-                      </feMerge>
-                    </filter>
-                  </defs>
-                  <circle cx="150" cy="150" r="150" fill="url(#sunsetGradient)" />
-                  <circle cx="150" cy="210" r="50" fill="url(#sunGradient)" filter="url(#glow)" opacity="0.9" />
-                  <ellipse cx="150" cy="240" rx="50" ry="18" fill="#FFA500" opacity="0.5" />
-                  <g transform="translate(150, 120)">
-                    <rect x="-35" y="-20" width="70" height="40" rx="6" fill="#FFFFFF" opacity="0.95" />
-                    <rect x="-35" y="-20" width="70" height="40" rx="6" fill="none" stroke="#667eea" strokeWidth="2" />
-                    <line x1="0" y1="-20" x2="0" y2="20" stroke="#667eea" strokeWidth="2" strokeDasharray="4 4" />
-                    <circle cx="-20" cy="0" r="6" fill="#667eea" />
-                    <rect x="-10" y="-8" width="25" height="3" rx="1.5" fill="#764ba2" />
-                    <rect x="-10" y="-2" width="20" height="2" rx="1" fill="#c4b5fd" />
-                    <rect x="-10" y="2" width="15" height="2" rx="1" fill="#c4b5fd" />
-                    <rect x="10" y="-8" width="18" height="18" rx="2" fill="#f3f4f6" />
-                    <rect x="12" y="-6" width="3" height="3" fill="#667eea" />
-                    <rect x="17" y="-6" width="2" height="2" fill="#764ba2" />
-                    <rect x="21" y="-6" width="3" height="3" fill="#667eea" />
-                    <rect x="12" y="-2" width="2" height="2" fill="#764ba2" />
-                    <rect x="16" y="-2" width="4" height="4" fill="#667eea" />
-                    <rect x="22" y="-2" width="2" height="2" fill="#764ba2" />
-                    <rect x="12" y="2" width="3" height="3" fill="#667eea" />
-                    <rect x="17" y="2" width="2" height="2" fill="#764ba2" />
-                    <rect x="21" y="2" width="3" height="3" fill="#667eea" />
-                    <rect x="12" y="6" width="2" height="2" fill="#764ba2" />
-                    <rect x="16" y="6" width="4" height="4" fill="#667eea" />
-                    <rect x="22" y="6" width="2" height="2" fill="#764ba2" />
-                    <rect x="12" y="10" width="3" height="3" fill="#667eea" />
-                    <rect x="17" y="10" width="2" height="2" fill="#764ba2" />
-                    <rect x="21" y="10" width="3" height="3" fill="#667eea" />
-                  </g>
-                  <circle cx="80" cy="100" r="4" fill="#FFFFFF" opacity="0.6" />
-                  <circle cx="220" cy="90" r="3" fill="#FFFFFF" opacity="0.5" />
-                  <circle cx="90" cy="250" r="5" fill="#FFFFFF" opacity="0.4" />
-                  <circle cx="210" cy="260" r="3.5" fill="#FFFFFF" opacity="0.5" />
-                  <circle cx="260" cy="150" r="4" fill="#FFFFFF" opacity="0.45" />
-                  <path d="M0 250 Q75 245 150 250 T300 250 L300 300 L0 300 Z" fill="#FFB99D" opacity="0.3" />
-                  <path d="M0 260 Q75 255 150 260 T300 260 L300 300 L0 300 Z" fill="#FF8C61" opacity="0.2" />
-                </svg>
-              </div>
-              <p className="empty-state-message">Bạn chưa có vé nào</p>
-              <button className="buy-tickets-btn" onClick={handleBuyTickets}>
-                Mua vé ngay
-              </button>
-            </div>
-          )}
-        </>
-      )}
-
-      {/* Tickets List - Hiển thị card cho các mục khác */}
-      {statusFilter !== "processing" && hasTickets && (
+      {/* Tickets List - Hiển thị card cho tất cả các mục */}
+      {hasTickets && (
         <div className="tickets-list">
           {filteredTickets.map((ticket) => {
             const statusInfo = getStatusInfo(ticket.status);
@@ -441,34 +370,30 @@ const MyTicketsPage: React.FC = () => {
             <div key={ticket.id} className="ticket-item">
               {/* Classic Ticket Design - Main content left, Stub right with barcode */}
               <div className="ticket-visual">
+                  {/* Status badge ở góc trái trên cùng */}
+                  <div className={`ticket-status ${statusInfo.badgeClass}`}>
+                    <StatusIcon size={16} className="status-icon" />
+                    <span className="status-text">{statusInfo.label}</span>
+                  </div>
                   <div className="ticket-main-left">
                     <div className="ticket-content">
-                      <div className="ticket-logo">
-                        <div className={`ticket-status ${statusInfo.badgeClass}`}>
-                          <StatusIcon size={16} className="status-icon" />
-                          <span className="status-text">{statusInfo.label}</span>
-                        </div>
-                      </div>
-                      <h3 className="event-name-small">{ticket.eventName}</h3>
+                      <h3 className="event-name-small">{ticket.eventName.toUpperCase()}</h3>
                       <div className="ticket-details-grid">
                         <div className="ticket-detail-item">
-                          <div className="detail-label-wrapper">
-                            <Calendar size={14} className="detail-icon" />
-                            <span className="detail-label">Ngày</span>
+                          <div className="detail-icon-wrapper">
+                            <Calendar size={16} className="detail-icon" />
                           </div>
                           <span className="detail-value">{ticket.eventDate}</span>
                         </div>
                         <div className="ticket-detail-item">
-                          <div className="detail-label-wrapper">
-                            <Clock size={14} className="detail-icon" />
-                            <span className="detail-label">Giờ</span>
+                          <div className="detail-icon-wrapper">
+                            <Clock size={16} className="detail-icon" />
                           </div>
                           <span className="detail-value">{ticket.eventTime}</span>
                         </div>
-                        <div className="ticket-detail-item full-width">
-                          <div className="detail-label-wrapper">
-                            <MapPin size={14} className="detail-icon" />
-                            <span className="detail-label">Địa điểm</span>
+                        <div className="ticket-detail-item">
+                          <div className="detail-icon-wrapper">
+                            <MapPin size={16} className="detail-icon" />
                           </div>
                           <span className="detail-value location">{ticket.location}</span>
                         </div>
@@ -503,15 +428,15 @@ const MyTicketsPage: React.FC = () => {
                         {QRCode ? (
                           <QRCode
                             value={`${window.location.origin}/verify?ticket=${ticket.id}`}
-                            size={130}
-                            level="H"
-                            includeMargin={false}
+                            size={200}
+                            qrStyle="dots"
+                            eyeRadius={10}
+                            fgColor="#000000"
                             bgColor="transparent"
-                            fgColor="#1a1a1a"
                           />
                         ) : (
                           // Fallback SVG if QRCode library not installed
-                          <svg width="130" height="130" viewBox="0 0 100 100" fill="none">
+                          <svg width="250" height="250" viewBox="0 0 100 100" fill="none">
                             {/* QR Code pattern */}
                             <rect x="10" y="10" width="10" height="10" fill="#1a1a1a"/>
                             <rect x="25" y="10" width="5" height="5" fill="#1a1a1a"/>
@@ -552,11 +477,22 @@ const MyTicketsPage: React.FC = () => {
                           </svg>
                         )}
                       </div>
+                      <div className="ticket-id-display">
+                        ID : {ticket.id}
+                      </div>
                     </div>
                   </div>
                 </div>
 
               <div className="ticket-card-footer">
+                {/* Detail button - always visible */}
+                <button 
+                  className="ticket-action-btn detail-btn"
+                  onClick={() => handleDetailClick(ticket)}
+                >
+                  <Eye size={16} />
+                  Chi tiết
+                </button>
                 {/* Show cancel button if:
                     - Status is "processing" (Đang xử lý) - LUÔN có thể hủy đơn
                     - Status is "success" (Thành công) - chỉ có thể hủy khi sự kiện CHƯA kết thúc
@@ -590,13 +526,6 @@ const MyTicketsPage: React.FC = () => {
                     Đánh giá
                   </button>
                 )}
-                <button 
-                  className="ticket-action-btn view"
-                  onClick={() => handleViewDetails(ticket)}
-                >
-                  <Eye size={16} />
-                  Xem chi tiết
-                </button>
               </div>
             </div>
           );
@@ -698,172 +627,18 @@ const MyTicketsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Ticket Details Modal */}
-      {showDetailsModal && selectedTicket && (
-        <div className="modal-overlay" onClick={handleCloseDetailsModal}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h2 className="modal-title">Chi tiết vé</h2>
-              <button className="modal-close-btn" onClick={handleCloseDetailsModal}>
-                <X size={24} />
-              </button>
-            </div>
-            <div className="modal-body">
-              <div className="detail-section">
-                <h3 className="detail-section-title">Thông tin sự kiện</h3>
-                <div className="detail-info-grid">
-                  <div className="detail-info-item">
-                    <span className="detail-info-label">
-                      <Calendar size={16} className="info-icon" />
-                      Tên sự kiện:
-                    </span>
-                    <span className="detail-info-value">{selectedTicket.eventName}</span>
-                  </div>
-                  <div className="detail-info-item">
-                    <span className="detail-info-label">
-                      <Calendar size={16} className="info-icon" />
-                      Ngày:
-                    </span>
-                    <span className="detail-info-value">{selectedTicket.eventDate}</span>
-                  </div>
-                  <div className="detail-info-item">
-                    <span className="detail-info-label">
-                      <Clock size={16} className="info-icon" />
-                      Giờ:
-                    </span>
-                    <span className="detail-info-value">{selectedTicket.eventTime}</span>
-                  </div>
-                  <div className="detail-info-item">
-                    <span className="detail-info-label">
-                      <MapPin size={16} className="info-icon" />
-                      Địa điểm:
-                    </span>
-                    <span className="detail-info-value">{selectedTicket.location}</span>
-                  </div>
-                </div>
-              </div>
-              <div className="detail-section">
-                <h3 className="detail-section-title">Thông tin vé</h3>
-                <div className="detail-info-grid">
-                  <div className="detail-info-item">
-                    <span className="detail-info-label">Mã vé:</span>
-                    <span className="detail-info-value ticket-code">{selectedTicket.id}</span>
-                  </div>
-                  <div className="detail-info-item">
-                    <span className="detail-info-label">Loại vé:</span>
-                    <span className="detail-info-value ticket-type-tag">{selectedTicket.ticketType}</span>
-                  </div>
-                  <div className="detail-info-item">
-                    <span className="detail-info-label">Số lượng:</span>
-                    <span className="detail-info-value">{selectedTicket.quantity} vé</span>
-                  </div>
-                  <div className="detail-info-item">
-                    <span className="detail-info-label">Tổng tiền:</span>
-                    <span className="detail-info-value price-highlight">
-                      {selectedTicket.totalPrice.toLocaleString("vi-VN")} đ
-                    </span>
-                  </div>
-                  <div className="detail-info-item">
-                    <span className="detail-info-label">Ngày đặt:</span>
-                    <span className="detail-info-value">{selectedTicket.orderDate}</span>
-                  </div>
-                  <div className="detail-info-item">
-                    <span className="detail-info-label">Trạng thái:</span>
-                    <span className={`detail-info-value ${getStatusInfo(selectedTicket.status).badgeClass}`}>
-                      {getStatusInfo(selectedTicket.status).label}
-                    </span>
-                  </div>
-                </div>
-              </div>
-              <div className="detail-section qr-section">
-                <h3 className="detail-section-title">Mã QR</h3>
-                <div className="qr-display">
-                  <div className="ticket-qr-large">
-                    <svg width="200" height="200" viewBox="0 0 100 100" fill="none">
-                      <rect width="100" height="100" fill="#f3f4f6" rx="8"/>
-                      {/* QR Code pattern */}
-                      <rect x="10" y="10" width="10" height="10" fill="#667eea"/>
-                      <rect x="25" y="10" width="5" height="5" fill="#764ba2"/>
-                      <rect x="35" y="10" width="10" height="10" fill="#667eea"/>
-                      <rect x="10" y="25" width="5" height="5" fill="#764ba2"/>
-                      <rect x="20" y="25" width="10" height="10" fill="#667eea"/>
-                      <rect x="35" y="25" width="5" height="5" fill="#764ba2"/>
-                      <rect x="10" y="35" width="10" height="10" fill="#667eea"/>
-                      <rect x="25" y="35" width="5" height="5" fill="#764ba2"/>
-                      <rect x="35" y="35" width="10" height="10" fill="#667eea"/>
-                      <rect x="50" y="10" width="5" height="5" fill="#667eea"/>
-                      <rect x="60" y="10" width="10" height="10" fill="#764ba2"/>
-                      <rect x="75" y="10" width="5" height="5" fill="#667eea"/>
-                      <rect x="50" y="25" width="10" height="10" fill="#764ba2"/>
-                      <rect x="65" y="25" width="5" height="5" fill="#667eea"/>
-                      <rect x="75" y="25" width="5" height="5" fill="#764ba2"/>
-                      <rect x="50" y="35" width="5" height="5" fill="#667eea"/>
-                      <rect x="60" y="35" width="10" height="10" fill="#764ba2"/>
-                      <rect x="75" y="35" width="5" height="5" fill="#667eea"/>
-                      <rect x="10" y="50" width="5" height="5" fill="#667eea"/>
-                      <rect x="20" y="50" width="10" height="10" fill="#764ba2"/>
-                      <rect x="35" y="50" width="5" height="5" fill="#667eea"/>
-                      <rect x="10" y="65" width="10" height="10" fill="#764ba2"/>
-                      <rect x="25" y="65" width="5" height="5" fill="#667eea"/>
-                      <rect x="35" y="65" width="10" height="10" fill="#764ba2"/>
-                      <rect x="10" y="75" width="5" height="5" fill="#667eea"/>
-                      <rect x="20" y="75" width="10" height="10" fill="#764ba2"/>
-                      <rect x="35" y="75" width="5" height="5" fill="#667eea"/>
-                      <rect x="50" y="50" width="10" height="10" fill="#764ba2"/>
-                      <rect x="65" y="50" width="5" height="5" fill="#667eea"/>
-                      <rect x="75" y="50" width="5" height="5" fill="#764ba2"/>
-                      <rect x="50" y="65" width="5" height="5" fill="#667eea"/>
-                      <rect x="60" y="65" width="10" height="10" fill="#764ba2"/>
-                      <rect x="75" y="65" width="5" height="5" fill="#667eea"/>
-                      <rect x="50" y="75" width="10" height="10" fill="#764ba2"/>
-                      <rect x="65" y="75" width="5" height="5" fill="#667eea"/>
-                      <rect x="75" y="75" width="5" height="5" fill="#667eea"/>
-                    </svg>
-                  </div>
-                  <div className="qr-info">
-                    <div className="qr-code-label">Mã vé: {selectedTicket.id}</div>
-                    <div className="qr-hint">Quét mã QR để vào sự kiện</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Ticket Detail Modals Component */}
+      <TicketDetailModals
+        showDetailModal={showDetailModal}
+        selectedTicket={selectedTicket}
+        showCancelModal={showCancelModal}
+        ticketToCancel={ticketToCancel}
+        onCloseDetailModal={handleCloseDetailModal}
+        onCloseCancelModal={handleCloseCancelModal}
+        onConfirmCancel={handleConfirmCancel}
+        getStatusInfo={getStatusInfo}
+      />
 
-      {/* Cancel Confirmation Modal */}
-      {showCancelConfirm && ticketToCancel && (
-        <div className="modal-overlay" onClick={handleCloseCancelConfirm}>
-          <div className="modal-content cancel-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h2 className="modal-title">Xác nhận hủy đơn</h2>
-              <button className="modal-close-btn" onClick={handleCloseCancelConfirm}>
-                <X size={24} />
-              </button>
-            </div>
-            <div className="modal-body">
-              <div className="cancel-warning">
-                <XCircle size={48} className="warning-icon" />
-                <p className="warning-text">
-                  Bạn có chắc chắn muốn hủy đơn vé <strong>{ticketToCancel.id}</strong> cho sự kiện <strong>{ticketToCancel.eventName}</strong>?
-                </p>
-                <p className="warning-subtext">
-                  Hành động này không thể hoàn tác. Số tiền sẽ được hoàn lại trong vòng 3-5 ngày làm việc.
-                </p>
-              </div>
-            </div>
-            <div className="modal-footer">
-              <button className="modal-btn secondary" onClick={handleCloseCancelConfirm}>
-                Không, giữ lại
-              </button>
-              <button className="modal-btn danger" onClick={handleConfirmCancel}>
-                <XCircle size={18} />
-                Có, hủy đơn
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
