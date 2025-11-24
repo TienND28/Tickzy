@@ -14,7 +14,6 @@ import authRouter from "./routes/auth.route";
 import adminUserRoutes from "./routes/admin/admin.user.route";
 import adminOrganizationRoutes from "./routes/admin/admin.organization.route";
 import adminEventRoutes from "./routes/admin/admin.event.route";
-import adminEventTypeRoutes from "./routes/admin/admin.eventType.route";
 import userProfileRoutes from "./routes/user/user.profile.route";
 import organizationRoutes from "./routes/organizer/organization.route";
 import venueRoutes from "./routes/venue.routes";
@@ -26,6 +25,8 @@ import wardRoutes from "./routes/location/ward.route";
 import emailRouter from "./routes/email.route";
 import chatRouter from "./routes/chat.routes";
 import sessionRouter from "./routes/session.route";
+import walletRoutes from "./routes/user/wallet.route";
+import { payosWebhookRoutes } from "./routes/payos.routes";
 
 const app = express();
 const httpServer = createServer(app);
@@ -34,16 +35,20 @@ const httpServer = createServer(app);
 initSocketIO(httpServer);
 
 app.use(helmet());
-app.use(express.json());
 app.use(cookieParser());
 app.use(cors({ origin: ENV.CLIENT_URL, credentials: true }));
 
+// PayOS webhook MUST come BEFORE express.json() - needs raw body
+app.use("/api/payos", payosWebhookRoutes);
+
+// === MIDDLEWARE TOÀN CỤC ===
+app.use(express.json());
+
+// === RATE LIMITER ===
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 20,
-  message: {
-    error: "Too many authentication attempts, please try again later",
-  },
+  message: { error: "Too many authentication attempts, please try again later" },
   standardHeaders: true,
   legacyHeaders: false,
 });
@@ -51,11 +56,9 @@ const authLimiter = rateLimit({
 app.use("/api/auth", authLimiter, authRouter);
 app.use("/api/email", emailRouter);
 app.use("/api/chat", chatRouter);
-
 app.use("/api/admin/users", adminUserRoutes);
 app.use("/api/admin/organizations", adminOrganizationRoutes);
 app.use("/api/admin/events", adminEventRoutes);
-app.use("/api/admin/event-types", adminEventTypeRoutes);
 app.use("/api/organizer/organizations", organizationRoutes);
 app.use("/api/user", userProfileRoutes);
 app.use("/api/venues", venueRoutes);
@@ -64,10 +67,11 @@ app.use("/api/districts", districtRoutes);
 app.use("/api/wards", wardRoutes);
 app.use("/api/event-types", eventTypeRouter);
 app.use("/api/events", eventRouter);
+app.use("/api/user", walletRoutes);
 app.use("/api/sessions", sessionRouter);
 
-app.get("/", (req, res) => {
-  res.send("Event Management System API is running");
+app.get("/", (_req, res) => {
+  res.json({ message: "Event Management System API is running" });
 });
 
 const PORT = ENV.PORT || 8000;
