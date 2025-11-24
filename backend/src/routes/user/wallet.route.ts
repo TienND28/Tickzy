@@ -4,11 +4,11 @@ import { WalletController } from "../../controllers/wallet/wallet.controller";
 
 const router = Router();
 
-// Tất cả các route trong file này đều cần authentication
 router.use(protectRoute);
 
 router.get("/wallet", WalletController.getWallet);
-router.post("/wallet/deposit", WalletController.deposit);
+router.post("/wallet/create-deposit", WalletController.createDepositIntent);
+router.get("/wallet/check-deposit/:orderCode", WalletController.checkDepositStatus);
 router.post("/wallet/payment", WalletController.payment);
 
 export default router;

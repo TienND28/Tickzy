@@ -1,17 +1,11 @@
 import { Router } from "express";
 import express from "express";
-import { protectRoute } from "../middlewares/protectRoute";
-import {
-    createPaymentIntent,
-    verifyOrderPayment,
-    cancelOrderPayment,
-    payOSWebhook,
-} from "../controllers/payment/payos.controller";
+import { payOSWebhook } from "../controllers/payment/payos.controller";
+import { WalletService } from "../services/wallet.service";
 
-export const payosRoutes = Router();
+export const payosWebhookRoutes = Router();
 
-// Webhook MUST come BEFORE express.json() - need raw body
-payosRoutes.post(
+payosWebhookRoutes.post(
     "/webhook",
     express.raw({ type: "*/*" }),
     (req, _res, next) => {
@@ -27,7 +21,16 @@ payosRoutes.post(
     payOSWebhook
 );
 
-// Other routes
-payosRoutes.post("/intents", protectRoute, createPaymentIntent);
-payosRoutes.post("/verify-order", verifyOrderPayment);
-payosRoutes.post("/cancel-order", cancelOrderPayment);
+if (process.env.NODE_ENV !== 'production') {
+    payosWebhookRoutes.post("/test-complete/:orderCode", async (req, res) => {
+        try {
+            const { orderCode } = req.params;
+            console.log('[TEST] Manually completing deposit:', orderCode);
+            const result = await WalletService.completeDeposit(orderCode);
+            res.json({ success: true, message: 'Deposit completed manually (TEST MODE)', result });
+        } catch (err: any) {
+            console.error('[TEST] Error:', err.message);
+            res.status(500).json({ success: false, error: err.message });
+        }
+    });
+}

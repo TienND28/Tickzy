@@ -50,13 +50,11 @@ export const ENV = {
   SMTP_PASS: EMAIL_ENABLED ? required("SMTP_PASS", process.env.SMTP_PASS) : "",
   EMAIL_FROM_NAME: process.env.EMAIL_FROM_NAME || "Tickzy",
 
-  PAYOS_CLIENT_ID: process.env.PAYOS_CLIENT_ID || "",
-  PAYOS_API_KEY: process.env.PAYOS_API_KEY || "",
-  PAYOS_CHECKSUM_KEY: process.env.PAYOS_CHECKSUM_KEY || "",
-  PAYOS_RETURN_URL: process.env.PAYOS_RETURN_URL || "",
-  PAYOS_CANCEL_URL: process.env.PAYOS_CANCEL_URL || "",
+  PAYOS_CLIENT_ID: required("PAYOS_CLIENT_ID", process.env.PAYOS_CLIENT_ID),
+  PAYOS_API_KEY: required("PAYOS_API_KEY", process.env.PAYOS_API_KEY),
+  PAYOS_CHECKSUM_KEY: required("PAYOS_CHECKSUM_KEY", process.env.PAYOS_CHECKSUM_KEY),
 
-  // === THÊM DÒNG NÀY ĐỂ FIX LỖI TYPESCRIPT ===
+  // === THÊM DÒNG NÀY ĐỂ FIX LỐI TYPESCRIPT ===
   PAYOS_WEBHOOK_PATH: process.env.PAYOS_WEBHOOK_PATH || "/api/payos/webhook", // Thêm giá trị mặc định cho an toàn
 
   // ===== (NEW) Chính sách thanh toán – optional =====

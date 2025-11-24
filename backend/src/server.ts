@@ -26,7 +26,7 @@ import emailRouter from "./routes/email.route";
 import chatRouter from "./routes/chat.routes";
 import sessionRouter from "./routes/session.route";
 import walletRoutes from "./routes/user/wallet.route";
-import { payosRoutes } from "./routes/payos.routes";
+import { payosWebhookRoutes } from "./routes/payos.routes";
 
 const app = express();
 const httpServer = createServer(app);
@@ -38,7 +38,8 @@ app.use(helmet());
 app.use(cookieParser());
 app.use(cors({ origin: ENV.CLIENT_URL, credentials: true }));
 
-app.use("/api/payos", payosRoutes);
+// PayOS webhook MUST come BEFORE express.json() - needs raw body
+app.use("/api/payos", payosWebhookRoutes);
 
 // === MIDDLEWARE TOÀN CỤC ===
 app.use(express.json());

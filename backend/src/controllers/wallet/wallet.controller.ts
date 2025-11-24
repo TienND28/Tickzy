@@ -5,35 +5,49 @@ export const WalletController = {
   async getWallet(req: Request, res: Response) {
     try {
       const userId = (req as any).user?._id;
-      if (!userId) {
-        return res.status(401).json({ message: "Unauthorized" });
-      }
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
 
       const result = await WalletService.getOrCreateWallet(userId);
       return res.status(200).json(result);
     } catch (err: any) {
-      console.error("[getWallet]", err);
       return res.status(500).json({ message: err.message });
     }
   },
 
-  async deposit(req: Request, res: Response) {
+  async createDepositIntent(req: Request, res: Response) {
     try {
       const userId = (req as any).user?._id;
-      if (!userId) {
-        return res.status(401).json({ message: "Unauthorized" });
-      }
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
 
       const { amount, description } = req.body;
-      const result = await WalletService.deposit(userId, amount, description);
-
-      console.info(`[deposit] User ${userId}, Amount: ${amount}`);
-      return res.status(200).json(result);
-    } catch (err: any) {
-      console.error("[deposit]", err);
-      if (err.message === "Insufficient balance") {
-        return res.status(400).json({ message: err.message });
+      if (!amount || amount <= 0) {
+        return res.status(400).json({ message: "Invalid amount" });
       }
+
+      const data = await WalletService.createDepositIntent(userId, amount, description);
+      return res.status(201).json({ success: true, data });
+    } catch (err: any) {
+      return res.status(500).json({ message: err.message });
+    }
+  },
+
+  async checkDepositStatus(req: Request, res: Response) {
+    try {
+      const userId = (req as any).user?._id;
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
+
+      const { orderCode } = req.params;
+      if (!orderCode) {
+        return res.status(400).json({ message: "orderCode required" });
+      }
+
+      const result = await WalletService.checkDepositStatus(orderCode);
+      if (!result.found) {
+        return res.status(404).json({ message: "Transaction not found" });
+      }
+
+      return res.status(200).json({ success: true, data: result });
+    } catch (err: any) {
       return res.status(500).json({ message: err.message });
     }
   },
@@ -41,23 +55,14 @@ export const WalletController = {
   async payment(req: Request, res: Response) {
     try {
       const userId = (req as any).user?._id;
-      if (!userId) {
-        return res.status(401).json({ message: "Unauthorized" });
-      }
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
 
       const { amount, description, eventId } = req.body;
       const result = await WalletService.payment(userId, amount, description, eventId);
-
-      console.info(`[payment] User ${userId}, Amount: ${amount}`);
       return res.status(200).json(result);
     } catch (err: any) {
-      console.error("[payment]", err);
       if (err.message === "Insufficient balance") {
-        return res.status(400).json({
-          message: err.message,
-          currentBalance: err.currentBalance,
-          requestedAmount: err.requestedAmount,
-        });
+        return res.status(400).json({ message: err.message });
       }
       return res.status(500).json({ message: err.message });
     }
