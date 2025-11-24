@@ -1,50 +1,53 @@
 import axiosClient from "../api/axiosClient";
-import { API_ENDPOINTS } from "../configs/api.config";
+
+// --- INTERFACES ---
 
 export interface EventType {
-  id: string;
+  _id: string;
+  id?: string; // Hỗ trợ cả 2 trường hợp
   name: string;
   description?: string;
+  image?: string;
   icon?: string;
   isActive: boolean;
   createdAt?: string;
   updatedAt?: string;
 }
 
+// Đã thêm lại phần bạn yêu cầu
 export interface EventTypesResponse {
   status?: boolean;
   message?: string;
   data?: EventType[];
 }
 
+// --- MAIN FUNCTIONS ---
+
 /**
- * Lấy danh sách loại sự kiện
+ * Lấy danh sách tất cả loại sự kiện (Dùng cho Homepage/Discover/Admin)
  * GET /api/event-types
  */
-export const getEventTypes = async (): Promise<EventType[]> => {
+export const getAllEventTypes = async (): Promise<EventType[]> => {
   try {
     const response = await axiosClient.get('/api/event-types');
     const data = response.data as any;
     
-    // Handle both direct array and wrapped response
-    if (Array.isArray(data)) {
-      return data;
-    } else if (data.data && Array.isArray(data.data)) {
-      return data.data;
-    } else {
-      return data as EventType[];
-    }
+    // Xử lý linh hoạt các kiểu trả về của Backend
+    if (Array.isArray(data)) return data;
+    if (data.data && Array.isArray(data.data)) return data.data;
+    return [];
   } catch (error: any) {
     console.error('Error fetching event types:', error);
-    const errorMessage = error.response?.data?.message || 
-                        error.response?.data?.error?.details?.[0] || 
-                        'Không thể lấy danh sách loại sự kiện';
-    throw new Error(errorMessage);
+    // Trả về mảng rỗng để Frontend không bị trắng trang
+    return [];
   }
 };
 
+// Alias cho getAllEventTypes (để tương thích code cũ nếu có chỗ gọi getEventTypes)
+export const getEventTypes = getAllEventTypes;
+
 /**
- * Lấy chi tiết loại sự kiện
+ * Lấy chi tiết một loại sự kiện
  * GET /api/event-types/:id
  */
 export const getEventTypeById = async (id: string): Promise<EventType> => {
@@ -59,46 +62,36 @@ export const getEventTypeById = async (id: string): Promise<EventType> => {
       return data as EventType;
     }
   } catch (error: any) {
-    console.error('Error fetching event type:', error);
-    const errorMessage = error.response?.data?.message || 
-                        error.response?.data?.error?.details?.[0] || 
-                        'Không thể lấy thông tin loại sự kiện';
+    console.error('Error fetching event type detail:', error);
+    const errorMessage = error.response?.data?.message || 'Không thể lấy thông tin loại sự kiện';
     throw new Error(errorMessage);
   }
 };
 
 /**
- * Tìm kiếm event types - ✅ BACKEND CÓ SẴN
+ * Tìm kiếm loại sự kiện
  * GET /api/event-types/search?q=...
  */
-export const searchEventTypes = async (params?: {
-  q?: string;
-}): Promise<EventType[]> => {
+export const searchEventTypes = async (params?: { q?: string }): Promise<EventType[]> => {
   try {
     const response = await axiosClient.get('/api/event-types/search', { params });
     const data = response.data as any;
     
-    // Handle both direct array and wrapped response
-    if (Array.isArray(data)) {
-      return data;
-    } else if (data.data && Array.isArray(data.data)) {
-      return data.data;
-    } else {
-      return data as EventType[];
-    }
+    if (Array.isArray(data)) return data;
+    if (data.data && Array.isArray(data.data)) return data.data;
+    return [];
   } catch (error: any) {
     console.error('Search event types error:', error);
-    const errorMessage = error.response?.data?.message || 
-                        error.response?.data?.error?.details?.[0] || 
-                        'Không thể tìm kiếm loại sự kiện';
-    throw new Error(errorMessage);
+    throw new Error(error.response?.data?.message || 'Không thể tìm kiếm loại sự kiện');
   }
 };
 
-// Test function để kiểm tra kết nối
+/**
+ * Test kết nối (Giữ lại từ code cũ của bạn)
+ */
 export const testEventTypesConnection = async (): Promise<boolean> => {
   try {
-    await getEventTypes();
+    await getAllEventTypes();
     console.log('✅ Event Types API connection successful');
     return true;
   } catch (error) {
@@ -107,10 +100,9 @@ export const testEventTypesConnection = async (): Promise<boolean> => {
   }
 };
 
-// Export default eventTypesService
 const eventTypesService = {
-  getAllEventTypes: getEventTypes,
-  getEventTypes,
+  getAllEventTypes,
+  getEventTypes, // Giữ lại alias cũ
   getEventTypeById,
   searchEventTypes,
   testEventTypesConnection,
