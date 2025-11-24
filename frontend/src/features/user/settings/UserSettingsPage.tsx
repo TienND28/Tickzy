@@ -23,7 +23,9 @@ const UserSettingsPage: React.FC = () => {
     gender: user?.gender || "Male",
   });
 
-  const [avatarPreview, setAvatarPreview] = useState<string | null>(userAvatar);
+   const [avatarPreview, setAvatarPreview] = useState<string | null>(
+    user?.avatar || user?.picture || null
+  );
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
