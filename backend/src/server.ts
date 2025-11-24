@@ -27,8 +27,6 @@ import emailRouter from "./routes/email.route";
 import chatRouter from "./routes/chat.routes";
 import sessionRouter from "./routes/session.route";
 
-import sessionRouter from "./routes/session.route";
-
 const app = express();
 const httpServer = createServer(app);
 

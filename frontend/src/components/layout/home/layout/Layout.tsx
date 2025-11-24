@@ -2,7 +2,7 @@ import React, { useEffect } from "react";
 import Header from '../header/Header';
 import Footer from '../footer/Footer';
 import { Outlet, useLocation } from "react-router-dom";
-import "./layout.scss";
+import "./Layout.scss";
 
 
 const Layout: React.FC = () => {

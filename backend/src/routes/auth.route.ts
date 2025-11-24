@@ -13,6 +13,20 @@ router.post("/logout", logout);
 router.get('/google/start', googleStart);
 router.get('/google/callback', googleCallback);
 
+// Redirect verify-email từ /api/auth/verify-email?token=... sang /api/email/verify/:token
+// Để tương thích với link verify email đã gửi
+router.get('/verify-email', (req, res) => {
+  const token = req.query.token as string;
+  if (token) {
+    // Redirect đến route verify đúng
+    return res.redirect(`/api/email/verify/${token}`);
+  }
+  return res.status(400).json({
+    status: false,
+    message: "Missing verification token",
+  });
+});
+
 //get,post, put, delete
 router.get('/sessions', protectRoute, getSessions);
 
