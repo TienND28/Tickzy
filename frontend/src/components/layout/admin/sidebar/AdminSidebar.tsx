@@ -48,6 +48,13 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
       icon: '🏷️', // Tag icon for event types
       path: '/admin/event-types',
       tooltip: 'Quản lý loại sự kiện'
+    },
+    {
+      id: 'venues',
+      title: 'Địa điểm',
+      icon: '📍', // Location icon for venues
+      path: '/admin/venues',
+      tooltip: 'Quản lý địa điểm'
     }
   ];
 
