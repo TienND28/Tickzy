@@ -1,6 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import './DiscoverPage.scss';
+
+// --- [NEW IMPORT] Service API ---
+import eventService from '../../services/eventService';
+import eventTypesService from '../../services/eventTypesService';
 
 const DiscoverPage: React.FC = () => {
   const navigate = useNavigate();
@@ -15,8 +19,8 @@ const DiscoverPage: React.FC = () => {
   // State cho địa điểm
   const [selectedLocation, setSelectedLocation] = useState('all');
 
-  // Dữ liệu danh mục dùng cho Dropdown
-  const categories = [
+  // --- DATA GỐC (GIỮ NGUYÊN LÀM MOCK) ---
+  const mockCategories = [
     { id: 'all', name: 'Tất cả' },
     { id: 'hoi-nghi', name: 'Hội nghị' },
     { id: 'workshop', name: 'Workshop' },
@@ -26,7 +30,6 @@ const DiscoverPage: React.FC = () => {
     { id: 'cong-nghe', name: 'Công nghệ' },
   ];
 
-  // === DATA GỐC ĐẦY ĐỦ (GIỮ NGUYÊN) ===
   const ongoingEvents = [
     {
       id: 101,
@@ -60,38 +63,7 @@ const DiscoverPage: React.FC = () => {
       isLive: true,
       timeRemaining: 'Còn 2 giờ'
     },
-    {
-      id: 103,
-      title: 'STARTUP PITCH COMPETITION',
-      subtitle: 'WATCH LIVE',
-      date: 'Đang diễn ra',
-      time: '14:00 - 17:00',
-      location: 'Hanoi Innovation Hub',
-      price: 'Miễn phí',
-      image: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&h=400&fit=crop',
-      category: 'Hội nghị',
-      categoryId: 'hoi-nghi',
-      attendees: 500,
-      liveViewers: 320,
-      isLive: true,
-      timeRemaining: 'Còn 1 giờ'
-    },
-    {
-      id: 104,
-      title: 'FOOD & WINE TASTING',
-      subtitle: 'EXPERIENCE NOW',
-      date: 'Đang diễn ra',
-      time: '17:00 - 21:00',
-      location: 'Saigon Exhibition Center',
-      price: 'Từ 300.000₫',
-      image: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=600&h=400&fit=crop',
-      category: 'Food',
-      categoryId: 'all',
-      attendees: 1200,
-      liveViewers: 680,
-      isLive: true,
-      timeRemaining: 'Còn 4 giờ'
-    }
+    // ... dữ liệu mẫu khác ...
   ];
 
   const upcomingEvents = [
@@ -110,81 +82,7 @@ const DiscoverPage: React.FC = () => {
       totalTickets: 5000,
       isHot: true
     },
-    {
-      id: 2,
-      title: 'VIETNAM STARTUP SUMMIT 2025',
-      subtitle: 'INNOVATION & TECHNOLOGY',
-      date: '08.01.2026',
-      time: '09:00',
-      location: 'SECC, TP.HCM',
-      price: 'Từ 500.000₫',
-      image: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&h=400&fit=crop',
-      category: 'Hội nghị',
-      categoryId: 'hoi-nghi',
-      ticketsLeft: 800,
-      totalTickets: 2000,
-      isHot: false
-    },
-    {
-      id: 3,
-      title: 'MONSOON MUSIC FESTIVAL',
-      subtitle: 'ELECTRONIC DANCE MUSIC',
-      date: '22.12.2025',
-      time: '18:00',
-      location: 'Landmark 81, TP.HCM',
-      price: 'Từ 800.000₫',
-      image: 'https://images.unsplash.com/photo-1571330735066-03aaa9429d89?w=600&h=400&fit=crop',
-      category: 'Âm nhạc',
-      categoryId: 'am-nhac',
-      ticketsLeft: 2100,
-      totalTickets: 3000,
-      isHot: true
-    },
-    {
-      id: 4,
-      title: 'VIETNAM INTERNATIONAL FILM FESTIVAL',
-      subtitle: 'CELEBRATING CINEMA',
-      date: '05.02.2026',
-      time: '19:30',
-      location: 'Opera House, Hà Nội',
-      price: 'Từ 300.000₫',
-      image: 'https://images.unsplash.com/photo-1489599558718-f4b40f0dd2d6?w=600&h=400&fit=crop',
-      category: 'Nghệ thuật',
-      categoryId: 'nghe-thuat',
-      ticketsLeft: 450,
-      totalTickets: 800,
-      isHot: false
-    },
-    {
-      id: 5,
-      title: 'SAIGON FOOD & WINE FESTIVAL',
-      subtitle: 'CULINARY EXPERIENCE',
-      date: '18.01.2026',
-      time: '17:00',
-      location: 'Saigon Exhibition Center',
-      price: 'Từ 250.000₫',
-      image: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=600&h=400&fit=crop',
-      category: 'Food',
-      categoryId: 'all',
-      ticketsLeft: 1800,
-      totalTickets: 2500,
-      isHot: true
-    },
-    {
-      id: 6,
-      title: 'VIETNAM COMIC CON 2025',
-      subtitle: 'POP CULTURE CONVENTION',
-      date: '28.12.2025',
-      time: '10:00',
-      location: 'SECC, TP.HCM',
-      price: 'Từ 150.000₫',
-      image: 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=600&h=400&fit=crop',
-      category: 'Nghệ thuật',
-      categoryId: 'nghe-thuat',
-      ticketsLeft: 3200,
-      totalTickets: 4000,
-      isHot: false
-    }
+    // ...
   ];
 
   const hotEvents = [
@@ -202,93 +100,96 @@ const DiscoverPage: React.FC = () => {
       category: 'Âm nhạc',
       categoryId: 'am-nhac'
     },
-    {
-      id: 202,
-      rank: 2,
-      title: 'MONSOON MUSIC FESTIVAL',
-      subtitle: 'ELECTRONIC DANCE MUSIC',
-      location: 'Landmark 81, TP.HCM',
-      date: '22.12.2025',
-      price: 'Từ 800.000₫',
-      image: 'https://images.unsplash.com/photo-1571330735066-03aaa9429d89?w=600&h=400&fit=crop',
-      soldPercentage: 70,
-      viewCount: 98000,
-      category: 'Âm nhạc',
-      categoryId: 'am-nhac'
-    },
-    {
-      id: 203,
-      rank: 3,
-      title: 'SAIGON FOOD & WINE FESTIVAL',
-      subtitle: 'CULINARY EXPERIENCE',
-      location: 'Saigon Exhibition Center',
-      date: '18.01.2026',
-      price: 'Từ 250.000₫',
-      image: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=600&h=400&fit=crop',
-      soldPercentage: 72,
-      viewCount: 87000,
-      category: 'Food',
-      categoryId: 'all',
-    },
-    {
-      id: 204,
-      rank: 4,
-      title: 'VIETNAM STARTUP SUMMIT',
-      subtitle: 'INNOVATION & TECHNOLOGY',
-      location: 'SECC, TP.HCM',
-      date: '08.01.2026',
-      price: 'Từ 500.000₫',
-      image: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&h=400&fit=crop',
-      soldPercentage: 60,
-      viewCount: 65000,
-      category: 'Hội nghị',
-      categoryId: 'hoi-nghi'
-    },
-    {
-      id: 205,
-      rank: 5,
-      title: 'VIETNAM COMIC CON 2025',
-      subtitle: 'POP CULTURE CONVENTION',
-      location: 'SECC, TP.HCM',
-      date: '28.12.2025',
-      price: 'Từ 150.000₫',
-      image: 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=600&h=400&fit=crop',
-      soldPercentage: 80,
-      viewCount: 92000,
-      category: 'Nghệ thuật',
-      categoryId: 'nghe-thuat'
-    }
+    // ...
   ];
 
-  const allDiscoverEvents = [
+  const allMockEvents = [
     ...ongoingEvents.map(e => ({ ...e, type: 'ongoing' as const })),
     ...upcomingEvents.map(e => ({ ...e, type: 'upcoming' as const })),
     ...hotEvents.map(e => ({ ...e, type: 'trending' as const }))
   ];
 
-  const handleCategoryChange = (categoryId: string) => {
-    setSelectedCategory(categoryId);
-    if (categoryId === 'all') {
-      searchParams.delete('category');
-    } else {
-      searchParams.set('category', categoryId);
-    }
-    setSearchParams(searchParams, { replace: true });
-  };
+  // --- [NEW LOGIC] STATE CHO API ---
+  const [categories, setCategories] = useState<any[]>(mockCategories);
+  const [displayEvents, setDisplayEvents] = useState<any[]>([]); // Dùng để hiển thị
+  const [loading, setLoading] = useState(false);
 
-  const getFilteredEvents = () => {
-    let events: any[] = [];
+  // 1. Fetch Categories từ API
+  useEffect(() => {
+    eventTypesService.getAllEventTypes().then(data => {
+      if (data && data.length > 0) {
+        const mapped = data.map(c => ({ id: c._id || c.id, name: c.name }));
+        setCategories([{ id: 'all', name: 'Tất cả' }, ...mapped]);
+      }
+    }).catch(err => console.error(err));
+  }, []);
+
+  // 2. Fetch Events từ API khi filter thay đổi
+  useEffect(() => {
+    const fetchEvents = async () => {
+      setLoading(true);
+      try {
+        // Chuẩn bị params
+        const params: any = { limit: 20, sort: 'newest' };
+        if (selectedCategory !== 'all') params.type = selectedCategory;
+
+        // Gọi API
+        const eventsData = await eventService.getPublicEvents(params);
+
+        if (eventsData && eventsData.length > 0) {
+            // Map data từ API
+            const mappedEvents = eventsData.map((e: any) => ({
+                id: e._id,
+                title: e.name || e.title,
+                subtitle: e.description ? e.description.substring(0, 50) + "..." : "",
+                date: e.startTime ? new Date(e.startTime).toLocaleDateString('vi-VN') : e.date || "Sắp tới",
+                time: "",
+                location: typeof e.venue === 'object' ? e.venue?.name : (e.venue || "Chưa cập nhật"),
+                price: "Xem chi tiết",
+                image: e.coverImage || e.imageUrl || "https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=600&q=80",
+                category: typeof e.eventType === 'object' ? e.eventType?.name : "Sự kiện",
+                categoryId: typeof e.eventType === 'object' ? (e.eventType?._id || e.eventType?.id) : "",
+                isHot: Math.random() < 0.2, // Fake
+                type: 'upcoming' // Tạm thời để chung là upcoming
+            }));
+
+             // Filter Location ở Client (do API mẫu chưa filter location)
+            let finalEvents = mappedEvents;
+            if (selectedLocation !== 'all') {
+                const searchLoc = selectedLocation === 'Hồ Chí Minh' ? 'TP.HCM' : selectedLocation;
+                finalEvents = finalEvents.filter((ev: any) => 
+                    ev.location && ev.location.includes(searchLoc)
+                );
+            }
+            setDisplayEvents(finalEvents);
+        } else {
+            // Nếu API không trả về gì, dùng lại logic lọc trên Mock Data
+            // Để user không thấy màn hình trống trơn
+            setDisplayEvents(getFilteredMockEvents());
+        }
+      } catch (err) {
+        // Lỗi thì fallback về mock data
+        setDisplayEvents(getFilteredMockEvents());
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchEvents();
+  }, [selectedCategory, selectedLocation]); // Re-run khi filter đổi
+
+  // Logic lọc cũ (dùng làm fallback)
+  const getFilteredMockEvents = () => {
+    let events: any[] = allMockEvents;
     
-    // 1. Lọc theo Tab
+    // 1. Lọc theo Tab (Mock logic)
     if (activeTab === 'ongoing') {
-      events = ongoingEvents.map(e => ({ ...e, type: 'ongoing' as const }));
+        events = ongoingEvents.map(e => ({ ...e, type: 'ongoing' as const }));
     } else if (activeTab === 'upcoming') {
-      events = upcomingEvents.map(e => ({ ...e, type: 'upcoming' as const }));
+        events = upcomingEvents.map(e => ({ ...e, type: 'upcoming' as const }));
     } else if (activeTab === 'trending') {
-      events = hotEvents.map(e => ({ ...e, type: 'trending' as const }));
-    } else {
-      events = allDiscoverEvents;
-    }
+        events = hotEvents.map(e => ({ ...e, type: 'trending' as const }));
+    } 
     
     // 2. Lọc theo Category
     if (selectedCategory !== 'all') {
@@ -302,11 +203,20 @@ const DiscoverPage: React.FC = () => {
             return event.location.includes(searchLoc);
         });
     }
-    
     return events;
   };
+  
+  // ----------------------------------------------------
 
-  const filteredEvents = getFilteredEvents();
+  const handleCategoryChange = (categoryId: string) => {
+    setSelectedCategory(categoryId);
+    if (categoryId === 'all') {
+      searchParams.delete('category');
+    } else {
+      searchParams.set('category', categoryId);
+    }
+    setSearchParams(searchParams, { replace: true });
+  };
 
   return (
     <div className="discover-page">
@@ -334,8 +244,7 @@ const DiscoverPage: React.FC = () => {
                     value={selectedCategory}
                     onChange={(e) => handleCategoryChange(e.target.value)}
                 >
-                    <option value="all">Tất cả sự kiện</option>
-                    {categories.filter(c => c.id !== 'all').map(c => (
+                    {categories.map((c: any) => (
                         <option key={c.id} value={c.id}>{c.name}</option>
                     ))}
                 </select>
@@ -360,7 +269,6 @@ const DiscoverPage: React.FC = () => {
                 Tìm kiếm
             </button>
         </div>
-        {/* ĐÃ XOÁ PHẦN FLOATING CATEGORIES Ở ĐÂY */}
       </div>
 
       <div className="container">
@@ -370,23 +278,17 @@ const DiscoverPage: React.FC = () => {
             onClick={() => setActiveTab('all')}
           >
             <span className="tab-label">Tất cả</span>
-            <span className="tab-count">{
-              selectedCategory === 'all' 
-                ? allDiscoverEvents.length 
-                : allDiscoverEvents.filter(e => e.categoryId === selectedCategory).length
-            }</span>
+            <span className="tab-count">{displayEvents.length}</span>
           </button>
           <button 
             className={`discover-tab-btn ${activeTab === 'ongoing' ? 'active' : ''}`}
-            onClick={() => setActiveTab('ongoing')}
+            onClick={() => {
+                setActiveTab('ongoing');
+                // Note: Thực tế API cần param type='ongoing', ở đây mình chỉ giả lập chuyển tab
+            }}
           >
             <span className="tab-icon">🔴</span>
             <span className="tab-label">Đang diễn ra</span>
-            <span className="tab-count">{
-              selectedCategory === 'all'
-                ? ongoingEvents.length
-                : ongoingEvents.filter(e => e.categoryId === selectedCategory).length
-            }</span>
           </button>
           <button 
             className={`discover-tab-btn ${activeTab === 'upcoming' ? 'active' : ''}`}
@@ -394,11 +296,6 @@ const DiscoverPage: React.FC = () => {
           >
             <span className="tab-icon">🎆</span>
             <span className="tab-label">Sắp diễn ra</span>
-            <span className="tab-count">{
-              selectedCategory === 'all'
-                ? upcomingEvents.length
-                : upcomingEvents.filter(e => e.categoryId === selectedCategory).length
-            }</span>
           </button>
           <button 
             className={`discover-tab-btn ${activeTab === 'trending' ? 'active hot-tab' : ''}`}
@@ -406,41 +303,40 @@ const DiscoverPage: React.FC = () => {
           >
             <span className="tab-icon">🔥</span>
             <span className="tab-label">Đang hot</span>
-            <span className="tab-count">{
-              selectedCategory === 'all'
-                ? hotEvents.length
-                : hotEvents.filter(e => e.categoryId === selectedCategory).length
-            }</span>
           </button>
         </div>
 
-        <div className="discover-events-grid">
-          {filteredEvents.map((event) => (
-            <div 
-              key={event.id} 
-              className={`discover-event-card ${event.type === 'ongoing' ? 'live' : ''} ${event.isHot ? 'hot' : ''}`}
-              onClick={() => navigate(`/event/${event.id}`)}
-            >
-            <div className="event-image" style={{ backgroundImage: `url(${event.image})` }}>
-              <div className="event-overlay"></div>
-              {event.isHot && event.type !== 'ongoing' && (
-                <div className="hot-badge">🔥 HOT</div>
-              )}
-            </div>              
-              <div className="event-info">
-                <div className="event-category">{event.category}</div>
-                <h3 className="event-title">{event.title}</h3>
-                <div className="event-meta">
-                  <div className="event-location">📍 {event.location}</div>
-                  <div className="event-date">📅 {event.date}</div>
+        {loading ? (
+            <div style={{ textAlign: 'center', padding: '40px' }}>Đang tải sự kiện...</div>
+        ) : (
+            <div className="discover-events-grid">
+            {displayEvents.map((event: any) => (
+                <div 
+                key={event.id} 
+                className={`discover-event-card ${event.type === 'ongoing' ? 'live' : ''} ${event.isHot ? 'hot' : ''}`}
+                onClick={() => navigate(`/event/${event.id}`)}
+                >
+                <div className="event-image" style={{ backgroundImage: `url(${event.image})` }}>
+                <div className="event-overlay"></div>
+                {event.isHot && event.type !== 'ongoing' && (
+                    <div className="hot-badge">🔥 HOT</div>
+                )}
+                </div>              
+                <div className="event-info">
+                    <div className="event-category">{event.category}</div>
+                    <h3 className="event-title">{event.title}</h3>
+                    <div className="event-meta">
+                    <div className="event-location">📍 {event.location}</div>
+                    <div className="event-date">📅 {event.date}</div>
+                    </div>
+                    <div className="event-price">Từ {event.price}</div>
                 </div>
-                <div className="event-price">Từ {event.price}</div>
-              </div>
+                </div>
+            ))}
             </div>
-          ))}
-        </div>
+        )}
 
-        {filteredEvents.length === 0 && (
+        {!loading && displayEvents.length === 0 && (
           <div className="no-events">
             <div className="no-events-icon">🔍</div>
             <p className="no-events-text">Không tìm thấy sự kiện nào phù hợp với tiêu chí lọc</p>

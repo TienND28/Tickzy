@@ -70,7 +70,6 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
           {!collapsed && (
             <div className="logo-text">
               <span className="logo-title">Tickzy</span>
-              <span className="logo-subtitle">Bảng quản trị</span>
             </div>
           )}
         </div>

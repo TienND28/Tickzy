@@ -98,8 +98,8 @@ const NotificationManagement: React.FC = () => {
         content: 'Cảm ơn bạn đã tham gia sự kiện React Workshop. Chúng tôi hy vọng bạn đã có trải nghiệm tuyệt vời!',
         image: 'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=1200&q=60',
         type: 'success',
-        target: 'specific',
-        recipients: ['user1', 'user2', 'user3'],
+        target: 'organizer',
+        recipients: [],
         status: 'draft',
         createdAt: '2024-10-18'
       }
@@ -154,12 +154,23 @@ const NotificationManagement: React.FC = () => {
     if (selectedNotification) {
       console.log('Editing notification from detail:', selectedNotification);
       setEditingNotification(selectedNotification);
+        // Convert target để hiển thị trong dropdown
+      // Nếu là 'specific', hiển thị 'all' trong dropdown nhưng giữ recipients
+      let targetValue: 'all' | 'organizer' | 'attendee' = 'all';
+      if (selectedNotification.target === 'organizer') {
+        targetValue = 'organizer';
+      } else if (selectedNotification.target === 'attendee') {
+        targetValue = 'attendee';
+      } else {
+        // 'all' hoặc 'specific' đều hiển thị 'all' trong dropdown
+        targetValue = 'all';
+      }
       setForm({ 
         title: selectedNotification.title, 
         content: selectedNotification.content, 
         image: selectedNotification.image || '', 
-        target: selectedNotification.target === 'specific' ? 'all' : selectedNotification.target as 'all' | 'organizer' | 'attendee',
-        selectedUsers: selectedNotification.recipients || []
+        target: targetValue,
+        selectedUsers: selectedNotification.recipients || [] // Giữ nguyên recipients để sau này lưu lại đúng
       });
       // Convert images to ImageFile format
       const images: ImageFile[] = [];
@@ -204,12 +215,23 @@ const NotificationManagement: React.FC = () => {
   const openEdit = (n: Notification) => {
     console.log('Opening edit for notification:', n);
     setEditingNotification(n);
+    // Convert target để hiển thị trong dropdown
+    // Nếu là 'specific', hiển thị 'all' trong dropdown nhưng giữ recipients
+    let targetValue: 'all' | 'organizer' | 'attendee' = 'all';
+    if (n.target === 'organizer') {
+      targetValue = 'organizer';
+    } else if (n.target === 'attendee') {
+      targetValue = 'attendee';
+    } else {
+      // 'all' hoặc 'specific' đều hiển thị 'all' trong dropdown
+      targetValue = 'all';
+    }
     setForm({ 
       title: n.title, 
       content: n.content, 
       image: n.image || '', 
-      target: n.target === 'specific' ? 'all' : n.target as 'all' | 'organizer' | 'attendee',
-      selectedUsers: n.recipients || []
+      target: targetValue,
+      selectedUsers: n.recipients || [] // Giữ nguyên recipients để sau này lưu lại đúng
     });
     // Convert images to ImageFile format
     const images: ImageFile[] = [];
@@ -264,6 +286,28 @@ const NotificationManagement: React.FC = () => {
     const finalImage = imageUrls[0] || form.image;
     
     if (editingNotification) {
+      // Xác định target cuối cùng:
+      // - Nếu form.target là 'all' và có selectedUsers → 'specific'
+      // - Nếu form.target là 'all' và không có selectedUsers → 'all'
+      // - Nếu form.target là 'organizer' → 'organizer'
+      // - Nếu form.target là 'attendee' → 'attendee'
+      // - Nếu ban đầu là 'specific' và vẫn có selectedUsers → 'specific'
+      let finalTarget: 'all' | 'organizer' | 'attendee' | 'specific' = form.target as 'all' | 'organizer' | 'attendee';
+      
+      if (form.target === 'all') {
+        if (form.selectedUsers.length > 0) {
+          // Có selectedUsers → 'specific'
+          finalTarget = 'specific';
+        } else {
+          // Không có selectedUsers → 'all'
+          finalTarget = 'all';
+        }
+      } else if (form.target === 'organizer') {
+        finalTarget = 'organizer';
+      } else if (form.target === 'attendee') {
+        finalTarget = 'attendee';
+      }
+      
       setNotifications(prev => prev.map(n => n.id === editingNotification.id ? {
         ...n,
         title: form.title,
@@ -271,8 +315,8 @@ const NotificationManagement: React.FC = () => {
         type: editingNotification.type, // Giữ type cũ khi edit
         image: finalImage,
         images: imageUrls.length > 0 ? imageUrls : undefined,
-        target: form.target,
-        recipients: form.selectedUsers,
+        target: finalTarget,
+        recipients: form.selectedUsers.length > 0 ? form.selectedUsers : [], // Đảm bảo recipients đúng
       } : n));
     } else {
       const newN: Notification = {
@@ -282,8 +326,8 @@ const NotificationManagement: React.FC = () => {
         image: finalImage,
         images: imageUrls.length > 0 ? imageUrls : undefined,
         type: 'info', // Mặc định là 'info' khi tạo mới
-        target: form.target,
-        recipients: form.selectedUsers,
+        target: form.target as 'all' | 'organizer' | 'attendee' | 'specific', // Đảm bảo type đúng
+        recipients: form.selectedUsers.length > 0 ? form.selectedUsers : [], // Đảm bảo recipients đúng
         status: 'draft',
         createdAt: new Date().toISOString().split('T')[0]
       };

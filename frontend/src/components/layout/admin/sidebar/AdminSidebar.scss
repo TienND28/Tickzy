@@ -4,7 +4,7 @@
   top: 0;
   width: 200px;
   height: 100vh;
-  background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+  background: #000000;
   color: white;
   display: flex;
   flex-direction: column;
@@ -264,11 +264,11 @@
   }
 }
 
-// Dark theme adjustments - Keep sidebar bright purple in dark mode - scoped to admin layout
+// Dark theme adjustments - Keep sidebar black in dark mode - scoped to admin layout
 .admin-layout[data-theme="dark"] {
   .admin-sidebar {
-    // Keep the original bright purple gradient in dark mode
-    background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+    // Keep the black background in dark mode
+    background: #000000;
     
     .sidebar-header .logo-text {
       .logo-title { color: #ffffff; }
@@ -313,12 +313,12 @@
   }
 }
 
-// Dark theme - Keep sidebar gradient unchanged - scoped to admin layout
+// Dark theme - Keep sidebar black - scoped to admin layout
 .admin-layout[data-theme="dark"],
 .admin-layout.dark-theme {
   .admin-sidebar {
-    // Keep the original purple gradient background
-    background: linear-gradient(180deg, #667eea 0%, #764ba2 100%) !important;
+    // Keep the black background
+    background: #000000 !important;
     color: white !important;
     
     // Ensure all text remains white
