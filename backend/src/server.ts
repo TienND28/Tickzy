@@ -27,6 +27,7 @@ import chatRouter from "./routes/chat.routes";
 import sessionRouter from "./routes/session.route";
 import walletRoutes from "./routes/user/wallet.route";
 import { payosWebhookRoutes } from "./routes/payos.routes";
+import notificationRoutes from "./routes/notification.route";
 
 const app = express();
 const httpServer = createServer(app);
@@ -48,7 +49,9 @@ app.use(express.json());
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 20,
-  message: { error: "Too many authentication attempts, please try again later" },
+  message: {
+    error: "Too many authentication attempts, please try again later",
+  },
   standardHeaders: true,
   legacyHeaders: false,
 });
@@ -69,6 +72,7 @@ app.use("/api/event-types", eventTypeRouter);
 app.use("/api/events", eventRouter);
 app.use("/api/user", walletRoutes);
 app.use("/api/sessions", sessionRouter);
+app.use("/api/notifications", notificationRoutes);
 
 app.get("/", (_req, res) => {
   res.json({ message: "Event Management System API is running" });
