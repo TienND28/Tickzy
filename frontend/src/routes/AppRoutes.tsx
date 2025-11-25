@@ -1,7 +1,6 @@
 import React from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import ResetPasswordPage from "../features/auth/reset-password/ResetPasswordPage";
-
 import HomePage from "../pages/home/HomePage";
 import Layout from "../components/layout/home/layout/Layout";
 import ScrollToTop from "../components/ScrollToTop";

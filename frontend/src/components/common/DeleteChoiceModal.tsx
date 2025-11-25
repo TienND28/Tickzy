@@ -24,9 +24,7 @@ const DeleteChoiceModal: React.FC<Props> = ({ visible, onCancel, onChooseDeleteS
                 // default confirm button triggers single delete — we will map via callbacks by closing this modal and calling the chosen callback externally.
                 // To keep behavior simple, do nothing here. The UI should call the specific handler when user clicks option buttons below.
             }}
-        >
-            {/* Note: ConfirmModal doesn't support children; keep this as a wrapper placeholder in case of future expansion. */}
-        </ConfirmModal>
+        /> // <--- SỬA LẠI Ở ĐÂY: Dùng thẻ tự đóng, bỏ đoạn comment bên trong đi để hết lỗi
     );
 };
 
