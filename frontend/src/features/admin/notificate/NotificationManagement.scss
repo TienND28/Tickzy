@@ -4,14 +4,6 @@
   min-height: 100vh;
 }
 
-// Dark mode for main container
-.admin-layout[data-theme="dark"] .notification-management,
-.dark-theme .notification-management,
-.notification-management.dark-theme {
-  background: #0f0f0f !important;
-  color: #ffffff !important;
-}
-
 // Search and Filters Section
 .search-filter-wrapper {
   display: flex;
@@ -122,51 +114,6 @@
   }
 }
 
-// Dark mode for filters section
-.admin-layout[data-theme="dark"] .filters-section,
-.dark-theme .filters-section,
-.notification-management.dark-theme .filters-section {
-  background: #1a1a1a !important;
-  border-color: #374151 !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3) !important;
-
-  .search-box {
-    .search-input {
-      background: #2a2a2a !important;
-      border-color: #4b5563 !important;
-      color: #ffffff !important;
-
-      &:focus {
-        background: #374151 !important;
-        border-color: #667eea !important;
-        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2) !important;
-      }
-
-      &::placeholder {
-        color: #9ca3af !important;
-      }
-    }
-
-    .search-icon {
-      color: #9ca3af !important;
-    }
-  }
-
-  .filter-group {
-    .filter-select {
-      background: #2a2a2a !important;
-      border-color: #4b5563 !important;
-      color: #ffffff !important;
-
-      &:focus {
-        background: #374151 !important;
-        border-color: #667eea !important;
-        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2) !important;
-      }
-    }
-  }
-}
-
 // Actions Bar
 .actions-bar {
   display: flex;
@@ -225,33 +172,6 @@
           height: 14px;
           stroke-width: 2.5;
           color: #ffffff;
-        }
-      }
-    }
-  }
-}
-
-// Dark mode for actions bar
-.admin-layout[data-theme="dark"] .actions-bar,
-.dark-theme .actions-bar,
-.notification-management.dark-theme .actions-bar {
-  background: #1a1a1a !important;
-  border-color: #374151 !important;
-
-  .selection-info {
-    color: #d1d5db !important;
-  }
-
-  .bulk-actions {
-    .btn {
-      &.btn-danger {
-        background: #374151 !important;
-        color: #fca5a5 !important;
-        border: 1px solid #4b5563 !important;
-
-        &:hover:not(:disabled) {
-          background: #4b5563 !important;
-          border-color: #6b7280 !important;
         }
       }
     }
@@ -509,56 +429,6 @@
   }
 }
 
-// Dark mode for notification cards
-.admin-layout[data-theme="dark"] .notification-card,
-.dark-theme .notification-card,
-.notification-management.dark-theme .notification-card {
-  background: #1a1a1a !important;
-  border-color: #374151 !important;
-  color: #ffffff !important;
-
-  &:hover {
-    border-color: #8B5CF6 !important;
-    box-shadow: 0 4px 16px rgba(139, 92, 246, 0.3) !important;
-  }
-
-  .card-content {
-    .notification-info {
-      .notification-title {
-        color: #ffffff !important;
-      }
-
-      .notification-description {
-        color: #d1d5db !important;
-      }
-
-      .notification-image {
-        img {
-          border-color: #4b5563 !important;
-          box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3) !important;
-          
-          &:hover {
-            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4) !important;
-          }
-        }
-      }
-
-        .notification-details {
-        background: #2a2a2a !important;
-        border-color: #4b5563 !important;
-
-      .detail-item {
-          color: #d1d5db !important;
-
-          .detail-icon {
-        color: #d1d5db !important;
-          }
-        }
-      }
-    }
-  }
-}
-
 // Enhanced Notification Modal - Based on Event Management Form UI
 .notification-modal-overlay {
   position: fixed;
@@ -568,138 +438,162 @@
   bottom: 0;
   background: rgba(0, 0, 0, 0.6);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
+  padding-top: 5vh;
   z-index: 1000;
   animation: fadeIn 0.3s ease;
 }
 
 .notification-modal {
-  background: linear-gradient(135deg, #f3f0ff 0%, #e9d5ff 100%);
-  border-radius: 28px;
+  background: #ffffff !important; // Màu trắng
+  background-image: none !important; // Bỏ gradient
+  border-radius: 20px;
   box-shadow: 
-    0 32px 64px rgba(139, 92, 246, 0.15),
-    0 16px 32px rgba(139, 92, 246, 0.1);
-  max-width: 900px;
-  width: 95%;
-  max-height: none; // show full content without inner scroll
-  overflow: visible;
+    0 4px 6px rgba(0, 0, 0, 0.1),
+    0 2px 4px rgba(0, 0, 0, 0.06); // Shadow xám thay vì tím
+  max-width: 800px;
+  width: 90%;
+  max-height: 85vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
   animation: modalSlideIn 0.4s ease;
-}
-
-// Dark mode for notification modal
-.admin-layout[data-theme="dark"] .notification-modal,
-.dark-theme .notification-modal,
-.notification-management.dark-theme .notification-modal {
-  background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%) !important;
-  box-shadow: 
-    0 32px 64px rgba(0, 0, 0, 0.6),
-    0 16px 32px rgba(0, 0, 0, 0.4) !important;
+  
+  // Ensure footer is always visible
+  .notification-modal-header {
+    display: flex !important; // Hiển thị header
+    flex-shrink: 0;
+  }
+  
+  .notification-modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  
+  .notification-modal-footer {
+    flex-shrink: 0;
+  }
 }
 
 .notification-modal-header {
-  background: linear-gradient(135deg, #5B21B6 0%, #7C3AED 25%, #A855F7 50%, #C084FC 75%, #DDD6FE 100%);
-  color: white;
-  padding: 32px;
-  border-radius: 28px 28px 0 0;
-  display: flex;
+  display: flex !important; // Hiển thị header
   align-items: center;
   justify-content: space-between;
+  padding: 16px 20px !important;
+  background: #000000 !important; // Nền đen
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important; // Đường phân cách mỏng
+  border-radius: 20px 20px 0 0; // Bo tròn góc trên
   position: relative;
-  overflow: hidden;
-  margin-top: 4px;
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: linear-gradient(90deg, #5B21B6 0%, #7C3AED 25%, #A855F7 50%, #C084FC 75%, #DDD6FE 100%);
-    border-radius: 28px 28px 0 0;
-  }
+  z-index: 10;
 }
 
 .modal-title-section {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 12px;
   position: relative;
   z-index: 2;
+  flex: 1;
 
   .modal-icon {
-    width: 60px;
-    height: 60px;
-    background: rgba(255, 255, 255, 0.2);
-    border-radius: 16px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 28px;
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.3);
+    display: none; // Ẩn icon
   }
 
   .modal-title-content {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    .header-icon {
+      width: 20px;
+      height: 20px;
+      color: #ffffff !important; // Icon màu trắng
+      stroke: #ffffff !important; // Stroke màu trắng
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
     h3 {
-      font-size: 28px;
-      font-weight: 800;
-      margin: 0 0 8px 0;
-      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0;
+      color: #ffffff !important; // Chữ trắng
+      font-family: 'Poppins', sans-serif;
     }
 
     p {
-      font-size: 16px;
-      margin: 0;
-      opacity: 0.9;
+      display: none; // Ẩn mô tả phụ
     }
   }
 }
 
 .close-btn {
-  position: absolute;
-  top: 24px;
-  right: 24px;
-  background: rgba(255, 255, 255, 0.2);
+  position: relative;
+  background: transparent !important;
   border: none;
-  border-radius: 50%;
-  width: 40px;
-  height: 40px;
-  color: white;
-  font-size: 18px;
-  cursor: pointer;
-  display: flex;
+  display: flex !important; // Hiển thị nút đóng
   align-items: center;
   justify-content: center;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  color: #ffffff !important; // Icon trắng
+  font-size: 18px;
+  cursor: pointer;
   transition: all 0.2s ease;
   z-index: 3;
+  padding: 0;
+  flex-shrink: 0;
+
+  .close-icon {
+    color: #ffffff !important;
+    font-weight: 300;
+  }
 
   &:hover {
-    background: rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.1) !important;
     transform: scale(1.1);
+  }
+
+  &:active {
+    background: rgba(255, 255, 255, 0.2) !important;
   }
 }
 
 .notification-modal-body {
-  padding: 28px 32px; // tighter padding to reduce height
-  background: linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%);
+  padding: 16px 20px; // tighter padding to reduce height
+  background: #ffffff !important; // Màu trắng
+  background-image: none !important; // Bỏ gradient
   color: #1a202c;
   position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
 
   .form-section {
-    display: grid;
-    grid-template-columns: 1fr; // stack
-    gap: 20px;
-  }
-}
+    &.split-layout {
+      display: grid;
+      grid-template-columns: 40% 60%;
+      gap: 24px;
+      align-items: start;
 
-// Dark mode for notification modal body
-.admin-layout[data-theme="dark"] .notification-modal-body,
-.dark-theme .notification-modal-body,
-.notification-management.dark-theme .notification-modal-body {
-  background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%) !important;
-  color: #ffffff !important;
+      @media (max-width: 768px) {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+    }
+
+    .form-column {
+      display: flex;
+      flex-direction: column;
+      gap: 12px; // Giảm gap để các phần gần nhau hơn
+    }
+  }
 }
 
 .form-group {
@@ -710,10 +604,13 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-family: 'Poppins', sans-serif;
+  font-size: 13px;
   font-weight: 600;
   color: #374151;
   margin-bottom: 8px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
 
   .label-icon {
     font-size: 18px;
@@ -722,28 +619,63 @@
   }
 }
 
-// Dark mode for form labels
-.admin-layout[data-theme="dark"] .form-label,
-.dark-theme .form-label,
-.notification-management.dark-theme .form-label {
-  color: #d1d5db !important;
-}
-
 .input-wrapper {
   position: relative;
+
+  .char-count {
+    position: absolute;
+    top: -18px;
+    right: 0;
+    font-size: 10px;
+    color: rgba(156, 163, 175, 0.6);
+    background: transparent;
+    padding: 0;
+    border-radius: 0;
+    pointer-events: none;
+    z-index: 1;
+    white-space: nowrap;
+  }
+  
+  // Đặc biệt cho textarea-wrapper để tính toán chính xác với scrollbar
+  &.textarea-wrapper {
+    padding-right: 0; // Đảm bảo không có padding thừa
+    
+    .char-count {
+      right: 30px !important; // Tăng khoảng cách lớn hơn: scrollbar (8px) + padding (10px) + buffer (12px) = 30px
+      transform: translateX(0); // Đảm bảo không bị transform
+    }
+  }
+
+  .error-message {
+    margin-top: 4px;
+    font-size: 12px;
+    color: #dc2626;
+  }
+
+  .form-input.error,
+  .form-textarea.error {
+    border-color: #dc2626;
+    
+    &:focus {
+      border-color: #dc2626;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
+    }
+  }
 }
 
-.form-input, .form-textarea {
+.form-input {
   width: 100%;
   padding: 10px 14px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #d1d5db !important; // Border đậm hơn để nổi bật
   border-radius: 6px;
-  background: #ffffff;
+  background: #ffffff !important;
   font-size: 13px;
   outline: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important; // Shadow nhẹ để nổi bật
 
   &:focus {
-    border-color: #e2e8f0;
+    border-color: #9ca3af !important; // Border đậm hơn khi focus
+    box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.05), 0 2px 4px rgba(0, 0, 0, 0.1) !important; // Shadow rõ hơn khi focus
     background: #ffffff;
     box-shadow: none;
   }
@@ -753,31 +685,105 @@
   }
 }
 
-// Dark mode for form inputs
-.admin-layout[data-theme="dark"] .form-input,
-.admin-layout[data-theme="dark"] .form-textarea,
-.dark-theme .form-input,
-.dark-theme .form-textarea,
-.notification-management.dark-theme .form-input,
-.notification-management.dark-theme .form-textarea {
-  background: #2a2a2a !important;
-  border-color: #4b5563 !important;
-  color: #ffffff !important;
-
-  &:focus {
-    background: #374151 !important;
-    border-color: #8B5CF6 !important;
-    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2) !important;
-  }
-
-  &::placeholder {
-    color: #9ca3af !important;
-  }
+.textarea-wrapper {
+  position: relative;
 }
 
 .form-textarea {
-  resize: vertical;
-  min-height: 100px;
+  width: 100%;
+  padding: 10px 14px 40px 14px; // padding-bottom: 40px để có khoảng trống cho icon ở góc phải
+  border: 1px solid #d1d5db !important; // Border đậm hơn để nổi bật
+  border-radius: 6px;
+  background: #ffffff !important;
+  font-size: 14px;
+  font-family: 'Poppins', sans-serif;
+  line-height: 1.6;
+  outline: none;
+  resize: none; // Không cho resize thủ công
+  min-height: 120px; // Chiều cao tối thiểu
+  max-height: 400px; // Chiều cao tối đa trước khi xuất hiện scrollbar
+  overflow-y: auto; // Tự động hiển thị scrollbar khi vượt quá max-height
+  box-sizing: border-box;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important; // Shadow nhẹ để nổi bật
+  transition: height 0.2s ease; // Transition mượt khi auto-expand
+
+  &.auto-expand {
+    height: auto; // Cho phép auto-expand
+    overflow-y: hidden; // Ẩn scrollbar khi chưa đạt max-height
+  }
+
+  &:focus {
+    border-color: #9ca3af !important; // Border đậm hơn khi focus
+    box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.05), 0 2px 4px rgba(0, 0, 0, 0.1) !important; // Shadow rõ hơn khi focus
+    background: #ffffff !important;
+  }
+
+  &::placeholder {
+    color: #9ca3af;
+  }
+
+  &.auto-expand {
+    resize: none;
+    overflow-y: scroll; // Luôn hiển thị scrollbar
+  }
+  
+  // Custom scrollbar styling để đẹp hơn
+  &::-webkit-scrollbar {
+    width: 8px;
+  }
+  
+  // Đảm bảo scrollbar không che số đếm
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 #f1f1f1;
+  
+  &::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 4px;
+  }
+  
+  &::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 4px;
+    
+    &:hover {
+      background: #94a3b8;
+    }
+  }
+}
+
+.textarea-image-upload-btn {
+  position: absolute;
+  bottom: 8px;
+  right: 12px; // Di chuyển sang bên phải
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #000000;
+  color: #ffffff;
+  border: 2px solid #000000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  z-index: 2;
+  padding: 0;
+
+  &:hover {
+    background: #ffffff;
+    color: #000000;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
 }
 
 .input-focus-line {
@@ -797,33 +803,24 @@
 .form-select {
   width: 100%;
   padding: 10px 14px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #d1d5db !important; // Border đậm hơn để nổi bật
   border-radius: 6px;
-  background: #ffffff;
+  background: #ffffff !important;
   font-size: 13px;
   cursor: pointer;
   appearance: none;
   outline: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important; // Shadow nhẹ để nổi bật
+
+  &:focus {
+    border-color: #9ca3af !important; // Border đậm hơn khi focus
+    box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.05), 0 2px 4px rgba(0, 0, 0, 0.1) !important; // Shadow rõ hơn khi focus
+  }
 
   &:focus {
     border-color: #e2e8f0;
     background: #ffffff;
     box-shadow: none;
-  }
-}
-
-// Dark mode for form select
-.admin-layout[data-theme="dark"] .form-select,
-.dark-theme .form-select,
-.notification-management.dark-theme .form-select {
-  background: #2a2a2a !important;
-  border-color: #4b5563 !important;
-  color: #ffffff !important;
-
-  &:focus {
-    background: #374151 !important;
-    border-color: #8B5CF6 !important;
-    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2) !important;
   }
 }
 
@@ -842,66 +839,152 @@
     display: none;
   }
 
-  .file-upload-display {
-    display: block;
+  .file-upload-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    border: 2px dashed #d1d5db;
+    border-radius: 8px;
+    background: #f9fafb;
     cursor: pointer;
+    transition: all 0.2s ease;
+    text-align: center;
+    min-height: 80px;
 
-    .image-preview {
+    &:hover {
+      border-color: #6b7280; // Xám thay vì tím
+      background: #f3f4f6;
+    }
+
+    .upload-icon {
+      font-size: 24px;
+      margin-bottom: 4px;
+    }
+
+    .file-text {
+      font-size: 12px;
+      font-weight: 500;
+      color: #374151;
+      margin-bottom: 2px;
+    }
+
+    .file-hint {
+      font-size: 10px;
+      color: #9ca3af;
+    }
+  }
+
+  .image-thumbnails-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px;
+    background: #f9fafb;
+    border-radius: 6px;
+    border: 1px solid #e5e7eb;
+    margin-top: -12px; // Di chuyển lên trên nhiều hơn
+
+    .image-thumbnail-wrapper {
       position: relative;
       display: inline-block;
 
-      img {
-        width: 200px;
-        height: 120px;
+      .image-thumbnail {
+        width: 48px;
+        height: 48px;
         object-fit: cover;
-        border-radius: 8px;
-        border: 2px solid #e2e8f0;
+        border-radius: 5px;
+        border: 2px solid #e5e7eb;
+        cursor: pointer;
+        transition: all 0.2s ease;
+
+        &:hover {
+          border-color: #6b7280; // Xám thay vì tím
+          transform: scale(1.05);
+        }
       }
 
       .remove-image-btn {
         position: absolute;
-        top: -8px;
-        right: -8px;
-        width: 24px;
-        height: 24px;
-        background: #ef4444;
-        color: white;
-        border: none;
+        top: -5px;
+        right: -5px;
+        width: 16px;
+        height: 16px;
         border-radius: 50%;
-        cursor: pointer;
+        background: #dc2626;
+        color: white;
+        border: 2px solid white;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 12px;
-        z-index: 10;
+        cursor: pointer;
+        font-size: 9px;
+        transition: all 0.2s ease;
+
+        &:hover {
+          background: #b91c1c;
+          transform: scale(1.1);
+        }
       }
     }
 
-    .file-upload-placeholder {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      padding: 20px;
+    .add-image-btn {
+      width: 48px;
+      height: 48px;
       border: 2px dashed #d1d5db;
-      border-radius: 12px;
-      background: #f9fafb;
+      border-radius: 5px;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
-      transition: all 0.3s ease;
+      transition: all 0.2s ease;
+      font-size: 18px;
+      color: #6b7280;
 
       &:hover {
-        border-color: #8B5CF6;
-        background: #f0f9ff;
+        border-color: #6b7280; // Xám thay vì tím
+        color: #374151; // Xám đậm thay vì tím
+        background: #f3f4f6;
       }
+    }
+  }
 
-      .file-icon {
-        font-size: 24px;
-      }
+  .error-message {
+    margin-top: 8px;
+    font-size: 12px;
+    color: #dc2626;
+  }
 
-      .file-text {
-        font-weight: 600;
-        color: #374151;
-      }
+  .image-preview {
+    position: relative;
+    display: inline-block;
+
+    img {
+      width: 200px;
+      height: 120px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 2px solid #e2e8f0;
+    }
+
+    .remove-image-btn {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      width: 24px;
+      height: 24px;
+      background: #ef4444;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      z-index: 10;
     }
   }
 }
@@ -951,74 +1034,191 @@
 }
 
 .notification-modal-footer {
-  background: linear-gradient(135deg, #f3e8ff 0%, #e9d5ff 100%);
-  padding: 32px 40px;
-  border-radius: 0 0 28px 28px;
-  border-top: 1px solid rgba(139, 92, 246, 0.2);
-  backdrop-filter: blur(10px);
+  background: #ffffff !important; // Màu trắng hoàn toàn
+  background-image: none !important; // Bỏ gradient
+  background-color: #ffffff !important; // Đảm bảo màu trắng
+  padding: 6px 16px !important; // Giảm padding footer xuống nhỏ hơn
+  border-radius: 0 0 20px 20px;
+  border-top: 1px solid #e5e7eb !important; // Viền xám nhẹ thay vì tím
+  backdrop-filter: none !important; // Bỏ blur
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 10;
+  margin-top: auto;
+  min-height: auto !important; // Bỏ min-height để footer mỏng hơn
 }
 
-// Dark mode for notification modal footer
-.admin-layout[data-theme="dark"] .notification-modal-footer,
-.dark-theme .notification-modal-footer,
-.notification-management.dark-theme .notification-modal-footer {
-  background: linear-gradient(135deg, #2d2d2d 0%, #1a1a1a 100%) !important;
-  border-top: 1px solid rgba(139, 92, 246, 0.3) !important;
+// Đảm bảo không có gradient nào override
+.modal-footer.notification-modal-footer,
+.notification-modal .modal-footer,
+.notification-modal .notification-modal-footer {
+  background: #ffffff !important;
+  background-image: none !important;
+  background-color: #ffffff !important;
 }
 
 .footer-actions {
-  display: flex;
-  gap: 16px;
-  justify-content: flex-end;
+  display: flex !important;
+  gap: 6px; // Giảm gap giữa các nút
+  justify-content: flex-end !important; // Căn sang phải
+  align-items: center;
+  visibility: visible !important;
+  opacity: 1 !important;
+  width: fit-content; // Chỉ chiếm không gian cần thiết
+  margin-left: auto; // Đẩy sang phải
 }
 
 .btn {
-  display: flex;
+  display: flex !important;
   align-items: center;
-  gap: 8px;
-  padding: 12px 24px;
+  justify-content: center;
+  gap: 4px; // Giảm gap giữa icon và text
+  padding: 6px 12px !important; // Giảm padding để nút nhỏ hơn
   border: none;
-  border-radius: 12px;
-  font-size: 14px;
+  border-radius: 6px; // Bo tròn nhỏ hơn
+  font-size: 12px; // Giảm font size
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: all 0.2s ease; // Transition mượt mà
   outline: none;
-}
+  visibility: visible !important;
+  opacity: 1 !important;
+  height: 32px; // Chiều cao cố định để hai nút cùng size
+  min-width: 80px; // Chiều rộng tối thiểu
+  width: auto; // Tự động điều chỉnh theo nội dung nhưng tối thiểu là 80px
+  white-space: nowrap; // Không xuống dòng
 
-.btn-cancel {
-  background: #f3f4f6;
-  color: #6b7280;
-  border: 2px solid #e5e7eb;
-
-  &:hover {
-    background: #e5e7eb;
-    border-color: #d1d5db;
+  &:focus {
+    outline: 2px solid rgba(0, 0, 0, 0.2);
+    outline-offset: 2px;
   }
 }
 
-// Dark mode for cancel button
-.admin-layout[data-theme="dark"] .btn-cancel,
-.dark-theme .btn-cancel,
-.notification-management.dark-theme .btn-cancel {
-  background: #374151 !important;
-  color: #ffffff !important;
-  border: 2px solid #4b5563 !important;
+.btn-cancel {
+  background: #fee2e2; // Nền đỏ nhẹ
+  color: #dc2626; // Chữ đỏ
+  border: 1px solid #fca5a5; // Viền đỏ nhẹ
 
   &:hover {
-    background: #4b5563 !important;
-    border-color: #6b7280 !important;
+    background: #fecaca; // Nền đỏ nhẹ hơn khi hover
+    border-color: #f87171; // Viền đỏ đậm hơn
+    color: #b91c1c; // Chữ đỏ đậm hơn
+  }
+
+  &:active {
+    background: #fca5a5; // Nền đỏ đậm hơn khi click
+  }
+
+  .btn-icon {
+    color: #dc2626 !important;
+    filter: none;
+    
+    svg {
+      color: #dc2626 !important;
+      stroke: #dc2626 !important;
+      fill: #dc2626 !important;
+    }
   }
 }
 
 .btn-save {
-  background: linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%);
-  color: white;
-  box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3);
+  background: #000000 !important; // Nền đen (cố định, không có màu tím)
+  background-image: none !important; // Bỏ gradient
+  color: #ffffff !important; // Chữ trắng
+  border: 1px solid #000000 !important; // Viền đen
+  box-shadow: none !important; // Bỏ đổ bóng
+  transform: none !important; // Bỏ transform
 
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 25px rgba(139, 92, 246, 0.4);
+  &:hover:not(:disabled) {
+    background: #000000 !important; // Giữ nguyên màu đen
+    background-image: none !important; // Bỏ gradient
+    border-color: #000000 !important;
+    color: #ffffff !important; // Giữ nguyên chữ trắng
+    box-shadow: none !important; // Bỏ đổ bóng
+    transform: none !important; // Bỏ transform
+  }
+
+  &:active:not(:disabled) {
+    background: #000000 !important; // Giữ nguyên màu đen
+    background-image: none !important; // Bỏ gradient
+    color: #ffffff !important; // Giữ nguyên chữ trắng
+    transform: none !important; // Bỏ transform
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    background: #000000 !important; // Giữ màu đen khi disabled
+    background-image: none !important; // Bỏ gradient
+    color: #ffffff !important; // Giữ chữ trắng khi disabled
+  }
+
+  .btn-icon {
+    color: #ffffff !important; // Icon trắng
+    filter: brightness(0) invert(1); // Đảo màu thành trắng
+    
+    svg {
+      color: #ffffff !important;
+      stroke: #ffffff !important;
+      fill: #ffffff !important;
+    }
+  }
+}
+
+// Image Modal
+.image-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  animation: fadeIn 0.3s ease;
+
+  .image-modal-content {
+    position: relative;
+    max-width: 90vw;
+    max-height: 90vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    img {
+      max-width: 100%;
+      max-height: 90vh;
+      object-fit: contain;
+      border-radius: 8px;
+    }
+
+    .image-modal-close {
+      position: absolute;
+      top: -40px;
+      right: 0;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.9);
+      color: #000;
+      border: none;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+
+      &:hover {
+        background: #ffffff;
+        transform: scale(1.1);
+      }
+    }
   }
 }
 
@@ -1066,15 +1266,32 @@
 }
 
 .notification-detail-modal {
-  background: #2a2a2a;
-  border-radius: 20px;
-  box-shadow: 0 32px 64px rgba(0, 0, 0, 0.5);
+  background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+  border-radius: 18px;
+  box-shadow: 
+    0 20px 60px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(255, 215, 0, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
   max-width: 800px;
   width: 90%;
   max-height: 85vh;
   overflow: hidden;
-  animation: modalSlideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: modalSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
   color: #ffffff;
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: 
+      radial-gradient(circle at 20% 50%, rgba(255, 215, 0, 0.03) 0%, transparent 50%),
+      radial-gradient(circle at 80% 50%, rgba(255, 215, 0, 0.03) 0%, transparent 50%);
+    pointer-events: none;
+  }
 
   .notification-detail-header {
     background: #2a2a2a;
@@ -1134,34 +1351,41 @@
     }
     
   .notification-detail-body {
-    padding: 24px;
+    padding: 0;
     max-height: none;
     overflow: visible;
-    background: #2a2a2a;
+    background: transparent;
     color: #ffffff;
     position: relative;
 
     .close-btn {
       position: absolute;
-      top: 16px;
-      right: 16px;
-      background: #404040;
-      border: none; 
+      top: 20px;
+      right: 20px;
+      width: 38px;
+      height: 38px;
       border-radius: 50%;
-      width: 32px;
-      height: 32px;
-      color: white;
-      font-size: 16px; 
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      font-size: 18px; 
       cursor: pointer; 
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: all 0.2s ease;
-      z-index: 3;
+      transition: all 0.3s ease;
+      z-index: 10;
+      backdrop-filter: blur(10px);
         
       &:hover {
-        background: #555555;
-        transform: scale(1.1);
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(255, 215, 0, 0.3);
+        color: #ffd700;
+        transform: rotate(90deg);
+      }
+
+      &:active {
+        transform: rotate(90deg) scale(0.95);
       }
     }
 
@@ -1187,35 +1411,108 @@
       .detail-section {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 20px;
+        gap: 0;
         margin-bottom: 0;
+
+        @media (max-width: 968px) {
+          grid-template-columns: 1fr;
+        }
 
         .detail-left {
           display: flex;
           flex-direction: column;
-          gap: 16px;
+          justify-content: flex-start;
+          padding: 30px 30px 20px 30px;
+          background: linear-gradient(180deg, rgba(26, 26, 26, 0.8) 0%, rgba(45, 45, 45, 0.6) 100%);
+          border-right: 1px solid rgba(255, 255, 255, 0.08);
+          gap: 0;
+
+          @media (max-width: 968px) {
+            padding: 25px 20px 30px 20px;
+            border-right: none;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+          }
 
           .notification-title-large {
-            font-size: 24px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 28px;
             font-weight: 700;
+            line-height: 1.2;
             color: #ffffff;
-            margin: 0 0 20px 0;
-            line-height: 1.3;
+            margin: 0 0 25px 0;
+            letter-spacing: 0;
+            text-shadow: 0 2px 20px rgba(0, 0, 0, 0.5);
           }
 
           .form-group {
             position: relative;
-            padding-bottom: 12px;
-            margin-bottom: 12px;
+            padding: 10px 0;
+            margin-bottom: 0;
 
-            &:not(:last-child)::after {
-              content: '';
-              position: absolute;
-              bottom: 0;
-              left: 0;
-              right: 0;
-              height: 1px;
-              background: #404040;
+            &:not(:last-child) {
+              border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            }
+
+            .form-label {
+              display: flex;
+              align-items: center;
+              gap: 12px;
+              font-family: 'Poppins', sans-serif;
+              font-weight: 600;
+              margin-bottom: 0;
+              letter-spacing: 1.5px;
+              text-transform: uppercase;
+              font-size: 13px;
+              color: rgba(255, 255, 255, 0.5);
+              line-height: 1.2;
+              flex: 1;
+
+              .label-icon {
+                width: 20px;
+                height: 20px;
+                color: #ffffff;
+                flex-shrink: 0;
+                stroke-width: 2;
+              }
+
+              .label-text {
+                font-family: 'Poppins', sans-serif;
+                color: rgba(255, 255, 255, 0.5) !important;
+                font-size: 13px !important;
+                font-weight: 600 !important;
+                text-transform: uppercase;
+                letter-spacing: 1.5px !important;
+                line-height: 1.2;
+              }
+
+              .label-value {
+                font-family: 'Poppins', sans-serif;
+                color: #10b981 !important;
+                font-size: 13px !important;
+                font-weight: 600 !important;
+                letter-spacing: 0.5px;
+                text-transform: uppercase;
+                margin-left: auto;
+                padding: 4px 12px;
+                border-radius: 16px;
+                background: rgba(16, 185, 129, 0.15);
+                border: 1px solid rgba(16, 185, 129, 0.3);
+                display: inline-block;
+              }
+            }
+          }
+
+          .info-value-wrapper {
+            margin-top: 0;
+            margin-left: auto;
+
+            .info-value {
+              font-family: 'Poppins', sans-serif;
+              font-weight: 600;
+              color: #ffffff !important;
+              font-size: 15px !important;
+              letter-spacing: 0.5px;
+              text-transform: uppercase;
             }
           }
         }
@@ -1223,80 +1520,79 @@
         .detail-right {
           display: flex;
           flex-direction: column;
-          gap: 12px;
+          justify-content: center;
+          padding: 30px 30px 15px 30px;
+          background: linear-gradient(180deg, rgba(45, 45, 45, 0.6) 0%, rgba(26, 26, 26, 0.8) 100%);
+          gap: 20px;
+
+          @media (max-width: 968px) {
+            padding: 30px 20px;
+          }
 
           .detail-image {
             img {
               width: 100%;
-              height: 180px;
+              height: 150px;
               object-fit: cover;
-              border-radius: 8px;
-              box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-              border: 1px solid #404040;
+              border-radius: 12px;
+              box-shadow: 
+                0 10px 40px rgba(0, 0, 0, 0.3),
+                0 0 0 1px rgba(255, 215, 0, 0.2);
+              border: 1px solid rgba(255, 255, 255, 0.1);
+              transition: all 0.3s ease;
             }
           }
 
           .form-group { 
-            margin-bottom: 16px; 
+            margin-bottom: 0; 
+            width: 100%;
             
             .form-label {
               display: flex;
               align-items: center;
-              gap: 8px;
-              font-weight: 500;
-              margin-bottom: 0;
-              letter-spacing: 0.5px;
+              gap: 12px;
+              font-family: 'Poppins', sans-serif;
+              font-weight: 600;
+              margin-bottom: 8px;
+              letter-spacing: 1.5px;
               text-transform: uppercase;
+              font-size: 13px;
+              color: rgba(255, 255, 255, 0.5);
+              line-height: 1.2;
 
               .label-icon {
-                width: 18px;
-                height: 18px;
-                color: #fbbf24;
+                width: 20px;
+                height: 20px;
+                color: #ffffff;
                 flex-shrink: 0;
                 stroke-width: 2;
               }
 
               .label-text {
-                color: #9ca3af;
-                font-size: 20px !important;
-                font-weight: 700 !important;
+                font-family: 'Poppins', sans-serif;
+                color: rgba(255, 255, 255, 0.5) !important;
+                font-size: 13px !important;
+                font-weight: 600 !important;
+                text-transform: uppercase;
+                letter-spacing: 1.5px !important;
                 line-height: 1.2;
-              }
-
-              .label-value {
-                color: #ffffff;
-                font-size: 11px !important;
-                margin-left: 16px;
               }
             }
 
-            .info-value-wrapper {
-              margin-top: 6px;
-              margin-left: 26px;
+            .content-wrapper {
+              background: rgba(255, 255, 255, 0.05);
+              border: 1px solid rgba(255, 255, 255, 0.1);
+              border-radius: 12px;
+              padding: 16px;
+              min-height: 60px;
 
-              .info-value {
-                font-weight: 400;
+              .content-text {
+                margin: 0;
+                font-family: 'Poppins', sans-serif;
                 color: #ffffff;
-                font-size: 14px;
-                line-height: 1.5;
-              }
-
-              .type-badge, .status-badge {
-                padding: 6px 14px;
-                border-radius: 6px;
-                font-size: 12px;
-                font-weight: 600;
-                text-transform: uppercase;
-                letter-spacing: 0.5px;
-                display: inline-block;
-
-                &.info { background: #dbeafe; color: #1e40af; }
-                &.warning { background: #fef3c7; color: #d97706; }
-                &.success { background: #10b981; color: #ffffff; }
-                &.error { background: #fee2e2; color: #dc2626; }
-                &.draft { background: #6b7280; color: #ffffff; }
-                &.sent { background: #10b981; color: #ffffff; }
-                &.scheduled { background: #7c3aed; color: #ffffff; }
+                line-height: 1.6;
+                font-size: 15px;
+                font-weight: 500;
               }
             }
           }
@@ -1310,11 +1606,12 @@
           display: flex;
           align-items: center;
           gap: 8px;
-          font-weight: 500;
-          color: #9ca3af;
+          font-family: 'Poppins', sans-serif;
+          font-weight: 600;
+          color: rgba(255, 255, 255, 0.5);
           margin-bottom: 4px;
-          font-size: 11px;
-          letter-spacing: 0.5px;
+          font-size: 13px !important;
+          letter-spacing: 1.5px !important;
           text-transform: uppercase;
 
           .label-icon {
@@ -1359,8 +1656,9 @@
           }
 
           &.scheduled {
-            background: linear-gradient(135deg, #ede9fe 0%, #ddd6fe 100%);
-            color: #7c3aed;
+            background: #f3f4f6 !important; // Xám nhẹ thay vì gradient tím
+            background-image: none !important; // Bỏ gradient
+            color: #374151; // Xám đậm thay vì tím
           }
 
           .message-icon {
@@ -1376,7 +1674,7 @@
   }
 
   .notification-detail-footer {
-    padding: 20px 24px;
+    padding: 12px 24px;
     background: #2a2a2a;
     border-top: 1px solid #404040;
 
@@ -1389,212 +1687,51 @@
         display: flex;
         align-items: center;
         gap: 8px;
-        padding: 12px 24px;
+        padding: 10px 20px;
         border: none;
-        border-radius: 12px;
-        font-size: 14px;
-          font-weight: 600;
+        border-radius: 24px;
+        font-size: 13px;
+        font-weight: 600;
         cursor: pointer;
         transition: all 0.2s ease;
         text-decoration: none;
+        background: #ffffff;
+        color: #000000;
 
         &.btn-cancel {
-          background: #f3f4f6;
-          color: #6b7280;
-          border: 1px solid #d1d5db;
+          background: #ffffff;
+          color: #000000;
+          border: 1px solid #e5e7eb;
 
           &:hover {
-            background: #e5e7eb;
-            border-color: #9ca3af;
+            background: #f9fafb;
+            border-color: #d1d5db;
           }
         }
 
         &.btn-primary {
-          background: linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%);
-          color: white;
-          box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+          background: #ffffff;
+          color: #000000;
+          border: 1px solid #e5e7eb;
 
           &:hover {
-            background: linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%);
-            box-shadow: 0 6px 16px rgba(139, 92, 246, 0.4);
-            transform: translateY(-1px);
+            background: #f9fafb;
+            border-color: #d1d5db;
           }
         }
 
         .btn-icon {
-          font-size: 16px;
-        }
-      }
-    }
-  }
-}
-
-// Dark mode for notification detail modal
-.admin-layout[data-theme="dark"] .notification-detail-modal,
-.dark-theme .notification-detail-modal,
-.notification-management.dark-theme .notification-detail-modal {
-  background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%) !important;
-  color: #ffffff !important;
-  box-shadow: 0 32px 64px rgba(0, 0, 0, 0.6) !important;
-
-  .notification-detail-header {
-    background: linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%) !important;
-    color: #ffffff !important;
-
-    h3 {
-      color: #ffffff !important;
-    }
-
-    p {
-      color: #ffffff !important;
-    }
-  }
-
-  .notification-detail-body {
-    background: #1a1a1a !important;
-    color: #ffffff !important;
-
-    .form-section {
-      .detail-section {
-        .detail-image {
-          .image-placeholder {
-            background: #374151 !important;
-            color: #ffffff !important;
-          }
-        }
-
-        .detail-info {
-          .form-group {
-            .form-label {
-              color: #d1d5db !important;
-            }
-
-            .info-value-wrapper {
-              .info-value {
-                color: #ffffff !important;
-              }
-
-              .type-badge,
-              .status-badge {
-                &.warning {
-                  background: #fef3c7 !important;
-                  color: #000000 !important;
-                }
-                &.info {
-                  background: #dbeafe !important;
-                  color: #000000 !important;
-                }
-                &.success {
-                  background: #d1fae5 !important;
-                  color: #000000 !important;
-                }
-                &.error {
-                  background: #fee2e2 !important;
-                  color: #000000 !important;
-                }
-                &.sent {
-                  background: #d1fae5 !important;
-                  color: #000000 !important;
-                }
-                &.draft {
-                  background: #f3f4f6 !important;
-                  color: #000000 !important;
-                }
-                &.scheduled {
-                  background: #ede9fe !important;
-                  color: #000000 !important;
-                }
-              }
-            }
-          }
-        }
-      }
-
-      .form-group {
-        .form-label {
-          color: #d1d5db !important;
-        }
-
-        .content-wrapper {
-          background: #374151 !important;
-          border-color: #4b5563 !important;
-
-          .content-text {
-            color: #d1d5db !important;
-          }
-        }
-
-        .status-message {
-          &.draft {
-            background: linear-gradient(135deg, #374151 0%, #4b5563 100%) !important;
-            color: #d1d5db !important;
-          }
-
-          &.sent {
-            background: linear-gradient(135deg, #059669 0%, #10b981 100%) !important;
-            color: #ffffff !important;
-          }
-
-          &.scheduled {
-            background: linear-gradient(135deg, #7c3aed 0%, #8b5cf6 100%) !important;
-            color: #ffffff !important;
-          }
-        }
-      }
-    }
-  }
-
-  .notification-detail-footer {
-    background: linear-gradient(135deg, #2d2d2d 0%, #1a1a1a 100%) !important;
-    border-top: 1px solid #374151 !important;
-
-    .footer-actions {
-      .btn {
-        &.btn-cancel {
-          background: #374151 !important;
-          color: #ffffff !important;
-          border: 1px solid #4b5563 !important;
-
-          &:hover {
-            background: #4b5563 !important;
-            border-color: #6b7280 !important;
-          }
-        }
-
-        &.btn-primary {
-          background: linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%) !important;
-          color: #ffffff !important;
-
-          &:hover {
-            background: linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%) !important;
+          font-size: 14px;
+          color: #000000 !important;
+          filter: brightness(0);
+          
+          svg {
+            color: #000000 !important;
+            stroke: #000000 !important;
+            fill: #000000 !important;
           }
         }
       }
     }
   }
 }
-
-// Dark mode badge text color override - higher specificity
-.admin-layout[data-theme="dark"] .notification-detail-body .info-value-wrapper span.type-badge.warning,
-.admin-layout[data-theme="dark"] .notification-detail-body .info-value-wrapper span.status-badge.sent,
-.dark-theme .notification-detail-body .info-value-wrapper span.type-badge.warning,
-.dark-theme .notification-detail-body .info-value-wrapper span.status-badge.sent,
-.notification-management.dark-theme .notification-detail-body .info-value-wrapper span.type-badge.warning,
-.notification-management.dark-theme .notification-detail-body .info-value-wrapper span.status-badge.sent,
-.admin-layout[data-theme="dark"] .notification-detail-body .info-value-wrapper span.type-badge.info,
-.admin-layout[data-theme="dark"] .notification-detail-body .info-value-wrapper span.type-badge.success,
-.admin-layout[data-theme="dark"] .notification-detail-body .info-value-wrapper span.type-badge.error,
-.admin-layout[data-theme="dark"] .notification-detail-body .info-value-wrapper span.status-badge.draft,
-.admin-layout[data-theme="dark"] .notification-detail-body .info-value-wrapper span.status-badge.scheduled,
-.dark-theme .notification-detail-body .info-value-wrapper span.type-badge.info,
-.dark-theme .notification-detail-body .info-value-wrapper span.type-badge.success,
-.dark-theme .notification-detail-body .info-value-wrapper span.type-badge.error,
-.dark-theme .notification-detail-body .info-value-wrapper span.status-badge.draft,
-.dark-theme .notification-detail-body .info-value-wrapper span.status-badge.scheduled,
-.notification-management.dark-theme .notification-detail-body .info-value-wrapper span.type-badge.info,
-.notification-management.dark-theme .notification-detail-body .info-value-wrapper span.type-badge.success,
-.notification-management.dark-theme .notification-detail-body .info-value-wrapper span.type-badge.error,
-.notification-management.dark-theme .notification-detail-body .info-value-wrapper span.status-badge.draft,
-.notification-management.dark-theme .notification-detail-body .info-value-wrapper span.status-badge.scheduled {
-  color: #000000 !important;
-} 

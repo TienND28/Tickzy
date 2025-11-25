@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Calendar, Send, Users, Pencil, Trash2, Search, FileText, CheckCircle2 } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Calendar, Send, Users, Pencil, Trash2, Search, FileText, CheckCircle2, Image as ImageIcon, Megaphone } from 'lucide-react';
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
 import './NotificationManagement.scss';
 
@@ -8,13 +8,20 @@ interface Notification {
   title: string;
   content: string;
   image?: string;
+  images?: string[]; // Support multiple images
   type: 'info' | 'warning' | 'success' | 'error';
-  target: 'all' | 'specific';
+  target: 'all' | 'organizer' | 'attendee' | 'specific'; // Updated target types
   recipients: string[];
   status: 'draft' | 'sent' | 'scheduled';
   createdAt: string;
   sentAt?: string;
   scheduledAt?: string;
+}
+
+interface ImageFile {
+  id: string;
+  file: File;
+  preview: string;
 }
 
 const NotificationManagement: React.FC = () => {
@@ -30,11 +37,13 @@ const NotificationManagement: React.FC = () => {
     title: '',
     content: '',
     image: '',
-    targetAll: true,
+    target: 'all' as 'all' | 'organizer' | 'attendee', // Updated target type
     selectedUsers: [] as string[],
   });
-  const [imagePreview, setImagePreview] = useState<string>('');
-  const [imageFile, setImageFile] = useState<File | null>(null); // For future file upload to server
+  const [uploadedImages, setUploadedImages] = useState<ImageFile[]>([]);
+  const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null); // For image modal
+  const [errors, setErrors] = useState<{ [key: string]: string }>({});
+  const contentImageInputRef = useRef<HTMLInputElement>(null); // For image upload from content textarea
 
   // Debug dark mode
   useEffect(() => {
@@ -149,11 +158,28 @@ const NotificationManagement: React.FC = () => {
         title: selectedNotification.title, 
         content: selectedNotification.content, 
         image: selectedNotification.image || '', 
-        targetAll: selectedNotification.target === 'all',
+        target: selectedNotification.target === 'specific' ? 'all' : selectedNotification.target as 'all' | 'organizer' | 'attendee',
         selectedUsers: selectedNotification.recipients || []
       });
-      setImagePreview(selectedNotification.image || '');
-      setImageFile(null);
+      // Convert images to ImageFile format
+      const images: ImageFile[] = [];
+      if (selectedNotification.images && selectedNotification.images.length > 0) {
+        selectedNotification.images.forEach((img, index) => {
+          images.push({
+            id: `existing-${index}`,
+            file: null as any, // Existing image, no file
+            preview: img
+          });
+        });
+      } else if (selectedNotification.image) {
+        images.push({
+          id: 'existing-0',
+          file: null as any,
+          preview: selectedNotification.image
+        });
+      }
+      setUploadedImages(images);
+      setErrors({});
       closeDetailModal();
       setShowAddModal(true);
     }
@@ -169,9 +195,9 @@ const NotificationManagement: React.FC = () => {
 
   const openCreate = () => {
     setEditingNotification(null);
-    setForm({ title: '', content: '', image: '', targetAll: true, selectedUsers: [] });
-    setImagePreview('');
-    setImageFile(null);
+    setForm({ title: '', content: '', image: '', target: 'all', selectedUsers: [] });
+    setUploadedImages([]);
+    setErrors({});
     setShowAddModal(true);
   };
 
@@ -182,19 +208,60 @@ const NotificationManagement: React.FC = () => {
       title: n.title, 
       content: n.content, 
       image: n.image || '', 
-      targetAll: n.target === 'all',
+      target: n.target === 'specific' ? 'all' : n.target as 'all' | 'organizer' | 'attendee',
       selectedUsers: n.recipients || []
     });
-    setImagePreview(n.image || '');
-    setImageFile(null);
+    // Convert images to ImageFile format
+    const images: ImageFile[] = [];
+    if (n.images && n.images.length > 0) {
+      n.images.forEach((img, index) => {
+        images.push({
+          id: `existing-${index}`,
+          file: null as any,
+          preview: img
+        });
+      });
+    } else if (n.image) {
+      images.push({
+        id: 'existing-0',
+        file: null as any,
+        preview: n.image
+      });
+    }
+    setUploadedImages(images);
+    setErrors({});
     setShowAddModal(true);
   };
 
-  const saveNotification = () => {
-    if (!form.title.trim() || !form.content.trim()) { alert('Vui lòng nhập tiêu đề và nội dung'); return; }
+  const validateForm = (): boolean => {
+    const newErrors: { [key: string]: string } = {};
     
-    // Use imageFile if available, otherwise use form.image
-    const finalImage = imageFile ? URL.createObjectURL(imageFile) : form.image;
+    // Validate title
+    if (!form.title.trim()) {
+      newErrors.title = 'Tiêu đề là bắt buộc';
+    } else if (form.title.length > 100) {
+      newErrors.title = 'Tiêu đề không được vượt quá 100 ký tự';
+    }
+    
+    // Validate content
+    if (!form.content.trim()) {
+      newErrors.content = 'Nội dung là bắt buộc';
+    } else if (form.content.length > 2000) {
+      newErrors.content = 'Nội dung không được vượt quá 2000 ký tự';
+    }
+    
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const saveNotification = () => {
+    if (!validateForm()) {
+      return;
+    }
+    
+    // Get image URLs from uploaded images
+    const imageUrls = uploadedImages.map(img => img.preview);
+    const finalImage = imageUrls[0] || form.image;
     
     if (editingNotification) {
       setNotifications(prev => prev.map(n => n.id === editingNotification.id ? {
@@ -203,8 +270,9 @@ const NotificationManagement: React.FC = () => {
         content: form.content,
         type: editingNotification.type, // Giữ type cũ khi edit
         image: finalImage,
-        target: form.targetAll ? 'all' : 'specific',
-        recipients: form.targetAll ? [] : form.selectedUsers,
+        images: imageUrls.length > 0 ? imageUrls : undefined,
+        target: form.target,
+        recipients: form.selectedUsers,
       } : n));
     } else {
       const newN: Notification = {
@@ -212,36 +280,120 @@ const NotificationManagement: React.FC = () => {
         title: form.title,
         content: form.content,
         image: finalImage,
+        images: imageUrls.length > 0 ? imageUrls : undefined,
         type: 'info', // Mặc định là 'info' khi tạo mới
-        target: form.targetAll ? 'all' : 'specific',
-        recipients: form.targetAll ? [] : form.selectedUsers,
+        target: form.target,
+        recipients: form.selectedUsers,
         status: 'draft',
         createdAt: new Date().toISOString().split('T')[0]
       };
       setNotifications(prev => [newN, ...prev]);
     }
     setShowAddModal(false);
-    setImageFile(null);
-    setImagePreview('');
+    setEditingNotification(null); // Reset editing state khi đóng modal
+    setUploadedImages([]);
+    setErrors({});
   };
 
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      setImageFile(file);
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        setImagePreview(e.target?.result as string);
-        setForm({ ...form, image: e.target?.result as string });
-      };
-      reader.readAsDataURL(file);
+    const files = event.target.files;
+    if (!files || files.length === 0) return;
+
+    Array.from(files).forEach((file) => {
+      // Validate file type
+      if (!file.type.startsWith('image/') || (!file.type.includes('jpeg') && !file.type.includes('jpg') && !file.type.includes('png'))) {
+        setErrors(prev => ({ ...prev, images: 'Chỉ chấp nhận file .jpg hoặc .png' }));
+        return;
+      }
+
+      // Validate file size (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        setErrors(prev => ({ ...prev, images: 'Kích thước file không được vượt quá 5MB' }));
+        return;
+      }
+
+      // Validate max images (5 images)
+      if (uploadedImages.length >= 5) {
+        setErrors(prev => ({ ...prev, images: 'Tối đa 5 ảnh' }));
+        return;
+      }
+
+      const id = `img-${Date.now()}-${Math.random()}`;
+      const preview = URL.createObjectURL(file);
+      
+      setUploadedImages((prev) => [...prev, { id, file, preview }]);
+      
+      // Clear error if successful
+      setErrors(prev => {
+        const newErrors = { ...prev };
+        delete newErrors.images;
+        return newErrors;
+      });
+    });
+
+    // Reset input
+    if (event.target) {
+      event.target.value = '';
     }
   };
 
-  const removeImage = () => {
-    setImageFile(null);
-    setImagePreview('');
-    setForm({ ...form, image: '' });
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    const files = e.dataTransfer.files;
+    if (!files || files.length === 0) return;
+
+    Array.from(files).forEach((file) => {
+      if (!file.type.startsWith('image/') || (!file.type.includes('jpeg') && !file.type.includes('jpg') && !file.type.includes('png'))) {
+        setErrors(prev => ({ ...prev, images: 'Chỉ chấp nhận file .jpg hoặc .png' }));
+        return;
+      }
+
+      if (file.size > 5 * 1024 * 1024) {
+        setErrors(prev => ({ ...prev, images: 'Kích thước file không được vượt quá 5MB' }));
+        return;
+      }
+
+      if (uploadedImages.length >= 5) {
+        setErrors(prev => ({ ...prev, images: 'Tối đa 5 ảnh' }));
+        return;
+      }
+
+      const id = `img-${Date.now()}-${Math.random()}`;
+      const preview = URL.createObjectURL(file);
+      
+      setUploadedImages((prev) => [...prev, { id, file, preview }]);
+      
+      setErrors(prev => {
+        const newErrors = { ...prev };
+        delete newErrors.images;
+        return newErrors;
+      });
+    });
+  };
+
+  const removeImage = (imageId: string) => {
+    setUploadedImages(prev => {
+      const image = prev.find(img => img.id === imageId);
+      if (image && image.preview.startsWith('blob:')) {
+        URL.revokeObjectURL(image.preview);
+      }
+      return prev.filter(img => img.id !== imageId);
+    });
+  };
+
+  const openImageModal = (index: number) => {
+    setSelectedImageIndex(index);
+  };
+
+  const closeImageModal = () => {
+    setSelectedImageIndex(null);
   };
 
   const handleUserSelection = (userId: string) => {
@@ -271,8 +423,27 @@ const NotificationManagement: React.FC = () => {
   };
 
   const getTargetText = (target: string, recipients: string[]) => {
-    if (target === 'all') return 'Tất cả người dùng';
+    if (target === 'all') return 'Mọi người';
+    if (target === 'organizer') return 'Tất cả nhà tổ chức';
+    if (target === 'attendee') return 'Tất cả người dùng';
     return `${recipients.length} người dùng cụ thể`;
+  };
+
+  // Auto-expand textarea
+  const handleTextareaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setForm({ ...form, content: e.target.value });
+    // Auto-resize với max-height 400px
+    const textarea = e.target;
+    textarea.style.height = 'auto';
+    const newHeight = Math.min(textarea.scrollHeight, 400); // Max height 400px
+    textarea.style.height = `${newHeight}px`;
+    
+    // Nếu vượt quá max-height, hiển thị scrollbar
+    if (textarea.scrollHeight > 400) {
+      textarea.style.overflowY = 'auto';
+    } else {
+      textarea.style.overflowY = 'hidden';
+    }
   };
 
   return (
@@ -479,10 +650,9 @@ const NotificationManagement: React.FC = () => {
           <div className="modal notification-modal">
             <div className="modal-header notification-modal-header">
               <div className="modal-title-section">
-                <div className="modal-icon">📢</div>
                 <div className="modal-title-content">
-                  <h3>{editingNotification ? 'Cập nhật thông báo' : 'Tạo thông báo mới'}</h3>
-                  <p>{editingNotification ? 'Chỉnh sửa thông tin thông báo' : 'Tạo và gửi thông báo mới đến người dùng'}</p>
+                  <Megaphone size={20} className="header-icon" />
+                  <h3>{editingNotification ? 'Cập nhật Thông báo' : 'Tạo thông báo mới'}</h3>
                 </div>
               </div>
               <button className="close-btn" onClick={() => setShowAddModal(false)}>
@@ -491,126 +661,174 @@ const NotificationManagement: React.FC = () => {
             </div>
             
             <div className="modal-body notification-modal-body">
-              <div className="form-section">
-                <div className="form-group">
-                  <label className="form-label">
-                    Tiêu đề
-                  </label>
-                  <div className="input-wrapper">
-                    <input 
-                      className="form-input" 
-                      placeholder="Nhập tiêu đề thông báo"
-                      value={form.title} 
-                      onChange={e => setForm({ ...form, title: e.target.value })} 
-                    />
-                    <div className="input-focus-line"></div>
+              <div className="form-section split-layout">
+                {/* Cột Trái (40%) - Cài đặt */}
+                <div className="form-column form-column-left">
+                  <div className="form-group">
+                    <label className="form-label">
+                      Tiêu đề
+                    </label>
+                    <div className="input-wrapper">
+                      <input 
+                        type="text"
+                        className={`form-input ${errors.title ? 'error' : ''}`}
+                        placeholder="Nhập tiêu đề thông báo"
+                        value={form.title} 
+                        onChange={e => {
+                          setForm({ ...form, title: e.target.value });
+                          if (errors.title) {
+                            setErrors(prev => {
+                              const newErrors = { ...prev };
+                              delete newErrors.title;
+                              return newErrors;
+                            });
+                          }
+                        }}
+                        maxLength={100}
+                      />
+                      <div className="char-count">{form.title.length}/100</div>
+                      {errors.title && <div className="error-message">{errors.title}</div>}
+                    </div>
                   </div>
-                </div>
-                
-                <div className="form-group">
-                  <label className="form-label">
-                    Nội dung
-                  </label>
-                  <div className="input-wrapper">
-                    <textarea 
-                      className="form-textarea" 
-                      rows={4} 
-                      placeholder="Nhập nội dung thông báo"
-                      value={form.content} 
-                      onChange={e => setForm({ ...form, content: e.target.value })} 
-                    />
-                    <div className="input-focus-line"></div>
+                  
+                  <div className="form-group">
+                    <label className="form-label">
+                      Đối tượng
+                    </label>
+                    <div className="select-wrapper">
+                      <select 
+                        className="form-select"
+                        value={form.target}
+                        onChange={e => setForm({ ...form, target: e.target.value as 'all' | 'organizer' | 'attendee' })}
+                      >
+                        <option value="all">Mọi người</option>
+                        <option value="organizer">Tất cả nhà tổ chức</option>
+                        <option value="attendee">Tất cả người dùng</option>
+                      </select>
+                      <div className="select-arrow">▼</div>
+                    </div>
                   </div>
-                </div>
-                
-                <div className="form-group">
-                  <label className="form-label">
-                    Đối tượng
-                  </label>
-                  <div className="select-wrapper">
-                    <select 
-                      className="form-select" 
-                      value={form.targetAll ? 'all' : 'specific'} 
-                      onChange={e => setForm({ ...form, targetAll: e.target.value === 'all' })}
+                  
+                  <div className="form-group">
+                    <div 
+                      className="file-upload-wrapper"
+                      onDragOver={handleDragOver}
+                      onDrop={handleDrop}
                     >
-                      <option value="all">Tất cả người dùng</option>
-                      <option value="specific">Chọn người dùng</option>
-                    </select>
-                    <div className="select-arrow">▼</div>
+                      <input 
+                        type="file" 
+                        id="notification-image-upload"
+                        accept="image/jpeg,image/jpg,image/png"
+                        multiple
+                        onChange={handleImageUpload} 
+                        className="file-input"
+                      />
+                      
+                      {uploadedImages.length > 0 ? (
+                        <div className="image-thumbnails-container">
+                          {uploadedImages.map((img, index) => (
+                            <div key={img.id} className="image-thumbnail-wrapper">
+                              <img 
+                                src={img.preview} 
+                                alt={`Preview ${index + 1}`}
+                                className="image-thumbnail"
+                                onClick={() => openImageModal(index)}
+                              />
+                              <button 
+                                type="button" 
+                                className="remove-image-btn" 
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  removeImage(img.id);
+                                }}
+                                title="Xóa ảnh"
+                              >
+                                ✖
+                              </button>
+                            </div>
+                          ))}
+                          {uploadedImages.length < 5 && (
+                            <label htmlFor="notification-image-upload" className="add-image-btn">
+                              <span>+</span>
+                            </label>
+                          )}
+                        </div>
+                      ) : (
+                        <label htmlFor="notification-image-upload" className="file-upload-placeholder">
+                          <span className="upload-icon">📷</span>
+                          <span className="file-text">Kéo thả ảnh vào đây hoặc click để chọn</span>
+                          <span className="file-hint">JPG, PNG (tối đa 5MB, tối đa 5 ảnh)</span>
+                        </label>
+                      )}
+                      {errors.images && <div className="error-message">{errors.images}</div>}
+                    </div>
                   </div>
                 </div>
 
-                {!form.targetAll && (
+                {/* Cột Phải (60%) - Nội dung */}
+                <div className="form-column form-column-right">
                   <div className="form-group">
                     <label className="form-label">
-                      Chọn người dùng
+                      Nội dung
                     </label>
-                    <div className="user-selection">
-                      <div className="user-list">
-                        {['user1', 'user2', 'user3', 'user4', 'user5'].map(userId => (
-                          <label key={userId} className="user-item">
-                            <input
-                              type="checkbox"
-                              checked={form.selectedUsers.includes(userId)}
-                              onChange={() => handleUserSelection(userId)}
-                            />
-                            <span className="user-name">Người dùng {userId}</span>
-                          </label>
-                        ))}
-                      </div>
-                      <div className="selected-count">
-                        Đã chọn {form.selectedUsers.length} người dùng
-                      </div>
+                    <div className="input-wrapper textarea-wrapper">
+                      <textarea 
+                        className={`form-textarea auto-expand ${errors.content ? 'error' : ''}`}
+                        placeholder="Nhập nội dung thông báo"
+                        value={form.content} 
+                        onChange={handleTextareaChange}
+                        maxLength={2000}
+                      />
+                      <button
+                        type="button"
+                        className="textarea-image-upload-btn"
+                        onClick={() => contentImageInputRef.current?.click()}
+                        aria-label="Tải ảnh lên"
+                      >
+                        <ImageIcon size={18} />
+                      </button>
+                      <input
+                        ref={contentImageInputRef}
+                        type="file"
+                        accept="image/jpeg,image/jpg,image/png"
+                        multiple
+                        onChange={handleImageUpload}
+                        style={{ display: 'none' }}
+                        aria-label="Chọn ảnh"
+                      />
+                      <div className="char-count">{form.content.length}/2000</div>
+                      {errors.content && <div className="error-message">{errors.content}</div>}
                     </div>
-                  </div>
-                )}
-                
-                <div className="form-group">
-                  <label className="form-label">
-                    Hình ảnh
-                  </label>
-                  <div className="file-upload-wrapper">
-                    <input 
-                      type="file" 
-                      id="notification-image-upload"
-                      accept="image/*" 
-                      onChange={handleImageUpload} 
-                      className="file-input"
-                    />
-                    <label htmlFor="notification-image-upload" className="file-upload-display">
-                      {imagePreview ? (
-                        <div className="image-preview">
-                          <img src={imagePreview} alt="Preview" />
-                          <button 
-                            type="button" 
-                            className="remove-image-btn" 
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              removeImage();
-                            }}
-                          >
-                            ✖
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="file-upload-placeholder">
-                          <span className="file-text">Chưa chọn file</span>
-                        </div>
-                      )}
-                    </label>
                   </div>
                 </div>
               </div>
             </div>
+
+            {/* Image Modal */}
+            {selectedImageIndex !== null && uploadedImages[selectedImageIndex] && (
+              <div className="image-modal-overlay" onClick={closeImageModal}>
+                <div className="image-modal-content" onClick={(e) => e.stopPropagation()}>
+                  <button className="image-modal-close" onClick={closeImageModal}>✖</button>
+                  <img 
+                    src={uploadedImages[selectedImageIndex].preview} 
+                    alt={`Preview ${selectedImageIndex + 1}`}
+                  />
+                </div>
+              </div>
+            )}
             
             <div className="modal-footer notification-modal-footer">
               <div className="footer-actions">
                 <button className="btn btn-cancel" onClick={() => setShowAddModal(false)}>
                   Hủy
                 </button>
-                <button className="btn btn-save" onClick={saveNotification}>
-                  {editingNotification ? 'Cập nhật' : 'Tạo'}
+                <button 
+                  className="btn btn-save" 
+                  onClick={saveNotification}
+                  disabled={!form.title.trim() || !form.content.trim()}
+                >
+                  Lưu
                 </button>
               </div>
             </div>
@@ -649,7 +867,7 @@ const NotificationManagement: React.FC = () => {
                       </label>
                       <div className="info-value-wrapper">
                         <span className="info-value">
-                          {selectedNotification.target === 'all' ? 'Tất cả người dùng' : `${selectedNotification.recipients.length} người dùng cụ thể`}
+                          {getTargetText(selectedNotification.target, selectedNotification.recipients)}
                         </span>
                       </div>
                     </div>
