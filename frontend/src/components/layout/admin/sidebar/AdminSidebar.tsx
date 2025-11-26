@@ -2,6 +2,25 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import './AdminSidebar.scss';
 
+// Speech bubble icon component - giống với các icon khác (màu trắng)
+const MessageIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <svg
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    className={className}
+    style={{ width: '24px', height: '24px', display: 'block' }}
+  >
+    {/* Speech bubble: rounded rectangle with triangle tail at bottom left */}
+    <path
+      d="M 4 4 Q 4 2 6 2 L 18 2 Q 20 2 20 4 L 20 14 Q 20 16 18 16 L 10 16 L 6 20 L 6 16 Q 4 16 4 14 Z"
+      fill="currentColor"
+      stroke="none"
+    />
+  </svg>
+);
+
 interface AdminSidebarProps {
   collapsed: boolean;
   onToggle: () => void;
@@ -59,6 +78,13 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
       icon: '📍', // Location icon for venues
       path: '/admin/venues',
       tooltip: 'Quản lý địa điểm'
+    },
+    {
+      id: 'messages',
+      title: 'Tin nhắn',
+      icon: 'message',
+      path: '/admin/messages',
+      tooltip: 'Xem và quản lý tin nhắn'
     }
   ];
 
@@ -74,6 +100,13 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
 
   const isActive = (path: string) => {
     return currentPath === path || currentPath.startsWith(path + '/');
+  };
+
+  const renderIcon = (icon: string) => {
+    if (icon === 'message') {
+      return <MessageIcon />;
+    }
+    return icon;
   };
 
   return (
@@ -100,7 +133,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
                   className={`nav-link ${isActive(item.path) ? 'active' : ''}`}
                   title={collapsed ? item.tooltip : ''}
                 >
-                  <span className="nav-icon">{item.icon}</span>
+                  <span className="nav-icon">{renderIcon(item.icon)}</span>
                   {!collapsed && <span className="nav-text">{item.title}</span>}
                   {collapsed && (
                     <div className="nav-tooltip">
@@ -126,7 +159,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
                   className={`nav-link ${isActive(item.path) ? 'active' : ''}`}
                   title={collapsed ? item.tooltip : ''}
                 >
-                  <span className="nav-icon">{item.icon}</span>
+                  <span className="nav-icon">{renderIcon(item.icon)}</span>
                   {!collapsed && <span className="nav-text">{item.title}</span>}
                   {collapsed && (
                     <div className="nav-tooltip">
