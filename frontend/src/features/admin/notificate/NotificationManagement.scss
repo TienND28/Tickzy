@@ -2009,3 +2009,45 @@ div.notification-management .search-filter-wrapper .filter-group .filter-btn.act
     visibility: hidden !important;
   }
 }
+
+// Empty State Styling với illustration circular
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  text-align: center;
+  min-height: 400px;
+
+  .empty-illustration {
+    width: 200px;
+    height: 200px;
+    margin-bottom: 24px;
+    border-radius: 50%;
+    background: #2d2d2d;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+
+    .empty-illustration-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+  }
+
+  h3 {
+    font-size: 18px;
+    font-weight: 600;
+    color: #1e293b;
+    margin: 0;
+    font-family: 'Poppins', sans-serif;
+  }
+
+  p {
+    display: none; // Ẩn text phụ
+  }
+}

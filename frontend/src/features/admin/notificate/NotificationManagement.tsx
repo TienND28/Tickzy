@@ -681,18 +681,54 @@ const NotificationManagement: React.FC = () => {
         ))}
       </div>
 
-      {loading && (
-        <div className="loading-state">
-          <div className="loading-spinner">⏳</div>
-          <p>Đang tải...</p>
-        </div>
-      )}
-      
       {!loading && filteredNotifications.length === 0 && (
         <div className="empty-state">
-          <div className="empty-icon">🔔</div>
+          <div className="empty-illustration">
+            <svg viewBox="0 0 200 200" className="empty-illustration-svg">
+              {/* Sky gradient */}
+              <defs>
+                <linearGradient id="skyGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" style={{stopColor: '#ff6b35', stopOpacity: 1}} />
+                  <stop offset="100%" style={{stopColor: '#ff8c42', stopOpacity: 1}} />
+                </linearGradient>
+                <linearGradient id="oceanGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" style={{stopColor: '#ff6b35', stopOpacity: 1}} />
+                  <stop offset="100%" style={{stopColor: '#c0392b', stopOpacity: 1}} />
+                </linearGradient>
+              </defs>
+              
+              {/* Sky */}
+              <rect x="0" y="0" width="200" height="130" fill="url(#skyGradient)" />
+              
+              {/* Sun */}
+              <circle cx="100" cy="130" r="40" fill="#ffd700" />
+              
+              {/* Ocean */}
+              <rect x="0" y="130" width="200" height="70" fill="url(#oceanGradient)" />
+              
+              {/* Waves */}
+              <path d="M 0 130 Q 50 120 100 130 T 200 130 L 200 200 L 0 200 Z" fill="#ffffff" opacity="0.3" />
+              
+              {/* Beach */}
+              <rect x="0" y="160" width="200" height="40" fill="#f4e4bc" />
+              
+              {/* Character */}
+              <circle cx="100" cy="145" r="12" fill="#ffd700" />
+              <ellipse cx="100" cy="160" rx="15" ry="18" fill="#ffd700" />
+              <ellipse cx="95" cy="155" rx="3" ry="4" fill="#ffffff" />
+              <ellipse cx="105" cy="155" rx="3" ry="4" fill="#ffffff" />
+              <ellipse cx="100" cy="160" rx="2" ry="3" fill="#000000" />
+              <line x1="88" y1="165" x2="85" y2="175" stroke="#ffd700" strokeWidth="3" strokeLinecap="round" />
+              <line x1="112" y1="165" x2="115" y2="175" stroke="#ffd700" strokeWidth="3" strokeLinecap="round" />
+              <line x1="100" y1="178" x2="100" y2="190" stroke="#ffd700" strokeWidth="4" strokeLinecap="round" />
+              <line x1="92" y1="190" x2="88" y2="195" stroke="#ffd700" strokeWidth="3" strokeLinecap="round" />
+              <line x1="108" y1="190" x2="112" y2="195" stroke="#ffd700" strokeWidth="3" strokeLinecap="round" />
+              
+              {/* Shadow */}
+              <ellipse cx="100" cy="195" rx="20" ry="5" fill="#000000" opacity="0.3" />
+            </svg>
+          </div>
           <h3>Không tìm thấy thông báo</h3>
-          <p>Thử thay đổi bộ lọc hoặc tìm kiếm khác</p>
         </div>
       )}
 
@@ -833,7 +869,7 @@ const NotificationManagement: React.FC = () => {
                   onClick={saveNotification}
                   disabled={loading || !form.title.trim() || !form.content.trim() || !form.target}
                 >
-                  {loading ? 'Đang lưu...' : 'Lưu'}
+                  Lưu
                 </button>
                 {errors.form && <div className="error-message">{errors.form}</div>}
               </div>
