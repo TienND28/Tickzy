@@ -1958,6 +1958,31 @@ body.modal-open {
   }
 }
 
+// Style cho nút "Tạo thông báo" trong header - làm nhỏ lại
+.notification-management {
+  .admin-page-header {
+    .header-right {
+      .btn.btn-primary {
+        padding: 0.4rem 1rem !important;
+        font-size: 0.8125rem !important;
+        min-height: 34px !important;
+        height: 34px !important;
+        
+        .btn-icon {
+          width: 16px !important;
+          height: 16px !important;
+          font-size: 16px !important;
+          
+          svg {
+            width: 16px !important;
+            height: 16px !important;
+          }
+        }
+      }
+    }
+  }
+}
+
 // Override tất cả CSS khác để đảm bảo filter-btn.active có màu đen
 // Specificity cao để override CSS từ NewsPage.scss và các file khác
 .notification-management .filter-group .filter-btn.active,
@@ -2016,9 +2041,10 @@ div.notification-management .search-filter-wrapper .filter-group .filter-btn.act
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 60px 20px;
+  padding: 0 20px 60px 20px;
   text-align: center;
   min-height: 400px;
+  margin-top: -120px;
 
   .empty-illustration {
     width: 200px;
