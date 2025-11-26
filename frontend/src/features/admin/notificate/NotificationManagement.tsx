@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Calendar, Send, Users, Pencil, Trash2, Search, FileText, CheckCircle2, Image as ImageIcon, Megaphone } from 'lucide-react';
+import { Calendar, Users, Trash2, Search, FileText, CheckCircle2, Image as ImageIcon, Megaphone, Plus } from 'lucide-react';
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
 import './NotificationManagement.scss';
 
@@ -28,9 +28,7 @@ const NotificationManagement: React.FC = () => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [selectedNotifications, setSelectedNotifications] = useState<string[]>([]);
   const [showAddModal, setShowAddModal] = useState(false);
-  const [editingNotification, setEditingNotification] = useState<Notification | null>(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [selectedNotification, setSelectedNotification] = useState<Notification | null>(null);
   const [form, setForm] = useState({
@@ -40,8 +38,7 @@ const NotificationManagement: React.FC = () => {
     target: 'all' as 'all' | 'organizer' | 'attendee', // Updated target type
     selectedUsers: [] as string[],
   });
-  const [uploadedImages, setUploadedImages] = useState<ImageFile[]>([]);
-  const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null); // For image modal
+  const [contentImages, setContentImages] = useState<ImageFile[]>([]); // Images for content textarea
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const contentImageInputRef = useRef<HTMLInputElement>(null); // For image upload from content textarea
 
@@ -115,14 +112,6 @@ const NotificationManagement: React.FC = () => {
     return matchesSearch && matchesStatus;
   });
 
-  const handleSelectNotification = (notificationId: string) => {
-    setSelectedNotifications(prev => 
-      prev.includes(notificationId) 
-        ? prev.filter(id => id !== notificationId)
-        : [...prev, notificationId]
-    );
-  };
-
   // const handleSelectAll = () => {
   //   if (selectedNotifications.length === filteredNotifications.length) {
   //     setSelectedNotifications([]);
@@ -130,11 +119,6 @@ const NotificationManagement: React.FC = () => {
   //     setSelectedNotifications(filteredNotifications.map(notification => notification.id));
   //   }
   // };
-
-  const handleDeleteNotifications = () => {
-    setNotifications(prev => prev.filter(notification => !selectedNotifications.includes(notification.id)));
-    setSelectedNotifications([]);
-  };
 
   const openDetailModal = (notification: Notification) => {
     setSelectedNotification(notification);
@@ -150,51 +134,6 @@ const NotificationManagement: React.FC = () => {
     document.body.classList.remove('modal-open');
   };
 
-  const handleEditFromDetail = () => {
-    if (selectedNotification) {
-      console.log('Editing notification from detail:', selectedNotification);
-      setEditingNotification(selectedNotification);
-        // Convert target để hiển thị trong dropdown
-      // Nếu là 'specific', hiển thị 'all' trong dropdown nhưng giữ recipients
-      let targetValue: 'all' | 'organizer' | 'attendee' = 'all';
-      if (selectedNotification.target === 'organizer') {
-        targetValue = 'organizer';
-      } else if (selectedNotification.target === 'attendee') {
-        targetValue = 'attendee';
-      } else {
-        // 'all' hoặc 'specific' đều hiển thị 'all' trong dropdown
-        targetValue = 'all';
-      }
-      setForm({ 
-        title: selectedNotification.title, 
-        content: selectedNotification.content, 
-        image: selectedNotification.image || '', 
-        target: targetValue,
-        selectedUsers: selectedNotification.recipients || [] // Giữ nguyên recipients để sau này lưu lại đúng
-      });
-      // Convert images to ImageFile format
-      const images: ImageFile[] = [];
-      if (selectedNotification.images && selectedNotification.images.length > 0) {
-        selectedNotification.images.forEach((img, index) => {
-          images.push({
-            id: `existing-${index}`,
-            file: null as any, // Existing image, no file
-            preview: img
-          });
-        });
-      } else if (selectedNotification.image) {
-        images.push({
-          id: 'existing-0',
-          file: null as any,
-          preview: selectedNotification.image
-        });
-      }
-      setUploadedImages(images);
-      setErrors({});
-      closeDetailModal();
-      setShowAddModal(true);
-    }
-  };
 
   // const handleSendNotification = (notificationId: string) => {
   //   setNotifications(prev => prev.map(notification => 
@@ -205,54 +144,25 @@ const NotificationManagement: React.FC = () => {
   // };
 
   const openCreate = () => {
-    setEditingNotification(null);
     setForm({ title: '', content: '', image: '', target: 'all', selectedUsers: [] });
-    setUploadedImages([]);
+    setContentImages([]);
     setErrors({});
     setShowAddModal(true);
+    // Lock body scroll when modal is open
+    document.body.classList.add('modal-open');
   };
 
-  const openEdit = (n: Notification) => {
-    console.log('Opening edit for notification:', n);
-    setEditingNotification(n);
-    // Convert target để hiển thị trong dropdown
-    // Nếu là 'specific', hiển thị 'all' trong dropdown nhưng giữ recipients
-    let targetValue: 'all' | 'organizer' | 'attendee' = 'all';
-    if (n.target === 'organizer') {
-      targetValue = 'organizer';
-    } else if (n.target === 'attendee') {
-      targetValue = 'attendee';
-    } else {
-      // 'all' hoặc 'specific' đều hiển thị 'all' trong dropdown
-      targetValue = 'all';
-    }
-    setForm({ 
-      title: n.title, 
-      content: n.content, 
-      image: n.image || '', 
-      target: targetValue,
-      selectedUsers: n.recipients || [] // Giữ nguyên recipients để sau này lưu lại đúng
+  const closeAddModal = () => {
+    setShowAddModal(false);
+    // Cleanup content images
+    contentImages.forEach(img => {
+      if (img.preview.startsWith('blob:')) {
+        URL.revokeObjectURL(img.preview);
+      }
     });
-    // Convert images to ImageFile format
-    const images: ImageFile[] = [];
-    if (n.images && n.images.length > 0) {
-      n.images.forEach((img, index) => {
-        images.push({
-          id: `existing-${index}`,
-          file: null as any,
-          preview: img
-        });
-      });
-    } else if (n.image) {
-      images.push({
-        id: 'existing-0',
-        file: null as any,
-        preview: n.image
-      });
-    }
-    setUploadedImages(images);
-    setErrors({});
-    setShowAddModal(true);
+    setContentImages([]);
+    // Unlock body scroll when modal is closed
+    document.body.classList.remove('modal-open');
   };
 
   const validateForm = (): boolean => {
@@ -281,98 +191,58 @@ const NotificationManagement: React.FC = () => {
       return;
     }
     
-    // Get image URLs from uploaded images
-    const imageUrls = uploadedImages.map(img => img.preview);
+    // Get image URLs from content images
+    const imageUrls = contentImages.map(img => img.preview);
     const finalImage = imageUrls[0] || form.image;
     
-    if (editingNotification) {
-      // Xác định target cuối cùng:
-      // - Nếu form.target là 'all' và có selectedUsers → 'specific'
-      // - Nếu form.target là 'all' và không có selectedUsers → 'all'
-      // - Nếu form.target là 'organizer' → 'organizer'
-      // - Nếu form.target là 'attendee' → 'attendee'
-      // - Nếu ban đầu là 'specific' và vẫn có selectedUsers → 'specific'
-      let finalTarget: 'all' | 'organizer' | 'attendee' | 'specific' = form.target as 'all' | 'organizer' | 'attendee';
-      
-      if (form.target === 'all') {
-        if (form.selectedUsers.length > 0) {
-          // Có selectedUsers → 'specific'
-          finalTarget = 'specific';
-        } else {
-          // Không có selectedUsers → 'all'
-          finalTarget = 'all';
-        }
-      } else if (form.target === 'organizer') {
-        finalTarget = 'organizer';
-      } else if (form.target === 'attendee') {
-        finalTarget = 'attendee';
-      }
-      
-      setNotifications(prev => prev.map(n => n.id === editingNotification.id ? {
-        ...n,
-        title: form.title,
-        content: form.content,
-        type: editingNotification.type, // Giữ type cũ khi edit
-        image: finalImage,
-        images: imageUrls.length > 0 ? imageUrls : undefined,
-        target: finalTarget,
-        recipients: form.selectedUsers.length > 0 ? form.selectedUsers : [], // Đảm bảo recipients đúng
-      } : n));
-    } else {
-      const newN: Notification = {
-        id: Date.now().toString(),
-        title: form.title,
-        content: form.content,
-        image: finalImage,
-        images: imageUrls.length > 0 ? imageUrls : undefined,
-        type: 'info', // Mặc định là 'info' khi tạo mới
-        target: form.target as 'all' | 'organizer' | 'attendee' | 'specific', // Đảm bảo type đúng
-        recipients: form.selectedUsers.length > 0 ? form.selectedUsers : [], // Đảm bảo recipients đúng
-          status: 'active',
-        createdAt: new Date().toISOString().split('T')[0]
-      };
-      setNotifications(prev => [newN, ...prev]);
-    }
-    setShowAddModal(false);
-    setEditingNotification(null); // Reset editing state khi đóng modal
-    setUploadedImages([]);
+    const newN: Notification = {
+      id: Date.now().toString(),
+      title: form.title,
+      content: form.content,
+      image: finalImage,
+      images: imageUrls.length > 0 ? imageUrls : undefined,
+      type: 'info', // Mặc định là 'info' khi tạo mới
+      target: form.target as 'all' | 'organizer' | 'attendee' | 'specific', // Đảm bảo type đúng
+      recipients: form.selectedUsers.length > 0 ? form.selectedUsers : [], // Đảm bảo recipients đúng
+      status: 'active',
+      createdAt: new Date().toISOString().split('T')[0]
+    };
+    setNotifications(prev => [newN, ...prev]);
+    closeAddModal();
     setErrors({});
   };
 
-  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  // Handler for content image upload (from textarea)
+  const handleContentImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
     if (!files || files.length === 0) return;
 
-    Array.from(files).forEach((file) => {
-      // Validate file type
-      if (!file.type.startsWith('image/') || (!file.type.includes('jpeg') && !file.type.includes('jpg') && !file.type.includes('png'))) {
-        setErrors(prev => ({ ...prev, images: 'Chỉ chấp nhận file .jpg hoặc .png' }));
-        return;
-      }
+    // Chỉ lấy file đầu tiên
+    const file = files[0];
 
-      // Validate file size (max 5MB)
-      if (file.size > 5 * 1024 * 1024) {
-        setErrors(prev => ({ ...prev, images: 'Kích thước file không được vượt quá 5MB' }));
-        return;
-      }
+    // Validate file type
+    if (!file.type.startsWith('image/') || (!file.type.includes('jpeg') && !file.type.includes('jpg') && !file.type.includes('png'))) {
+      setErrors(prev => ({ ...prev, contentImages: 'Chỉ chấp nhận file .jpg hoặc .png' }));
+      return;
+    }
 
-      // Validate max images (5 images)
-      if (uploadedImages.length >= 5) {
-        setErrors(prev => ({ ...prev, images: 'Tối đa 5 ảnh' }));
-        return;
-      }
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      setErrors(prev => ({ ...prev, contentImages: 'Kích thước file không được vượt quá 5MB' }));
+      return;
+    }
 
-      const id = `img-${Date.now()}-${Math.random()}`;
-      const preview = URL.createObjectURL(file);
-      
-      setUploadedImages((prev) => [...prev, { id, file, preview }]);
-      
-      // Clear error if successful
-      setErrors(prev => {
-        const newErrors = { ...prev };
-        delete newErrors.images;
-        return newErrors;
-      });
+    // Thêm ảnh vào content images
+    const id = `content-img-${Date.now()}-${Math.random()}`;
+    const preview = URL.createObjectURL(file);
+    
+    setContentImages(prev => [...prev, { id, file, preview }]);
+    
+    // Clear error if successful
+    setErrors(prev => {
+      const newErrors = { ...prev };
+      delete newErrors.contentImages;
+      return newErrors;
     });
 
     // Reset input
@@ -381,49 +251,8 @@ const NotificationManagement: React.FC = () => {
     }
   };
 
-  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-  };
-
-  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    
-    const files = e.dataTransfer.files;
-    if (!files || files.length === 0) return;
-
-    Array.from(files).forEach((file) => {
-      if (!file.type.startsWith('image/') || (!file.type.includes('jpeg') && !file.type.includes('jpg') && !file.type.includes('png'))) {
-        setErrors(prev => ({ ...prev, images: 'Chỉ chấp nhận file .jpg hoặc .png' }));
-        return;
-      }
-
-      if (file.size > 5 * 1024 * 1024) {
-        setErrors(prev => ({ ...prev, images: 'Kích thước file không được vượt quá 5MB' }));
-        return;
-      }
-
-      if (uploadedImages.length >= 5) {
-        setErrors(prev => ({ ...prev, images: 'Tối đa 5 ảnh' }));
-        return;
-      }
-
-      const id = `img-${Date.now()}-${Math.random()}`;
-      const preview = URL.createObjectURL(file);
-      
-      setUploadedImages((prev) => [...prev, { id, file, preview }]);
-      
-      setErrors(prev => {
-        const newErrors = { ...prev };
-        delete newErrors.images;
-        return newErrors;
-      });
-    });
-  };
-
-  const removeImage = (imageId: string) => {
-    setUploadedImages(prev => {
+  const removeContentImage = (imageId: string) => {
+    setContentImages(prev => {
       const image = prev.find(img => img.id === imageId);
       if (image && image.preview.startsWith('blob:')) {
         URL.revokeObjectURL(image.preview);
@@ -432,22 +261,6 @@ const NotificationManagement: React.FC = () => {
     });
   };
 
-  const openImageModal = (index: number) => {
-    setSelectedImageIndex(index);
-  };
-
-  const closeImageModal = () => {
-    setSelectedImageIndex(null);
-  };
-
-  const handleUserSelection = (userId: string) => {
-    setForm(prev => ({
-      ...prev,
-      selectedUsers: prev.selectedUsers.includes(userId)
-        ? prev.selectedUsers.filter(id => id !== userId)
-        : [...prev.selectedUsers, userId]
-    }));
-  };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -462,6 +275,22 @@ const NotificationManagement: React.FC = () => {
 
   const deleteOne = (id: string) => {
     setNotifications(prev => prev.filter(n => n.id !== id));
+  };
+
+  const toggleNotificationStatus = (id: string) => {
+    setNotifications(prev => prev.map(notification => 
+      notification.id === id 
+        ? { ...notification, status: notification.status === 'active' ? 'inactive' : 'active' }
+        : notification
+    ));
+    
+    // Cập nhật selectedNotification nếu đang mở detail modal
+    if (selectedNotification && selectedNotification.id === id) {
+      setSelectedNotification(prev => prev ? {
+        ...prev,
+        status: prev.status === 'active' ? 'inactive' : 'active'
+      } : null);
+    }
   };
 
   const getTargetText = (target: string, recipients: string[]) => {
@@ -498,7 +327,7 @@ const NotificationManagement: React.FC = () => {
             className="btn btn-primary"
             onClick={openCreate}
           >
-            <span className="btn-icon">➕</span>
+            <Plus className="btn-icon" size={18} />
             <span>Tạo thông báo</span>
           </button>
         }
@@ -506,6 +335,9 @@ const NotificationManagement: React.FC = () => {
 
       <div className="search-filter-wrapper">
         <div className="search-box">
+          <span className="search-icon">
+            <Search size={16} />
+          </span>
           <input
             type="text"
             placeholder="Tìm kiếm thông báo..."
@@ -513,43 +345,26 @@ const NotificationManagement: React.FC = () => {
             onChange={(e) => setSearchTerm(e.target.value)}
             className="search-input"
           />
-          <span className="search-icon">
-            <Search size={16} />
-          </span>
         </div>
         
         <div className="filter-group">
-          <select 
-            value={statusFilter} 
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="filter-select"
+          <button
+            className={`filter-btn ${statusFilter === 'all' ? 'active' : ''}`}
+            onClick={() => setStatusFilter('all')}
           >
-            <option value="all">Tất cả trạng thái</option>
-            <option value="active">Hoạt động</option>
-            <option value="inactive">Không hoạt động</option>
-          </select>
-        </div>
-      </div>
-
-      <div className="actions-bar">
-        <div className="selection-info">
-          <span>
-            {selectedNotifications.length > 0 
-              ? `Đã chọn ${selectedNotifications.length} thông báo`
-              : 'Chọn để thực hiện hành động'
-            }
-          </span>
-        </div>
-        <div className="bulk-actions">
-          <button 
-            className="btn btn-danger"
-            onClick={handleDeleteNotifications}
-            disabled={selectedNotifications.length === 0}
+            Tất cả
+          </button>
+          <button
+            className={`filter-btn ${statusFilter === 'active' ? 'active' : ''}`}
+            onClick={() => setStatusFilter('active')}
           >
-            <span className="btn-icon">
-              <Trash2 size={14} />
-            </span>
-            <span>Xóa đã chọn</span>
+            Hoạt động
+          </button>
+          <button
+            className={`filter-btn ${statusFilter === 'inactive' ? 'active' : ''}`}
+            onClick={() => setStatusFilter('inactive')}
+          >
+            Không hoạt động
           </button>
         </div>
       </div>
@@ -563,17 +378,6 @@ const NotificationManagement: React.FC = () => {
             style={{ cursor: 'pointer' }}
           >
             <div className="card-content">
-              <div className="card-checkbox">
-                <input
-                  type="checkbox"
-                  checked={selectedNotifications.includes(notification.id)}
-                  onChange={(e) => {
-                    e.stopPropagation();
-                    handleSelectNotification(notification.id);
-                  }}
-                />
-              </div>
-
               <div className="card-main">
                 <div className="card-header">
                   <div className="card-header-left">
@@ -613,23 +417,6 @@ const NotificationManagement: React.FC = () => {
                         {new Date(notification.createdAt).toLocaleDateString('vi-VN')}
                       </span>
                     </div>
-                    {notification.sentAt ? (
-                      <div className="detail-item">
-                        <span className="detail-icon">
-                          <Send size={16} />
-                        </span>
-                        <span className="detail-text">
-                          {new Date(notification.sentAt).toLocaleDateString('vi-VN')}
-                        </span>
-                      </div>
-                    ) : (
-                      <div className="detail-item" style={{ visibility: 'hidden' }}>
-                        <span className="detail-icon">
-                          <Send size={16} />
-                        </span>
-                        <span className="detail-text">-</span>
-                      </div>
-                    )}
                     <div className="detail-item">
                       <span className="detail-icon">
                         <Users size={16} />
@@ -647,22 +434,16 @@ const NotificationManagement: React.FC = () => {
                         backgroundColor: getStatusBadge(notification.status).color,
                         border: `1px solid ${getStatusBadge(notification.status).borderColor}`
                       }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleNotificationStatus(notification.id);
+                      }}
                     >
                       {getStatusBadge(notification.status).text}
                     </span>
                   </div>
                   
                   <div className="card-actions">
-                    <button 
-                      className="action-btn edit-btn" 
-                      title="Chỉnh sửa" 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openEdit(notification);
-                      }}
-                    >
-                      <Pencil size={16} />
-                    </button>
                     <button 
                       className="action-btn delete-btn" 
                       title="Xóa" 
@@ -696,10 +477,10 @@ const NotificationManagement: React.FC = () => {
               <div className="modal-title-section">
                 <div className="modal-title-content">
                   <Megaphone size={20} className="header-icon" />
-                  <h3>{editingNotification ? 'Cập nhật Thông báo' : 'Tạo thông báo mới'}</h3>
+                  <h3>Tạo thông báo mới</h3>
                 </div>
               </div>
-              <button className="close-btn" onClick={() => setShowAddModal(false)}>
+              <button className="close-btn" onClick={closeAddModal}>
                 <span className="close-icon">✖</span>
               </button>
             </div>
@@ -752,62 +533,6 @@ const NotificationManagement: React.FC = () => {
                       <div className="select-arrow">▼</div>
                     </div>
                   </div>
-                  
-                  <div className="form-group">
-                    <div 
-                      className="file-upload-wrapper"
-                      onDragOver={handleDragOver}
-                      onDrop={handleDrop}
-                    >
-                      <input 
-                        type="file" 
-                        id="notification-image-upload"
-                        accept="image/jpeg,image/jpg,image/png"
-                        multiple
-                        onChange={handleImageUpload} 
-                        className="file-input"
-                      />
-                      
-                      {uploadedImages.length > 0 ? (
-                        <div className="image-thumbnails-container">
-                          {uploadedImages.map((img, index) => (
-                            <div key={img.id} className="image-thumbnail-wrapper">
-                              <img 
-                                src={img.preview} 
-                                alt={`Preview ${index + 1}`}
-                                className="image-thumbnail"
-                                onClick={() => openImageModal(index)}
-                              />
-                              <button 
-                                type="button" 
-                                className="remove-image-btn" 
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                  removeImage(img.id);
-                                }}
-                                title="Xóa ảnh"
-                              >
-                                ✖
-                              </button>
-                            </div>
-                          ))}
-                          {uploadedImages.length < 5 && (
-                            <label htmlFor="notification-image-upload" className="add-image-btn">
-                              <span>+</span>
-                            </label>
-                          )}
-                        </div>
-                      ) : (
-                        <label htmlFor="notification-image-upload" className="file-upload-placeholder">
-                          <span className="upload-icon">📷</span>
-                          <span className="file-text">Kéo thả ảnh vào đây hoặc click để chọn</span>
-                          <span className="file-hint">JPG, PNG (tối đa 5MB, tối đa 5 ảnh)</span>
-                        </label>
-                      )}
-                      {errors.images && <div className="error-message">{errors.images}</div>}
-                    </div>
-                  </div>
                 </div>
 
                 {/* Cột Phải (60%) - Nội dung */}
@@ -836,37 +561,47 @@ const NotificationManagement: React.FC = () => {
                         ref={contentImageInputRef}
                         type="file"
                         accept="image/jpeg,image/jpg,image/png"
-                        multiple
-                        onChange={handleImageUpload}
+                        onChange={handleContentImageUpload}
                         style={{ display: 'none' }}
                         aria-label="Chọn ảnh"
                       />
+                      {/* Content Images Preview */}
+                      {contentImages.length > 0 && (
+                        <div className="content-images-preview">
+                          {contentImages.map((img, index) => (
+                            <div key={img.id} className="content-image-item">
+                              <img 
+                                src={img.preview} 
+                                alt={`Content preview ${index + 1}`}
+                                className="content-image-preview"
+                              />
+                              <button 
+                                type="button" 
+                                className="remove-content-image-btn" 
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  removeContentImage(img.id);
+                                }}
+                                title="Xóa ảnh"
+                              >
+                                ✖
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                       <div className="char-count">{form.content.length}/2000</div>
                       {errors.content && <div className="error-message">{errors.content}</div>}
+                      {errors.contentImages && <div className="error-message">{errors.contentImages}</div>}
                     </div>
                   </div>
                 </div>
               </div>
             </div>
-
-            {/* Image Modal */}
-            {selectedImageIndex !== null && uploadedImages[selectedImageIndex] && (
-              <div className="image-modal-overlay" onClick={closeImageModal}>
-                <div className="image-modal-content" onClick={(e) => e.stopPropagation()}>
-                  <button className="image-modal-close" onClick={closeImageModal}>✖</button>
-                  <img 
-                    src={uploadedImages[selectedImageIndex].preview} 
-                    alt={`Preview ${selectedImageIndex + 1}`}
-                  />
-                </div>
-              </div>
-            )}
             
             <div className="modal-footer notification-modal-footer">
               <div className="footer-actions">
-                <button className="btn btn-cancel" onClick={() => setShowAddModal(false)}>
-                  Hủy
-                </button>
                 <button 
                   className="btn btn-save" 
                   onClick={saveNotification}
@@ -883,10 +618,18 @@ const NotificationManagement: React.FC = () => {
       {showDetailModal && selectedNotification && (
         <div className="modal-overlay notification-detail-overlay">
           <div className="modal notification-detail-modal">
-            <div className="modal-body notification-detail-body">
+            <div className="modal-header notification-detail-header-white">
+              <div className="modal-title-section">
+                <div className="modal-title-content">
+                  <Megaphone size={20} className="header-icon" />
+                  <h3>Chi tiết thông báo</h3>
+                </div>
+              </div>
               <button className="close-btn" onClick={closeDetailModal}>
                 <span className="close-icon">✖</span>
               </button>
+            </div>
+            <div className="modal-body notification-detail-body">
               <div className="form-section">
                 <div className="detail-section">
                   <div className="detail-left">
@@ -898,6 +641,12 @@ const NotificationManagement: React.FC = () => {
                         <span className="label-text">TRẠNG THÁI:</span>
                         <span 
                           className={`label-value ${selectedNotification.status === 'inactive' ? 'label-value-inactive' : ''}`}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            toggleNotificationStatus(selectedNotification.id);
+                          }}
+                          style={{ cursor: 'pointer', userSelect: 'none' }}
                         >
                           {selectedNotification.status === 'active' && 'HOẠT ĐỘNG'}
                           {selectedNotification.status === 'inactive' && 'KHÔNG HOẠT ĐỘNG'}
@@ -928,20 +677,6 @@ const NotificationManagement: React.FC = () => {
                         </span>
                       </div>
                     </div>
-                    
-                    {selectedNotification.sentAt && (
-                      <div className="form-group">
-                        <label className="form-label">
-                          <Send size={18} className="label-icon" />
-                          NGÀY GỬI:
-                        </label>
-                        <div className="info-value-wrapper">
-                          <span className="info-value">
-                            {new Date(selectedNotification.sentAt).toLocaleDateString('vi-VN')}
-                          </span>
-                        </div>
-                      </div>
-                    )}
                   </div>
 
                   <div className="detail-right">
@@ -972,19 +707,6 @@ const NotificationManagement: React.FC = () => {
                 </div>
               </div>
             </div>
-            
-            <div className="modal-footer notification-detail-footer">
-              <div className="footer-actions">
-                <button className="btn btn-cancel" onClick={closeDetailModal}>
-                  <span className="btn-icon">❌</span>
-                  Hủy
-                </button>
-                <button className="btn btn-primary" onClick={handleEditFromDetail}>
-                  <span className="btn-icon">✏️</span>
-                  Chỉnh sửa
-                </button>
-              </div>
-            </div>
           </div>
         </div>
       )}
@@ -993,3 +715,5 @@ const NotificationManagement: React.FC = () => {
 };
 
 export default NotificationManagement;
+
+

@@ -1,3 +1,11 @@
+// Lock body scroll when modal is open
+body.modal-open {
+  overflow: hidden !important;
+  position: fixed !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
 .notification-management {
   padding: 0;
   background: #ffffff;
@@ -58,57 +66,71 @@
   }
 }
 
-.filter-group {
-  flex-shrink: 0;
+.notification-management {
+  .filter-group {
+    flex-shrink: 0;
+    display: flex;
+    gap: 8px;
 
-  .filter-select {
-    padding: 10px 14px;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 500;
-    background: #ffffff;
-    color: #1e293b;
-    cursor: pointer;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
-    appearance: none;
-    min-width: 160px;
-    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e");
-    background-repeat: no-repeat;
-    background-position: right 0.7rem center;
-    background-size: 0.9rem;
-    padding-right: 2.3rem;
-    transition: all 0.2s ease;
-
-    &:hover {
-      border-color: #d1d5db;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
-    }
-
-    &:focus {
-      outline: none;
-      border-color: #9ca3af;
-      box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.05), 0 2px 8px rgba(0, 0, 0, 0.15);
-      background: #ffffff;
-      background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e");
-      background-repeat: no-repeat;
-      background-position: right 0.7rem center;
-      background-size: 0.9rem;
-    }
-
-    option {
-      background: #ffffff;
-      color: #1e293b;
-      padding: 8px 12px;
+    .filter-btn {
+      padding: 10px 20px;
+      border: 1px solid #e5e7eb !important;
+      border-radius: 20px;
+      font-size: 13px;
       font-weight: 500;
+      background: #ffffff !important;
+      background-color: #ffffff !important;
+      background-image: none !important;
+      color: #1e293b !important;
+      cursor: pointer;
+      transition: none !important;
+      white-space: nowrap;
+      box-shadow: none !important;
 
       &:hover {
-        background: #f3f4f6;
+        border-color: #d1d5db !important;
+        background: #f9fafb !important;
+        background-color: #f9fafb !important;
+        background-image: none !important;
+        box-shadow: none !important;
       }
 
-      &:checked {
-        background: #f3f4f6;
-        font-weight: 600;
+      &:active,
+      &:focus {
+        outline: none !important;
+        box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.1) !important;
+        background: #ffffff !important;
+        background-color: #ffffff !important;
+        background-image: none !important;
+      }
+
+      &.active {
+        background: #000000 !important;
+        background-color: #000000 !important;
+        background-image: none !important;
+        color: #ffffff !important;
+        border-color: #000000 !important;
+        box-shadow: none !important;
+        transform: none !important;
+        
+        &:hover {
+          background: #000000 !important;
+          background-color: #000000 !important;
+          background-image: none !important;
+          border-color: #000000 !important;
+          box-shadow: none !important;
+          transform: none !important;
+        }
+
+        &:active,
+        &:focus {
+          background: #000000 !important;
+          background-color: #000000 !important;
+          background-image: none !important;
+          border-color: #000000 !important;
+          box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.1) !important;
+          transform: none !important;
+        }
       }
     }
   }
@@ -392,6 +414,21 @@
         min-width: 70px;
         box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
       }
+      
+      .status-badge {
+        cursor: pointer;
+        user-select: none;
+        transition: all 0.2s ease;
+        
+        &:hover {
+          opacity: 0.8;
+          transform: scale(1.05);
+        }
+        
+        &:active {
+          transform: scale(0.95);
+        }
+      }
     }
 
     .card-actions {
@@ -424,6 +461,23 @@
           stroke-width: 2;
           color: #ffffff;
         }
+
+        &.delete-btn {
+          background: #fce7f3;
+          border: 1px solid #fce7f3;
+          color: #dc2626;
+
+          &:hover {
+            background: #fce7f3;
+            box-shadow: 0 2px 4px rgba(220, 38, 38, 0.2);
+          }
+
+          svg {
+            color: #dc2626;
+            stroke: #dc2626;
+            stroke-width: 2.5;
+          }
+        }
       }
     }
   }
@@ -451,25 +505,32 @@
   border-radius: 20px;
   box-shadow: 
     0 4px 6px rgba(0, 0, 0, 0.1),
-    0 2px 4px rgba(0, 0, 0, 0.06); // Shadow xám thay vì tím
+    0 2px 4px rgba(0, 0, 0, 0.06);
   max-width: 800px;
   width: 90%;
   max-height: 85vh;
-  overflow: hidden;
+  overflow: hidden !important; // Ẩn phần trắng bị lộ
   display: flex;
   flex-direction: column;
   animation: modalSlideIn 0.4s ease;
+  position: relative;
   
   // Ensure footer is always visible
   .notification-modal-header {
     display: flex !important; // Hiển thị header
     flex-shrink: 0;
+    // Đảm bảo header che phủ hoàn toàn góc trên
+    margin: -20px -20px 0 -20px !important;
+    padding: 36px 40px 16px 40px !important;
+    width: calc(100% + 40px) !important;
   }
   
   .notification-modal-body {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
+    background: #ffffff !important;
+    margin-top: 0 !important;
   }
   
   .notification-modal-footer {
@@ -484,9 +545,24 @@
   padding: 16px 20px !important;
   background: #000000 !important; // Nền đen
   border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important; // Đường phân cách mỏng
-  border-radius: 20px 20px 0 0; // Bo tròn góc trên
+  border-radius: 20px 20px 0 0 !important; // Bo tròn góc trên
   position: relative;
   z-index: 10;
+  overflow: visible !important; // Cho phép phần mở rộng hiển thị
+  margin: 0 !important;
+  
+  // Che phủ hoàn toàn góc trên bằng cách mở rộng ra ngoài
+  &::before {
+    content: '';
+    position: absolute;
+    top: -20px;
+    left: -20px;
+    right: -20px;
+    height: 40px;
+    background: #000000 !important;
+    border-radius: 20px 20px 0 0;
+    z-index: -1;
+  }
 }
 
 .modal-title-section {
@@ -687,6 +763,67 @@
 
 .textarea-wrapper {
   position: relative;
+
+  // Content Images Preview
+  .content-images-preview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 12px;
+    padding: 12px;
+    background: #f9fafb;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb;
+    max-height: 300px;
+    overflow-y: auto;
+
+    .content-image-item {
+      position: relative;
+      width: 120px;
+      height: 120px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 2px solid #d1d5db;
+      transition: all 0.3s ease;
+      background: #ffffff;
+
+      &:hover {
+        border-color: #9ca3af;
+        transform: scale(1.05);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+      }
+
+      .content-image-preview {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .remove-content-image-btn {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.7);
+        color: #ffffff;
+        border: none;
+        font-size: 14px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+        z-index: 10;
+
+        &:hover {
+          background: rgba(239, 68, 68, 0.9);
+          transform: scale(1.1);
+        }
+      }
+    }
+  }
 }
 
 .form-textarea {
@@ -854,7 +991,7 @@
     min-height: 80px;
 
     &:hover {
-      border-color: #6b7280; // Xám thay vì tím
+      border-color: #6b7280;
       background: #f3f4f6;
     }
 
@@ -900,7 +1037,7 @@
         transition: all 0.2s ease;
 
         &:hover {
-          border-color: #6b7280; // Xám thay vì tím
+          border-color: #6b7280;
           transform: scale(1.05);
         }
       }
@@ -944,8 +1081,8 @@
       color: #6b7280;
 
       &:hover {
-        border-color: #6b7280; // Xám thay vì tím
-        color: #374151; // Xám đậm thay vì tím
+        border-color: #6b7280;
+        color: #374151;
         background: #f3f4f6;
       }
     }
@@ -1039,7 +1176,7 @@
   background-color: #ffffff !important; // Đảm bảo màu trắng
   padding: 6px 16px !important; // Giảm padding footer xuống nhỏ hơn
   border-radius: 0 0 20px 20px;
-  border-top: 1px solid #e5e7eb !important; // Viền xám nhẹ thay vì tím
+  border-top: 1px solid #e5e7eb !important;
   backdrop-filter: none !important; // Bỏ blur
   display: block !important;
   visibility: visible !important;
@@ -1125,7 +1262,7 @@
 }
 
 .btn-save {
-  background: #000000 !important; // Nền đen (cố định, không có màu tím)
+  background: #000000 !important;
   background-image: none !important; // Bỏ gradient
   color: #ffffff !important; // Chữ trắng
   border: 1px solid #000000 !important; // Viền đen
@@ -1279,6 +1416,85 @@
   color: #ffffff;
   position: relative;
 
+  .notification-detail-header-white {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px !important;
+    background: #ffffff !important;
+    border-bottom: 1px solid #e5e7eb !important;
+    border-radius: 18px 18px 0 0;
+    position: relative;
+    z-index: 10;
+
+    .modal-title-section {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: relative;
+      z-index: 2;
+      flex: 1;
+
+      .modal-title-content {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+
+        .header-icon {
+          width: 20px;
+          height: 20px;
+          color: #000000 !important;
+          stroke: #000000 !important;
+          flex-shrink: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        h3 {
+          font-size: 24px;
+          font-weight: 700;
+          margin: 0;
+          color: #000000 !important;
+          font-family: 'Poppins', sans-serif;
+        }
+      }
+    }
+
+    .close-btn {
+      position: relative;
+      background: transparent !important;
+      border: none;
+      display: flex !important;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      width: 32px;
+      height: 32px;
+      color: #000000 !important;
+      font-size: 18px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      z-index: 3;
+      padding: 0;
+      flex-shrink: 0;
+
+      .close-icon {
+        color: #000000 !important;
+        font-weight: 300;
+      }
+
+      &:hover {
+        background: rgba(0, 0, 0, 0.05) !important;
+        transform: scale(1.1);
+      }
+
+      &:active {
+        background: rgba(0, 0, 0, 0.1) !important;
+      }
+    }
+  }
+
   .notification-detail-header {
     background: #000000;
     padding: 20px 24px;
@@ -1354,8 +1570,8 @@
         
       &:hover {
         background: rgba(255, 255, 255, 0.1);
-        border-color: rgba(255, 215, 0, 0.3);
-        color: #ffd700;
+        border-color: rgba(255, 255, 255, 0.3);
+        color: #ffffff;
         transform: rotate(90deg);
       }
 
@@ -1410,7 +1626,7 @@
 
           .notification-title-large {
             font-family: 'Poppins', sans-serif;
-            font-size: 28px;
+            font-size: 20px;
             font-weight: 700;
             line-height: 1.2;
             color: #ffffff;
@@ -1473,12 +1689,36 @@
                 background: rgba(16, 185, 129, 0.15);
                 border: 1px solid rgba(16, 185, 129, 0.3);
                 display: inline-block;
+                cursor: pointer !important;
+                user-select: none !important;
+                pointer-events: auto !important;
+                transition: all 0.2s ease;
+                position: relative;
+                z-index: 10;
+
+                &:hover {
+                  opacity: 0.8;
+                  transform: scale(1.05);
+                }
+
+                &:active {
+                  transform: scale(0.95);
+                }
 
                 // Style cho "Không hoạt động" - giống "Đã hủy" trong chi tiết vé
                 &.label-value-inactive {
                   color: #ef4444 !important;
                   background: rgba(239, 68, 68, 0.15) !important;
                   border-color: rgba(239, 68, 68, 0.3) !important;
+                }
+              }
+              
+              // Đảm bảo form-label không block click
+              .form-label {
+                pointer-events: auto !important;
+                
+                .label-value {
+                  pointer-events: auto !important;
                 }
               }
             }
@@ -1519,7 +1759,7 @@
               border-radius: 12px;
               box-shadow: 
                 0 10px 40px rgba(0, 0, 0, 0.3),
-                0 0 0 1px rgba(255, 215, 0, 0.2);
+                0 0 0 1px rgba(255, 255, 255, 0.2);
               border: 1px solid rgba(255, 255, 255, 0.1);
               transition: all 0.3s ease;
             }
@@ -1599,7 +1839,7 @@
           .label-icon {
             width: 16px;
             height: 16px;
-            color: #fbbf24;
+            color: #ffffff;
             flex-shrink: 0;
           }
         }
@@ -1628,19 +1868,19 @@
           font-weight: 600;
 
           &.draft {
-            background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
-      color: #6b7280;
+            background: #000000;
+            color: #ffffff;
           }
 
           &.sent {
-            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
-            color: #059669;
+            background: #000000;
+            color: #ffffff;
           }
 
           &.scheduled {
-            background: #f3f4f6 !important; // Xám nhẹ thay vì gradient tím
-            background-image: none !important; // Bỏ gradient
-            color: #374151; // Xám đậm thay vì tím
+            background: #f3f4f6 !important;
+            background-image: none !important;
+            color: #374151;
           }
 
           .message-icon {
@@ -1715,5 +1955,57 @@
         }
       }
     }
+  }
+}
+
+// Override tất cả CSS khác để đảm bảo filter-btn.active có màu đen
+// Specificity cao để override CSS từ NewsPage.scss và các file khác
+.notification-management .filter-group .filter-btn.active,
+.notification-management .filter-group button.filter-btn.active,
+.notification-management .search-filter-wrapper .filter-group .filter-btn.active,
+div.notification-management .filter-group .filter-btn.active,
+div.notification-management .search-filter-wrapper .filter-group .filter-btn.active,
+.notification-management .filter-group .filter-btn.active:hover,
+.notification-management .filter-group .filter-btn.active:focus,
+.notification-management .filter-group .filter-btn.active:active,
+.notification-management .filter-group button.filter-btn.active:hover,
+.notification-management .filter-group button.filter-btn.active:focus,
+.notification-management .filter-group button.filter-btn.active:active {
+  background: #000000 !important;
+  background-color: #000000 !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  border-color: #000000 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: none !important;
+  
+  &::before,
+  &::after {
+    display: none !important;
+    content: none !important;
+    background: none !important;
+    background-image: none !important;
+    background-color: transparent !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+  }
+}
+
+// Override cho tất cả filter-btn để đảm bảo không có gradient
+.notification-management .filter-group .filter-btn,
+.notification-management .filter-group button.filter-btn {
+  background-image: none !important;
+  transition: none !important;
+  
+  &::before,
+  &::after {
+    display: none !important;
+    content: none !important;
+    background: none !important;
+    background-image: none !important;
+    background-color: transparent !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
   }
 }
