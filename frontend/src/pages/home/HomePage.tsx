@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAppSelector } from "../../hooks/reduxHooks";
 import { useLoginModal } from "../../contexts/LoginModalContext";
 import "./Homepage.scss";
+import { useRole } from "../../hooks/useRole";
 
 // --- [NEW IMPORT] Service API ---
 import eventService from '../../services/eventService';
@@ -14,6 +15,7 @@ const HomePage: React.FC = () => {
   const user = useAppSelector((s) => s.auth.user);
   const { openLoginModal } = useLoginModal();
   const role = (user as any)?.role;
+  const { isOrganizer } = useRole();
   const isAdmin = role === "admin";
   const [currentSlide, setCurrentSlide] = useState(0); 
   const [forYouSlide, setForYouSlide] = useState(0);
@@ -687,8 +689,13 @@ const events = await eventService.getPublicEvents({ limit: 8, sort: 'newest' });
                     )}
 
                     <button 
-                      className="buy-ticket-btn"
+                      className={`buy-ticket-btn ${isOrganizer ? 'disabled' : ''}`}
+                      disabled={isOrganizer}
+                      aria-disabled={isOrganizer}
+                      title={isOrganizer ? 'Tài khoản organizer không thể mua vé' : ''}
                       onClick={(e) => {
+                        if (isOrganizer) { e.stopPropagation(); return; }
+                  
                         e.stopPropagation(); 
                         
                         const ticketInfo = {
@@ -788,7 +795,12 @@ const events = await eventService.getPublicEvents({ limit: 8, sort: 'newest' });
                   <span className="stat-sold">🎫 {event.soldPercentage}% đã bán</span>
                 </div>
                 
-                <button className="leaderboard-btn">
+                <button
+                  className={`leaderboard-btn ${isOrganizer ? 'disabled' : ''}`}
+                  disabled={isOrganizer}
+                  aria-disabled={isOrganizer}
+                  title={isOrganizer ? 'Tài khoản organizer không thể mua vé' : ''}
+                >
                   <span>Mua vé</span>
                   <span className="btn-arrow">→</span>
                 </button>
