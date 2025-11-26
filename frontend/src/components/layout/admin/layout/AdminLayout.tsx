@@ -6,8 +6,6 @@ import AdminSidebar from '../sidebar/AdminSidebar';
 import AdminHeader from '../header/AdminHeader';
 import { AdminProfileProvider } from '../../../../contexts/AdminProfileContext';
 import './AdminLayout.scss';
-import '../../../../styles/selective-dark-mode.scss';
-import i18n from '../../../../i18n/i18n';
 
 interface AdminLayoutProps {
   children?: React.ReactNode;
@@ -19,8 +17,6 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [darkMode, setDarkMode] = useState(false);
-  const [language, setLanguage] = useState('vi');
 
   // Check if user is admin
   // Backend trả về role: 'admin', 'organizer', 'attendee'
@@ -51,51 +47,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     console.log('✅ [AdminLayout] Admin access granted');
   }, [user, isAdmin, navigate, role]);
 
-  useEffect(() => {
-    // Load theme preference from localStorage
-    const savedTheme = localStorage.getItem('admin-theme');
-    if (savedTheme) {
-      setDarkMode(savedTheme === 'dark');
-    }
-
-    // Load language preference from localStorage
-    const savedLanguage = localStorage.getItem('admin-lang');
-    if (savedLanguage) {
-      setLanguage(savedLanguage);
-      try {
-        i18n.changeLanguage(savedLanguage);
-      } catch (e) {
-        // no-op
-      }
-    }
-  }, []);
-
-  useEffect(() => {
-    // Apply theme to document only when admin is logged in
-    if (user && isAdmin) {
-      document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
-      document.body.setAttribute('data-theme', darkMode ? 'dark' : 'light');
-      document.body.className = darkMode ? 'dark-theme' : 'light-theme';
-      localStorage.setItem('admin-theme', darkMode ? 'dark' : 'light');
-    }
-  }, [darkMode, user, isAdmin]);
-
-  // Cleanup effect to reset theme when component unmounts or user logs out
-  useEffect(() => {
-    return () => {
-      // Reset theme to light mode when admin layout unmounts
-      document.documentElement.setAttribute('data-theme', 'light');
-      document.body.setAttribute('data-theme', 'light');
-      document.body.className = 'light-theme';
-    };
-  }, []);
-
   const handleLogout = () => {
-    // Reset theme to light mode immediately when logging out
-    document.documentElement.setAttribute('data-theme', 'light');
-    document.body.setAttribute('data-theme', 'light');
-    document.body.className = 'light-theme';
-    
     dispatch(logout());
     navigate('/');
   };
@@ -104,27 +56,13 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     setSidebarCollapsed(!sidebarCollapsed);
   };
 
-  const toggleDarkMode = () => {
-    setDarkMode(!darkMode);
-  };
-
-  const changeLanguage = (lang: string) => {
-    setLanguage(lang);
-    try {
-      i18n.changeLanguage(lang);
-      localStorage.setItem('admin-lang', lang);
-    } catch (e) {
-      // no-op
-    }
-  };
-
   if (!user || !isAdmin) {
     return null;
   }
 
   return (
     <AdminProfileProvider>
-      <div className={`admin-layout ${darkMode ? 'dark-theme' : 'light-theme'}`} key={language}>
+      <div className="admin-layout">
         <AdminSidebar 
           collapsed={sidebarCollapsed}
           onToggle={toggleSidebar}
@@ -134,10 +72,6 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
           <AdminHeader
             user={user}
             onLogout={handleLogout}
-            darkMode={darkMode}
-            onToggleDarkMode={toggleDarkMode}
-            language={language}
-            onLanguageChange={changeLanguage}
           />
           <main className="admin-content">
             {children || <Outlet />}

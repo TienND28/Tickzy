@@ -2,8 +2,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 30px;
-  height: 70px;
+  padding: 0 24px;
+  height: 56px;
   background: white;
   border-bottom: 1px solid #e5e7eb;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
@@ -12,12 +12,14 @@
   z-index: 100;
 
   .header-left {
-    .breadcrumb {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 14px;
-      color: #6b7280;
+      .breadcrumb {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: #6b7280;
+        margin-left: 8px;
+        margin-top: 4px;
 
       .breadcrumb-item {
         color: #9ca3af;
@@ -37,7 +39,9 @@
   .header-right {
     display: flex;
     align-items: center;
-    gap: 16px;
+    justify-content: flex-end;
+    gap: 12px;
+    width: 100%;
   }
 
   .header-btn {
@@ -165,16 +169,16 @@
   }
 
   .user-dropdown {
-    .user-profile {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 8px 12px;
-      background: #f9fafb;
-      border: 1px solid #e5e7eb;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: all 0.2s ease;
+      .user-profile {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 8px;
+        background: #f9fafb;
+        border: 1px solid #e5e7eb;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.2s ease;
 
       &:hover {
         background: #f3f4f6;
@@ -182,14 +186,15 @@
       }
 
       .user-avatar {
-        width: 36px;
-        height: 36px;
+        width: 28px;
+        height: 28px;
         border-radius: 50%;
         overflow: hidden;
         display: flex;
         align-items: center;
         justify-content: center;
         background: #667eea;
+        flex-shrink: 0;
 
         .avatar-image {
           width: 100%;
@@ -200,7 +205,7 @@
         .avatar-initial {
           color: white;
           font-weight: 600;
-          font-size: 14px;
+          font-size: 12px;
         }
       }
 
@@ -210,23 +215,24 @@
         align-items: flex-start;
 
         .user-name {
-          font-size: 14px;
+          font-size: 12px;
           font-weight: 600;
           color: #374151;
           line-height: 1.2;
         }
 
         .user-role {
-          font-size: 12px;
+          font-size: 10px;
           color: #6b7280;
           line-height: 1.2;
         }
       }
 
       .dropdown-arrow {
-        font-size: 10px;
+        font-size: 9px;
         color: #6b7280;
         transition: transform 0.2s ease;
+        flex-shrink: 0;
       }
     }
 
@@ -289,15 +295,15 @@
         .menu-item {
           display: flex;
           align-items: center;
-          gap: 12px;
-          padding: 12px 16px;
+          gap: 10px;
+          padding: 10px 14px;
           width: 100%;
           background: none;
           border: none;
           text-align: left;
           cursor: pointer;
           transition: background-color 0.2s ease;
-          font-size: 14px;
+          font-size: 13px;
           color: #374151;
 
           &:hover {
@@ -313,7 +319,7 @@
           }
 
           .item-icon {
-            font-size: 16px;
+            font-size: 14px;
 
             &.flag-icon {
               width: 24px;
@@ -342,7 +348,7 @@
 
           .item-text {
             font-weight: 500;
-            font-size: 15px;
+            font-size: 13px;
           }
         }
       }

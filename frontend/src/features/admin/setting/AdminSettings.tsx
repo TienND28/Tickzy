@@ -1,11 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
 import { useAdminProfile } from '../../../contexts/AdminProfileContext';
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
 import './AdminSettings.scss';
 
 const AdminSettings: React.FC = () => {
-  const { t } = useTranslation();
   const { profile, updateProfile, isLoading: contextLoading } = useAdminProfile();
   const [showSuccess, setShowSuccess] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(false);
@@ -72,11 +70,11 @@ const AdminSettings: React.FC = () => {
     if (file) {
       // Validate file type and size
       if (!file.type.startsWith('image/')) {
-        alert(t('settings.invalidImageFile'));
+        alert('Vui lòng chọn file ảnh hợp lệ.');
         return;
       }
       if (file.size > 5 * 1024 * 1024) {
-        alert(t('settings.fileSizeExceeded'));
+        alert('Kích thước file vượt quá 5MB. Vui lòng chọn ảnh nhỏ hơn.');
         return;
       }
 
@@ -123,14 +121,14 @@ const AdminSettings: React.FC = () => {
         <div className="success-notification">
           <div className="success-content">
             <span className="success-icon">✅</span>
-            <span>{t('settings.updateSuccess')}</span>
+            <span>Cập nhật thành công!</span>
           </div>
         </div>
       )}
 
       {/* Page Header */}
       <AdminPageHeader 
-        title={t('settings.title')}
+        title="Cài đặt"
         showBackButton={false}
       />
 
@@ -157,10 +155,10 @@ const AdminSettings: React.FC = () => {
                 <h3 className="profile-name">{formData.name}</h3>
                 <p className="profile-role">
                   <span className="role-icon">👑</span>
-                  <span>{t('settings.administrator')}</span>
+                  <span>Quản trị viên</span>
                 </p>
                 <div className="profile-badge">
-                  <span className="badge-text">{t('settings.verified')}</span>
+                  <span className="badge-text">ĐÃ XÁC THỰC</span>
                 </div>
               </div>
             </div>
@@ -170,21 +168,21 @@ const AdminSettings: React.FC = () => {
                 <div className="stat-icon">🎪</div>
                 <div className="stat-content">
                   <span className="stat-value">{stats.events}</span>
-                  <span className="stat-label">{t('settings.events')}</span>
+                  <span className="stat-label">Sự kiện</span>
                 </div>
               </div>
               <div className="stat-item">
                 <div className="stat-icon">👥</div>
                 <div className="stat-content">
                   <span className="stat-value">{stats.users.toLocaleString()}</span>
-                  <span className="stat-label">{t('settings.users')}</span>
+                  <span className="stat-label">Người dùng</span>
                 </div>
               </div>
               <div className="stat-item">
                 <div className="stat-icon">🔔</div>
                 <div className="stat-content">
                   <span className="stat-value">{stats.notifications}</span>
-                  <span className="stat-label">{t('settings.notifications')}</span>
+                  <span className="stat-label">Thông báo</span>
                 </div>
               </div>
             </div>
@@ -195,7 +193,7 @@ const AdminSettings: React.FC = () => {
         <div className="settings-content">
           <div className="settings-section">
             <div className="section-header">
-              <h2 className="section-title">{t('settings.personalInfo')}</h2>
+              <h2 className="section-title">Thông tin cá nhân</h2>
             </div>
 
             <form className="form-container" onSubmit={handleSubmit}>
@@ -223,17 +221,17 @@ const AdminSettings: React.FC = () => {
                 <div className="avatar-actions">
                   <button type="button" className="btn btn-primary" onClick={handleAvatarClick}>
                     <span className="btn-icon">📷</span>
-                    {t('settings.changeAvatar')}
+                    Đổi ảnh đại diện
                   </button>
                   {formData.avatar && (
                     <button type="button" className="btn btn-danger" onClick={handleRemoveAvatar}>
                       <span className="btn-icon">🗑️</span>
-                      {t('settings.deleteImage')}
+                      Xóa ảnh
                     </button>
                   )}
                 </div>
                 <div className="avatar-info">
-                  <p>{t('settings.imageFormat')}</p>
+                  <p>Định dạng: JPG, PNG hoặc GIF (tối đa 5MB)</p>
                 </div>
               </div>
 
@@ -241,7 +239,7 @@ const AdminSettings: React.FC = () => {
               <div className="form-grid">
                 <div className="form-group">
                   <label>
-                    <span className="label-text">{t('settings.fullName')}</span>
+                    <span className="label-text">Họ và tên</span>
                     <span className="label-required">*</span>
                   </label>
                   <div className="input-wrapper">
@@ -251,7 +249,7 @@ const AdminSettings: React.FC = () => {
                       className="form-input"
                       value={formData.name}
                       onChange={handleInputChange}
-                      placeholder={t('settings.fullName')}
+                      placeholder="Họ và tên"
                       required
                     />
                   </div>
@@ -259,7 +257,7 @@ const AdminSettings: React.FC = () => {
 
                 <div className="form-group">
                   <label>
-                    <span className="label-text">{t('settings.email')}</span>
+                    <span className="label-text">Email</span>
                     <span className="label-required">*</span>
                   </label>
                   <div className="input-wrapper">
@@ -269,7 +267,7 @@ const AdminSettings: React.FC = () => {
                       className="form-input"
                       value={formData.email}
                       onChange={handleInputChange}
-                      placeholder={t('settings.email')}
+                      placeholder="Email"
                       required
                     />
                   </div>
@@ -277,7 +275,7 @@ const AdminSettings: React.FC = () => {
 
                 <div className="form-group">
                   <label>
-                    <span className="label-text">{t('settings.phoneNumber')}</span>
+                    <span className="label-text">Số điện thoại</span>
                   </label>
                   <div className="input-wrapper">
                     <input
@@ -286,14 +284,14 @@ const AdminSettings: React.FC = () => {
                       className="form-input"
                       value={formData.phone}
                       onChange={handleInputChange}
-                      placeholder={t('settings.phoneNumber')}
+                      placeholder="Số điện thoại"
                     />
                   </div>
                 </div>
 
                 <div className="form-group full-width">
                   <label>
-                    <span className="label-text">{t('settings.about')}</span>
+                    <span className="label-text">Giới thiệu</span>
                   </label>
                   <div className="textarea-wrapper">
                     <textarea
@@ -301,7 +299,7 @@ const AdminSettings: React.FC = () => {
                       className="form-textarea"
                       value={formData.bio}
                       onChange={handleInputChange}
-                      placeholder={t('settings.aboutPlaceholder')}
+                      placeholder="Viết một vài dòng giới thiệu về bản thân..."
                       rows={4}
                     />
                   </div>
@@ -311,17 +309,17 @@ const AdminSettings: React.FC = () => {
               {/* Form Actions */}
               <div className="form-actions">
                 <button type="button" className="btn btn-secondary">
-                  {t('common.cancel')}
+                  Hủy
                 </button>
                 <button type="submit" className="btn btn-primary" disabled={contextLoading}>
                   {contextLoading ? (
                     <>
                       <span className="btn-spinner"></span>
-                      {t('common.loading')}
+                      Đang tải...
                     </>
                   ) : (
                     <>
-                      {t('settings.saveChanges')}
+                      Lưu thay đổi
                     </>
                   )}
                 </button>

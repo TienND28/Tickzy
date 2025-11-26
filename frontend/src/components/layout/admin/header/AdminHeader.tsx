@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { useAdminProfile } from '../../../../contexts/AdminProfileContext';
 import './AdminHeader.scss';
 
@@ -14,45 +13,17 @@ interface User {
 interface AdminHeaderProps {
   user: User;
   onLogout: () => void;
-  darkMode: boolean;
-  onToggleDarkMode: () => void;
-  language: string;
-  onLanguageChange: (lang: string) => void;
 }
 
 const AdminHeader: React.FC<AdminHeaderProps> = ({
   user,
-  onLogout,
-  darkMode,
-  onToggleDarkMode,
-  language,
-  onLanguageChange
+  onLogout
 }) => {
-  const { t } = useTranslation();
   const { profile } = useAdminProfile();
   const [showUserMenu, setShowUserMenu] = useState(false);
-  const [showLanguageMenu, setShowLanguageMenu] = useState(false);
-
-  const languages = [
-    { code: 'vi', name: t('language.vietnamese'), flag: '🇻🇳' },
-    { code: 'en', name: t('language.english'), flag: '🇺🇸' },
-    { code: 'ja', name: t('language.japanese'), flag: '🇯🇵' }
-  ];
-
 
   const handleUserMenuToggle = () => {
     setShowUserMenu(!showUserMenu);
-    setShowLanguageMenu(false);
-  };
-
-  const handleLanguageMenuToggle = () => {
-    setShowLanguageMenu(!showLanguageMenu);
-    setShowUserMenu(false);
-  };
-
-  const handleLanguageChange = (langCode: string) => {
-    onLanguageChange(langCode);
-    setShowLanguageMenu(false);
   };
 
   const handleLogout = () => {
@@ -62,52 +33,7 @@ const AdminHeader: React.FC<AdminHeaderProps> = ({
 
   return (
     <header className="admin-header">
-      <div className="header-left">
-        <div className="breadcrumb">
-          <span className="breadcrumb-item">{t('nav.adminPanel')}</span>
-          <span className="breadcrumb-separator">/</span>
-          <span className="breadcrumb-current">{t('nav.dashboard')}</span>
-        </div>
-      </div>
-
       <div className="header-right">
-        {/* Theme Toggle */}
-        <button
-          className="header-btn theme-toggle"
-          onClick={onToggleDarkMode}
-          title={t('common.themeToggle')}
-        >
-          <span className="btn-icon">
-            {darkMode ? '☀' : '🌙'}
-          </span>
-        </button>
-
-        {/* Language Toggle */}
-        <div className="language-dropdown">
-          <button
-            className="header-btn language-toggle"
-            onClick={handleLanguageMenuToggle}
-            title={t('common.languageToggle')}
-          >
-            <span className="btn-icon language-icon">文A</span>
-            <span className="dropdown-arrow">▼</span>
-          </button>
-          
-          {showLanguageMenu && (
-            <div className="dropdown-menu">
-              {languages.map((lang) => (
-                <button
-                  key={lang.code}
-                  className={`dropdown-item ${language === lang.code ? 'active' : ''}`}
-                  onClick={() => handleLanguageChange(lang.code)}
-                >
-                  <span className="item-icon">{lang.flag}</span>
-                  <span className="item-text">{lang.name}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
 
         {/* User Menu */}
         <div className="user-dropdown">
@@ -140,7 +66,7 @@ const AdminHeader: React.FC<AdminHeaderProps> = ({
               <div className="menu-items">
                 <button className="menu-item" onClick={handleLogout}>
                   <span className="item-icon">🚪</span>
-                  <span className="item-text">{t('common.logout')}</span>
+                  <span className="item-text">Đăng xuất</span>
                 </button>
               </div>
             </div>
@@ -149,12 +75,11 @@ const AdminHeader: React.FC<AdminHeaderProps> = ({
       </div>
 
       {/* Overlay for dropdowns */}
-      {(showUserMenu || showLanguageMenu) && (
+      {showUserMenu && (
         <div 
           className="dropdown-overlay"
           onClick={() => {
             setShowUserMenu(false);
-            setShowLanguageMenu(false);
           }}
         />
       )}
