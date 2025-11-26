@@ -1,17 +1,39 @@
 import axiosClient from '../api/axiosClient';
 
 // Types
+// [UPDATE 1] Cập nhật Interface để hiển thị đủ thông tin trên Homepage
 export interface Event {
   _id: string;
+  // Các field cũ giữ nguyên
   title: string;
   description: string;
   date: string;
-  venue: string;
-  organizer: string;
-  status: 'pending' | 'approved' | 'rejected';
+  
+  // Các field mới bổ sung cho UI mới
+  name?: string;         // Backend mới trả về name
+  startTime?: string;
+  endTime?: string;
+  coverImage?: string;   // Backend mới trả về coverImage
+  eventTypeId?: string;
+  
+  // Venue & Organizer đổi thành any để chấp nhận cả ID string hoặc Object populate
+  venue: any; 
+  organizer: any;
+  
+  status: 'pending' | 'approved' | 'rejected' | 'published'; // Thêm status published
+  isPublished?: boolean;
   imageUrl?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+// [UPDATE 2] Interface params cho tìm kiếm
+export interface PublicEventParams {
+  keyword?: string; 
+  type?: string;    
+  limit?: number;   
+  page?: number;
+  sort?: string;
 }
 
 export interface CreateEventData {
@@ -20,6 +42,11 @@ export interface CreateEventData {
   date: string;
   venue: string;
   imageUrl?: string;
+  // Thêm field optional để tương thích
+  name?: string;
+  startTime?: string;
+  endTime?: string;
+  eventTypeId?: string;
 }
 
 export interface UpdateEventData extends Partial<CreateEventData> {}
@@ -35,13 +62,14 @@ export interface UpdateEventData extends Partial<CreateEventData> {}
 /**
  * Lấy danh sách events công khai
  * GET /api/events
- * 
- * Lưu ý: Endpoint này trả về published events (public)
+ * * Lưu ý: Endpoint này trả về published events (public)
  * Để lấy events của organizer, dùng getOrganizerEvents() (cùng endpoint nhưng có token)
+ * * [UPDATED]: Đã thêm params để hỗ trợ lọc và phân trang cho Homepage
  */
-export const getPublicEvents = async (): Promise<Event[]> => {
+export const getPublicEvents = async (params?: PublicEventParams): Promise<Event[]> => {
   try {
-    const response = await axiosClient.get('/api/events');
+    // [MODIFIED] Thêm params vào request
+    const response = await axiosClient.get('/api/events', { params });
     const data = response.data as any;
     
     // Backend có thể trả về { status: true, data: [...] } hoặc { success: true, data: [...] }
@@ -56,9 +84,22 @@ export const getPublicEvents = async (): Promise<Event[]> => {
     return [];
   } catch (error: any) {
     console.error('Get public events error:', error);
-    const errorMessage = error.response?.data?.message || 
-                        error.response?.data?.error?.details?.[0] || 
-                        'Không thể lấy danh sách sự kiện';
+    // Homepage không nên throw error để tránh crash, trả về mảng rỗng
+    return [];
+  }
+};
+
+/**
+ * [NEW] Lấy chi tiết sự kiện Public (Dùng cho trang chi tiết sự kiện)
+ * GET /api/events/:id
+ */
+export const getEventById = async (id: string): Promise<Event> => {
+  try {
+    const response = await axiosClient.get(`/api/events/${id}`);
+    const data = response.data as any;
+    return data.data || data.event || data;
+  } catch (error: any) {
+    const errorMessage = error.response?.data?.message || 'Không thể lấy thông tin sự kiện';
     throw new Error(errorMessage);
   }
 };
@@ -99,8 +140,7 @@ export const searchEvents = async (params?: {
 /**
  * Tạo event mới - 
  * POST /api/events (với protectRoute, chỉ organizer/admin mới tạo được)
- * 
- * Lưu ý: Đây là alias của createOrganizerEvent, giữ lại để tương thích
+ * * Lưu ý: Đây là alias của createOrganizerEvent, giữ lại để tương thích
  */
 export const createEvent = async (eventData: CreateEventData | FormData): Promise<Event> => {
   try {
@@ -130,8 +170,7 @@ export const createEvent = async (eventData: CreateEventData | FormData): Promis
 /**
  * Lấy events của organizer 
  * GET /api/events (với protectRoute, backend sẽ filter theo organizer hiện tại)
- * 
- * Lưu ý: Backend không có route riêng /api/organizer/events
+ * * Lưu ý: Backend không có route riêng /api/organizer/events
  * Sử dụng /api/events với token, backend sẽ tự động filter theo user role
  */
 export const getOrganizerEvents = async (): Promise<Event[]> => {
@@ -162,8 +201,7 @@ export const getOrganizerEvents = async (): Promise<Event[]> => {
 /**
  * Tạo event mới cho organizer 
  * POST /api/events (với protectRoute, chỉ organizer/admin mới tạo được)
- * 
- * Lưu ý: Backend sẽ tự động gán organizerId từ token
+ * * Lưu ý: Backend sẽ tự động gán organizerId từ token
  */
 export const createOrganizerEvent = async (eventData: CreateEventData): Promise<Event> => {
   try {
@@ -242,8 +280,7 @@ export const getOrganizerEventById = async (eventId: string): Promise<Event> => 
 /**
  * Admin lấy tất cả events 
  * GET /api/admin/events?status=&q=&startDate=&endDate=&page=&limit=
- * 
- * Lưu ý: Backend trả về events kèm approval data (aggregate từ EventApproval collection)
+ * * Lưu ý: Backend trả về events kèm approval data (aggregate từ EventApproval collection)
  */
 export const getAdminEvents = async (params?: {
   status?: string;
@@ -282,8 +319,19 @@ export const getAdminEvents = async (params?: {
  */
 export const createAdminEvent = async (eventData: any): Promise<any> => {
   try {
-    console.log('📤 [eventService] Creating admin event:', eventData);
-    const response = await axiosClient.post('/api/events', eventData);
+    const isFormData = eventData instanceof FormData;
+    const config = isFormData ? {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    } : {};
+    
+    console.log('📤 [eventService] Creating admin event:', {
+      isFormData,
+      data: isFormData ? 'FormData' : eventData
+    });
+    
+    const response = await axiosClient.post('/api/events', eventData, config);
     const data = response.data as any;
     
     console.log('📥 [eventService] Event created:', data);
@@ -304,8 +352,20 @@ export const createAdminEvent = async (eventData: any): Promise<any> => {
  */
 export const updateAdminEvent = async (eventId: string, eventData: any): Promise<any> => {
   try {
-    console.log('📤 [eventService] Updating admin event:', eventId, eventData);
-    const response = await axiosClient.put(`/api/events/${eventId}`, eventData);
+    const isFormData = eventData instanceof FormData;
+    const config = isFormData ? {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    } : {};
+    
+    console.log('📤 [eventService] Updating admin event:', {
+      eventId,
+      isFormData,
+      data: isFormData ? 'FormData' : eventData
+    });
+    
+    const response = await axiosClient.put(`/api/events/${eventId}`, eventData, config);
     const data = response.data as any;
     
     console.log('📥 [eventService] Event updated:', data);
@@ -341,8 +401,7 @@ export const deleteAdminEvent = async (eventId: string): Promise<void> => {
 /**
  * Admin phê duyệt event 
  * POST /api/admin/events/:id/approve
- * 
- * Lưu ý: Backend sử dụng POST /approve thay vì PUT với status
+ * * Lưu ý: Backend sử dụng POST /approve thay vì PUT với status
  */
 export const approveEvent = async (eventId: string): Promise<Event> => {
   try {
@@ -363,8 +422,7 @@ export const approveEvent = async (eventId: string): Promise<Event> => {
 /**
  * Admin từ chối event 
  * POST /api/admin/events/:id/reject
- * 
- * Lưu ý: Backend yêu cầu reason là bắt buộc
+ * * Lưu ý: Backend yêu cầu reason là bắt buộc
  */
 export const rejectEvent = async (eventId: string, reason?: string, violationTypes?: string[]): Promise<Event> => {
   try {
@@ -393,6 +451,7 @@ export const rejectEvent = async (eventId: string, reason?: string, violationTyp
 const eventService = {
   // Public
   getPublicEvents,
+  getEventById, // [NEW]
   createEvent,
   searchEvents,
   
@@ -407,6 +466,10 @@ const eventService = {
   getAdminEvents,
   approveEvent,
   rejectEvent,
+  // Admin CRUD extras
+  createAdminEvent,
+  updateAdminEvent,
+  deleteAdminEvent
 };
 
 export default eventService;

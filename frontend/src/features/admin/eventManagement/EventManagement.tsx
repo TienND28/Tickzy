@@ -63,11 +63,23 @@ const EventManagement: React.FC = () => {
     price: 0,
     ticketsAvailable: 0,
     startDate: '',
+    startTime: '',
     endDate: '',
+    endTime: '',
+    ticketSaleStartDate: '',
+    ticketSaleStartTime: '',
+    ticketSaleEndDate: '',
+    ticketSaleEndTime: '',
     location: '',
     category: '',
-    organizer: '',
-    image: ''
+    organizerName: '',
+    organizerDescription: '',
+    coverImage: null as File | null,
+    eventImage: null as File | null,
+    organizerLogo: null as File | null,
+    coverImagePreview: '',
+    eventImagePreview: '',
+    organizerLogoPreview: ''
   });
 
   useEffect(() => {
@@ -384,11 +396,23 @@ const EventManagement: React.FC = () => {
       price: 0,
       ticketsAvailable: 0,
       startDate: '',
+      startTime: '',
       endDate: '',
+      endTime: '',
+      ticketSaleStartDate: '',
+      ticketSaleStartTime: '',
+      ticketSaleEndDate: '',
+      ticketSaleEndTime: '',
       location: '',
       category: '',
-      organizer: '',
-      image: ''
+      organizerName: '',
+      organizerDescription: '',
+      coverImage: null,
+      eventImage: null,
+      organizerLogo: null,
+      coverImagePreview: '',
+      eventImagePreview: '',
+      organizerLogoPreview: ''
     });
     setShowAddModal(true);
   };
@@ -398,8 +422,14 @@ const EventManagement: React.FC = () => {
       setSaving(true);
       
       // Validate required fields
-      if (!form.title || !form.startDate || !form.endDate) {
-        alert('Vui lòng điền đầy đủ thông tin bắt buộc (Tên sự kiện, Ngày bắt đầu, Ngày kết thúc)');
+      if (!form.title || !form.startDate || !form.startTime || !form.endDate || !form.endTime) {
+        alert('Vui lòng điền đầy đủ thông tin bắt buộc (Tên sự kiện, Ngày và giờ bắt đầu, Ngày và giờ kết thúc)');
+        setSaving(false);
+        return;
+      }
+
+      if (!form.ticketSaleStartDate || !form.ticketSaleStartTime || !form.ticketSaleEndDate || !form.ticketSaleEndTime) {
+        alert('Vui lòng điền đầy đủ thông tin bán vé (Ngày và giờ bắt đầu bán, Ngày và giờ kết thúc bán)');
         setSaving(false);
         return;
       }
@@ -416,90 +446,142 @@ const EventManagement: React.FC = () => {
         return;
       }
 
-      // Map form data to backend DTO format
-      // Backend expects Date objects, but we'll send ISO strings and let backend transform
-      const startDateObj = new Date(form.startDate);
-      const endDateObj = new Date(form.endDate);
+      if (!form.coverImage && !editingEvent) {
+        alert('Vui lòng chọn ảnh bìa (coverImage)');
+        setSaving(false);
+        return;
+      }
+
+      if (!form.organizerName) {
+        alert('Vui lòng nhập tên người tổ chức');
+        setSaving(false);
+        return;
+      }
+
+      // Combine date and time for startTime and endTime
+      const startDateTime = new Date(`${form.startDate}T${form.startTime}`);
+      const endDateTime = new Date(`${form.endDate}T${form.endTime}`);
+      const ticketSaleStartDateTime = new Date(`${form.ticketSaleStartDate}T${form.ticketSaleStartTime}`);
+      const ticketSaleEndDateTime = new Date(`${form.ticketSaleEndDate}T${form.ticketSaleEndTime}`);
       
       // Validate dates
-      if (isNaN(startDateObj.getTime()) || isNaN(endDateObj.getTime())) {
+      if (isNaN(startDateTime.getTime()) || isNaN(endDateTime.getTime()) || 
+          isNaN(ticketSaleStartDateTime.getTime()) || isNaN(ticketSaleEndDateTime.getTime())) {
         alert('Ngày tháng không hợp lệ. Vui lòng kiểm tra lại.');
         setSaving(false);
         return;
       }
       
-      if (endDateObj <= startDateObj) {
+      if (endDateTime <= startDateTime) {
         alert('Ngày kết thúc phải sau ngày bắt đầu.');
         setSaving(false);
         return;
       }
+
+      if (ticketSaleEndDateTime <= ticketSaleStartDateTime) {
+        alert('Ngày kết thúc bán vé phải sau ngày bắt đầu bán vé.');
+        setSaving(false);
+        return;
+      }
+
+      // Create FormData for file uploads
+      const formData = new FormData();
       
-      const eventData: any = {
-        name: form.title.trim(),
-        description: form.description?.trim() || '',
-        eventType: eventType?.id || form.category,
-        startTime: startDateObj.toISOString(),
-        endTime: endDateObj.toISOString(),
-        ticketSaleStartDate: startDateObj.toISOString(),
-        ticketSaleEndDate: endDateObj.toISOString(),
-        ticketTypes: [{
-          name: 'Standard',
-          price: form.price || 0,
-          quantity: form.ticketsAvailable || 0
-        }],
-        organizer: {
-          name: form.organizer?.trim() || 'Admin',
-          logo: '',
-          description: ''
-        },
-        coverImage: form.image || '',
-        eventImage: form.image || '',
+      // Add text fields
+      formData.append('name', form.title.trim());
+      if (form.description) {
+        formData.append('description', form.description.trim());
+      }
+      formData.append('eventType', eventType?.id || form.category);
+      formData.append('startTime', startDateTime.toISOString());
+      formData.append('endTime', endDateTime.toISOString());
+      formData.append('ticketSaleStartDate', ticketSaleStartDateTime.toISOString());
+      formData.append('ticketSaleEndDate', ticketSaleEndDateTime.toISOString());
+      
+      // Add ticket types - try sending as array notation for multer
+      // Backend expects array, so we'll send as JSON string and backend should parse
+      const ticketTypesArray = [{
+        name: 'Standard',
+        price: Number(form.price) || 0,
+        quantity: Number(form.ticketsAvailable) || 0
+      }];
+      formData.append('ticketTypes', JSON.stringify(ticketTypesArray));
+
+      // Add organizer - send as JSON string
+      // Backend will get organizerLogo from file upload and set it to organizer.logo
+      const organizerData = {
+        name: form.organizerName.trim(),
+        logo: '', // Will be set by backend from organizerLogo file
+        description: form.organizerDescription?.trim() || ''
       };
+      formData.append('organizer', JSON.stringify(organizerData));
 
       // Handle location - check if it's a venue ID or custom venue
       if (form.location) {
-        // Try to parse as ObjectId, if fails, treat as custom venue
         const locationParts = form.location.split(',').map(s => s.trim());
         if (locationParts.length >= 4) {
           // Custom venue format: street, ward, district, province
-          eventData.customVenue = {
-            country: 'Vietnam',
+          const customVenueData = {
+            country: 'Việt Nam',
             province: locationParts[locationParts.length - 1] || '',
             district: locationParts[locationParts.length - 2] || '',
             ward: locationParts[locationParts.length - 3] || '',
             street: locationParts.slice(0, -3).join(', ') || ''
           };
+          formData.append('customVenue', JSON.stringify(customVenueData));
         } else {
-          // Assume it's a venue ID or just a string
-          eventData.venue = form.location;
+          // Assume it's a venue ID (MongoDB ObjectId)
+          formData.append('venue', form.location);
         }
+      }
+      
+      // Debug: Log FormData contents
+      console.log('📤 [EventManagement] FormData contents:', {
+        name: form.title.trim(),
+        eventType: eventType?.id || form.category,
+        hasCoverImage: !!form.coverImage,
+        hasEventImage: !!form.eventImage,
+        hasOrganizerLogo: !!form.organizerLogo,
+        ticketTypes: ticketTypesArray,
+        organizer: organizerData
+      });
+
+      // Add file uploads (only if files are selected)
+      if (form.coverImage) {
+        formData.append('coverImage', form.coverImage);
+      }
+      if (form.eventImage) {
+        formData.append('eventImage', form.eventImage);
+      }
+      if (form.organizerLogo) {
+        formData.append('organizerLogo', form.organizerLogo);
       }
 
       let result;
-    if (editingEvent) {
+      if (editingEvent) {
         // Update existing event
-        // Ensure eventId is in correct format (could be _id or id)
         const eventId = editingEvent.id;
         console.log('📤 [EventManagement] Updating event:', {
           eventId,
-          eventData,
-          editingEvent
+          formData: Object.fromEntries(formData.entries())
         });
         
         try {
-          result = await updateAdminEvent(eventId, eventData);
+          result = await updateAdminEvent(eventId, formData);
           console.log('✅ [EventManagement] Event updated:', result);
           alert('Cập nhật sự kiện thành công!');
         } catch (updateError: any) {
           console.error('❌ [EventManagement] Update error:', updateError);
           throw updateError;
         }
-    } else {
+      } else {
         // Create new event
-        console.log('📤 [EventManagement] Creating event:', eventData);
+        console.log('📤 [EventManagement] Creating event:', {
+          formData: Object.fromEntries(formData.entries())
+        });
         
         try {
-          result = await createAdminEvent(eventData);
+          result = await createAdminEvent(formData);
           console.log('✅ [EventManagement] Event created:', result);
           alert('Tạo sự kiện thành công!');
         } catch (createError: any) {
@@ -582,17 +664,33 @@ const EventManagement: React.FC = () => {
       et.id === event.category
     );
     
+    // Parse dates from event (assuming they come as ISO strings or date strings)
+    const startDate = event.startDate ? new Date(event.startDate) : new Date();
+    const endDate = event.endDate ? new Date(event.endDate) : new Date();
+    
     setForm({
       title: event.title,
       description: event.description,
       price: event.price,
       ticketsAvailable: event.ticketsAvailable,
-      startDate: event.startDate,
-      endDate: event.endDate,
+      startDate: startDate.toISOString().split('T')[0],
+      startTime: startDate.toTimeString().slice(0, 5),
+      endDate: endDate.toISOString().split('T')[0],
+      endTime: endDate.toTimeString().slice(0, 5),
+      ticketSaleStartDate: startDate.toISOString().split('T')[0],
+      ticketSaleStartTime: startDate.toTimeString().slice(0, 5),
+      ticketSaleEndDate: endDate.toISOString().split('T')[0],
+      ticketSaleEndTime: endDate.toTimeString().slice(0, 5),
       location: event.location,
       category: eventType?._id || eventType?.id || event.category || '',
-      organizer: event.organizer,
-      image: event.image || ''
+      organizerName: event.organizer || '',
+      organizerDescription: '',
+      coverImage: null,
+      eventImage: null,
+      organizerLogo: null,
+      coverImagePreview: event.image || '',
+      eventImagePreview: event.image || '',
+      organizerLogoPreview: ''
     });
     setShowAddModal(true);
   };
@@ -726,12 +824,17 @@ const EventManagement: React.FC = () => {
     }).format(price);
   };
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = (field: 'coverImage' | 'eventImage' | 'organizerLogo', e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       const reader = new FileReader();
-      reader.onload = (e) => {
-        setForm({ ...form, image: e.target?.result as string });
+      reader.onload = (event) => {
+        const preview = event.target?.result as string;
+        setForm({ 
+          ...form, 
+          [field]: file,
+          [`${field}Preview`]: preview
+        });
       };
       reader.readAsDataURL(file);
     }
@@ -1036,7 +1139,7 @@ const EventManagement: React.FC = () => {
                 <div className="form-row">
                   <div className="form-group">
                     <label className="form-label">
-                      {t('event.startDate')}
+                      {t('event.startDate')} <span style={{color: 'red'}}>*</span>
                     </label>
                     <div className="input-wrapper">
                       <input 
@@ -1050,7 +1153,23 @@ const EventManagement: React.FC = () => {
                   </div>
                   <div className="form-group">
                     <label className="form-label">
-                      {t('event.endDate')}
+                      Giờ bắt đầu <span style={{color: 'red'}}>*</span>
+                    </label>
+                    <div className="input-wrapper">
+                      <input 
+                        type="time" 
+                        className="form-input" 
+                        value={form.startTime} 
+                        onChange={e => setForm({ ...form, startTime: e.target.value })} 
+                      />
+                      <div className="input-focus-line"></div>
+                    </div>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label className="form-label">
+                      {t('event.endDate')} <span style={{color: 'red'}}>*</span>
                     </label>
                     <div className="input-wrapper">
                       <input 
@@ -1058,6 +1177,80 @@ const EventManagement: React.FC = () => {
                         className="form-input" 
                         value={form.endDate} 
                         onChange={e => setForm({ ...form, endDate: e.target.value })} 
+                      />
+                      <div className="input-focus-line"></div>
+                    </div>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">
+                      Giờ kết thúc <span style={{color: 'red'}}>*</span>
+                    </label>
+                    <div className="input-wrapper">
+                      <input 
+                        type="time" 
+                        className="form-input" 
+                        value={form.endTime} 
+                        onChange={e => setForm({ ...form, endTime: e.target.value })} 
+                      />
+                      <div className="input-focus-line"></div>
+                    </div>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label className="form-label">
+                      Ngày bắt đầu bán vé <span style={{color: 'red'}}>*</span>
+                    </label>
+                    <div className="input-wrapper">
+                      <input 
+                        type="date" 
+                        className="form-input" 
+                        value={form.ticketSaleStartDate} 
+                        onChange={e => setForm({ ...form, ticketSaleStartDate: e.target.value })} 
+                      />
+                      <div className="input-focus-line"></div>
+                    </div>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">
+                      Giờ bắt đầu bán vé <span style={{color: 'red'}}>*</span>
+                    </label>
+                    <div className="input-wrapper">
+                      <input 
+                        type="time" 
+                        className="form-input" 
+                        value={form.ticketSaleStartTime} 
+                        onChange={e => setForm({ ...form, ticketSaleStartTime: e.target.value })} 
+                      />
+                      <div className="input-focus-line"></div>
+                    </div>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label className="form-label">
+                      Ngày kết thúc bán vé <span style={{color: 'red'}}>*</span>
+                    </label>
+                    <div className="input-wrapper">
+                      <input 
+                        type="date" 
+                        className="form-input" 
+                        value={form.ticketSaleEndDate} 
+                        onChange={e => setForm({ ...form, ticketSaleEndDate: e.target.value })} 
+                      />
+                      <div className="input-focus-line"></div>
+                    </div>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">
+                      Giờ kết thúc bán vé <span style={{color: 'red'}}>*</span>
+                    </label>
+                    <div className="input-wrapper">
+                      <input 
+                        type="time" 
+                        className="form-input" 
+                        value={form.ticketSaleEndTime} 
+                        onChange={e => setForm({ ...form, ticketSaleEndTime: e.target.value })} 
                       />
                       <div className="input-focus-line"></div>
                     </div>
@@ -1109,17 +1302,32 @@ const EventManagement: React.FC = () => {
                   </div>
                   <div className="form-group">
                     <label className="form-label">
-                      {t('event.organizer')}
+                      Tên người tổ chức <span style={{color: 'red'}}>*</span>
                     </label>
                     <div className="input-wrapper">
                       <input 
                         className="form-input" 
-                        placeholder={t('event.enterOrganizer')}
-                        value={form.organizer} 
-                        onChange={e => setForm({ ...form, organizer: e.target.value })} 
+                        placeholder="Nhập tên người tổ chức"
+                        value={form.organizerName} 
+                        onChange={e => setForm({ ...form, organizerName: e.target.value })} 
                       />
                       <div className="input-focus-line"></div>
                     </div>
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">
+                    Mô tả người tổ chức
+                  </label>
+                  <div className="input-wrapper">
+                    <textarea 
+                      className="form-textarea" 
+                      placeholder="Nhập mô tả về người tổ chức (tùy chọn)"
+                      value={form.organizerDescription} 
+                      onChange={e => setForm({ ...form, organizerDescription: e.target.value })} 
+                      rows={2}
+                    />
+                    <div className="input-focus-line"></div>
                   </div>
                 </div>
                 
@@ -1150,24 +1358,74 @@ const EventManagement: React.FC = () => {
                 
                 <div className="form-group">
                   <label className="form-label">
-                    {t('event.eventImage')}
+                    Ảnh bìa (Cover Image) <span style={{color: 'red'}}>*</span>
                   </label>
                   <div className="file-upload-wrapper">
                     <input 
                       type="file" 
                       accept="image/*" 
-                      onChange={handleImageUpload} 
+                      onChange={(e) => handleFileUpload('coverImage', e)} 
                       className="file-input"
                     />
                     <div className="file-upload-display">
-                      {form.image ? (
+                      {form.coverImagePreview ? (
                         <div className="image-preview">
-                          <img src={form.image} alt="Preview" />
+                          <img src={form.coverImagePreview} alt="Cover Preview" />
                         </div>
                       ) : (
                         <div className="file-upload-placeholder">
                           <span className="file-icon">📁</span>
-                          <span className="file-text">{t('event.noFileSelected')}</span>
+                          <span className="file-text">Chưa chọn ảnh bìa</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">
+                    Ảnh sự kiện (Event Image)
+                  </label>
+                  <div className="file-upload-wrapper">
+                    <input 
+                      type="file" 
+                      accept="image/*" 
+                      onChange={(e) => handleFileUpload('eventImage', e)} 
+                      className="file-input"
+                    />
+                    <div className="file-upload-display">
+                      {form.eventImagePreview ? (
+                        <div className="image-preview">
+                          <img src={form.eventImagePreview} alt="Event Preview" />
+                        </div>
+                      ) : (
+                        <div className="file-upload-placeholder">
+                          <span className="file-icon">📁</span>
+                          <span className="file-text">Chưa chọn ảnh sự kiện</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">
+                    Logo người tổ chức (Organizer Logo)
+                  </label>
+                  <div className="file-upload-wrapper">
+                    <input 
+                      type="file" 
+                      accept="image/*" 
+                      onChange={(e) => handleFileUpload('organizerLogo', e)} 
+                      className="file-input"
+                    />
+                    <div className="file-upload-display">
+                      {form.organizerLogoPreview ? (
+                        <div className="image-preview">
+                          <img src={form.organizerLogoPreview} alt="Logo Preview" />
+                        </div>
+                      ) : (
+                        <div className="file-upload-placeholder">
+                          <span className="file-icon">📁</span>
+                          <span className="file-text">Chưa chọn logo</span>
                         </div>
                       )}
                     </div>
