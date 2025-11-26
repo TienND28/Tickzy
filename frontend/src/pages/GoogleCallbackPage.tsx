@@ -13,15 +13,29 @@ const GoogleCallbackPage: React.FC = () => {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const { openLoginModal } = useAuthModal();
+  
+  // State quản lý UI
   const [status, setStatus] = useState<'loading' | 'success' | 'error' | 'pending'>('loading');
   const [errorMessage, setErrorMessage] = useState('');
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
   const [successUser, setSuccessUser] = useState<any>(null);
   const [pendingEmail, setPendingEmail] = useState('');
 
-  // Helper function để xử lý redirect sau login thành công
+  // --- HELPER: Ép đóng cửa sổ (Logic từ Code Mới) ---
+  const forceClose = () => {
+    try {
+      console.log('🔒 Force closing popup...');
+      window.opener = null;
+      window.open('', '_self');
+      window.close();
+    } catch (e) { 
+      console.log('Close blocked', e); 
+    }
+  };
+
+  // --- HELPER: Xử lý redirect sau login (Logic từ Code Cũ + Mới) ---
   const handleSuccessfulLogin = useCallback((user: any) => {
-    // Kiểm tra xem có pending ticket purchase không
+    // 1. Kiểm tra vé đang mua dở
     const pendingTicket = sessionStorage.getItem('pending_ticket_purchase');
     if (pendingTicket) {
       try {
@@ -29,7 +43,6 @@ const GoogleCallbackPage: React.FC = () => {
         sessionStorage.removeItem('pending_ticket_purchase');
         sessionStorage.removeItem('auth_return_url');
         
-        // Chuyển đến trang checkout với thông tin vé đã lưu
         navigate("/checkout", { state: ticketData, replace: true });
         return;
       } catch (error) {
@@ -37,24 +50,29 @@ const GoogleCallbackPage: React.FC = () => {
       }
     }
     
-    // Không có pending ticket -> redirect bình thường
+    // 2. Redirect thông thường
     const returnUrl = sessionStorage.getItem('auth_return_url') || '/';
     sessionStorage.removeItem('auth_return_url');
-    navigate(returnUrl, { replace: true });
+    
+    // Hiển thị popup chào mừng rồi mới redirect
+    setSuccessUser(user);
+    setShowSuccessPopup(true);
   }, [navigate]);
 
+  // --- HELPER: Hydrate Profile (Logic từ Code Mới - An toàn cho Redux) ---
   const hydrateUserProfile = useCallback(async (token: string, fallbackUser?: any) => {
     if (!token) return fallbackUser ?? null;
 
     try {
-      // Đảm bảo token có trong localStorage để axiosClient gửi kèm Authorization header
       localStorage.setItem('auth_token', token);
-
       const profile: any = await getUserProfile();
       const safeFallback: any = fallbackUser || {};
 
       if (!profile && fallbackUser) {
-        dispatch(setCredentials({ token, user: fallbackUser }));
+        // Chỉ dispatch Redux nếu KHÔNG PHẢI là popup (để tránh conflict state giữa 2 tab)
+        if (!window.opener && window.name !== 'google_login_popup') {
+           dispatch(setCredentials({ token, user: fallbackUser }));
+        }
         return fallbackUser;
       }
 
@@ -68,613 +86,326 @@ const GoogleCallbackPage: React.FC = () => {
         picture: profile?.avatar || profile?.picture || safeFallback.picture || safeFallback.avatar || null,
       };
 
-      dispatch(setCredentials({ token, user: hydratedUser }));
+      if (!window.opener && window.name !== 'google_login_popup') {
+        dispatch(setCredentials({ token, user: hydratedUser }));
+      }
       return hydratedUser;
     } catch (profileError) {
-      console.warn('⚠️ [GoogleCallback] Không thể đồng bộ profile, fallback user object sẽ được dùng', profileError);
-      if (fallbackUser) {
+      console.warn('⚠️ [GoogleCallback] Profile sync failed, using fallback');
+      if (fallbackUser && !window.opener) {
         dispatch(setCredentials({ token, user: fallbackUser }));
-        return fallbackUser;
       }
-
-      dispatch(setCredentials({ token }));
-      return null;
+      return fallbackUser;
     }
   }, [dispatch]);
 
+  // --- MAIN LOGIC EFFECT ---
   useEffect(() => {
     const handleGoogleCallback = async () => {
       try {
-        console.log('GoogleCallbackPage loaded');
-        console.log('Current URL:', window.location.href);
-        console.log('Search params:', searchParams.toString());
+        console.log('🚀 GoogleCallbackPage processing...');
         
-        // Lưu returnUrl nếu chưa có (trang parent trước khi redirect)
-        // CHỈ lưu nếu không phải tab mới từ email verify
-        const fromEmail = searchParams.get('from_email') === 'true';
-        const currentReturnUrl = sessionStorage.getItem('auth_return_url');
-        
-        if (!currentReturnUrl && !fromEmail) {
-          // Lấy từ referrer hoặc mặc định là trang chủ
-          const referrer = document.referrer;
-          const returnUrl = referrer && referrer.includes(window.location.origin) 
-            ? new URL(referrer).pathname + new URL(referrer).search
-            : '/';
-          sessionStorage.setItem('auth_return_url', returnUrl);
-          console.log('💾 Saved return URL:', returnUrl);
-        }
-        
-        // Kiểm tra nếu đang ở backend URL (localhost:8000), redirect về frontend với error
-        if (window.location.hostname === 'localhost' && window.location.port === '8000') {
-          const error = new URLSearchParams(window.location.search).get('error');
-          if (error) {
-            console.log('Detected backend URL with error, redirecting to frontend...');
-            // Redirect về frontend callback page với error param
-            window.location.href = `${window.location.protocol}//${window.location.hostname}:3000/auth/google/callback?error=${error}`;
-            return;
-          }
-        }
-        
-        // Check for direct token (if backend already processed)
+        // Lấy params
         const token = searchParams.get('token');
         const userParam = searchParams.get('user');
-        
-        // Check for email verification pending
         const email = searchParams.get('email');
-        
-        // Check for email verification success
         const verified = searchParams.get('verified');
-        
-        // Check for authorization code (standard OAuth flow)
         const code = searchParams.get('code');
         const error = searchParams.get('error');
         const state = searchParams.get('state');
+        const fromEmail = searchParams.get('from_email') === 'true';
 
-        // Xử lý error từ Google OAuth hoặc từ backend (khi user cancel hoặc có lỗi)
+        // 1. Xử lý lỗi
         if (error) {
-          console.error('Google OAuth error detected:', error);
-          
-          // Xác định thông báo lỗi phù hợp
-          let errorMsg = 'Đăng nhập thất bại';
-          let shouldShowModal = false;
-          
-          // Nếu user cancel (access_denied hoặc user_cancelled)
-          if (error === 'access_denied' || error === 'user_cancelled') {
-            console.log('User cancelled Google login');
-            errorMsg = 'Bạn đã hủy đăng nhập bằng Google';
-            shouldShowModal = true; // Mở login modal khi user cancel
-          } else {
-            // Các error khác (thực sự có lỗi)
-            errorMsg = `Đăng nhập thất bại: ${error}`;
-            shouldShowModal = true;
-          }
-          
-          // Không set error status cho user cancel để không hiển thị trang error
-          if (error !== 'access_denied' && error !== 'user_cancelled') {
-            setStatus('error');
-            setErrorMessage(errorMsg);
-          }
-          
-          // Xử lý popup mode (nếu đang ở trong popup)
-          if (window.opener && !window.opener.closed) {
-            // Nếu user cancel, gửi message để parent biết user đã cancel
-            if (error === 'access_denied' || error === 'user_cancelled') {
-              console.log('User cancelled - sending cancel message to parent');
-              try {
-                window.opener.postMessage({
-                  type: 'GOOGLE_LOGIN_CANCELLED',
-                  error: errorMsg
-                }, '*');
-              } catch (err) {
-                console.error('Error sending cancel message:', err);
-              }
-              setTimeout(() => window.close(), 100);
-            } else {
-              // Chỉ gửi message cho các lỗi thực sự
-              try {
-                window.opener.postMessage({
-                  type: 'GOOGLE_LOGIN_ERROR',
-                  error: errorMsg,
-                  shouldOpenLogin: shouldShowModal
-                }, '*');
-                console.log('✅ Sent error message to parent window');
-              } catch (err) {
-                console.error('Error sending message:', err);
-              }
-              
-              // Đóng popup sau khi gửi message
-              setTimeout(() => {
-                window.close();
-              }, 300);
-            }
-          } else {
-            // User cancel: về trang chủ và mở login modal
-            sessionStorage.removeItem('auth_return_url');
-            setTimeout(() => {
-              navigate('/', { replace: true });
-              // Mở login modal sau khi đã về trang chủ
-              setTimeout(() => openLoginModal(), 200);
-            }, 100);
-          }
-          return;
+           let errorMsg = 'Đăng nhập thất bại';
+           if (error === 'access_denied' || error === 'user_cancelled') {
+             errorMsg = 'Bạn đã hủy đăng nhập bằng Google';
+           } else {
+             errorMsg = `Lỗi: ${error}`;
+           }
+           
+           setStatus('error');
+           setErrorMessage(errorMsg);
+
+           // Gửi tin nhắn lỗi cho Parent nếu là popup
+           if (window.opener) {
+             try { 
+               window.opener.postMessage({ type: 'GOOGLE_LOGIN_ERROR', error: errorMsg }, '*'); 
+               setTimeout(forceClose, 2000); // Đợi user đọc lỗi chút rồi đóng
+             } catch(e){}
+           }
+           return;
         }
 
-        // Case 1: Email verification success - Auto trigger Google login
+        // 2. Case: Verify Email Thành Công (Tự động login)
         if (verified === 'true' && email) {
-          console.log('Email verification successful for:', email);
-          setStatus('success');
-          
-          // Auto redirect to Google login to complete the flow
-          setTimeout(() => {
-            console.log('🔄 Auto-redirecting to Google login...');
-            window.location.href = '/api/auth/google/start';
-          }, 2000);
-          
-          return;
+           setStatus('success');
+           // Auto redirect để bắt đầu flow login lại
+           setTimeout(() => {
+             window.location.href = '/api/auth/google/start';
+           }, 1500);
+           return;
         }
 
-        // Case 2: Email verification pending
+        // 3. Case: Pending Email (Cần xác thực)
         if (email && !token && !verified) {
-          console.log('Email verification pending for:', email);
-          setStatus('pending');
-          setPendingEmail(email);
-          
-          // Lưu flag để biết đây là Google login pending
-          sessionStorage.setItem('google_login_pending', 'true');
-          sessionStorage.setItem('google_login_pending_email', email);
-          
-          // Xử lý popup mode - gửi message về parent window để thông báo cần verify email
-          if (window.opener && !window.opener.closed) {
-            try {
-              window.opener.postMessage({
-                type: 'GOOGLE_LOGIN_PENDING',
-                email: email,
-                message: 'Cần xác thực email trước khi đăng nhập'
-              }, '*');
-              console.log('✅ Sent pending message to parent window');
-              
-              // Đóng popup sau khi gửi message
-              setTimeout(() => {
-                window.close();
-              }, 1000);
-            } catch (err) {
-              console.error('Error sending pending message:', err);
-            }
-          }
-          
-          return;
+           setStatus('pending');
+           setPendingEmail(email);
+           
+           // Nếu là popup, báo cho parent biết
+           if (window.opener) {
+             try {
+                window.opener.postMessage({ type: 'GOOGLE_LOGIN_PENDING', email }, '*');
+             } catch(e){}
+           }
+           return;
         }
 
-        // Case 3: Direct token from backend (already processed)
+        // 4. Case: Có Token trực tiếp (Direct)
         if (token && userParam) {
-          // Kiểm tra xem có phải từ email verify không (từ backend redirect)
-          const fromEmail = searchParams.get('from_email') === 'true';
-          
           try {
             const parsedUser = JSON.parse(decodeURIComponent(userParam));
+            let userId = parsedUser.id || parsedUser._id;
+            if (typeof userId === 'object') userId = String(userId);
             
-            // Normalize user ID - backend có thể trả về _id (MongoDB ObjectId) hoặc id (string)
-            let userId = '';
-            if (parsedUser.id) {
-              userId = typeof parsedUser.id === 'object' ? String(parsedUser.id) : parsedUser.id.toString();
-            } else if (parsedUser._id) {
-              userId = typeof parsedUser._id === 'object' ? String(parsedUser._id) : parsedUser._id.toString();
-            }
-            
-            // Normalize user object
-            const user = {
-              ...parsedUser,
-              id: userId || parsedUser.id || parsedUser._id,
-            };
-            
+            const user = { ...parsedUser, id: userId };
             const hydratedUser = await hydrateUserProfile(token, user);
             const finalUser = hydratedUser || user;
 
-            console.log('✅ [GoogleCallback] User logged in successfully:', finalUser?.email);
-            console.log('✅ [GoogleCallback] From email verify:', fromEmail);
-            
-            // Check if this is popup mode
-            const isPopup = window.opener && !window.opener.closed;
-            
-            // Kiểm tra xem có phải tab mới từ email verify không
-            // Detect bằng cách:
-            // 1. Có flag `from_email=true` trong URL (từ backend redirect sau khi verify email)
-            // 2. Không có window.opener (không phải popup)
-            // 3. Hoặc referrer là từ backend verify email (fallback)
-            const isNewTabFromEmail = !isPopup && (
-              fromEmail === true ||
-              document.referrer.includes('/api/email/verify') ||
-              document.referrer.includes('/api/auth/verify-email') ||
-              document.referrer.includes('localhost:8000')
-            );
-            
-            console.log('🔍 [GoogleCallback] Is popup:', isPopup);
-            console.log('🔍 [GoogleCallback] Is new tab from email:', isNewTabFromEmail);
-            
-            // Xử lý popup mode
-            if (isPopup) {
-              console.log('✅ [GoogleCallback] Popup mode - sending success message to parent');
-              try {
-                window.opener.postMessage({
-                  type: 'GOOGLE_LOGIN_SUCCESS',
-                  payload: { token, user: finalUser || user }
-                }, '*');
-                console.log('✅ [GoogleCallback] Message sent successfully, closing popup...');
-
-                // Đóng popup ngay lập tức
-                setTimeout(() => {
-                  window.close();
-                }, 100);
-              } catch (error) {
-                console.error('Error sending message to parent:', error);
-                // Navigate based on role
-                const role = finalUser?.role || user.role;
-                let redirectPath = '/';
-                if (role === 'admin') {
-                  redirectPath = '/admin/dashboard';
-                } else {
-                  // User và Organizer về homepage sau khi Google login
-                  redirectPath = '/';
-                }
-                setTimeout(() => navigate(redirectPath), 2000);
-              }
-            } else if (isNewTabFromEmail) {
-              // Tab mới từ email verify - tự động login và redirect ngay, không hiển thị trang thành công
-              console.log('✅ [GoogleCallback] New tab from email verify - auto-login and redirect immediately');
-              
-              // Gửi thông tin login qua BroadcastChannel để các tab khác nhận được (nếu có)
-              try {
-                const channel = new BroadcastChannel('google_login_channel');
-                channel.postMessage({
-                  type: 'GOOGLE_LOGIN_SUCCESS',
-                  payload: { token, user: finalUser || user }
-                });
-                setTimeout(() => channel.close(), 100);
-              } catch (error) {
-                console.warn('⚠️ [GoogleCallback] BroadcastChannel not available:', error);
-              }
-              
-              // Redirect với logic xử lý pending ticket
-              console.log('✅ [GoogleCallback] New tab from email - redirecting with pending ticket check');
-              handleSuccessfulLogin(finalUser || user);
-            } else {
-              // Same tab - redirect với logic xử lý pending ticket  
-              console.log('✅ [GoogleCallback] Same tab mode - redirecting with pending ticket check');
-              handleSuccessfulLogin(finalUser || user);
-            }
-            return;
-          } catch (parseError) {
-            console.error('Error parsing user data:', parseError);
-            setStatus('error');
-            setErrorMessage('Lỗi xử lý dữ liệu người dùng');
-            
-            // Lấy returnUrl và redirect về trang parent
-            const returnUrl = sessionStorage.getItem('auth_return_url') || '/';
-            sessionStorage.removeItem('auth_return_url');
-            setTimeout(() => navigate(returnUrl), 3000);
-            return;
-          }
-        }
-
-        // Case 4: Authorization code (need to call backend)
-        if (!code) {
-          console.error('No authorization code or token found');
-          setStatus('error');
-          setErrorMessage('Không tìm thấy mã xác thực từ Google');
-          
-          if (window.opener && !window.opener.closed) {
-            window.opener.postMessage({
-              type: 'GOOGLE_LOGIN_ERROR',
-              error: 'Không tìm thấy thông tin đăng nhập',
-              shouldOpenLogin: true
-            }, '*');
-            setTimeout(() => window.close(), 300);
-          } else {
-            // Lấy returnUrl và redirect về trang parent
-            const returnUrl = sessionStorage.getItem('auth_return_url') || '/';
-            sessionStorage.removeItem('auth_return_url');
-            
-            openLoginModal();
-            setTimeout(() => navigate(returnUrl), 500);
-          }
-          return;
-        }
-
-        // Gọi API backend để xử lý callback
-        setStatus('loading');
-        console.log('Calling backend with code:', code);
-
-        try {
-          const response = await axiosClient.get(`/api/auth/google/callback?code=${code}&state=${state || ''}`);
-          
-          console.log('Backend response:', response.data);
-
-          // Kiểm tra nếu backend trả về error (JSON response với success: false)
-          const responseData = response.data as any;
-          if (responseData && responseData.success === false) {
-            throw new Error(responseData.message || 'Google authentication failed');
-          }
-
-          const { token: backendToken, user: backendUser } = responseData as { token: string; user: any };
-
-          if (backendToken && backendUser) {
-            // Normalize user ID - backend có thể trả về _id (MongoDB ObjectId) hoặc id (string)
-            let userId = '';
-            if (backendUser.id) {
-              userId = typeof backendUser.id === 'object' ? String(backendUser.id) : backendUser.id.toString();
-            } else if (backendUser._id) {
-              userId = typeof backendUser._id === 'object' ? String(backendUser._id) : backendUser._id.toString();
-            }
-
-            // QUAN TRỌNG: Normalize role từ backend sang frontend
-            const frontendRole = normalizeRole(backendUser.role);
-            
-            console.log('🔄 [GoogleCallback] Role mapping:', {
-              backendRole: backendUser.role,
-              frontendRole: frontendRole,
-              userId: userId
-            });
-
-            // Normalize user object với role đã được normalize
-            const normalizedUser = {
-              ...backendUser,
-              id: userId || backendUser.id || backendUser._id,
-              role: frontendRole, // Sử dụng role đã được normalize
-            };
-
-            // Xóa localStorage cũ trước khi lưu mới
-            localStorage.removeItem('auth_token');
-            localStorage.removeItem('auth_user');
-
-            const hydratedUser = await hydrateUserProfile(backendToken, normalizedUser);
-            const finalUser = hydratedUser || normalizedUser;
-            
             setStatus('success');
+            setSuccessUser(finalUser);
 
-            // Debug user object
-            console.log('User object from backend:', finalUser);
-            
-            // Handle popup or same tab
-            const isPopup = window.opener && !window.opener.closed;
-            
-            // Kiểm tra xem có phải tab mới từ email verify không
-            // Detect bằng cách kiểm tra referrer hoặc URL params
-            const isNewTabFromEmail = !isPopup && (
-              document.referrer.includes('/api/email/verify') ||
-              document.referrer.includes('/api/auth/verify-email') ||
-              document.referrer.includes('localhost:8000') ||
-              searchParams.get('from_email') === 'true'
-            );
-            
-            console.log('Is popup:', isPopup);
-            console.log('Is new tab from email:', isNewTabFromEmail);
-            console.log('Referrer:', document.referrer);
-            
-            if (isPopup) {
-              console.log('✅ [GoogleCallback] Popup mode - sending success message');
-            window.opener.postMessage({
-                type: 'GOOGLE_LOGIN_SUCCESS',
-                payload: { token: backendToken, user: finalUser }
-              }, '*');
-              setTimeout(() => window.close(), 100);
-            } else if (isNewTabFromEmail) {
-              // Tab mới từ email verify - tự động login và redirect ngay, không hiển thị trang thành công
-              console.log('✅ [GoogleCallback] New tab from email verify - auto-login and redirect immediately');
+            // [LOGIC QUAN TRỌNG TỪ CODE MỚI]
+            // Kiểm tra xem có phải flow verify email không
+            const isVerifyEmailFlow = fromEmail === true || document.referrer.includes('/verify');
+
+            if (!isVerifyEmailFlow) {
+              // ==> ĐÂY LÀ POPUP MODE
+              console.log('✅ Treating as Popup Login');
               
-              // Gửi thông tin login qua BroadcastChannel để các tab khác nhận được (nếu có)
-              try {
-                const channel = new BroadcastChannel('google_login_channel');
-                channel.postMessage({
-                  type: 'GOOGLE_LOGIN_SUCCESS',
-                payload: { token: backendToken, user: finalUser }
-                });
-                setTimeout(() => channel.close(), 100);
-              } catch (error) {
-                console.warn('⚠️ [GoogleCallback] BroadcastChannel not available:', error);
+              // 1. Sync LocalStorage (Fix quan trọng)
+              localStorage.setItem('google_auth_sync', JSON.stringify({
+                token, user: finalUser, timestamp: Date.now()
+              }));
+              
+              // 2. PostMessage
+              if (window.opener) {
+                try {
+                    window.opener.postMessage({
+                        type: 'GOOGLE_LOGIN_SUCCESS',
+                        payload: { token, user: finalUser }
+                    }, '*');
+                } catch(e) {}
               }
               
-              // Redirect về homepage ngay lập tức, không hiển thị trang thành công
-              const returnUrl = sessionStorage.getItem('auth_return_url') || '/';
-              sessionStorage.removeItem('auth_return_url');
-              
-              console.log('✅ [GoogleCallback] Redirecting to homepage immediately:', returnUrl);
-              navigate(returnUrl, { replace: true });
-            } else {
-              // Same tab - lấy returnUrl và redirect về trang parent ngay
-              const returnUrl = sessionStorage.getItem('auth_return_url') || '/';
-              sessionStorage.removeItem('auth_return_url');
-              
-              console.log('✅ [GoogleCallback] Same tab mode - redirecting to parent page:', returnUrl);
-              
-              // Redirect về trang parent ngay lập tức
-              navigate(returnUrl, { replace: true });
+              // 3. Ép đóng sau 500ms để user kịp nhìn thấy tích xanh
+              setTimeout(forceClose, 500);
+              return; 
             }
-          } else {
-            throw new Error('Invalid response from backend');
+            
+            // ==> ĐÂY LÀ TAB MỚI (Verify Email Flow)
+            handleSuccessfulLogin(finalUser);
+            
+          } catch (parseError) { 
+            setStatus('error'); 
+            setErrorMessage('Lỗi xử lý dữ liệu người dùng');
           }
-        } catch (apiError: any) {
-          // Xử lý lỗi từ API call (bao gồm cả JSON error response)
-          console.error('Backend API error:', apiError);
-          throw apiError; // Re-throw để xử lý ở catch block bên ngoài
+        }
+
+        // 5. Case: Auth Code (Cần gọi Backend đổi code lấy token)
+        if (code && !token) {
+           setStatus('loading');
+           try {
+             const response = await axiosClient.get(`/api/auth/google/callback?code=${code}&state=${state || ''}`);
+             const responseData = response.data as any;
+             
+             if (responseData && responseData.success === false) throw new Error(responseData.message);
+
+             const { token: backendToken, user: backendUser } = responseData;
+
+             if (backendToken && backendUser) {
+               const frontendRole = normalizeRole(backendUser.role);
+               const normalizedUser = { ...backendUser, role: frontendRole };
+               
+               // Xóa token cũ
+               localStorage.removeItem('auth_token');
+               
+               const hydratedUser = await hydrateUserProfile(backendToken, normalizedUser);
+               const finalUser = hydratedUser || normalizedUser;
+               
+               setStatus('success');
+               setSuccessUser(finalUser);
+
+               // [LOGIC QUAN TRỌNG TỪ CODE MỚI]
+               const isVerifyEmailFlow = fromEmail === true || document.referrer.includes('/verify');
+
+               if (!isVerifyEmailFlow) {
+                  // ==> POPUP MODE
+                  localStorage.setItem('google_auth_sync', JSON.stringify({
+                    token: backendToken, user: finalUser, timestamp: Date.now()
+                  }));
+                  
+                  if (window.opener) {
+                    try { 
+                      window.opener.postMessage({ 
+                        type: 'GOOGLE_LOGIN_SUCCESS', 
+                        payload: { token: backendToken, user: finalUser } 
+                      }, '*'); 
+                    } catch(e){}
+                  }
+                  
+                  setTimeout(forceClose, 500);
+                  return;
+               }
+
+               // ==> NORMAL REDIRECT
+               handleSuccessfulLogin(finalUser);
+             }
+           } catch (apiError: any) {
+             setStatus('error');
+             setErrorMessage(apiError.response?.data?.message || apiError.message || 'Lỗi kết nối đến server');
+           }
         }
 
       } catch (error: any) {
-        console.error('Google callback error:', error);
         setStatus('error');
-        setErrorMessage(error.response?.data?.message || error.message || 'Có lỗi xảy ra trong quá trình đăng nhập');
-        
-        if (window.opener && !window.opener.closed) {
-          try {
-            window.opener.postMessage({
-              type: 'GOOGLE_LOGIN_ERROR',
-              error: error.response?.data?.message || error.message,
-              shouldOpenLogin: true
-            }, '*');
-            console.log('✅ Sent error message to parent window');
-          } catch (err) {
-            console.error('Error sending message:', err);
-          }
-          setTimeout(() => {
-            window.close();
-          }, 300);
-        } else {
-          // Lỗi thực sự: về trang chủ và mở login modal  
-          const returnUrl = sessionStorage.getItem('auth_return_url') || '/';
-          sessionStorage.removeItem('auth_return_url');
-          
-          setTimeout(() => {
-            navigate(returnUrl, { replace: true });
-            // Mở login modal để user thử lại
-            setTimeout(() => openLoginModal(), 200);
-          }, 100);
-        }
+        setErrorMessage('Có lỗi không xác định xảy ra');
       }
     };
 
     handleGoogleCallback();
-  }, [searchParams, navigate, dispatch, openLoginModal, handleSuccessfulLogin]);
+  }, [searchParams, navigate, dispatch, handleSuccessfulLogin, hydrateUserProfile]);
 
-  // If this page is opened as a popup (window.opener exists) we avoid rendering the large
-  // inline card UI — the popup will send a postMessage to the opener and close itself.
+  // Kiểm tra popup để render giao diện phù hợp (Logic hiển thị từ Code Cũ)
+  // Nhưng vẫn cho phép hiển thị nếu đang loading/success để user thấy phản hồi
   const isPopup = typeof window !== 'undefined' && !!window.opener;
 
   return (
     <>
-      {!isPopup && (
-        <div style={{
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          height: '100vh',
-          fontFamily: 'Arial, sans-serif',
-          backgroundColor: '#f5f5f5'
-        }}>
-          <div style={{ textAlign: 'center', padding: '40px', backgroundColor: 'white', borderRadius: '10px', boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}>
-            {status === 'loading' && (
-              <>
-                <div style={{
-                  width: '50px',
-                  height: '50px',
-                  border: '5px solid #f3f3f3',
-                  borderTop: '5px solid #667eea',
-                  borderRadius: '50%',
-                  animation: 'spin 1s linear infinite',
-                  margin: '0 auto 20px'
-                }}></div>
-                <p style={{ color: '#666', fontSize: '16px' }}>Đang xử lý đăng nhập Google...</p>
-                <p style={{ color: '#999', fontSize: '12px' }}>Vui lòng không đóng cửa sổ này...</p>
-              </>
-            )}
+      <div style={{
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        height: '100vh',
+        fontFamily: 'Arial, sans-serif',
+        backgroundColor: '#f5f5f5',
+        // Đảm bảo đè lên mọi thứ nếu là popup
+        position: isPopup ? 'fixed' : 'relative',
+        top: 0, left: 0, right: 0, bottom: 0,
+        zIndex: 9999
+      }}>
+        <div style={{ textAlign: 'center', padding: '40px', backgroundColor: 'white', borderRadius: '10px', boxShadow: '0 4px 6px rgba(0,0,0,0.1)', maxWidth: '500px', width: '90%' }}>
+          
+          {/* TRẠNG THÁI LOADING */}
+          {status === 'loading' && (
+            <>
+              <div style={{
+                width: '50px', height: '50px',
+                border: '5px solid #f3f3f3', borderTop: '5px solid #667eea',
+                borderRadius: '50%', animation: 'spin 1s linear infinite',
+                margin: '0 auto 20px'
+              }}></div>
+              <p style={{ color: '#666', fontSize: '16px' }}>Đang xử lý đăng nhập Google...</p>
+              <p style={{ color: '#999', fontSize: '12px' }}>Vui lòng không đóng cửa sổ này...</p>
+            </>
+          )}
 
-            {status === 'pending' && (
-              <>
-                <div style={{ fontSize: '48px', color: '#2196f3', marginBottom: '20px' }}>✉️</div>
-                <p style={{ color: '#2196f3', fontSize: '18px', fontWeight: 'bold' }}>Cần xác thực email</p>
-                <p style={{ color: '#666', fontSize: '14px', marginBottom: '20px' }}>
-                  Chúng tôi đã gửi email xác thực đến:<br/>
-                  <strong>{pendingEmail}</strong>
-                </p>
-                <p style={{ color: '#666', fontSize: '12px', marginBottom: '20px' }}>
-                  Vui lòng kiểm tra email và nhấp vào link xác thực để hoàn tất đăng ký.
-                </p>
-                <button
-                  onClick={() => navigate('/')}
+          {/* TRẠNG THÁI PENDING VERIFY EMAIL (Từ Code Cũ) */}
+          {status === 'pending' && (
+            <>
+              <div style={{ fontSize: '48px', color: '#2196f3', marginBottom: '20px' }}>✉️</div>
+              <p style={{ color: '#2196f3', fontSize: '18px', fontWeight: 'bold' }}>Cần xác thực email</p>
+              <p style={{ color: '#666', fontSize: '14px', marginBottom: '20px' }}>
+                Chúng tôi đã gửi email xác thực đến:<br/>
+                <strong>{pendingEmail}</strong>
+              </p>
+              <p style={{ color: '#666', fontSize: '12px', marginBottom: '20px' }}>
+                Vui lòng kiểm tra email và nhấp vào link xác thực.
+              </p>
+              {/* Nút đóng thủ công cho popup */}
+              <button
+                onClick={() => isPopup ? window.close() : navigate('/')}
+                style={{
+                  background: '#2196f3', color: 'white', border: 'none',
+                  padding: '10px 20px', borderRadius: '5px', cursor: 'pointer'
+                }}
+              >
+                {isPopup ? 'Đóng cửa sổ' : 'Về trang chủ'}
+              </button>
+            </>
+          )}
+
+          {/* TRẠNG THÁI SUCCESS (Kết hợp UI Cũ + Nút Force Close của Mới) */}
+          {status === 'success' && (
+            <>
+              <div style={{ fontSize: '48px', color: '#4caf50', marginBottom: '20px' }}>✅</div>
+              <p style={{ color: '#4caf50', fontSize: '18px', fontWeight: 'bold' }}>Đăng nhập thành công!</p>
+              <p style={{ color: '#666', fontSize: '14px', marginBottom: '20px' }}>
+                Cửa sổ này sẽ tự động đóng trong giây lát...
+              </p>
+              <div style={{
+                width: '30px', height: '30px',
+                border: '3px solid #f3f3f3', borderTop: '3px solid #4caf50',
+                borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto 20px'
+              }}></div>
+              
+              {/* Nút Cứu Cánh (Từ Code Mới) - phòng khi auto close hỏng */}
+              <button 
+                  onClick={forceClose}
                   style={{
-                    background: '#2196f3',
-                    color: 'white',
-                    border: 'none',
-                    padding: '10px 20px',
-                    borderRadius: '5px',
-                    cursor: 'pointer',
-                    fontSize: '14px'
-                  }}
-                >
-                  Về trang chủ
-                </button>
-              </>
-            )}
+                    marginTop: 10, padding: '8px 16px', 
+                    background: '#f5f5f5', border: '1px solid #ccc', borderRadius: 4, 
+                    cursor: 'pointer', fontSize: '12px', color: '#666'
+                  }}>
+                  Đóng ngay lập tức
+              </button>
+            </>
+          )}
 
-            {status === 'success' && (searchParams.get('verified') === 'true' || searchParams.get('from_email') === 'true') && (
-              <>
-                <div style={{ fontSize: '48px', color: '#4caf50', marginBottom: '20px' }}>✅</div>
-                <p style={{ color: '#4caf50', fontSize: '18px', fontWeight: 'bold' }}>Đăng nhập thành công!</p>
-                <p style={{ color: '#666', fontSize: '14px', marginBottom: '20px' }}>
-                  Tài khoản của bạn đã được đăng nhập thành công.<br/>
-                  <strong>Tab này sẽ tự động đóng trong giây lát...</strong>
-                </p>
-                <div style={{
-                  width: '30px',
-                  height: '30px',
-                  border: '3px solid #f3f3f3',
-                  borderTop: '3px solid #4caf50',
-                  borderRadius: '50%',
-                  animation: 'spin 1s linear infinite',
-                  margin: '0 auto 20px'
-                }}></div>
-                <p style={{ color: '#999', fontSize: '12px' }}>
-                  Nếu tab không tự động đóng, vui lòng đóng tab này và quay lại tab trước đó.
-                </p>
-              </>
-            )}
-
-            {status === 'error' && (
-              <>
-                <div style={{ fontSize: '48px', color: '#f44336', marginBottom: '20px' }}>✗</div>
-                <p style={{ color: '#f44336', fontSize: '18px', fontWeight: 'bold' }}>Đăng nhập thất bại!</p>
-                <p style={{ color: '#666', fontSize: '14px', marginBottom: '20px' }}>{errorMessage}</p>
-                {errorMessage.includes('hủy đăng nhập') ? (
-                  <>
-                    <button
-                      onClick={() => navigate('/', { replace: true })}
-                      style={{
-                        background: '#2196f3',
-                        color: 'white',
-                        border: 'none',
-                        padding: '10px 20px',
-                        borderRadius: '5px',
-                        cursor: 'pointer',
-                        fontSize: '14px',
-                        marginBottom: '10px'
-                      }}
-                    >
-                      Về trang chủ
-                    </button>
-                    <p style={{ color: '#999', fontSize: '12px' }}>Hoặc tab này sẽ tự động đóng trong giây lát...</p>
-                  </>
-                ) : (
-                  <p style={{ color: '#999', fontSize: '12px' }}>Đang chuyển về trang đăng nhập...</p>
-                )}
-              </>
-            )}
-          </div>
+          {/* TRẠNG THÁI ERROR (Từ Code Cũ) */}
+          {status === 'error' && (
+            <>
+              <div style={{ fontSize: '48px', color: '#f44336', marginBottom: '20px' }}>✗</div>
+              <p style={{ color: '#f44336', fontSize: '18px', fontWeight: 'bold' }}>Đăng nhập thất bại!</p>
+              <p style={{ color: '#666', fontSize: '14px', marginBottom: '20px' }}>{errorMessage}</p>
+              
+              <button
+                onClick={() => isPopup ? window.close() : navigate('/', { replace: true })}
+                style={{
+                  background: '#2196f3', color: 'white', border: 'none',
+                  padding: '10px 20px', borderRadius: '5px', cursor: 'pointer'
+                }}
+              >
+                {isPopup ? 'Đóng cửa sổ' : 'Về trang chủ'}
+              </button>
+            </>
+          )}
         </div>
-      )}
+      </div>
+
       <style>{`
         @keyframes spin {
           0% { transform: rotate(0deg); }
           100% { transform: rotate(360deg); }
         }
       `}</style>
-      <SuccessPopup
-        isOpen={showSuccessPopup}
-        onClose={() => {
-          setShowSuccessPopup(false);
-          // Navigate based on role
-          // Frontend và backend đều dùng 'attendee', không cần normalize
-          const role = successUser?.role;
-          
-          if (role === 'admin') {
-            navigate('/admin/dashboard');
-          } else {
-            // User và Organizer về homepage sau khi Google login
-            navigate('/');
-          }
-        }}
-        title={successUser?.role === 'admin' ? 'Đăng nhập admin thành công!' : 'Đăng nhập thành công!'}
-        message={successUser?.role === 'admin' ? 'Bạn được chuyển đến Dashboard' : 'Chào mừng bạn quay trở lại EventHub'}
-        autoCloseMs={1000}
-        user={successUser}
-      />
+
+      {/* Success Popup chỉ dùng khi không phải là Popup Mode (để chuyển trang mượt mà) */}
+      {!isPopup && (
+        <SuccessPopup
+          isOpen={showSuccessPopup}
+          onClose={() => {
+            setShowSuccessPopup(false);
+            const role = successUser?.role;
+            if (role === 'admin') navigate('/admin/dashboard');
+            else navigate('/');
+          }}
+          title={successUser?.role === 'admin' ? 'Đăng nhập admin thành công!' : 'Đăng nhập thành công!'}
+          message={successUser?.role === 'admin' ? 'Đang chuyển đến Dashboard...' : 'Chào mừng bạn quay trở lại EventHub'}
+          autoCloseMs={1500}
+          user={successUser}
+        />
+      )}
     </>
   );
 };

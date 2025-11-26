@@ -199,7 +199,7 @@ const LoginPage: React.FC<LoginPageProps> = ({
 
                 <form onSubmit={handleSubmit(onSubmit)} className="login-form">
                   <div className="form-group">
-                    <label htmlFor="email">EMAIL ADDRESS</label>
+                    <label htmlFor="email">Địa chỉ Email</label>
                     <div className="input-wrapper">
                       <input
                         id="email"
@@ -214,7 +214,7 @@ const LoginPage: React.FC<LoginPageProps> = ({
                   </div>
 
                   <div className="form-group">
-                    <label htmlFor="password">PASSWORD</label>
+                    <label htmlFor="password">Mật khẩu</label>
                     <div className="input-wrapper password-wrapper">
                       <input
                         id="password"
@@ -239,14 +239,14 @@ const LoginPage: React.FC<LoginPageProps> = ({
                   <div className="form-options">
                     <label className="remember-me">
                       <input type="checkbox" />
-                      <span>I agree to the Terms & Conditions</span>
+                      <span>Tôi đồng ý với các điều khoản và điều kiện</span>
                     </label>
                     <button
                       type="button"
                       className="forgot-password"
                       onClick={onSwitchToForgotPassword}
                     >
-                      Forgot?
+                      Quên mật khẩu?
                     </button>
                   </div>
 
@@ -260,14 +260,14 @@ const LoginPage: React.FC<LoginPageProps> = ({
                           className="btn-secondary"
                           onClick={onSwitchToRegister}
                       >
-                          Sign Up
+                          Đăng ký
                       </button>
                       <button
                           type="submit"
                           className="btn-primary"
                           disabled={auth.status === "loading"}
                       >
-                          {auth.status === "loading" ? "..." : "Login"}
+                          {auth.status === "loading" ? "..." : "Đăng nhập"}
                       </button>
                   </div>
 
