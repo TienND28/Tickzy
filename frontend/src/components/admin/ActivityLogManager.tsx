@@ -4,7 +4,6 @@ import sessionService from '../../services/sessionService';
 import axiosClient from '../../api/axiosClient';
 import apiConfig from '../../configs/api.config';
 import './ActivityLogManager.scss';
-// ConfirmModal component was removed or missing; use a local inline modal instead.
 import Toast from '../common/toast/Toast';
 
 const POLL_INTERVAL_MS = 10000; // 10s

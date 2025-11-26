@@ -1,4 +1,4 @@
-  import React from "react";
+import React from "react";
 import AdminChat from "../../../components/common/adminChat/AdminChat";
 
 const ContactAdminPage: React.FC = () => {

@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useTranslation } from 'react-i18next';
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
 import adminService, { AdminUser } from '../../../services/adminService';
 import './UserManagement.scss';
@@ -20,7 +19,6 @@ const DEFAULT_TEMP_PASSWORD = 'TempPassword123!';
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const UserManagement: React.FC = () => {
-  const { t } = useTranslation();
   const [users, setUsers] = useState<User[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -68,13 +66,13 @@ const UserManagement: React.FC = () => {
     if (file) {
       // Validate file type
       if (!file.type.startsWith('image/')) {
-        alert(t('user.invalidImageFile'));
+        alert('Vui lòng chọn file ảnh hợp lệ.');
         return;
       }
       
       // Validate file size (max 5MB)
       if (file.size > 5 * 1024 * 1024) {
-        alert(t('user.imageTooLarge') || 'Ảnh quá lớn. Vui lòng chọn ảnh nhỏ hơn 5MB.');
+        alert('Ảnh quá lớn. Vui lòng chọn ảnh nhỏ hơn 5MB.');
         return;
       }
       
@@ -99,13 +97,13 @@ const UserManagement: React.FC = () => {
     if (file) {
       // Validate file type
       if (!file.type.startsWith('image/')) {
-        alert(t('user.invalidImageFile') || 'Vui lòng chọn file ảnh hợp lệ.');
+        alert('Vui lòng chọn file ảnh hợp lệ.');
         return;
       }
       
       // Validate file size (max 5MB)
       if (file.size > 5 * 1024 * 1024) {
-        alert(t('user.imageTooLarge') || 'Ảnh quá lớn. Vui lòng chọn ảnh nhỏ hơn 5MB.');
+        alert('Ảnh quá lớn. Vui lòng chọn ảnh nhỏ hơn 5MB.');
         return;
       }
       
@@ -392,7 +390,7 @@ const UserManagement: React.FC = () => {
       });
       
       // Hiển thị error message từ API hoặc fallback
-      const errorMessage = error.message || t('user.updateError') || 'Không thể cập nhật user';
+      const errorMessage = error.message || 'Không thể cập nhật người dùng';
       alert(errorMessage);
     }
   };
@@ -423,7 +421,7 @@ const UserManagement: React.FC = () => {
           });
           
           // Hiển thị error message từ API hoặc fallback
-          const errorMessage = error.message || t('user.deleteError') || 'Không thể xóa users';
+          const errorMessage = error.message || 'Không thể xóa người dùng';
           alert(errorMessage);
         }
       }
@@ -433,15 +431,15 @@ const UserManagement: React.FC = () => {
   const getRoleBadge = (role: string) => {
     switch (role) {
       case 'admin':
-        return { text: t('user.roleAdmin'), color: '#ef4444', icon: '👑' };
+        return { text: 'Quản trị viên', color: '#ef4444', icon: '👑' };
       case 'organizer':
-        return { text: t('user.roleOrganizer'), color: '#f59e0b', icon: '🎪' };
+        return { text: 'Người tổ chức', color: '#f59e0b', icon: '🎪' };
       case 'attendee':
-        return { text: 'Attendee', color: '#10b981', icon: '👤' };
+        return { text: 'Người tham dự', color: '#10b981', icon: '👤' };
       case 'user': // Backward compatibility - convert old 'user' to 'attendee'
-        return { text: 'Attendee', color: '#10b981', icon: '👤' };
+        return { text: 'Người tham dự', color: '#10b981', icon: '👤' };
       default:
-        return { text: 'Attendee', color: '#10b981', icon: '👤' };
+        return { text: 'Người tham dự', color: '#10b981', icon: '👤' };
     }
   };
 
@@ -462,12 +460,12 @@ const UserManagement: React.FC = () => {
     const trimmedEmail = form.email.trim().toLowerCase();
 
     if (!trimmedName || !trimmedEmail) { 
-      alert(t('user.enterNameAndEmail')); 
+      alert('Vui lòng nhập tên và email'); 
       return; 
     }
 
     if (!EMAIL_REGEX.test(trimmedEmail)) {
-      alert(t('user.invalidEmail') || 'Email không hợp lệ');
+      alert('Email không hợp lệ');
       return;
     }
 
@@ -477,7 +475,7 @@ const UserManagement: React.FC = () => {
     );
 
     if (emailExists) {
-      alert(t('user.emailAlreadyExists') || 'Email đã tồn tại trong hệ thống');
+      alert('Email đã tồn tại trong hệ thống');
       return;
     }
 
@@ -510,7 +508,7 @@ const UserManagement: React.FC = () => {
       console.error('❌ [UserManagement] Error message:', error.message);
       
       // Hiển thị error message từ API hoặc fallback
-      const errorMessage = error.message || t('user.saveError') || 'Không thể lưu user';
+      const errorMessage = error.message || 'Không thể lưu người dùng';
       alert(errorMessage);
     }
   };
@@ -543,7 +541,7 @@ const UserManagement: React.FC = () => {
           });
           
           // Hiển thị error message từ API hoặc fallback
-          const errorMessage = error.message || t('user.deleteError') || 'Không thể xóa user';
+          const errorMessage = error.message || 'Không thể xóa người dùng';
           alert(errorMessage);
         }
       }
@@ -559,18 +557,18 @@ const UserManagement: React.FC = () => {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'active':
-        return { text: t('user.statusActive'), color: '#10b981', icon: '✅' };
+        return { text: 'Hoạt động', color: '#10b981', icon: '✅' };
       case 'banned':
-        return { text: t('user.statusBanned'), color: '#ef4444', icon: '🚫' };
+        return { text: 'Đã chặn', color: '#ef4444', icon: '🚫' };
       default:
-        return { text: t('user.statusActive'), color: '#10b981', icon: '✅' };
+        return { text: 'Hoạt động', color: '#10b981', icon: '✅' };
     }
   };
 
   return (
     <div className="user-management">
       <AdminPageHeader 
-        title={t('user.management')}
+        title="Quản lý người dùng"
         showBackButton={false}
         rightContent={
           <button 
@@ -578,7 +576,7 @@ const UserManagement: React.FC = () => {
             onClick={openCreate}
           >
             <span className="btn-icon">➕</span>
-            <span>{t('user.addUser')}</span>
+            <span>Thêm người dùng</span>
           </button>
         }
       />
@@ -587,7 +585,7 @@ const UserManagement: React.FC = () => {
         <div className="search-box">
           <input
             type="text"
-            placeholder={t('user.searchPlaceholder')}
+            placeholder="Tìm kiếm người dùng..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="search-input"
@@ -601,9 +599,9 @@ const UserManagement: React.FC = () => {
             onChange={(e) => setStatusFilter(e.target.value)}
             className="filter-select"
           >
-            <option value="all">{t('user.allStatuses')}</option>
-            <option value="active">{t('user.statusActive')}</option>
-            <option value="banned">{t('user.statusBanned')}</option>
+            <option value="all">Tất cả trạng thái</option>
+            <option value="active">Hoạt động</option>
+            <option value="banned">Đã chặn</option>
           </select>
           
           <select 
@@ -611,10 +609,10 @@ const UserManagement: React.FC = () => {
             onChange={(e) => setRoleFilter(e.target.value)}
             className="filter-select"
           >
-            <option value="all">{t('user.allRoles')}</option>
-            <option value="admin">{t('user.roleAdmin')}</option>
-            <option value="organizer">{t('user.roleOrganizer')}</option>
-            <option value="attendee">Attendee</option>
+            <option value="all">Tất cả vai trò</option>
+            <option value="admin">Quản trị viên</option>
+            <option value="organizer">Người tổ chức</option>
+            <option value="attendee">Người tham dự</option>
           </select>
         </div>
       </div>
@@ -623,8 +621,8 @@ const UserManagement: React.FC = () => {
         <div className="selection-info">
           <span>
             {selectedUsers.length > 0 
-              ? t('user.selectedCount', { count: selectedUsers.length })
-              : t('user.selectToAction')
+              ? `Đã chọn ${selectedUsers.length} người dùng`
+              : 'Chọn để thao tác'
             }
           </span>
         </div>
@@ -633,10 +631,10 @@ const UserManagement: React.FC = () => {
             className="btn btn-danger"
             onClick={handleDeleteUsers}
             disabled={selectedUsers.length === 0}
-            title="Vô hiệu hóa (chặn) các tài khoản đã chọn - dữ liệu vẫn còn trong DB"
+            title="Xóa các tài khoản đã chọn - dữ liệu sẽ bị xóa vĩnh viễn"
           >
             <span className="btn-icon">🗑️</span>
-            <span>{t('user.deleteSelected') || 'Vô hiệu hóa đã chọn'}</span>
+            <span>Xóa đã chọn</span>
           </button>
         </div>
       </div>
@@ -650,12 +648,12 @@ const UserManagement: React.FC = () => {
               onChange={handleSelectAll}
             />
           </div>
-          <div className="table-cell">{t('user.user')}</div>
-          <div className="table-cell">{t('user.role')}</div>
-          <div className="table-cell">{t('user.status')}</div>
-          <div className="table-cell">{t('user.joinDate')}</div>
-          <div className="table-cell">{t('user.lastActive')}</div>
-          <div className="table-cell">{t('user.actions')}</div>
+          <div className="table-cell">Người dùng</div>
+          <div className="table-cell">Vai trò</div>
+          <div className="table-cell">Trạng thái</div>
+          <div className="table-cell">Ngày tham gia</div>
+          <div className="table-cell">Hoạt động cuối</div>
+          <div className="table-cell">Thao tác</div>
         </div>
 
         <div className="table-body">
@@ -736,7 +734,7 @@ const UserManagement: React.FC = () => {
               <div className="table-cell actions">
                 <button 
                   className="btn btn-sm btn-primary" 
-                  title={t('user.edit')} 
+                  title="Chỉnh sửa" 
                   onClick={(e) => {
                     e.stopPropagation();
                     openEdit(user);
@@ -750,13 +748,13 @@ const UserManagement: React.FC = () => {
                     e.stopPropagation();
                     handleBanUser(user.id);
                   }}
-                  title={user.status === 'banned' ? t('user.unban') : t('user.ban')}
+                  title={user.status === 'banned' ? 'Bỏ chặn' : 'Chặn'}
                 >
                   {user.status === 'banned' ? '✅' : '🚫'}
                 </button>
                 <button 
                   className="btn btn-sm btn-danger" 
-                  title={t('user.delete') || 'Vô hiệu hóa (chặn tài khoản - dữ liệu vẫn còn trong DB)'} 
+                  title="Xóa vĩnh viễn" 
                   onClick={(e) => {
                     e.stopPropagation();
                     deleteOne(user.id);
@@ -799,8 +797,8 @@ const UserManagement: React.FC = () => {
       {filteredUsers.length === 0 && (
         <div className="empty-state">
           <div className="empty-icon">👥</div>
-          <h3>{t('user.noUsersFound')}</h3>
-          <p>{t('user.tryDifferentFilter')}</p>
+          <h3>Không tìm thấy người dùng</h3>
+          <p>Thử thay đổi bộ lọc để tìm kiếm</p>
         </div>
       )}
 
@@ -813,9 +811,9 @@ const UserManagement: React.FC = () => {
                   <span className="icon-user-plus">👤</span>
                 </div>
                 <div className="modal-title-content">
-                  <h3>{editingUser ? t('user.updateUser') : t('user.addNewUser')}</h3>
+                  <h3>{editingUser ? 'Cập nhật người dùng' : 'Thêm người dùng mới'}</h3>
                   <p className="modal-subtitle">
-                    {editingUser ? t('user.updateUserSubtitle') : t('user.addUserSubtitle')}
+                    {editingUser ? 'Cập nhật thông tin người dùng' : 'Thêm người dùng mới vào hệ thống'}
                   </p>
                 </div>
               </div>
@@ -827,14 +825,14 @@ const UserManagement: React.FC = () => {
               <div className="form-section">
                 <div className="form-group">
                   <label className="form-label">
-                    {t('user.fullName')}
+                    Họ và tên
                   </label>
                   <div className="input-wrapper">
                     <input 
                       className="form-input" 
                       value={form.name} 
                       onChange={e => setForm({ ...form, name: e.target.value })}
-                      placeholder={t('user.enterFullName')}
+                      placeholder="Nhập họ và tên"
                     />
                     <div className="input-focus-line"></div>
                   </div>
@@ -842,7 +840,7 @@ const UserManagement: React.FC = () => {
                 
                 <div className="form-group">
                   <label className="form-label">
-                    {t('user.email')}
+                    Email
                   </label>
                   <div className="input-wrapper">
                     <input 
@@ -850,7 +848,7 @@ const UserManagement: React.FC = () => {
                       type="email"
                       value={form.email} 
                       onChange={e => setForm({ ...form, email: e.target.value })}
-                      placeholder={t('user.enterEmail')}
+                      placeholder="Nhập email"
                     />
                     <div className="input-focus-line"></div>
                   </div>
@@ -858,7 +856,7 @@ const UserManagement: React.FC = () => {
                 
                 <div className="form-group">
                   <label className="form-label">
-                    {t('user.role')}
+                    Vai trò
                   </label>
                   <div className="select-wrapper">
                     <select 
@@ -866,9 +864,9 @@ const UserManagement: React.FC = () => {
                       value={form.role} 
                       onChange={e => setForm({ ...form, role: e.target.value as any })}
                     >
-                      <option value="admin">{t('user.roleAdmin')}</option>
-                      <option value="organizer">{t('user.roleOrganizer')}</option>
-                      <option value="attendee">Attendee</option>
+                      <option value="admin">Quản trị viên</option>
+                      <option value="organizer">Người tổ chức</option>
+                      <option value="attendee">Người tham dự</option>
                     </select>
                     <div className="select-arrow">▼</div>
                   </div>
@@ -876,7 +874,7 @@ const UserManagement: React.FC = () => {
                 
                 <div className="form-group">
                   <label className="form-label">
-                    {t('user.status')}
+                    Trạng thái
                   </label>
                   <div className="select-wrapper">
                     <select 
@@ -884,8 +882,8 @@ const UserManagement: React.FC = () => {
                       value={form.status} 
                       onChange={e => setForm({ ...form, status: e.target.value as any })}
                     >
-                      <option value="active">{t('user.statusActive')}</option>
-                      <option value="banned">{t('user.statusBanned')}</option>
+                      <option value="active">Hoạt động</option>
+                      <option value="banned">Đã chặn</option>
                     </select>
                     <div className="select-arrow">▼</div>
                   </div>
@@ -893,7 +891,7 @@ const UserManagement: React.FC = () => {
 
                 <div className="form-group">
                   <label className="form-label">
-                    {t('user.avatar')}
+                    Ảnh đại diện
                   </label>
                   <div 
                     className="file-upload-wrapper"
@@ -921,7 +919,7 @@ const UserManagement: React.FC = () => {
                                   e.stopPropagation();
                                   removeAvatar();
                                 }}
-                                title={t('user.removeImage') || 'Xóa ảnh'}
+                                title="Xóa ảnh"
                               >
                                 ✖
                               </button>
@@ -933,7 +931,7 @@ const UserManagement: React.FC = () => {
                               className="change-image-btn"
                               onClick={() => document.getElementById('avatar-upload-input')?.click()}
                             >
-                              {t('user.changeImage') || 'Thay đổi ảnh'}
+                              Thay đổi ảnh
                             </button>
                             <button
                               type="button"
@@ -944,21 +942,21 @@ const UserManagement: React.FC = () => {
                                 removeAvatar();
                               }}
                             >
-                              {t('user.removeImage') || 'Xóa ảnh'}
+                              Xóa ảnh
                             </button>
                           </div>
                         </div>
                       ) : (
                         <div className="file-upload-placeholder">
                           <div className="upload-icon">📁</div>
-                          <span className="file-text">{t('user.clickOrDrag') || 'Nhấp hoặc kéo thả ảnh vào đây'}</span>
-                          <span className="file-hint">{t('user.imageHint') || 'JPG, PNG hoặc GIF (tối đa 5MB)'}</span>
+                          <span className="file-text">Nhấp hoặc kéo thả ảnh vào đây</span>
+                          <span className="file-hint">JPG, PNG hoặc GIF (tối đa 5MB)</span>
                           <button
                             type="button"
                             className="browse-btn"
                             onClick={() => document.getElementById('avatar-upload-input')?.click()}
                           >
-                            {t('user.browse') || 'Chọn ảnh'}
+                            Chọn ảnh
                           </button>
                         </div>
                       )}
@@ -970,10 +968,10 @@ const UserManagement: React.FC = () => {
             <div className="modal-footer user-modal-footer">
               <div className="footer-actions">
                 <button className="btn btn-cancel" onClick={() => setShowAddModal(false)}>
-                  {t('user.cancel')}
+                  Hủy
                 </button>
                 <button className="btn btn-save" onClick={saveUser}>
-                  {editingUser ? t('user.save') : t('user.create')}
+                  {editingUser ? 'Lưu' : 'Tạo'}
                 </button>
               </div>
             </div>
@@ -986,7 +984,7 @@ const UserManagement: React.FC = () => {
           <div className="modal user-detail-modal">
             <div className="modal-header user-detail-header">
               <div className="header-content">
-                <h3>{t('user.userDetail')}</h3>
+                <h3>Chi tiết người dùng</h3>
                 <p>{detailUser.name}</p>
               </div>
               <button className="close" onClick={() => setDetailUser(null)}>✖</button>
@@ -1010,21 +1008,21 @@ const UserManagement: React.FC = () => {
                   <div className="detail-info">
                     <div className="info-row">
                       <span className="info-label">
-                        {t('user.fullName')}:
+                        Họ và tên:
                       </span>
                       <span className="info-value">{detailUser.name}</span>
                     </div>
                     
                     <div className="info-row">
                       <span className="info-label">
-                        {t('user.email')}:
+                        Email:
                       </span>
                       <span className="info-value">{detailUser.email}</span>
                     </div>
                     
                     <div className="info-row">
                       <span className="info-label">
-                        {t('user.role')}:
+                        Vai trò:
                       </span>
                       <span 
                         className="role-badge"
@@ -1036,7 +1034,7 @@ const UserManagement: React.FC = () => {
                     
                     <div className="info-row">
                       <span className="info-label">
-                        {t('user.status')}:
+                        Trạng thái:
                       </span>
                       <span 
                         className="status-badge"
@@ -1048,7 +1046,7 @@ const UserManagement: React.FC = () => {
                     
                     <div className="info-row">
                       <span className="info-label">
-                        {t('user.joinDate')}:
+                        Ngày tham gia:
                       </span>
                       <span className="info-value">
                         {new Date(detailUser.joinDate).toLocaleDateString('vi-VN')}
@@ -1057,7 +1055,7 @@ const UserManagement: React.FC = () => {
                     
                     <div className="info-row">
                       <span className="info-label">
-                        {t('user.lastActive')}:
+                        Hoạt động cuối:
                       </span>
                       <span className="info-value">
                         {detailUser.lastActive ? (
@@ -1081,10 +1079,10 @@ const UserManagement: React.FC = () => {
             <div className="modal-footer user-detail-footer">
               <div className="footer-actions">
                 <button className="btn btn-secondary" onClick={() => setDetailUser(null)}>
-                  {t('user.close')}
+                  Đóng
                 </button>
                 <button className="btn btn-primary" onClick={() => { setDetailUser(null); openEdit(detailUser); }}>
-                  {t('user.edit')}
+                  Chỉnh sửa
                 </button>
               </div>
             </div>

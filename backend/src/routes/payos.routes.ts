@@ -1,22 +1,21 @@
-// payos.routes.ts
-
 import { Router } from "express";
-import { authRequired } from "../middlewares/auth.required";
-import { createListingPayment, createOrderPayment, payOSWebhook, verifyOrderPayment, cancelOrderPayment } from "../controllers/payos.controller";
+import express from "express";
+import { payOSWebhook } from "../controllers/payment/payos.controller";
 
-export const payosRoutes = Router();
+export const payosWebhookRoutes = Router();
 
-// Organizer: tạo link thanh toán listing fee
-payosRoutes.post("/listing-intents", authRequired, createListingPayment);
-
-// Attendee: tạo link thanh toán order
-payosRoutes.post("/order-intents", authRequired, createOrderPayment);
-
-// Verify payment status (có hoặc không có auth)
-payosRoutes.post("/verify-order", verifyOrderPayment);
-
-// Cancel order payment
-payosRoutes.post("/cancel-order", cancelOrderPayment);
-
-// Webhook từ PayOS (không cần authRequired)
-payosRoutes.post("/webhook", payOSWebhook);
+payosWebhookRoutes.post(
+    "/webhook",
+    express.raw({ type: "*/*" }),
+    (req, _res, next) => {
+        if (Buffer.isBuffer((req as any).body)) {
+            (req as any).rawBody = (req as any).body.toString("utf8");
+        } else if (typeof (req as any).body === "string") {
+            (req as any).rawBody = (req as any).body;
+        } else {
+            (req as any).rawBody = "";
+        }
+        next();
+    },
+    payOSWebhook
+);
