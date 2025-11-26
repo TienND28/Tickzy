@@ -17,35 +17,43 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
     {
       id: 'dashboard',
       title: t('sidebar.dashboard'),
-      icon: '⊞', // Grid icon for dashboard
+      icon: '⊞',
       path: '/admin/dashboard',
       tooltip: t('sidebar.dashboard.tooltip')
     },
     {
       id: 'notifications',
       title: t('sidebar.notifications'),
-      icon: '🔔', // Simple bell icon for notifications
+      icon: '🔔',
       path: '/admin/notifications',
       tooltip: t('sidebar.notifications.tooltip')
     },
     {
       id: 'users',
       title: t('sidebar.users'),
-      icon: '👥', // People icon for user management
+      icon: '👥',
       path: '/admin/users',
       tooltip: t('sidebar.users.tooltip')
     },
     {
       id: 'events',
       title: t('sidebar.events'),
-      icon: '🎪', // Event/tent icon for events
+      icon: '🎪',
       path: '/admin/events',
       tooltip: t('sidebar.events.tooltip')
     },
     {
+      id: 'activity-logs',
+      title: 'Quản lý log',
+      icon: '📜',
+      path: '/admin/activity-logs',
+      tooltip: 'Xem hoạt động, đăng ký mới và API đã test'
+    },
+
+    {
       id: 'event-types',
       title: 'Loại Sự kiện',
-      icon: '🏷️', // Tag icon for event types
+      icon: '🏷️',
       path: '/admin/event-types',
       tooltip: 'Quản lý loại sự kiện'
     },
@@ -62,7 +70,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
     {
       id: 'settings',
       title: t('sidebar.settings'),
-      icon: '⚙️', // Gear icon for settings
+      icon: '⚙️',
       path: '/admin/settings',
       tooltip: t('sidebar.settings.tooltip')
     }
@@ -98,11 +106,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
                   title={collapsed ? item.tooltip : ''}
                 >
                   <span className="nav-icon">{item.icon}</span>
-                  {!collapsed && (
-                    <>
-                      <span className="nav-text">{item.title}</span>
-                    </>
-                  )}
+                  {!collapsed && <span className="nav-text">{item.title}</span>}
                   {collapsed && (
                     <div className="nav-tooltip">
                       <div className="tooltip-content">
@@ -128,11 +132,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
                   title={collapsed ? item.tooltip : ''}
                 >
                   <span className="nav-icon">{item.icon}</span>
-                  {!collapsed && (
-                    <>
-                      <span className="nav-text">{item.title}</span>
-                    </>
-                  )}
+                  {!collapsed && <span className="nav-text">{item.title}</span>}
                   {collapsed && (
                     <div className="nav-tooltip">
                       <div className="tooltip-content">
@@ -148,18 +148,15 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
         </div>
       </nav>
 
-      {/* Simple Clock */}
       {!collapsed && <Clock />}
 
       <div className="sidebar-footer">
-        <button 
+        <button
           className="collapse-btn"
           onClick={onToggle}
           title={collapsed ? t('sidebar.expand') : t('sidebar.collapse')}
         >
-          <span className="collapse-icon">
-            {collapsed ? '▶' : '◀'}
-          </span>
+          <span className="collapse-icon">{collapsed ? '▶' : '◀'}</span>
           {!collapsed && <span className="collapse-text">{t('sidebar.collapse')}</span>}
         </button>
       </div>
