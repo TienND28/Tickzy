@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
 import venueService, { Venue, CreateVenueData, UpdateVenueData } from '../../../services/venueService';
@@ -6,6 +6,10 @@ import locationService, { Province, District, Ward } from '../../../services/loc
 import './VenueManagement.scss';
 
 const PAGE_SIZE = 10;
+type FormErrors = Partial<Record<
+  'name' | 'province' | 'district' | 'ward' | 'street' | 'mapUrl' | 'lat' | 'lng',
+  string
+>>;
 
 const VenueManagement: React.FC = () => {
   const { t } = useTranslation();
@@ -16,6 +20,8 @@ const VenueManagement: React.FC = () => {
   const [provinces, setProvinces] = useState<Province[]>([]);
   const [districts, setDistricts] = useState<District[]>([]);
   const [wards, setWards] = useState<Ward[]>([]);
+  const [filterDistricts, setFilterDistricts] = useState<District[]>([]);
+  const [filterWards, setFilterWards] = useState<Ward[]>([]);
   
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'active' | 'deleted' | 'all'>('all');
@@ -35,6 +41,10 @@ const VenueManagement: React.FC = () => {
     totalPages: 1,
   });
 
+  useEffect(() => {
+    setSelectedVenues([]);
+  }, [statusFilter, provinceFilter, districtFilter, wardFilter, currentPage]);
+
   const [form, setForm] = useState({
     name: '',
     province: '',
@@ -47,6 +57,8 @@ const VenueManagement: React.FC = () => {
       lng: ''
     }
   });
+  const [formErrors, setFormErrors] = useState<FormErrors>({});
+  const [prefillLocation, setPrefillLocation] = useState<{ district?: string; ward?: string } | null>(null);
 
   useEffect(() => {
     const checkDarkMode = () => {
@@ -76,66 +88,122 @@ const VenueManagement: React.FC = () => {
     loadProvinces();
   }, []);
 
+  // Load filter districts/wards based on filters
+  useEffect(() => {
+    const loadFilterDistricts = async () => {
+      if (!provinceFilter) {
+        setFilterDistricts([]);
+        setFilterWards([]);
+        return;
+      }
+      try {
+        const data = await locationService.getDistrictsByProvince(provinceFilter);
+        setFilterDistricts(data);
+      } catch (error) {
+        console.error('Error loading filter districts:', error);
+      }
+    };
+    loadFilterDistricts();
+  }, [provinceFilter]);
+
+  useEffect(() => {
+    const loadFilterWards = async () => {
+      if (!districtFilter) {
+        setFilterWards([]);
+        return;
+      }
+      try {
+        const data = await locationService.getWardsByDistrict(districtFilter);
+        setFilterWards(data);
+      } catch (error) {
+        console.error('Error loading filter wards:', error);
+      }
+    };
+    loadFilterWards();
+  }, [districtFilter]);
+
   // Load districts when province changes
   useEffect(() => {
     const loadDistricts = async () => {
-      if (form.province) {
-        try {
-          console.log('Loading districts for province:', form.province);
-          const data = await locationService.getDistrictsByProvince(form.province);
-          console.log('Districts loaded:', data);
-          setDistricts(data);
-          // Reset district and ward when province changes
+      if (!form.province) {
+        setDistricts([]);
+        setForm(prev => ({ ...prev, district: '', ward: '' }));
+        setWards([]);
+        setPrefillLocation(null);
+        return;
+      }
+      try {
+        const data = await locationService.getDistrictsByProvince(form.province);
+        setDistricts(data);
+        if (prefillLocation?.district) {
+          const nextDistrict = prefillLocation.district;
+          const nextWard = prefillLocation.ward || '';
+          setForm(prev => ({ ...prev, district: nextDistrict, ward: nextWard }));
+          setPrefillLocation(prev => {
+            if (!prev) return null;
+            return prev.ward ? { ward: prev.ward } : null;
+          });
+        } else {
           setForm(prev => ({ ...prev, district: '', ward: '' }));
           setWards([]);
-        } catch (error) {
-          console.error('Error loading districts:', error);
-          console.error('Error details:', (error as any).response?.data || (error as any).message);
         }
-      } else {
-        setDistricts([]);
+      } catch (error) {
+        console.error('Error loading districts:', error);
       }
     };
     loadDistricts();
-  }, [form.province]);
+  }, [form.province, prefillLocation]);
 
   // Load wards when district changes
   useEffect(() => {
     const loadWards = async () => {
-      if (form.district) {
-        try {
-          const data = await locationService.getWardsByDistrict(form.district);
-          setWards(data);
-          // Reset ward when district changes
-          setForm(prev => ({ ...prev, ward: '' }));
-        } catch (error) {
-          console.error('Error loading wards:', error);
-        }
-      } else {
+      if (!form.district) {
         setWards([]);
+        setForm(prev => ({ ...prev, ward: '' }));
+        return;
+      }
+      try {
+        const data = await locationService.getWardsByDistrict(form.district);
+        setWards(data);
+        if (prefillLocation?.ward) {
+          const nextWard = prefillLocation.ward;
+          if (nextWard) {
+            setForm(prev => ({ ...prev, ward: nextWard }));
+          }
+          setPrefillLocation(null);
+        } else {
+          setForm(prev => ({ ...prev, ward: '' }));
+        }
+      } catch (error) {
+        console.error('Error loading wards:', error);
       }
     };
     loadWards();
-  }, [form.district]);
+  }, [form.district, prefillLocation]);
+
+  const buildVenueQuery = useCallback(() => ({
+    status: statusFilter,
+    page: currentPage,
+    limit: PAGE_SIZE,
+    sortField: 'name',
+    sortOrder: 'asc' as const,
+    province: provinceFilter || undefined,
+    district: districtFilter || undefined,
+    ward: wardFilter || undefined,
+  }), [statusFilter, currentPage, provinceFilter, districtFilter, wardFilter]);
+
+  const fetchVenueList = useCallback(async () => {
+    const result = await venueService.getAllVenuesAdmin(buildVenueQuery());
+    setVenues(result.data);
+    setPaginationInfo(result.pagination);
+  }, [buildVenueQuery]);
 
   // Load venues
   useEffect(() => {
     const loadVenues = async () => {
       try {
         setLoading(true);
-        const result = await venueService.getAllVenuesAdmin({
-          status: statusFilter,
-          page: currentPage,
-          limit: PAGE_SIZE,
-          sortField: 'name',
-          sortOrder: 'asc',
-          province: provinceFilter || undefined,
-          district: districtFilter || undefined,
-          ward: wardFilter || undefined,
-        });
-        
-        setVenues(result.data);
-        setPaginationInfo(result.pagination);
+        await fetchVenueList();
       } catch (error: any) {
         console.error('Error loading venues:', error);
         alert(error.message || 'Không thể tải danh sách địa điểm');
@@ -145,13 +213,77 @@ const VenueManagement: React.FC = () => {
     };
     
     loadVenues();
-  }, [currentPage, statusFilter, provinceFilter, districtFilter, wardFilter]);
+  }, [fetchVenueList]);
 
   const filteredVenues = venues.filter(venue => {
     const matchesSearch = venue.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          venue.street.toLowerCase().includes(searchTerm.toLowerCase());
     return matchesSearch;
   });
+
+  const clearFieldError = (field: keyof FormErrors) => {
+    setFormErrors(prev => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
+  const validateForm = () => {
+    const errors: FormErrors = {};
+    const trimmedName = form.name.trim();
+    if (!trimmedName) {
+      errors.name = 'Vui lòng nhập tên địa điểm';
+    } else if (trimmedName.length < 2 || trimmedName.length > 150) {
+      errors.name = 'Tên địa điểm phải từ 2-150 ký tự';
+    }
+
+    if (!form.province) errors.province = 'Vui lòng chọn tỉnh/thành';
+    if (!form.district) errors.district = 'Vui lòng chọn quận/huyện';
+    if (!form.ward) errors.ward = 'Vui lòng chọn phường/xã';
+
+    const trimmedStreet = form.street.trim();
+    if (!trimmedStreet) {
+      errors.street = 'Vui lòng nhập đường/số nhà';
+    } else if (trimmedStreet.length < 2 || trimmedStreet.length > 150) {
+      errors.street = 'Đường/Số nhà phải từ 2-150 ký tự';
+    }
+
+    const trimmedMapUrl = form.mapUrl.trim();
+    if (trimmedMapUrl) {
+      try {
+        const url = new URL(trimmedMapUrl);
+        if (!['http:', 'https:'].includes(url.protocol)) {
+          throw new Error();
+        }
+      } catch {
+        errors.mapUrl = 'Link bản đồ phải là URL hợp lệ (bắt đầu với http/https)';
+      }
+    }
+
+    const hasLat = form.coordinates.lat.trim() !== '';
+    const hasLng = form.coordinates.lng.trim() !== '';
+    if (hasLat || hasLng) {
+      if (!hasLat) errors.lat = 'Vui lòng nhập vĩ độ';
+      if (!hasLng) errors.lng = 'Vui lòng nhập kinh độ';
+      if (hasLat) {
+        const lat = parseFloat(form.coordinates.lat);
+        if (Number.isNaN(lat) || lat < -90 || lat > 90) {
+          errors.lat = 'Vĩ độ phải nằm trong khoảng -90 đến 90';
+        }
+      }
+      if (hasLng) {
+        const lng = parseFloat(form.coordinates.lng);
+        if (Number.isNaN(lng) || lng < -180 || lng > 180) {
+          errors.lng = 'Kinh độ phải nằm trong khoảng -180 đến 180';
+        }
+      }
+    }
+
+    setFormErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
 
   const handleSelectVenue = (venueId: string) => {
     setSelectedVenues(prev => 
@@ -163,6 +295,8 @@ const VenueManagement: React.FC = () => {
 
   const openCreate = () => {
     setEditingVenue(null);
+    setPrefillLocation(null);
+    setFormErrors({});
     setForm({
       name: '',
       province: '',
@@ -172,23 +306,47 @@ const VenueManagement: React.FC = () => {
       mapUrl: '',
       coordinates: { lat: '', lng: '' }
     });
+    setDistricts([]);
+    setWards([]);
     setShowAddModal(true);
   };
 
+  const resolveLocationIds = () => {
+    const selectedDistrict = districts.find(d => d._id === form.district);
+    const selectedWard = wards.find(w => w._id === form.ward);
+
+    const normalizeId = <T extends string | { _id?: string } | undefined>(value: T): string => {
+      if (!value) return '';
+      if (typeof value === 'string') return value;
+      return value._id || '';
+    };
+
+    const provinceIdFromDistrict = normalizeId(
+      (selectedDistrict as any)?.province ||
+      (selectedDistrict as any)?.provinceId
+    );
+    const districtIdFromWard = normalizeId(
+      (selectedWard as any)?.district ||
+      (selectedWard as any)?.districtId
+    );
+
+    return {
+      provinceId: provinceIdFromDistrict || form.province,
+      districtId: districtIdFromWard || form.district,
+    };
+  };
+
   const saveVenue = async () => {
+    if (saving) return;
+    if (!validateForm()) return;
+
     try {
       setSaving(true);
-      
-      if (!form.name || !form.province || !form.district || !form.ward || !form.street) {
-        alert('Vui lòng điền đầy đủ thông tin bắt buộc');
-        setSaving(false);
-        return;
-      }
-
+      const { provinceId, districtId } = resolveLocationIds();
       const venueData: CreateVenueData | UpdateVenueData = {
         name: form.name.trim(),
-        province: form.province,
-        district: form.district,
+        province: provinceId,
+        district: districtId,
         ward: form.ward,
         street: form.street.trim(),
         mapUrl: form.mapUrl.trim() || undefined,
@@ -198,6 +356,8 @@ const VenueManagement: React.FC = () => {
         } : undefined
       };
 
+      console.log('[VenueManagement] Saving venue with payload:', venueData);
+
       if (editingVenue) {
         await venueService.updateVenue(editingVenue._id || editingVenue.id || '', venueData);
         alert('Cập nhật địa điểm thành công!');
@@ -206,16 +366,10 @@ const VenueManagement: React.FC = () => {
         alert('Tạo địa điểm thành công!');
       }
 
-      // Reload venues
-      const result = await venueService.getAllVenuesAdmin({
-        status: statusFilter,
-        page: currentPage,
-        limit: PAGE_SIZE,
-      });
-      setVenues(result.data);
-      setPaginationInfo(result.pagination);
-      
+      await fetchVenueList();
       setShowAddModal(false);
+      setFormErrors({});
+      setPrefillLocation(null);
     } catch (error: any) {
       console.error('Error saving venue:', error);
       alert(error.message || 'Không thể lưu địa điểm');
@@ -235,6 +389,8 @@ const VenueManagement: React.FC = () => {
     const provinceId = typeof venue.province === 'string' ? venue.province : venue.province._id;
     const districtId = typeof venue.district === 'string' ? venue.district : venue.district._id;
     const wardId = typeof venue.ward === 'string' ? venue.ward : venue.ward._id;
+    setPrefillLocation({ district: districtId, ward: wardId });
+    setFormErrors({});
     
     setForm({
       name: venue.name,
@@ -259,15 +415,9 @@ const VenueManagement: React.FC = () => {
     try {
       await venueService.deleteVenue(id, force);
       alert('Xóa địa điểm thành công!');
+      setSelectedVenues(prev => prev.filter(selectedId => selectedId !== id));
       
-      // Reload venues
-      const result = await venueService.getAllVenuesAdmin({
-        status: statusFilter,
-        page: currentPage,
-        limit: PAGE_SIZE,
-      });
-      setVenues(result.data);
-      setPaginationInfo(result.pagination);
+      await fetchVenueList();
     } catch (error: any) {
       console.error('Error deleting venue:', error);
       alert(error.message || 'Không thể xóa địa điểm');
@@ -283,14 +433,7 @@ const VenueManagement: React.FC = () => {
       await venueService.restoreVenue(id);
       alert('Khôi phục địa điểm thành công!');
       
-      // Reload venues
-      const result = await venueService.getAllVenuesAdmin({
-        status: statusFilter,
-        page: currentPage,
-        limit: PAGE_SIZE,
-      });
-      setVenues(result.data);
-      setPaginationInfo(result.pagination);
+      await fetchVenueList();
     } catch (error: any) {
       console.error('Error restoring venue:', error);
       alert(error.message || 'Không thể khôi phục địa điểm');
@@ -307,14 +450,7 @@ const VenueManagement: React.FC = () => {
       setSelectedVenues([]);
       alert(`Đã xóa ${selectedVenues.length} địa điểm thành công!`);
       
-      // Reload venues
-      const result = await venueService.getAllVenuesAdmin({
-        status: statusFilter,
-        page: currentPage,
-        limit: PAGE_SIZE,
-      });
-      setVenues(result.data);
-      setPaginationInfo(result.pagination);
+      await fetchVenueList();
     } catch (error: any) {
       console.error('Error deleting selected venues:', error);
       alert('Không thể xóa một số địa điểm. Vui lòng thử lại.');
@@ -385,6 +521,41 @@ const VenueManagement: React.FC = () => {
             {provinces.map(province => (
               <option key={province._id} value={province._id}>
                 {province.name}
+              </option>
+            ))}
+          </select>
+          
+          <select 
+            value={districtFilter}
+            onChange={(e) => {
+              setDistrictFilter(e.target.value);
+              setWardFilter('');
+              setCurrentPage(1);
+            }}
+            className="filter-select"
+            disabled={!provinceFilter}
+          >
+            <option value="">Tất cả quận/huyện</option>
+            {filterDistricts.map(district => (
+              <option key={district._id} value={district._id}>
+                {district.name}
+              </option>
+            ))}
+          </select>
+
+          <select 
+            value={wardFilter}
+            onChange={(e) => {
+              setWardFilter(e.target.value);
+              setCurrentPage(1);
+            }}
+            className="filter-select"
+            disabled={!districtFilter}
+          >
+            <option value="">Tất cả phường/xã</option>
+            {filterWards.map(ward => (
+              <option key={ward._id} value={ward._id}>
+                {ward.name}
               </option>
             ))}
           </select>
@@ -542,18 +713,30 @@ const VenueManagement: React.FC = () => {
                 <label>Tên địa điểm <span style={{color: 'red'}}>*</span></label>
                 <input 
                   type="text"
+                className={formErrors.name ? 'error' : ''}
                   value={form.name}
-                  onChange={e => setForm({ ...form, name: e.target.value })}
+                onChange={e => {
+                  setForm({ ...form, name: e.target.value });
+                  clearFieldError('name');
+                }}
                   placeholder="Nhập tên địa điểm"
                 />
+              {formErrors.name && <p className="error-text">{formErrors.name}</p>}
               </div>
 
               <div className="form-row">
                 <div className="form-group">
                   <label>Tỉnh/Thành phố <span style={{color: 'red'}}>*</span></label>
                   <select
+                    className={formErrors.province ? 'error' : ''}
                     value={form.province}
-                    onChange={e => setForm({ ...form, province: e.target.value, district: '', ward: '' })}
+                    onChange={e => {
+                      setForm({ ...form, province: e.target.value, district: '', ward: '' });
+                      clearFieldError('province');
+                      clearFieldError('district');
+                      clearFieldError('ward');
+                      setPrefillLocation(null);
+                    }}
                   >
                     <option value="">Chọn tỉnh/thành phố</option>
                     {provinces.map(province => (
@@ -562,13 +745,20 @@ const VenueManagement: React.FC = () => {
                       </option>
                     ))}
                   </select>
+                  {formErrors.province && <p className="error-text">{formErrors.province}</p>}
                 </div>
 
                 <div className="form-group">
                   <label>Quận/Huyện <span style={{color: 'red'}}>*</span></label>
                   <select
+                    className={formErrors.district ? 'error' : ''}
                     value={form.district}
-                    onChange={e => setForm({ ...form, district: e.target.value, ward: '' })}
+                    onChange={e => {
+                      setForm({ ...form, district: e.target.value, ward: '' });
+                      clearFieldError('district');
+                      clearFieldError('ward');
+                      setPrefillLocation(null);
+                    }}
                     disabled={!form.province}
                   >
                     <option value="">Chọn quận/huyện</option>
@@ -578,6 +768,7 @@ const VenueManagement: React.FC = () => {
                       </option>
                     ))}
                   </select>
+                  {formErrors.district && <p className="error-text">{formErrors.district}</p>}
                 </div>
               </div>
 
@@ -585,8 +776,12 @@ const VenueManagement: React.FC = () => {
                 <div className="form-group">
                   <label>Phường/Xã <span style={{color: 'red'}}>*</span></label>
                   <select
+                    className={formErrors.ward ? 'error' : ''}
                     value={form.ward}
-                    onChange={e => setForm({ ...form, ward: e.target.value })}
+                    onChange={e => {
+                      setForm({ ...form, ward: e.target.value });
+                      clearFieldError('ward');
+                    }}
                     disabled={!form.district}
                   >
                     <option value="">Chọn phường/xã</option>
@@ -596,6 +791,7 @@ const VenueManagement: React.FC = () => {
                       </option>
                     ))}
                   </select>
+                  {formErrors.ward && <p className="error-text">{formErrors.ward}</p>}
                 </div>
               </div>
 
@@ -603,20 +799,30 @@ const VenueManagement: React.FC = () => {
                 <label>Đường/Số nhà <span style={{color: 'red'}}>*</span></label>
                 <input 
                   type="text"
+                  className={formErrors.street ? 'error' : ''}
                   value={form.street}
-                  onChange={e => setForm({ ...form, street: e.target.value })}
+                  onChange={e => {
+                    setForm({ ...form, street: e.target.value });
+                    clearFieldError('street');
+                  }}
                   placeholder="Nhập đường/số nhà"
                 />
+                {formErrors.street && <p className="error-text">{formErrors.street}</p>}
               </div>
 
               <div className="form-group">
                 <label>Link bản đồ (tùy chọn)</label>
                 <input 
                   type="url"
+                  className={formErrors.mapUrl ? 'error' : ''}
                   value={form.mapUrl}
-                  onChange={e => setForm({ ...form, mapUrl: e.target.value })}
+                  onChange={e => {
+                    setForm({ ...form, mapUrl: e.target.value });
+                    clearFieldError('mapUrl');
+                  }}
                   placeholder="https://maps.google.com/..."
                 />
+                {formErrors.mapUrl && <p className="error-text">{formErrors.mapUrl}</p>}
               </div>
 
               <div className="form-row">
@@ -625,26 +831,36 @@ const VenueManagement: React.FC = () => {
                   <input 
                     type="number"
                     step="any"
+                    className={formErrors.lat ? 'error' : ''}
                     value={form.coordinates.lat}
-                    onChange={e => setForm({ 
-                      ...form, 
-                      coordinates: { ...form.coordinates, lat: e.target.value }
-                    })}
+                    onChange={e => {
+                      setForm({ 
+                        ...form, 
+                        coordinates: { ...form.coordinates, lat: e.target.value }
+                      });
+                      clearFieldError('lat');
+                    }}
                     placeholder="10.762622"
                   />
+                  {formErrors.lat && <p className="error-text">{formErrors.lat}</p>}
                 </div>
                 <div className="form-group">
                   <label>Kinh độ (tùy chọn)</label>
                   <input 
                     type="number"
                     step="any"
+                    className={formErrors.lng ? 'error' : ''}
                     value={form.coordinates.lng}
-                    onChange={e => setForm({ 
-                      ...form, 
-                      coordinates: { ...form.coordinates, lng: e.target.value }
-                    })}
+                    onChange={e => {
+                      setForm({ 
+                        ...form, 
+                        coordinates: { ...form.coordinates, lng: e.target.value }
+                      });
+                      clearFieldError('lng');
+                    }}
                     placeholder="106.660172"
                   />
+                  {formErrors.lng && <p className="error-text">{formErrors.lng}</p>}
                 </div>
               </div>
             </div>
