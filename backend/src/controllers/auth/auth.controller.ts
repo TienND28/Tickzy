@@ -7,6 +7,7 @@ import { LoginDto, RegisterDto } from "../../dtos/auth.dto";
 import { SendOtpDto, VerifyOtpDto, ResetPasswordDto } from "../../dtos/passwordReset.dto";
 import { validateInput } from "../../utils/validation/validateInput";
 import { ENV } from "../../configs/env";
+import { SessionService } from "../../services/session.service";
 
 /** ────────────────────────────────
  *  Login Controller

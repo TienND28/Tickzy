@@ -1,9 +1,63 @@
 import { User, type IUser } from "../models/user.model";
 
 export const UserService = {
-  async getAllUsers(activeOnly = true) {
-    const query = activeOnly ? { isActive: true } : {};
-    return User.find(query).select("-password");
+  async getAllFilteredUsers(
+    options: {
+      page?: number;
+      limit?: number;
+      sortField?: string;
+      sortOrder?: "asc" | "desc";
+      status?: "active" | "inactive" | "all";
+      role?: string;
+      search?: string;
+    } = {}
+  ) {
+    const {
+      page = 1,
+      limit = 10,
+      sortField = "createdAt",
+      sortOrder = "desc",
+      status = "all",
+      role,
+      search,
+    } = options;
+
+    const filter: any = {};
+
+    // lọc trạng thái
+    if (status === "active") filter.isActive = true;
+    else if (status === "inactive") filter.isActive = false;
+
+    // lọc role
+    if (role) filter.role = role;
+
+    // search theo name/email/phone
+    if (search) {
+      filter.$or = [
+        { name: { $regex: search, $options: "i" } },
+        { email: { $regex: search, $options: "i" } },
+        { phone: { $regex: search, $options: "i" } },
+      ];
+    }
+
+    const skip = (page - 1) * limit;
+    const sort: any = { [sortField]: sortOrder === "desc" ? -1 : 1 };
+
+    const [data, total] = await Promise.all([
+      User.find(filter).select("-password").sort(sort).skip(skip).limit(limit),
+
+      User.countDocuments(filter),
+    ]);
+
+    return {
+      data,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
   },
 
   async getUserById(id: string) {
@@ -23,7 +77,21 @@ export const UserService = {
     return User.findByIdAndUpdate(id, data, { new: true }).select("-password");
   },
 
-  async deactivateUser(id: string) {
-    return User.findByIdAndUpdate(id, { isActive: false }, { new: true }).select("-password");
+  async softDelete(id: string) {
+    const user = await User.findById(id);
+    if (!user) throw new Error("User not found");
+
+    if (!user.isActive) throw new Error("User already deactivated");
+
+    user.isActive = false;
+    return user.save();
+  },
+
+  async remove(id: string) {
+    const user = await User.findById(id);
+    if (!user) throw new Error("User not found");
+
+    await user.deleteOne(); 
+    return true;
   },
 };
