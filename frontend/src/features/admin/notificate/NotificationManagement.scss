@@ -382,7 +382,7 @@
 
       .type-badge, .status-badge {
         padding: 6px 12px;
-        border-radius: 6px;
+        border-radius: 20px;
         font-size: 11px;
         font-weight: 600;
         text-transform: uppercase;
@@ -1285,7 +1285,7 @@
     color: white;
     position: relative;
     overflow: hidden;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.3);
 
     .modal-title-section {
       display: flex;
@@ -1399,13 +1399,13 @@
           justify-content: flex-start;
           padding: 30px 30px 20px 30px;
           background: #000000;
-          border-right: 1px solid rgba(255, 255, 255, 0.1);
+          border-right: 1px solid rgba(255, 255, 255, 0.3);
           gap: 0;
 
           @media (max-width: 968px) {
             padding: 25px 20px 30px 20px;
             border-right: none;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.3);
           }
 
           .notification-title-large {
@@ -1425,7 +1425,7 @@
             margin-bottom: 0;
 
             &:not(:last-child) {
-              border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+              border-bottom: 1px solid rgba(255, 255, 255, 0.2);
             }
 
             .form-label {
@@ -1469,10 +1469,17 @@
                 text-transform: uppercase;
                 margin-left: auto;
                 padding: 4px 12px;
-                border-radius: 16px;
+                border-radius: 20px;
                 background: rgba(16, 185, 129, 0.15);
                 border: 1px solid rgba(16, 185, 129, 0.3);
                 display: inline-block;
+
+                // Style cho "Không hoạt động" - giống "Đã hủy" trong chi tiết vé
+                &.label-value-inactive {
+                  color: #ef4444 !important;
+                  background: rgba(239, 68, 68, 0.15) !important;
+                  border-color: rgba(239, 68, 68, 0.3) !important;
+                }
               }
             }
           }
@@ -1556,7 +1563,7 @@
 
             .content-wrapper {
               background: rgba(255, 255, 255, 0.05);
-              border: 1px solid rgba(255, 255, 255, 0.1);
+              border: 1px solid rgba(255, 255, 255, 0.2);
               border-radius: 12px;
               padding: 16px;
               min-height: 60px;
@@ -1651,7 +1658,7 @@
   .notification-detail-footer {
     padding: 12px 24px;
     background: #000000;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    border-top: 1px solid rgba(255, 255, 255, 0.3);
 
     .footer-actions {
       display: flex;

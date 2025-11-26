@@ -12,7 +12,7 @@ interface Notification {
   type: 'info' | 'warning' | 'success' | 'error';
   target: 'all' | 'organizer' | 'attendee' | 'specific'; // Updated target types
   recipients: string[];
-  status: 'draft' | 'sent' | 'scheduled';
+  status: 'active' | 'inactive';
   createdAt: string;
   sentAt?: string;
   scheduledAt?: string;
@@ -76,7 +76,7 @@ const NotificationManagement: React.FC = () => {
         type: 'warning',
         target: 'all',
         recipients: [],
-        status: 'sent',
+        status: 'active',
         createdAt: '2024-10-20',
         sentAt: '2024-10-20'
       },
@@ -88,7 +88,7 @@ const NotificationManagement: React.FC = () => {
         type: 'info',
         target: 'all',
         recipients: [],
-        status: 'sent',
+        status: 'active',
         createdAt: '2024-10-19',
         sentAt: '2024-10-19'
       },
@@ -100,7 +100,7 @@ const NotificationManagement: React.FC = () => {
         type: 'success',
         target: 'organizer',
         recipients: [],
-        status: 'draft',
+        status: 'inactive',
         createdAt: '2024-10-18'
       }
     ];
@@ -328,7 +328,7 @@ const NotificationManagement: React.FC = () => {
         type: 'info', // Mặc định là 'info' khi tạo mới
         target: form.target as 'all' | 'organizer' | 'attendee' | 'specific', // Đảm bảo type đúng
         recipients: form.selectedUsers.length > 0 ? form.selectedUsers : [], // Đảm bảo recipients đúng
-        status: 'draft',
+          status: 'active',
         createdAt: new Date().toISOString().split('T')[0]
       };
       setNotifications(prev => [newN, ...prev]);
@@ -451,14 +451,12 @@ const NotificationManagement: React.FC = () => {
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case 'draft':
-        return { text: 'Bản nháp', color: '#6b7280', icon: '📝' };
-      case 'sent':
-        return { text: 'Đã gửi', color: '#10b981', icon: '📤' };
-      case 'scheduled':
-        return { text: 'Đã lên lịch', color: '#f59e0b', icon: '⏰' };
+      case 'active':
+        return { text: 'Hoạt động', color: '#10b981', icon: '✓', borderColor: '#ffffff' };
+      case 'inactive':
+        return { text: 'Không hoạt động', color: '#ef4444', icon: '✗', borderColor: '#ffffff' };
       default:
-        return { text: 'Bản nháp', color: '#6b7280', icon: '📝' };
+        return { text: 'Không hoạt động', color: '#ef4444', icon: '✗', borderColor: '#ffffff' };
     }
   };
 
@@ -527,9 +525,8 @@ const NotificationManagement: React.FC = () => {
             className="filter-select"
           >
             <option value="all">Tất cả trạng thái</option>
-            <option value="draft">Bản nháp</option>
-            <option value="sent">Đã gửi</option>
-            <option value="scheduled">Đã lên lịch</option>
+            <option value="active">Hoạt động</option>
+            <option value="inactive">Không hoạt động</option>
           </select>
         </div>
       </div>
@@ -646,7 +643,10 @@ const NotificationManagement: React.FC = () => {
                   <div className="card-badges">
                     <span 
                       className="status-badge"
-                      style={{ backgroundColor: getStatusBadge(notification.status).color }}
+                      style={{ 
+                        backgroundColor: getStatusBadge(notification.status).color,
+                        border: `1px solid ${getStatusBadge(notification.status).borderColor}`
+                      }}
                     >
                       {getStatusBadge(notification.status).text}
                     </span>
@@ -896,10 +896,11 @@ const NotificationManagement: React.FC = () => {
                       <label className="form-label">
                         <CheckCircle2 size={18} className="label-icon" />
                         <span className="label-text">TRẠNG THÁI:</span>
-                        <span className="label-value">
-                          {selectedNotification.status === 'draft' && 'BẢN NHÁP'}
-                          {selectedNotification.status === 'sent' && 'ĐÃ GỬI'}
-                          {selectedNotification.status === 'scheduled' && 'ĐÃ LÊN LỊCH'}
+                        <span 
+                          className={`label-value ${selectedNotification.status === 'inactive' ? 'label-value-inactive' : ''}`}
+                        >
+                          {selectedNotification.status === 'active' && 'HOẠT ĐỘNG'}
+                          {selectedNotification.status === 'inactive' && 'KHÔNG HOẠT ĐỘNG'}
                         </span>
                       </label>
                     </div>
