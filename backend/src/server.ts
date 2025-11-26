@@ -14,6 +14,7 @@ import authRouter from "./routes/auth.route";
 import adminUserRoutes from "./routes/admin/admin.user.route";
 import adminOrganizationRoutes from "./routes/admin/admin.organization.route";
 import adminEventRoutes from "./routes/admin/admin.event.route";
+import adminEventTypeRoutes from "./routes/admin/admin.eventType.route";
 import userProfileRoutes from "./routes/user/user.profile.route";
 import organizationRoutes from "./routes/organizer/organization.route";
 import venueRoutes from "./routes/venue.routes";
@@ -28,6 +29,7 @@ import sessionRouter from "./routes/session.route";
 import walletRoutes from "./routes/user/wallet.route";
 import { payosWebhookRoutes } from "./routes/payos.routes";
 import notificationRoutes from "./routes/notification.route";
+import feedbackRoutes from "./routes/feedback.route";
 
 const app = express();
 const httpServer = createServer(app);
@@ -62,6 +64,7 @@ app.use("/api/chat", chatRouter);
 app.use("/api/admin/users", adminUserRoutes);
 app.use("/api/admin/organizations", adminOrganizationRoutes);
 app.use("/api/admin/events", adminEventRoutes);
+app.use("/api/admin/event-types", adminEventTypeRoutes);
 app.use("/api/organizer/organizations", organizationRoutes);
 app.use("/api/user", userProfileRoutes);
 app.use("/api/venues", venueRoutes);
@@ -73,6 +76,8 @@ app.use("/api/events", eventRouter);
 app.use("/api/user", walletRoutes);
 app.use("/api/sessions", sessionRouter);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/feedback", feedbackRoutes);
+
 
 app.get("/", (_req, res) => {
   res.json({ message: "Event Management System API is running" });
