@@ -2,17 +2,29 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Calendar, Users, Trash2, Search, FileText, CheckCircle2, Image as ImageIcon, Megaphone, Plus } from 'lucide-react';
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
 import './NotificationManagement.scss';
+import {
+  getNotificationTypes,
+  getNotificationTargets,
+  getAllNotifications,
+  createNotification,
+  deleteNotification,
+  restoreNotification,
+  type Notification as ApiNotification,
+  type NotificationTarget,
+} from '../../../services/notificationService';
 
+// Frontend interface để tương thích với UI hiện tại
 interface Notification {
   id: string;
+  _id?: string; // Backend ID
   title: string;
   content: string;
   image?: string;
   images?: string[]; // Support multiple images
-  type: 'info' | 'warning' | 'success' | 'error';
-  target: 'all' | 'organizer' | 'attendee' | 'specific'; // Updated target types
-  recipients: string[];
-  status: 'active' | 'inactive';
+  type: string;
+  target: string;
+  recipients?: string[];
+  status: 'active' | 'inactive'; // Map từ isActive
   createdAt: string;
   sentAt?: string;
   scheduledAt?: string;
@@ -27,15 +39,18 @@ interface ImageFile {
 const NotificationManagement: React.FC = () => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [showAddModal, setShowAddModal] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [selectedNotification, setSelectedNotification] = useState<Notification | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [targets, setTargets] = useState<NotificationTarget[]>([]);
+  const [defaultTypeId, setDefaultTypeId] = useState<string>(''); // Store default type ID
   const [form, setForm] = useState({
     title: '',
     content: '',
     image: '',
-    target: 'all' as 'all' | 'organizer' | 'attendee', // Updated target type
+    target: 'all' as 'all' | 'organizer' | 'attendee', // Hardcoded target options
     selectedUsers: [] as string[],
   });
   const [contentImages, setContentImages] = useState<ImageFile[]>([]); // Images for content textarea
@@ -62,55 +77,85 @@ const NotificationManagement: React.FC = () => {
     return () => observer.disconnect();
   }, []);
 
-  // Mock data - in real app, this would come from API
+  // Load targets on mount
   useEffect(() => {
-    const mockNotifications: Notification[] = [
-      {
-        id: '1',
-        title: 'Thông báo bảo trì hệ thống',
-        content: 'Hệ thống sẽ được bảo trì từ 2:00 - 4:00 ngày 25/10/2024',
-        image: 'https://images.unsplash.com/photo-1581090561466-c2f73d8d3d31?auto=format&fit=crop&w=1200&q=60',
-        type: 'warning',
-        target: 'all',
-        recipients: [],
-        status: 'active',
-        createdAt: '2024-10-20',
-        sentAt: '2024-10-20'
-      },
-      {
-        id: '2',
-        title: 'Sự kiện mới: Tech Conference 2024',
-        content: 'Chúng tôi xin thông báo về sự kiện Tech Conference 2024 sẽ diễn ra vào ngày 15/12/2024',
-        image: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=60',
-        type: 'info',
-        target: 'all',
-        recipients: [],
-        status: 'active',
-        createdAt: '2024-10-19',
-        sentAt: '2024-10-19'
-      },
-      {
-        id: '3',
-        title: 'Cảm ơn bạn đã tham gia',
-        content: 'Cảm ơn bạn đã tham gia sự kiện React Workshop. Chúng tôi hy vọng bạn đã có trải nghiệm tuyệt vời!',
-        image: 'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=1200&q=60',
-        type: 'success',
-        target: 'organizer',
-        recipients: [],
-        status: 'inactive',
-        createdAt: '2024-10-18'
+    const loadTargets = async () => {
+      try {
+        const targetsData = await getNotificationTargets();
+        setTargets(targetsData);
+      } catch (error) {
+        console.error('Error loading targets:', error);
       }
-    ];
-    setNotifications(mockNotifications);
+    };
+    
+    loadTargets();
   }, []);
 
-  const filteredNotifications = notifications.filter(notification => {
-    const matchesSearch = notification.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         notification.content.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = statusFilter === 'all' || notification.status === statusFilter;
+  // Load notifications when filters change
+  useEffect(() => {
+    const loadNotifications = async () => {
+      setLoading(true);
+      try {
+        // Map frontend status filter to backend status
+        const backendStatus: 'all' | 'active' | 'deleted' = 
+          statusFilter === 'all' ? 'all' :
+          statusFilter === 'active' ? 'active' : 'deleted';
+        
+        const response = await getAllNotifications({
+          page: 1,
+          limit: 100, // Load all for now, can add pagination later
+          search: searchTerm || undefined,
+          status: backendStatus,
+        });
+        
+        // Transform API notifications to frontend format
+        const transformedNotifications: Notification[] = response.data.map((notif: ApiNotification, index: number) => {
+          // Get target object or key
+          const targetObj = typeof notif.target === 'object' ? notif.target :
+            targets.find(t => t._id === notif.target);
+          let targetKey = targetObj ? (targetObj as NotificationTarget).key : '';
+          
+          // Map backend key to frontend key (nếu backend dùng 'user' thì map về 'attendee')
+          if (targetKey === 'user') {
+            targetKey = 'attendee';
+          }
+          
+          // Store default type ID from first notification if available
+          if (!defaultTypeId && notif.type && index === 0) {
+            const typeId = typeof notif.type === 'object' ? (notif.type as any)._id : notif.type;
+            if (typeId) {
+              setDefaultTypeId(typeId);
+            }
+          }
+          
+          return {
+            id: notif._id,
+            _id: notif._id,
+            title: notif.title,
+            content: notif.content,
+            type: typeof notif.type === 'object' ? (notif.type as any).key || 'info' : 'info',
+            target: targetKey || 'all', // Use key instead of object
+            recipients: notif.targetUsers || [],
+            status: notif.isActive ? 'active' : 'inactive',
+            createdAt: notif.createdAt,
+          };
+        });
+        
+        setNotifications(transformedNotifications);
+      } catch (error) {
+        console.error('Error loading notifications:', error);
+        setNotifications([]);
+      } finally {
+        setLoading(false);
+      }
+    };
     
-    return matchesSearch && matchesStatus;
-  });
+    loadNotifications();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchTerm, statusFilter, targets]);
+
+  // Notifications are already filtered by API, but we can add client-side filtering if needed
+  const filteredNotifications = notifications;
 
   // const handleSelectAll = () => {
   //   if (selectedNotifications.length === filteredNotifications.length) {
@@ -144,7 +189,13 @@ const NotificationManagement: React.FC = () => {
   // };
 
   const openCreate = () => {
-    setForm({ title: '', content: '', image: '', target: 'all', selectedUsers: [] });
+    setForm({ 
+      title: '', 
+      content: '', 
+      image: '', 
+      target: 'all', // Default to 'all'
+      selectedUsers: [] 
+    });
     setContentImages([]);
     setErrors({});
     setShowAddModal(true);
@@ -186,30 +237,98 @@ const NotificationManagement: React.FC = () => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const saveNotification = () => {
+  const saveNotification = async () => {
     if (!validateForm()) {
       return;
     }
     
-    // Get image URLs from content images
-    const imageUrls = contentImages.map(img => img.preview);
-    const finalImage = imageUrls[0] || form.image;
+    // Get target ID from key
+    // Map frontend key to backend key (có thể backend dùng 'user' thay vì 'attendee')
+    const backendKey = form.target === 'attendee' ? 'user' : form.target;
+    const targetObj = targets.find(t => t.key === backendKey || t.key === form.target);
     
-    const newN: Notification = {
-      id: Date.now().toString(),
-      title: form.title,
-      content: form.content,
-      image: finalImage,
-      images: imageUrls.length > 0 ? imageUrls : undefined,
-      type: 'info', // Mặc định là 'info' khi tạo mới
-      target: form.target as 'all' | 'organizer' | 'attendee' | 'specific', // Đảm bảo type đúng
-      recipients: form.selectedUsers.length > 0 ? form.selectedUsers : [], // Đảm bảo recipients đúng
-      status: 'active',
-      createdAt: new Date().toISOString().split('T')[0]
-    };
-    setNotifications(prev => [newN, ...prev]);
-    closeAddModal();
-    setErrors({});
+    if (!targetObj) {
+      console.error('Available targets:', targets);
+      console.error('Looking for key:', form.target, 'or', backendKey);
+      setErrors(prev => ({ ...prev, form: 'Không tìm thấy đối tượng thông báo' }));
+      return;
+    }
+    
+    console.log('Creating notification with target:', {
+      formTarget: form.target,
+      backendKey,
+      targetObjKey: targetObj.key,
+      targetObjId: targetObj._id
+    });
+    
+    // Get default type ID if not available
+    let typeIdToUse = defaultTypeId;
+    if (!typeIdToUse) {
+      // Nếu chưa có defaultTypeId, load types để lấy type đầu tiên
+      setLoading(true);
+      try {
+        const typesData = await getNotificationTypes();
+        const defaultType = typesData.find(t => t.key === 'info') || typesData[0];
+        if (defaultType) {
+          typeIdToUse = defaultType._id;
+          setDefaultTypeId(defaultType._id);
+        } else {
+          setErrors(prev => ({ ...prev, form: 'Không tìm thấy loại thông báo mặc định' }));
+          setLoading(false);
+          return;
+        }
+      } catch (error: any) {
+        console.error('Error loading types:', error);
+        setErrors(prev => ({ ...prev, form: 'Không thể tải loại thông báo. Vui lòng thử lại.' }));
+        setLoading(false);
+        return;
+      }
+    }
+    
+    setLoading(true);
+    try {
+      await createNotification({
+        title: form.title,
+        content: form.content,
+        type: typeIdToUse, // Use default type
+        target: targetObj._id, // Use target ID from key
+      });
+      
+      // Reload notifications to get the new one
+      const response = await getAllNotifications({
+        page: 1,
+        limit: 100,
+        status: statusFilter === 'all' ? 'all' : statusFilter === 'active' ? 'active' : 'deleted',
+      });
+      
+      const transformedNotifications: Notification[] = response.data.map((notif: ApiNotification) => {
+        // Get target object or key
+        const targetObj = typeof notif.target === 'object' ? notif.target :
+          targets.find(t => t._id === notif.target);
+        const targetKey = targetObj ? (targetObj as NotificationTarget).key : '';
+        
+        return {
+          id: notif._id,
+          _id: notif._id,
+          title: notif.title,
+          content: notif.content,
+          type: typeof notif.type === 'object' ? (notif.type as any).key || 'info' : 'info',
+          target: targetKey || 'all', // Use key instead of object
+          recipients: notif.targetUsers || [],
+          status: notif.isActive ? 'active' : 'inactive',
+          createdAt: notif.createdAt,
+        };
+      });
+      
+      setNotifications(transformedNotifications);
+      closeAddModal();
+      setErrors({});
+    } catch (error: any) {
+      console.error('Error creating notification:', error);
+      setErrors(prev => ({ ...prev, form: error.message || 'Không thể tạo thông báo' }));
+    } finally {
+      setLoading(false);
+    }
   };
 
   // Handler for content image upload (from textarea)
@@ -273,31 +392,131 @@ const NotificationManagement: React.FC = () => {
     }
   };
 
-  const deleteOne = (id: string) => {
-    setNotifications(prev => prev.filter(n => n.id !== id));
-  };
-
-  const toggleNotificationStatus = (id: string) => {
-    setNotifications(prev => prev.map(notification => 
-      notification.id === id 
-        ? { ...notification, status: notification.status === 'active' ? 'inactive' : 'active' }
-        : notification
-    ));
+  const deleteOne = async (id: string) => {
+    // Luôn dùng force delete (xóa vĩnh viễn) khi click thùng rác
+    if (!window.confirm('Bạn có chắc chắn muốn xóa vĩnh viễn thông báo này? Hành động này không thể hoàn tác.')) {
+      return;
+    }
     
-    // Cập nhật selectedNotification nếu đang mở detail modal
-    if (selectedNotification && selectedNotification.id === id) {
-      setSelectedNotification(prev => prev ? {
-        ...prev,
-        status: prev.status === 'active' ? 'inactive' : 'active'
-      } : null);
+    setLoading(true);
+    try {
+      // Luôn dùng force delete (xóa vĩnh viễn)
+      await deleteNotification(id, true);
+      
+      // Reload notifications
+      const backendStatus: 'all' | 'active' | 'deleted' = 
+        statusFilter === 'all' ? 'all' :
+        statusFilter === 'active' ? 'active' : 'deleted';
+      
+      const response = await getAllNotifications({
+        page: 1,
+        limit: 100,
+        status: backendStatus,
+      });
+      
+      const transformedNotifications: Notification[] = response.data.map((notif: ApiNotification) => {
+        // Get target object or key
+        const targetObj = typeof notif.target === 'object' ? notif.target :
+          targets.find(t => t._id === notif.target);
+        const targetKey = targetObj ? (targetObj as NotificationTarget).key : '';
+        
+        return {
+          id: notif._id,
+          _id: notif._id,
+          title: notif.title,
+          content: notif.content,
+          type: typeof notif.type === 'object' ? (notif.type as any).key || 'info' : 'info',
+          target: targetKey || 'all', // Use key instead of object
+          recipients: notif.targetUsers || [],
+          status: notif.isActive ? 'active' : 'inactive',
+          createdAt: notif.createdAt,
+        };
+      });
+      
+      setNotifications(transformedNotifications);
+    } catch (error: any) {
+      console.error('Error deleting notification:', error);
+      alert(error.message || 'Không thể xóa thông báo');
+    } finally {
+      setLoading(false);
     }
   };
 
-  const getTargetText = (target: string, recipients: string[]) => {
-    if (target === 'all') return 'Mọi người';
-    if (target === 'organizer') return 'Tất cả nhà tổ chức';
-    if (target === 'attendee') return 'Tất cả người dùng';
-    return `${recipients.length} người dùng cụ thể`;
+  const toggleNotificationStatus = async (id: string) => {
+    const notification = notifications.find(n => n.id === id);
+    if (!notification) return;
+    
+    setLoading(true);
+    try {
+      // Toggle status: active -> inactive (dùng softDelete), inactive -> active (dùng restore)
+      if (notification.status === 'active') {
+        // Chuyển từ active sang inactive (ẩn khỏi người dùng)
+        await deleteNotification(id, false); // softDelete
+      } else {
+        // Chuyển từ inactive sang active (hiển thị lại)
+        await restoreNotification(id);
+      }
+      
+      // Reload notifications to get updated status
+      const backendStatus: 'all' | 'active' | 'deleted' = 'all';
+      const response = await getAllNotifications({
+        page: 1,
+        limit: 100,
+        status: backendStatus,
+      });
+      
+      const transformedNotifications: Notification[] = response.data.map((notif: ApiNotification) => {
+        // Get target object or key
+        const targetObj = typeof notif.target === 'object' ? notif.target :
+          targets.find(t => t._id === notif.target);
+        let targetKey = targetObj ? (targetObj as NotificationTarget).key : '';
+        
+        // Map backend key to frontend key (nếu backend dùng 'user' thì map về 'attendee')
+        if (targetKey === 'user') {
+          targetKey = 'attendee';
+        }
+        
+        return {
+          id: notif._id,
+          _id: notif._id,
+          title: notif.title,
+          content: notif.content,
+          type: typeof notif.type === 'object' ? (notif.type as any).key || 'info' : 'info',
+          target: targetKey || 'all', // Use key instead of object
+          recipients: notif.targetUsers || [],
+          status: notif.isActive ? 'active' : 'inactive',
+          createdAt: notif.createdAt,
+        };
+      });
+      
+      setNotifications(transformedNotifications);
+      
+      // Update selected notification if modal is open
+      const updated = transformedNotifications.find(n => n.id === id);
+      if (updated && selectedNotification && selectedNotification.id === id) {
+        setSelectedNotification(updated);
+      }
+    } catch (error: any) {
+      console.error('Error toggling notification status:', error);
+      alert(error.message || 'Không thể thay đổi trạng thái thông báo');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getTargetText = (target: string, recipients?: string[]) => {
+    // Map backend keys to Vietnamese text
+    const keyMap: { [key: string]: string } = {
+      'all': 'Mọi người',
+      'organizer': 'Tất cả nhà tổ chức',
+      'attendee': 'Tất cả người dùng',
+      'user': 'Tất cả người dùng',
+      'specific_users': recipients && recipients.length > 0 
+        ? `${recipients.length} người dùng cụ thể` 
+        : 'Người dùng cụ thể',
+    };
+    
+    return keyMap[target] || target;
   };
 
   // Auto-expand textarea
@@ -462,7 +681,14 @@ const NotificationManagement: React.FC = () => {
         ))}
       </div>
 
-      {filteredNotifications.length === 0 && (
+      {loading && (
+        <div className="loading-state">
+          <div className="loading-spinner">⏳</div>
+          <p>Đang tải...</p>
+        </div>
+      )}
+      
+      {!loading && filteredNotifications.length === 0 && (
         <div className="empty-state">
           <div className="empty-icon">🔔</div>
           <h3>Không tìm thấy thông báo</h3>
@@ -605,10 +831,11 @@ const NotificationManagement: React.FC = () => {
                 <button 
                   className="btn btn-save" 
                   onClick={saveNotification}
-                  disabled={!form.title.trim() || !form.content.trim()}
+                  disabled={loading || !form.title.trim() || !form.content.trim() || !form.target}
                 >
-                  Lưu
+                  {loading ? 'Đang lưu...' : 'Lưu'}
                 </button>
+                {errors.form && <div className="error-message">{errors.form}</div>}
               </div>
             </div>
           </div>
