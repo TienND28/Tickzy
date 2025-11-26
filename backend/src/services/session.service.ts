@@ -62,7 +62,9 @@ export const SessionService = {
   },
 
   async getById(id: string) {
-    return Session.findById(id).populate("userId", "name email");
+    const session = await Session.findById(id);
+    if (!session) throw new Error("Session not found");
+    return session.populate("userId", "name email");
   },
 
   async getSessionsByUser(userId: string) {

@@ -1,6 +1,5 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
 import './AdminPageHeader.scss';
 
 interface AdminPageHeaderProps {
@@ -18,15 +17,13 @@ const AdminPageHeader: React.FC<AdminPageHeaderProps> = ({
   backTo = '/admin/dashboard',
   rightContent
 }) => {
-  const { t } = useTranslation();
-
   return (
     <div className="admin-page-header">
       <div className="header-left">
         {showBackButton && (
           <Link to={backTo} className="back-btn">
             <span className="back-icon">←</span>
-            <span>{t('common.backToDashboard')}</span>
+            <span>Quay lại Dashboard</span>
           </Link>
         )}
         <div className="page-title-section">

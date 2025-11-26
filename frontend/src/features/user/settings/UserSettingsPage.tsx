@@ -2,7 +2,7 @@ import React, { useState, useRef } from "react";
 import { Settings, Camera } from "lucide-react";
 import { useAppSelector, useAppDispatch } from "../../../hooks/reduxHooks";
 import { updateUserProfile } from "../../../features/auth/authSlice";
-import Toast from "../../../components/common/toast/Toast";
+import Toast from "../../../components/common/Toast/Toast";
 import "./UserSettingsPage.scss";
 
 const UserSettingsPage: React.FC = () => {
