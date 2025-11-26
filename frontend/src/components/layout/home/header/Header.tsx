@@ -200,6 +200,7 @@ const Header: React.FC = () => {
                             </span>
                             <div>
                               <div className="suggestion-name">{item.name}</div>
+                              <div className="suggestion-date">{item.date}</div>
                             </div>
                           </div>
                         </li>
