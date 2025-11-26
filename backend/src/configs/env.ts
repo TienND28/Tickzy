@@ -41,12 +41,24 @@ export const ENV = {
     process.env.CLOUDINARY_API_SECRET
   ),
 
-   EMAIL_ENABLED,
+  EMAIL_ENABLED,
   // Only require SMTP settings when email sending is enabled
   SMTP_HOST: EMAIL_ENABLED ? required("SMTP_HOST", process.env.SMTP_HOST) : "",
   SMTP_PORT: EMAIL_ENABLED ? parseInt(process.env.SMTP_PORT || "465") : 465,
   SMTP_SECURE: EMAIL_ENABLED ? process.env.SMTP_SECURE === "true" : true,
   SMTP_USER: EMAIL_ENABLED ? required("SMTP_USER", process.env.SMTP_USER) : "",
   SMTP_PASS: EMAIL_ENABLED ? required("SMTP_PASS", process.env.SMTP_PASS) : "",
-  EMAIL_FROM_NAME: process.env.EMAIL_FROM_NAME || "EventHub",
+  EMAIL_FROM_NAME: process.env.EMAIL_FROM_NAME || "Tickzy",
+
+  PAYOS_CLIENT_ID: required("PAYOS_CLIENT_ID", process.env.PAYOS_CLIENT_ID),
+  PAYOS_API_KEY: required("PAYOS_API_KEY", process.env.PAYOS_API_KEY),
+  PAYOS_CHECKSUM_KEY: required("PAYOS_CHECKSUM_KEY", process.env.PAYOS_CHECKSUM_KEY),
+
+  // === THÊM DÒNG NÀY ĐỂ FIX LỐI TYPESCRIPT ===
+  PAYOS_WEBHOOK_PATH: process.env.PAYOS_WEBHOOK_PATH || "/api/payos/webhook", // Thêm giá trị mặc định cho an toàn
+
+  // ===== (NEW) Chính sách thanh toán – optional =====
+  CURRENCY: process.env.CURRENCY || "VND",
+  PLATFORM_FEE_RATE: parseFloat(process.env.PLATFORM_FEE_RATE || "0.10"),
+  LISTING_FEE: parseInt(process.env.LISTING_FEE || "0"),
 };

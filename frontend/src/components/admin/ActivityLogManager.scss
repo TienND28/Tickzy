@@ -1,9 +1,9 @@
 .activity-log-manager {
-    padding: 24px;
+    padding: 28px;
     display: flex;
     flex-direction: column;
     gap: 20px;
-    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    background: linear-gradient(180deg, #f6f8ff 0%, #eef6ff 60%);
     min-height: 100%;
 }
 
@@ -119,11 +119,11 @@
 }
 
 .activity-card {
-    background: white;
+    background: linear-gradient(180deg, #d6d2d2 0%, #f6f0f4 100%);
     border-radius: 16px;
     padding: 20px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-    border: 1px solid #e2e8f0;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+    border: 1px solid rgba(99,102,241,0.06);
     min-width: 200px;
     flex: 1 1 220px;
 }
@@ -150,17 +150,18 @@
 }
 
 .activity-list {
-    background: white;
+    background: linear-gradient(180deg, #e2f3f3 0%, #fbfdff 100%);
     border-radius: 16px;
     padding: 20px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-    border: 1px solid #e2e8f0;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+    border: 1px solid rgba(99,102,241,0.04);
     overflow: hidden;
 }
 
 .activity-list table {
     width: 100%;
     border-collapse: collapse;
+    table-layout: fixed; /* enable percentage-based column widths */
 }
 
 .activity-list th,
@@ -171,6 +172,13 @@
     font-size: 14px;
     color: #1f2937;
 }
+
+/* Column sizing (percentages) to give the action column more room and keep UA smaller */
+.activity-list th:nth-child(1), .activity-list td:nth-child(1) { width: 18%; }
+.activity-list th:nth-child(2), .activity-list td:nth-child(2) { width: 18%; }
+.activity-list th:nth-child(3), .activity-list td:nth-child(3) { width: 12%; }
+.activity-list th:nth-child(4), .activity-list td:nth-child(4) { width: 22%; }
+.activity-list th:nth-child(5), .activity-list td:nth-child(5) { width: 30%; }
 
 .controls {
     display: flex;
@@ -183,14 +191,58 @@
 }
 
 .ua-cell {
-    max-width: none;
-    overflow: visible;
-    text-overflow: clip;
-    white-space: pre-wrap;
-    /* allow wrapping and preserve spaces */
-    word-break: break-word;
-    /* break long tokens like UAs */
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap; /* keep UA on single line and ellipsize */
+    word-break: normal;
     color: #475569;
+}
+
+/* Row hover: subtle background highlight to make table feel interactive */
+.activity-list tbody tr {
+    transition: background-color 160ms ease, transform 160ms ease;
+}
+.activity-list tbody tr:hover td {
+    background-color: rgba(124, 58, 237, 0.03);
+}
+
+/* Action buttons hover - lift and glow */
+.row-actions button,
+.row-actions a.btn {
+    transition: transform 140ms cubic-bezier(.2,.9,.2,1), box-shadow 140ms ease;
+}
+.row-actions button:hover,
+.row-actions a.btn:hover {
+    transform: translateY(-3px) scale(1.015);
+    box-shadow: 0 10px 30px rgba(15,23,42,0.12);
+}
+
+/* Custom UA tooltip shown on hover (uses data-full attribute set on the TD) */
+.ua-cell {
+    position: relative; /* container for tooltip */
+}
+.ua-cell[data-full]:hover::after {
+    content: attr(data-full);
+    position: absolute;
+    left: 0;
+    top: calc(100% + 8px);
+    display: block;
+    max-width: 48rem;
+    white-space: normal;
+    word-break: break-word;
+    background: #ffffff;
+    color: #0f172a;
+    padding: 8px 12px;
+    border-radius: 8px;
+    box-shadow: 0 12px 30px rgba(2,6,23,0.12);
+    border: 1px solid #e6edf5;
+    z-index: 3000;
+}
+
+/* On small screens avoid the tooltip overflowing; show native title instead */
+@media (max-width: 720px) {
+    .ua-cell[data-full]:hover::after { display: none; }
 }
 
 .muted {
@@ -218,9 +270,17 @@
     border: none;
     box-sizing: border-box;
     flex: 0 1 auto;
-    min-width: 8%;
-    /* percent based minimum */
+    min-width: 10%;
+    /* percent based minimum to scale with container */
     max-width: 48%;
+    font-size: 0.9rem; /* use rem so zoom scales font proportionally */
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .controls .btn.btn-primary {
@@ -250,12 +310,20 @@
     color: #5B21B6;
     /* purple-700 */
     border: 1px solid rgba(124, 58, 237, 0.12);
-    padding: 10px 16px;
+    padding: 0.6rem 0.9rem;
     border-radius: 12px;
     font-weight: 800;
     box-shadow: 0 8px 26px rgba(124, 58, 237, 0.06);
     cursor: pointer;
     transition: transform 160ms cubic-bezier(.2, .9, .2, 1), box-shadow 160ms ease;
+    font-size: 0.9rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .btn-secondary:hover {
@@ -285,12 +353,52 @@
 .row-actions {
     display: flex;
     gap: 8px;
+    align-items: center;
 }
 
+/* Buttons inside each row's action area should use percentage widths and center text
+   Use rem-based font sizes so zoom scales proportionally and prevent text overflow */
+.row-actions button,
 .row-actions .small-btn {
-    padding: 6px 10px;
+    /* Use fluid sizing: allow buttons to share space but keep a reasonable min width */
+    flex: 1 1 18%;
+    min-width: 10%;
+    max-width: 40%;
+    padding: 0.45rem 0.6rem;
     border-radius: 8px;
-    font-size: 13px;
+    font-size: 0.9rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    /* allow text to wrap instead of being clipped so it never overflows the button */
+    white-space: normal;
+    word-break: break-word;
+    overflow: visible;
+    line-height: 1.05;
+    box-sizing: border-box;
+}
+
+/* Ensure anchor buttons behave like buttons */
+.row-actions a.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Make the IP lookup link look like a distinct bordered action */
+.row-actions a.btn {
+    border: 1px solid rgba(59,130,246,0.18); /* subtle blue border */
+    color: #1e40af; /* blue-800 */
+    background: transparent;
+    padding: 0.45rem 0.7rem;
+    border-radius: 8px;
+}
+
+.row-actions a.btn:hover {
+    background: rgba(59,130,246,0.06);
+    box-shadow: 0 8px 20px rgba(59,130,246,0.06);
+    transform: translateY(-2px);
 }
 
 .badge-suspicious {
@@ -341,6 +449,10 @@
     background: #ffffff;
     border-radius: 12px;
     box-shadow: 0 30px 60px rgba(2, 6, 23, 0.25);
+    /* keep modal contained within viewport and allow internal scrolling for body */
+    max-height: 96vh;
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
 }
 
@@ -373,7 +485,8 @@
 
 .modal-body {
     padding: 22px 26px;
-    max-height: 64vh;
+    /* let the body grow/shrink inside the modal and scroll when content exceeds available space */
+    flex: 1 1 auto;
     overflow: auto;
 }
 
@@ -705,15 +818,26 @@
 }
 
 .row-actions .btn.btn-secondary {
-    background: linear-gradient(90deg, #f7f0ff, #f1e9ff);
-    color: #4c1d95;
-    box-shadow: 0 12px 30px rgba(99, 102, 241, 0.06);
+    /* stronger green theme for 'Xem' button */
+    background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+    color: #ffffff;
+    font-weight: 800;
+    box-shadow: 0 12px 34px rgba(6,95,70,0.12);
+    border: 1px solid rgba(6,95,70,0.12);
+}
+
+.row-actions .btn.btn-secondary:hover {
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 18px 40px rgba(6,95,70,0.18), 0 0 0 6px rgba(16,185,129,0.08);
 }
 
 .row-actions .btn.btn-danger {
-    background: linear-gradient(90deg, #fff1f2, #fee2e2);
-    color: #991b1b;
-    border: 1px solid rgba(153, 27, 27, 0.06);
+    /* stronger red theme for 'Xóa' button */
+    background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
+    color: #ffffff;
+    font-weight: 800;
+    border: 1px solid rgba(220,38,38,0.12);
+    box-shadow: 0 12px 34px rgba(220,38,38,0.12);
 }
 
 .ua-cell {

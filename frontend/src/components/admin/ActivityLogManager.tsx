@@ -4,8 +4,8 @@ import sessionService from '../../services/sessionService';
 import axiosClient from '../../api/axiosClient';
 import apiConfig from '../../configs/api.config';
 import './ActivityLogManager.scss';
-import ConfirmModal from '../../components/common/ConfirmModal';
-import Toast from '../common/toast/Toast';
+// ConfirmModal component was removed or missing; use a local inline modal instead.
+import Toast from '../../components/common/toast/Toast';
 
 const POLL_INTERVAL_MS = 10000; // 10s
 
@@ -308,7 +308,6 @@ const ActivityLogManager: React.FC = () => {
         <div className="activity-log-manager">
             <div className="activity-header">
                 <div className="header-left">
-                    <button className="back-btn" onClick={() => navigate('/admin/dashboard')}>← Quay lại Dashboard</button>
                     <h1 className="page-title">Quản lý Activity Log</h1>
                     <p className="header-sub">Người hoạt động, đăng ký mới và logs theo thời gian thực</p>
                 </div>
@@ -385,7 +384,7 @@ const ActivityLogManager: React.FC = () => {
                                             <td>{s._lastActive ? new Date(s._lastActive).toLocaleString() : '-'}</td>
                                             <td>{s._userDisplay || '-'}</td>
                                             <td>{s._ip || '-'}</td>
-                                            <td className="ua-cell">
+                                            <td className="ua-cell" title={s._ua || '-'} data-full={s._ua || '-'} aria-label={s._ua || '-'}>
                                                 {s._ua || '-'}
                                                 {s._suspiciousUA && (<div className="ua-badge-wrap"><span className="badge-suspicious">NGHI NGỜ</span></div>)}
                                             </td>
@@ -393,7 +392,7 @@ const ActivityLogManager: React.FC = () => {
                                                 <div className="row-actions">
                                                     <button className="btn btn-secondary" onClick={() => openDetail(s)}>Xem</button>
                                                     <button className="btn btn-danger" onClick={() => onDeleteSession(s._id, s._userId, s._userDisplay)}>Xóa</button>
-                                                    <button className="btn small-btn" onClick={async () => {
+                                                    {/* <button className="btn small-btn" onClick={async () => {
                                                         // copy ip
                                                         if (s._ip) {
                                                             try {
@@ -404,7 +403,7 @@ const ActivityLogManager: React.FC = () => {
                                                                 setToast({ message: 'Sao chép IP thất bại', type: 'error', isVisible: true });
                                                             }
                                                         }
-                                                    }}>Sao chép IP</button>
+                                                    }}>IP</button> */}
                                                     {s._ip && (
                                                         <a className="btn small-btn" target="_blank" rel="noreferrer" href={`https://ipinfo.io/${s._ip}`}>Tra cứu IP</a>
                                                     )}
@@ -430,20 +429,30 @@ const ActivityLogManager: React.FC = () => {
             </div>
             {/* detail modal */}
             {/* Confirm modal component */}
-            <ConfirmModal
-                visible={confirmState.visible}
-                title={confirmState.title}
-                message={confirmState.message || ''}
-                onConfirm={async () => {
-                    hideConfirm();
-                    try {
-                        if (confirmState.action) await confirmState.action();
-                    } catch (err) {
-                        console.warn('Confirm action failed', err);
-                    }
-                }}
-                onCancel={() => hideConfirm()}
-            />
+            {confirmState.visible && (
+                <div className="modal-overlay" onClick={hideConfirm}>
+                    <div className="modal" onClick={(e) => e.stopPropagation()}>
+                        <div className="modal-header">
+                            <h3>{confirmState.title || 'Xác nhận'}</h3>
+                            <button className="close" onClick={hideConfirm}>✕</button>
+                        </div>
+                        <div className="modal-body">
+                            <div className="confirm-message">{confirmState.message || ''}</div>
+                        </div>
+                        <div className="confirm-actions">
+                            <button className="btn btn-secondary" onClick={hideConfirm}>Hủy</button>
+                            <button className="btn btn-primary" onClick={async () => {
+                                hideConfirm();
+                                try {
+                                    if (confirmState.action) await confirmState.action();
+                                } catch (err) {
+                                    console.warn('Confirm action failed', err);
+                                }
+                            }}>Xác nhận</button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {deleteChoice.visible && (
                 <div className="modal-overlay" onClick={hideDeleteChoice}>

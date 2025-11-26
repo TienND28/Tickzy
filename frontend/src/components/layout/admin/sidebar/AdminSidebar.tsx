@@ -1,7 +1,5 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
-import Clock from '../clock/Clock';
 import './AdminSidebar.scss';
 
 interface AdminSidebarProps {
@@ -11,60 +9,66 @@ interface AdminSidebarProps {
 }
 
 const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, currentPath }) => {
-  const { t } = useTranslation();
-
   const menuItems = [
     {
       id: 'dashboard',
-      title: t('sidebar.dashboard'),
-      icon: '⊞', // Grid icon for dashboard
+      title: 'Bảng điều khiển',
+      icon: '⊞',
       path: '/admin/dashboard',
-      tooltip: t('sidebar.dashboard.tooltip')
+      tooltip: 'Tổng quan hệ thống và thống kê'
     },
     {
       id: 'notifications',
-      title: t('sidebar.notifications'),
-      icon: '🔔', // Simple bell icon for notifications
+      title: 'Quản lý thông báo',
+      icon: '🔔',
       path: '/admin/notifications',
-      tooltip: t('sidebar.notifications.tooltip')
+      tooltip: 'Gửi và quản lý thông báo đến người dùng'
     },
     {
       id: 'users',
-      title: t('sidebar.users'),
-      icon: '👥', // People icon for user management
+      title: 'Quản lý người dùng',
+      icon: '👥',
       path: '/admin/users',
-      tooltip: t('sidebar.users.tooltip')
+      tooltip: 'Quản lý tài khoản người dùng'
     },
     {
       id: 'events',
-      title: t('sidebar.events'),
-      icon: '🎪', // Event/tent icon for events
+      title: 'Quản lý Sự kiện',
+      icon: '🎪',
       path: '/admin/events',
-      tooltip: t('sidebar.events.tooltip')
+      tooltip: 'Tạo và quản lý sự kiện, vé'
     },
     {
       id: 'activity-logs',
       title: 'Quản lý log',
-      icon: '📜', // Activity log / history icon
+      icon: '📜',
       path: '/admin/activity-logs',
       tooltip: 'Xem hoạt động, đăng ký mới và API đã test'
     },
+
     {
       id: 'event-types',
       title: 'Loại Sự kiện',
-      icon: '🏷️', // Tag icon for event types
+      icon: '🏷️',
       path: '/admin/event-types',
       tooltip: 'Quản lý loại sự kiện'
+    },
+    {
+      id: 'venues',
+      title: 'Địa điểm',
+      icon: '📍', // Location icon for venues
+      path: '/admin/venues',
+      tooltip: 'Quản lý địa điểm'
     }
   ];
 
   const personalItems = [
     {
       id: 'settings',
-      title: t('sidebar.settings'),
-      icon: '⚙️', // Gear icon for settings
+      title: 'Cài đặt cá nhân',
+      icon: '⚙️',
       path: '/admin/settings',
-      tooltip: t('sidebar.settings.tooltip')
+      tooltip: 'Thông tin cá nhân và cài đặt'
     }
   ];
 
@@ -76,11 +80,10 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
     <aside className={`admin-sidebar ${collapsed ? 'collapsed' : ''}`}>
       <div className="sidebar-header">
         <div className="logo">
-          <span className="logo-icon">🎉</span>
+          <img src="/Logo.png" alt="Tickzy" className="logo-image" />
           {!collapsed && (
             <div className="logo-text">
-              <span className="logo-title">EventHub</span>
-              <span className="logo-subtitle">Admin Panel</span>
+              <span className="logo-title">Tickzy</span>
             </div>
           )}
         </div>
@@ -88,7 +91,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
 
       <nav className="sidebar-nav">
         <div className="nav-section">
-          <h3 className="section-title">{t('sidebar.sections.dashboard')}</h3>
+          <h3 className="section-title">BẢNG ĐIỀU KHIỂN</h3>
           <ul className="nav-list">
             {menuItems.map((item) => (
               <li key={item.id} className="nav-item">
@@ -98,11 +101,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
                   title={collapsed ? item.tooltip : ''}
                 >
                   <span className="nav-icon">{item.icon}</span>
-                  {!collapsed && (
-                    <>
-                      <span className="nav-text">{item.title}</span>
-                    </>
-                  )}
+                  {!collapsed && <span className="nav-text">{item.title}</span>}
                   {collapsed && (
                     <div className="nav-tooltip">
                       <div className="tooltip-content">
@@ -118,7 +117,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
         </div>
 
         <div className="nav-section">
-          <h3 className="section-title">{t('sidebar.sections.personal')}</h3>
+          <h3 className="section-title">TRUNG TÂM CÁ NHÂN</h3>
           <ul className="nav-list">
             {personalItems.map((item) => (
               <li key={item.id} className="nav-item">
@@ -128,11 +127,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
                   title={collapsed ? item.tooltip : ''}
                 >
                   <span className="nav-icon">{item.icon}</span>
-                  {!collapsed && (
-                    <>
-                      <span className="nav-text">{item.title}</span>
-                    </>
-                  )}
+                  {!collapsed && <span className="nav-text">{item.title}</span>}
                   {collapsed && (
                     <div className="nav-tooltip">
                       <div className="tooltip-content">
@@ -148,18 +143,16 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
         </div>
       </nav>
 
-      {/* Simple Clock */}
-      {!collapsed && <Clock />}
-
       <div className="sidebar-footer">
         <button
           className="collapse-btn"
           onClick={onToggle}
-          title={collapsed ? t('sidebar.expand') : t('sidebar.collapse')}
+          title={collapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
         >
           <span className="collapse-icon">
             {collapsed ? '▶' : '◀'}
           </span>
+          {!collapsed && <span className="collapse-text">Thu gọn thanh bên</span>}
         </button>
       </div>
     </aside>

@@ -5,9 +5,11 @@ import AdminDashboard from '../features/admin/dashboard/AdminDashboard';
 import UserManagement from '../features/admin/userManagement/UserManagement';
 import EventManagement from '../features/admin/eventManagement/EventManagement';
 import EventTypeManagement from '../features/admin/eventTypeManagement/EventTypeManagement';
+import VenueManagement from '../features/admin/venueManagement/VenueManagement';
 import NotificationManagement from '../features/admin/notificate/NotificationManagement';
 import AdminSettings from '../features/admin/setting/AdminSettings';
 import ActivityLogManager from '../components/admin/ActivityLogManager';
+
 const AdminRouter: React.FC = () => {
   return (
     <AdminLayout>
@@ -17,9 +19,10 @@ const AdminRouter: React.FC = () => {
         <Route path="users" element={<UserManagement />} />
         <Route path="events" element={<EventManagement />} />
         <Route path="event-types" element={<EventTypeManagement />} />
+        <Route path="venues" element={<VenueManagement />} />
         <Route path="notifications" element={<NotificationManagement />} />
-        <Route path="activity-logs" element={<ActivityLogManager />} />
         <Route path="settings" element={<AdminSettings />} />
+        <Route path="activity-logs" element={<ActivityLogManager />} />
         <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
       </Routes>
     </AdminLayout>

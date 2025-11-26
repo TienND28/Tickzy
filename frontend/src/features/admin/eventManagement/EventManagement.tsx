@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
 import EventCategoryManager from '../../../components/admin/EventCategoryManager';
 import adminService, { AdminEvent } from '../../../services/adminService';
@@ -33,17 +32,15 @@ interface EventCategory {
 }
 
 const EventManagement: React.FC = () => {
-  const { t } = useTranslation();
-  
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [eventTypes, setEventTypes] = useState<any[]>([]);
 
   const [categories, setCategories] = useState<EventCategory[]>([
-    { id: 'conference', name: t('event.categoryConference'), description: t('event.categoryConferenceDesc'), icon: '🎤', color: '#3B82F6', isActive: true },
-    { id: 'workshop', name: t('event.categoryWorkshop'), description: t('event.categoryWorkshopDesc'), icon: '🛠️', color: '#10B981', isActive: true },
-    { id: 'meetup', name: t('event.categoryMeetup'), description: t('event.categoryMeetupDesc'), icon: '🤝', color: '#F59E0B', isActive: true }
+    { id: 'conference', name: 'Hội nghị', description: 'Các sự kiện hội nghị và hội thảo', icon: '🎤', color: '#3B82F6', isActive: true },
+    { id: 'workshop', name: 'Workshop', description: 'Các buổi workshop và đào tạo', icon: '🛠️', color: '#10B981', isActive: true },
+    { id: 'meetup', name: 'Gặp gỡ', description: 'Các sự kiện gặp gỡ và networking', icon: '🤝', color: '#F59E0B', isActive: true }
   ]);
 
   const [searchTerm, setSearchTerm] = useState('');
@@ -63,11 +60,23 @@ const EventManagement: React.FC = () => {
     price: 0,
     ticketsAvailable: 0,
     startDate: '',
+    startTime: '',
     endDate: '',
+    endTime: '',
+    ticketSaleStartDate: '',
+    ticketSaleStartTime: '',
+    ticketSaleEndDate: '',
+    ticketSaleEndTime: '',
     location: '',
     category: '',
-    organizer: '',
-    image: ''
+    organizerName: '',
+    organizerDescription: '',
+    coverImage: null as File | null,
+    eventImage: null as File | null,
+    organizerLogo: null as File | null,
+    coverImagePreview: '',
+    eventImagePreview: '',
+    organizerLogoPreview: ''
   });
 
   useEffect(() => {
@@ -333,11 +342,11 @@ const EventManagement: React.FC = () => {
   // Update categories when language changes
   useEffect(() => {
     setCategories([
-      { id: 'conference', name: t('event.categoryConference'), description: t('event.categoryConferenceDesc'), icon: '🎤', color: '#3B82F6', isActive: true },
-      { id: 'workshop', name: t('event.categoryWorkshop'), description: t('event.categoryWorkshopDesc'), icon: '🛠️', color: '#10B981', isActive: true },
-      { id: 'meetup', name: t('event.categoryMeetup'), description: t('event.categoryMeetupDesc'), icon: '🤝', color: '#F59E0B', isActive: true }
+      { id: 'conference', name: 'Hội nghị', description: 'Các sự kiện hội nghị và hội thảo', icon: '🎤', color: '#3B82F6', isActive: true },
+      { id: 'workshop', name: 'Workshop', description: 'Các buổi workshop và đào tạo', icon: '🛠️', color: '#10B981', isActive: true },
+      { id: 'meetup', name: 'Gặp gỡ', description: 'Các sự kiện gặp gỡ và networking', icon: '🤝', color: '#F59E0B', isActive: true }
     ]);
-  }, [t]);
+  }, []);
 
   const filteredEvents = events.filter(event => {
     const matchesSearch = event.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -357,7 +366,7 @@ const EventManagement: React.FC = () => {
 
 
   const deleteSelected = async () => {
-    if (!window.confirm(t('event.deleteConfirm'))) {
+    if (!window.confirm('Bạn có chắc chắn muốn xóa các sự kiện đã chọn?')) {
       return;
     }
 
@@ -384,11 +393,23 @@ const EventManagement: React.FC = () => {
       price: 0,
       ticketsAvailable: 0,
       startDate: '',
+      startTime: '',
       endDate: '',
+      endTime: '',
+      ticketSaleStartDate: '',
+      ticketSaleStartTime: '',
+      ticketSaleEndDate: '',
+      ticketSaleEndTime: '',
       location: '',
       category: '',
-      organizer: '',
-      image: ''
+      organizerName: '',
+      organizerDescription: '',
+      coverImage: null,
+      eventImage: null,
+      organizerLogo: null,
+      coverImagePreview: '',
+      eventImagePreview: '',
+      organizerLogoPreview: ''
     });
     setShowAddModal(true);
   };
@@ -398,8 +419,14 @@ const EventManagement: React.FC = () => {
       setSaving(true);
       
       // Validate required fields
-      if (!form.title || !form.startDate || !form.endDate) {
-        alert('Vui lòng điền đầy đủ thông tin bắt buộc (Tên sự kiện, Ngày bắt đầu, Ngày kết thúc)');
+      if (!form.title || !form.startDate || !form.startTime || !form.endDate || !form.endTime) {
+        alert('Vui lòng điền đầy đủ thông tin bắt buộc (Tên sự kiện, Ngày và giờ bắt đầu, Ngày và giờ kết thúc)');
+        setSaving(false);
+        return;
+      }
+
+      if (!form.ticketSaleStartDate || !form.ticketSaleStartTime || !form.ticketSaleEndDate || !form.ticketSaleEndTime) {
+        alert('Vui lòng điền đầy đủ thông tin bán vé (Ngày và giờ bắt đầu bán, Ngày và giờ kết thúc bán)');
         setSaving(false);
         return;
       }
@@ -416,90 +443,142 @@ const EventManagement: React.FC = () => {
         return;
       }
 
-      // Map form data to backend DTO format
-      // Backend expects Date objects, but we'll send ISO strings and let backend transform
-      const startDateObj = new Date(form.startDate);
-      const endDateObj = new Date(form.endDate);
+      if (!form.coverImage && !editingEvent) {
+        alert('Vui lòng chọn ảnh bìa (coverImage)');
+        setSaving(false);
+        return;
+      }
+
+      if (!form.organizerName) {
+        alert('Vui lòng nhập tên người tổ chức');
+        setSaving(false);
+        return;
+      }
+
+      // Combine date and time for startTime and endTime
+      const startDateTime = new Date(`${form.startDate}T${form.startTime}`);
+      const endDateTime = new Date(`${form.endDate}T${form.endTime}`);
+      const ticketSaleStartDateTime = new Date(`${form.ticketSaleStartDate}T${form.ticketSaleStartTime}`);
+      const ticketSaleEndDateTime = new Date(`${form.ticketSaleEndDate}T${form.ticketSaleEndTime}`);
       
       // Validate dates
-      if (isNaN(startDateObj.getTime()) || isNaN(endDateObj.getTime())) {
+      if (isNaN(startDateTime.getTime()) || isNaN(endDateTime.getTime()) || 
+          isNaN(ticketSaleStartDateTime.getTime()) || isNaN(ticketSaleEndDateTime.getTime())) {
         alert('Ngày tháng không hợp lệ. Vui lòng kiểm tra lại.');
         setSaving(false);
         return;
       }
       
-      if (endDateObj <= startDateObj) {
+      if (endDateTime <= startDateTime) {
         alert('Ngày kết thúc phải sau ngày bắt đầu.');
         setSaving(false);
         return;
       }
+
+      if (ticketSaleEndDateTime <= ticketSaleStartDateTime) {
+        alert('Ngày kết thúc bán vé phải sau ngày bắt đầu bán vé.');
+        setSaving(false);
+        return;
+      }
+
+      // Create FormData for file uploads
+      const formData = new FormData();
       
-      const eventData: any = {
-        name: form.title.trim(),
-        description: form.description?.trim() || '',
-        eventType: eventType?.id || form.category,
-        startTime: startDateObj.toISOString(),
-        endTime: endDateObj.toISOString(),
-        ticketSaleStartDate: startDateObj.toISOString(),
-        ticketSaleEndDate: endDateObj.toISOString(),
-        ticketTypes: [{
-          name: 'Standard',
-          price: form.price || 0,
-          quantity: form.ticketsAvailable || 0
-        }],
-        organizer: {
-          name: form.organizer?.trim() || 'Admin',
-          logo: '',
-          description: ''
-        },
-        coverImage: form.image || '',
-        eventImage: form.image || '',
+      // Add text fields
+      formData.append('name', form.title.trim());
+      if (form.description) {
+        formData.append('description', form.description.trim());
+      }
+      formData.append('eventType', eventType?.id || form.category);
+      formData.append('startTime', startDateTime.toISOString());
+      formData.append('endTime', endDateTime.toISOString());
+      formData.append('ticketSaleStartDate', ticketSaleStartDateTime.toISOString());
+      formData.append('ticketSaleEndDate', ticketSaleEndDateTime.toISOString());
+      
+      // Add ticket types - try sending as array notation for multer
+      // Backend expects array, so we'll send as JSON string and backend should parse
+      const ticketTypesArray = [{
+        name: 'Standard',
+        price: Number(form.price) || 0,
+        quantity: Number(form.ticketsAvailable) || 0
+      }];
+      formData.append('ticketTypes', JSON.stringify(ticketTypesArray));
+
+      // Add organizer - send as JSON string
+      // Backend will get organizerLogo from file upload and set it to organizer.logo
+      const organizerData = {
+        name: form.organizerName.trim(),
+        logo: '', // Will be set by backend from organizerLogo file
+        description: form.organizerDescription?.trim() || ''
       };
+      formData.append('organizer', JSON.stringify(organizerData));
 
       // Handle location - check if it's a venue ID or custom venue
       if (form.location) {
-        // Try to parse as ObjectId, if fails, treat as custom venue
         const locationParts = form.location.split(',').map(s => s.trim());
         if (locationParts.length >= 4) {
           // Custom venue format: street, ward, district, province
-          eventData.customVenue = {
-            country: 'Vietnam',
+          const customVenueData = {
+            country: 'Việt Nam',
             province: locationParts[locationParts.length - 1] || '',
             district: locationParts[locationParts.length - 2] || '',
             ward: locationParts[locationParts.length - 3] || '',
             street: locationParts.slice(0, -3).join(', ') || ''
           };
+          formData.append('customVenue', JSON.stringify(customVenueData));
         } else {
-          // Assume it's a venue ID or just a string
-          eventData.venue = form.location;
+          // Assume it's a venue ID (MongoDB ObjectId)
+          formData.append('venue', form.location);
         }
+      }
+      
+      // Debug: Log FormData contents
+      console.log('📤 [EventManagement] FormData contents:', {
+        name: form.title.trim(),
+        eventType: eventType?.id || form.category,
+        hasCoverImage: !!form.coverImage,
+        hasEventImage: !!form.eventImage,
+        hasOrganizerLogo: !!form.organizerLogo,
+        ticketTypes: ticketTypesArray,
+        organizer: organizerData
+      });
+
+      // Add file uploads (only if files are selected)
+      if (form.coverImage) {
+        formData.append('coverImage', form.coverImage);
+      }
+      if (form.eventImage) {
+        formData.append('eventImage', form.eventImage);
+      }
+      if (form.organizerLogo) {
+        formData.append('organizerLogo', form.organizerLogo);
       }
 
       let result;
-    if (editingEvent) {
+      if (editingEvent) {
         // Update existing event
-        // Ensure eventId is in correct format (could be _id or id)
         const eventId = editingEvent.id;
         console.log('📤 [EventManagement] Updating event:', {
           eventId,
-          eventData,
-          editingEvent
+          formData: Object.fromEntries(formData.entries())
         });
         
         try {
-          result = await updateAdminEvent(eventId, eventData);
+          result = await updateAdminEvent(eventId, formData);
           console.log('✅ [EventManagement] Event updated:', result);
           alert('Cập nhật sự kiện thành công!');
         } catch (updateError: any) {
           console.error('❌ [EventManagement] Update error:', updateError);
           throw updateError;
         }
-    } else {
+      } else {
         // Create new event
-        console.log('📤 [EventManagement] Creating event:', eventData);
+        console.log('📤 [EventManagement] Creating event:', {
+          formData: Object.fromEntries(formData.entries())
+        });
         
         try {
-          result = await createAdminEvent(eventData);
+          result = await createAdminEvent(formData);
           console.log('✅ [EventManagement] Event created:', result);
           alert('Tạo sự kiện thành công!');
         } catch (createError: any) {
@@ -582,23 +661,39 @@ const EventManagement: React.FC = () => {
       et.id === event.category
     );
     
+    // Parse dates from event (assuming they come as ISO strings or date strings)
+    const startDate = event.startDate ? new Date(event.startDate) : new Date();
+    const endDate = event.endDate ? new Date(event.endDate) : new Date();
+    
     setForm({
       title: event.title,
       description: event.description,
       price: event.price,
       ticketsAvailable: event.ticketsAvailable,
-      startDate: event.startDate,
-      endDate: event.endDate,
+      startDate: startDate.toISOString().split('T')[0],
+      startTime: startDate.toTimeString().slice(0, 5),
+      endDate: endDate.toISOString().split('T')[0],
+      endTime: endDate.toTimeString().slice(0, 5),
+      ticketSaleStartDate: startDate.toISOString().split('T')[0],
+      ticketSaleStartTime: startDate.toTimeString().slice(0, 5),
+      ticketSaleEndDate: endDate.toISOString().split('T')[0],
+      ticketSaleEndTime: endDate.toTimeString().slice(0, 5),
       location: event.location,
       category: eventType?._id || eventType?.id || event.category || '',
-      organizer: event.organizer,
-      image: event.image || ''
+      organizerName: event.organizer || '',
+      organizerDescription: '',
+      coverImage: null,
+      eventImage: null,
+      organizerLogo: null,
+      coverImagePreview: event.image || '',
+      eventImagePreview: event.image || '',
+      organizerLogoPreview: ''
     });
     setShowAddModal(true);
   };
 
   const deleteEvent = async (id: string) => {
-    if (!window.confirm(t('event.deleteConfirm'))) {
+    if (!window.confirm('Bạn có chắc chắn muốn xóa sự kiện này?')) {
       return;
     }
 
@@ -693,28 +788,28 @@ const EventManagement: React.FC = () => {
 
   const getEventStatusText = (event: Event) => {
     // If status is explicitly set to active, return translated text
-    if (event.status === 'active') return t('event.eventActive');
+    if (event.status === 'active') return 'Đang diễn ra';
     
     // If status is explicitly set to cancelled, return translated text
-    if (event.status === 'cancelled') return t('event.eventCancelled');
+    if (event.status === 'cancelled') return 'Đã hủy';
     
     // Otherwise, use the calculated status
     const status = getEventStatus(event);
     switch (status) {
-      case 'ended': return t('event.eventEnded');
-      case 'active': return t('event.eventActive');
-      case 'upcoming': return t('event.eventUpcoming');
-      default: return t('event.eventActive');
+      case 'ended': return 'Đã kết thúc';
+      case 'active': return 'Đang diễn ra';
+      case 'upcoming': return 'Sắp diễn ra';
+      default: return 'Đang diễn ra';
     }
   };
 
   const getEventStatusMessage = (event: Event) => {
     const status = getEventStatus(event);
     switch (status) {
-      case 'ended': return t('event.eventEndedMessage');
-      case 'active': return t('event.eventActiveMessage');
-      case 'upcoming': return t('event.eventUpcomingMessage');
-      default: return t('event.eventActiveMessage');
+      case 'ended': return 'Sự kiện này đã kết thúc';
+      case 'active': return 'Sự kiện đang diễn ra';
+      case 'upcoming': return 'Sự kiện sắp diễn ra';
+      default: return 'Sự kiện đang diễn ra';
     }
   };
 
@@ -726,12 +821,17 @@ const EventManagement: React.FC = () => {
     }).format(price);
   };
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = (field: 'coverImage' | 'eventImage' | 'organizerLogo', e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       const reader = new FileReader();
-      reader.onload = (e) => {
-        setForm({ ...form, image: e.target?.result as string });
+      reader.onload = (event) => {
+        const preview = event.target?.result as string;
+        setForm({ 
+          ...form, 
+          [field]: file,
+          [`${field}Preview`]: preview
+        });
       };
       reader.readAsDataURL(file);
     }
@@ -741,7 +841,7 @@ const EventManagement: React.FC = () => {
     const category = categories.find(cat => cat.id === categoryId);
     return {
       icon: category?.icon || '🎪',
-      text: category?.name || t('event.categoryOther'),
+      text: category?.name || 'Khác',
       color: category?.color || '#6B7280'
     };
   };
@@ -749,12 +849,12 @@ const EventManagement: React.FC = () => {
   return (
     <div className={`event-management ${isDarkMode ? 'dark-theme' : ''}`}>
       <AdminPageHeader 
-        title={t('event.management')}
+        title="Quản lý sự kiện"
         showBackButton={false}
         rightContent={
           <button className="btn btn-primary" onClick={openCreate}>
             <span className="btn-icon">🎪</span>
-            <span>{t('event.createEvent')}</span>
+            <span>Tạo sự kiện</span>
           </button>
         }
       />
@@ -763,7 +863,7 @@ const EventManagement: React.FC = () => {
         <div className="search-box">
           <input
             type="text"
-            placeholder={t('event.searchPlaceholder')}
+            placeholder="Tìm kiếm sự kiện..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="search-input"
@@ -777,7 +877,7 @@ const EventManagement: React.FC = () => {
             onChange={(e) => setCategoryFilter(e.target.value)}
             className="filter-select"
           >
-            <option value="all">{t('event.allCategories')}</option>
+            <option value="all">Tất cả danh mục</option>
             {categories.filter(cat => cat.isActive).map(category => (
               <option key={category.id} value={category.id}>
                 {category.icon} {category.name}
@@ -790,16 +890,16 @@ const EventManagement: React.FC = () => {
             onChange={(e) => setStatusFilter(e.target.value)}
             className="filter-select"
           >
-            <option value="all">{t('event.allStatuses')}</option>
-            <option value="active">{t('event.statusActive')}</option>
-            <option value="cancelled">{t('event.statusCancelled')}</option>
+            <option value="all">Tất cả trạng thái</option>
+            <option value="active">Hoạt động</option>
+            <option value="cancelled">Đã hủy</option>
           </select>
         </div>
       </div>
 
        <div className="actions-bar">
          <div className="selection-info">
-           {t('event.selectToAction')}
+           Chọn để thao tác
          </div>
          <div className="bulk-actions">
            <button 
@@ -808,7 +908,7 @@ const EventManagement: React.FC = () => {
              disabled={selectedEvents.length === 0}
            >
              <span className="btn-icon">🗑️</span>
-             <span>{t('event.deleteSelected')}</span>
+             <span>Xóa đã chọn</span>
            </button>
          </div>
        </div>
@@ -921,11 +1021,11 @@ const EventManagement: React.FC = () => {
 
                   <div className="event-pricing">
                     <div className="price-info">
-                      <span className="price-label">{t('event.priceLabel')}</span>
+                      <span className="price-label">Giá</span>
                       <span className="price-value">{formatPrice(event.price)}</span>
                     </div>
                     <div className="tickets-info">
-                      <span className="tickets-label">{t('event.ticketsLabel')}</span>
+                      <span className="tickets-label">Vé</span>
                       <span className="tickets-count">{event.ticketsSold} / {event.ticketsAvailable}</span>
                     </div>
                   </div>
@@ -946,8 +1046,8 @@ const EventManagement: React.FC = () => {
         ) : (
           <div className="empty-state">
             <div className="empty-icon">🎪</div>
-            <h3>{t('event.noEventsFound')}</h3>
-            <p>{t('event.tryDifferentFilter')}</p>
+            <h3>Không tìm thấy sự kiện</h3>
+            <p>Thử thay đổi bộ lọc để tìm kiếm</p>
           </div>
         )}
       </div>
@@ -958,8 +1058,8 @@ const EventManagement: React.FC = () => {
             <div className="modal-header event-modal-header">
               <div className="modal-title-section">
                 <div className="modal-title-content">
-                  <h3>{editingEvent ? t('event.updateEvent') : t('event.createNewEvent')}</h3>
-                  <p>{editingEvent ? t('event.updateEventSubtitle') : t('event.createEventSubtitle')}</p>
+                  <h3>{editingEvent ? 'Cập nhật sự kiện' : 'Tạo sự kiện mới'}</h3>
+                  <p>{editingEvent ? 'Cập nhật thông tin sự kiện' : 'Tạo sự kiện mới vào hệ thống'}</p>
                 </div>
               </div>
               <button className="close-btn" onClick={() => setShowAddModal(false)}>
@@ -971,12 +1071,12 @@ const EventManagement: React.FC = () => {
               <div className="form-section">
                 <div className="form-group">
                   <label className="form-label">
-                    {t('event.eventTitle')}
+                    Tên sự kiện
                   </label>
                   <div className="input-wrapper">
                     <input 
                       className="form-input" 
-                      placeholder={t('event.enterTitleAndDescription')}
+                      placeholder="Nhập tên sự kiện"
                       value={form.title} 
                       onChange={e => setForm({ ...form, title: e.target.value })} 
                     />
@@ -986,12 +1086,12 @@ const EventManagement: React.FC = () => {
                 
                 <div className="form-group">
                   <label className="form-label">
-                    {t('event.description')}
+                    Mô tả
                   </label>
                   <div className="input-wrapper">
                     <textarea 
                       className="form-textarea" 
-                      placeholder={t('event.enterDescription')}
+                      placeholder="Nhập mô tả sự kiện"
                       value={form.description} 
                       onChange={e => setForm({ ...form, description: e.target.value })} 
                       rows={4}
@@ -1003,7 +1103,7 @@ const EventManagement: React.FC = () => {
                 <div className="form-row">
                   <div className="form-group">
                     <label className="form-label">
-                      {t('event.price')}
+                      Giá
                     </label>
                     <div className="input-wrapper">
                       <input 
@@ -1018,7 +1118,7 @@ const EventManagement: React.FC = () => {
                   </div>
                   <div className="form-group">
                     <label className="form-label">
-                      {t('event.ticketsAvailable')}
+                      Số vé có sẵn
                     </label>
                     <div className="input-wrapper">
                       <input 
@@ -1036,7 +1136,7 @@ const EventManagement: React.FC = () => {
                 <div className="form-row">
                   <div className="form-group">
                     <label className="form-label">
-                      {t('event.startDate')}
+                      Ngày bắt đầu <span style={{color: 'red'}}>*</span>
                     </label>
                     <div className="input-wrapper">
                       <input 
@@ -1050,7 +1150,23 @@ const EventManagement: React.FC = () => {
                   </div>
                   <div className="form-group">
                     <label className="form-label">
-                      {t('event.endDate')}
+                      Giờ bắt đầu <span style={{color: 'red'}}>*</span>
+                    </label>
+                    <div className="input-wrapper">
+                      <input 
+                        type="time" 
+                        className="form-input" 
+                        value={form.startTime} 
+                        onChange={e => setForm({ ...form, startTime: e.target.value })} 
+                      />
+                      <div className="input-focus-line"></div>
+                    </div>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label className="form-label">
+                      Ngày kết thúc <span style={{color: 'red'}}>*</span>
                     </label>
                     <div className="input-wrapper">
                       <input 
@@ -1062,15 +1178,89 @@ const EventManagement: React.FC = () => {
                       <div className="input-focus-line"></div>
                     </div>
                   </div>
+                  <div className="form-group">
+                    <label className="form-label">
+                      Giờ kết thúc <span style={{color: 'red'}}>*</span>
+                    </label>
+                    <div className="input-wrapper">
+                      <input 
+                        type="time" 
+                        className="form-input" 
+                        value={form.endTime} 
+                        onChange={e => setForm({ ...form, endTime: e.target.value })} 
+                      />
+                      <div className="input-focus-line"></div>
+                    </div>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label className="form-label">
+                      Ngày bắt đầu bán vé <span style={{color: 'red'}}>*</span>
+                    </label>
+                    <div className="input-wrapper">
+                      <input 
+                        type="date" 
+                        className="form-input" 
+                        value={form.ticketSaleStartDate} 
+                        onChange={e => setForm({ ...form, ticketSaleStartDate: e.target.value })} 
+                      />
+                      <div className="input-focus-line"></div>
+                    </div>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">
+                      Giờ bắt đầu bán vé <span style={{color: 'red'}}>*</span>
+                    </label>
+                    <div className="input-wrapper">
+                      <input 
+                        type="time" 
+                        className="form-input" 
+                        value={form.ticketSaleStartTime} 
+                        onChange={e => setForm({ ...form, ticketSaleStartTime: e.target.value })} 
+                      />
+                      <div className="input-focus-line"></div>
+                    </div>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label className="form-label">
+                      Ngày kết thúc bán vé <span style={{color: 'red'}}>*</span>
+                    </label>
+                    <div className="input-wrapper">
+                      <input 
+                        type="date" 
+                        className="form-input" 
+                        value={form.ticketSaleEndDate} 
+                        onChange={e => setForm({ ...form, ticketSaleEndDate: e.target.value })} 
+                      />
+                      <div className="input-focus-line"></div>
+                    </div>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">
+                      Giờ kết thúc bán vé <span style={{color: 'red'}}>*</span>
+                    </label>
+                    <div className="input-wrapper">
+                      <input 
+                        type="time" 
+                        className="form-input" 
+                        value={form.ticketSaleEndTime} 
+                        onChange={e => setForm({ ...form, ticketSaleEndTime: e.target.value })} 
+                      />
+                      <div className="input-focus-line"></div>
+                    </div>
+                  </div>
                 </div>
                 <div className="form-group">
                     <label className="form-label">
-                      {t('event.location')}
+                      Địa điểm
                     </label>
                     <div className="input-wrapper">
                       <input 
                         className="form-input" 
-                        placeholder={t('event.enterLocation')}
+                        placeholder="Nhập địa điểm"
                         value={form.location} 
                         onChange={e => setForm({ ...form, location: e.target.value })} 
                       />
@@ -1081,7 +1271,7 @@ const EventManagement: React.FC = () => {
               <div className="form-row">
                 <div className="form-group">
                     <label className="form-label">
-                      {t('event.eventType')}
+                      Loại sự kiện
                     </label>
                     <div className="select-wrapper">
                       <select 
@@ -1089,7 +1279,7 @@ const EventManagement: React.FC = () => {
                         value={form.category} 
                         onChange={e => setForm({ ...form, category: e.target.value })}
                       >
-                        <option value="">{t('event.allCategories')}</option>
+                        <option value="">Tất cả danh mục</option>
                       {eventTypes.length > 0 ? (
                       eventTypes.map(eventType => (
                         <option 
@@ -1109,24 +1299,39 @@ const EventManagement: React.FC = () => {
                   </div>
                   <div className="form-group">
                     <label className="form-label">
-                      {t('event.organizer')}
+                      Tên người tổ chức <span style={{color: 'red'}}>*</span>
                     </label>
                     <div className="input-wrapper">
                       <input 
                         className="form-input" 
-                        placeholder={t('event.enterOrganizer')}
-                        value={form.organizer} 
-                        onChange={e => setForm({ ...form, organizer: e.target.value })} 
+                        placeholder="Nhập tên người tổ chức"
+                        value={form.organizerName} 
+                        onChange={e => setForm({ ...form, organizerName: e.target.value })} 
                       />
                       <div className="input-focus-line"></div>
                     </div>
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">
+                    Mô tả người tổ chức
+                  </label>
+                  <div className="input-wrapper">
+                    <textarea 
+                      className="form-textarea" 
+                      placeholder="Nhập mô tả về người tổ chức (tùy chọn)"
+                      value={form.organizerDescription} 
+                      onChange={e => setForm({ ...form, organizerDescription: e.target.value })} 
+                      rows={2}
+                    />
+                    <div className="input-focus-line"></div>
                   </div>
                 </div>
                 
                 {editingEvent && (
                   <div className="form-group">
                     <label className="form-label">
-                      {t('event.eventStatus')}
+                      Trạng thái sự kiện
                     </label>
                     <div className="select-wrapper">
                       <select 
@@ -1140,8 +1345,8 @@ const EventManagement: React.FC = () => {
                           ));
                         }}
                       >
-                        <option value="active">{t('event.statusActive')}</option>
-                        <option value="cancelled">{t('event.statusCancelled')}</option>
+                        <option value="active">Hoạt động</option>
+                        <option value="cancelled">Đã hủy</option>
                       </select>
                       <div className="select-arrow">▼</div>
                     </div>
@@ -1150,24 +1355,74 @@ const EventManagement: React.FC = () => {
                 
                 <div className="form-group">
                   <label className="form-label">
-                    {t('event.eventImage')}
+                    Ảnh bìa (Cover Image) <span style={{color: 'red'}}>*</span>
                   </label>
                   <div className="file-upload-wrapper">
                     <input 
                       type="file" 
                       accept="image/*" 
-                      onChange={handleImageUpload} 
+                      onChange={(e) => handleFileUpload('coverImage', e)} 
                       className="file-input"
                     />
                     <div className="file-upload-display">
-                      {form.image ? (
+                      {form.coverImagePreview ? (
                         <div className="image-preview">
-                          <img src={form.image} alt="Preview" />
+                          <img src={form.coverImagePreview} alt="Cover Preview" />
                         </div>
                       ) : (
                         <div className="file-upload-placeholder">
                           <span className="file-icon">📁</span>
-                          <span className="file-text">{t('event.noFileSelected')}</span>
+                          <span className="file-text">Chưa chọn ảnh bìa</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">
+                    Ảnh sự kiện (Event Image)
+                  </label>
+                  <div className="file-upload-wrapper">
+                    <input 
+                      type="file" 
+                      accept="image/*" 
+                      onChange={(e) => handleFileUpload('eventImage', e)} 
+                      className="file-input"
+                    />
+                    <div className="file-upload-display">
+                      {form.eventImagePreview ? (
+                        <div className="image-preview">
+                          <img src={form.eventImagePreview} alt="Event Preview" />
+                        </div>
+                      ) : (
+                        <div className="file-upload-placeholder">
+                          <span className="file-icon">📁</span>
+                          <span className="file-text">Chưa chọn ảnh sự kiện</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">
+                    Logo người tổ chức (Organizer Logo)
+                  </label>
+                  <div className="file-upload-wrapper">
+                    <input 
+                      type="file" 
+                      accept="image/*" 
+                      onChange={(e) => handleFileUpload('organizerLogo', e)} 
+                      className="file-input"
+                    />
+                    <div className="file-upload-display">
+                      {form.organizerLogoPreview ? (
+                        <div className="image-preview">
+                          <img src={form.organizerLogoPreview} alt="Logo Preview" />
+                        </div>
+                      ) : (
+                        <div className="file-upload-placeholder">
+                          <span className="file-icon">📁</span>
+                          <span className="file-text">Chưa chọn logo</span>
                         </div>
                       )}
                     </div>
@@ -1179,14 +1434,14 @@ const EventManagement: React.FC = () => {
             <div className="modal-footer event-modal-footer">
               <div className="footer-actions">
                 <button className="btn btn-cancel" onClick={() => setShowAddModal(false)}>
-                  {t('event.cancel')}
+                  Hủy
                 </button>
                 <button 
                   className="btn btn-save" 
                   onClick={saveEvent}
                   disabled={saving}
                 >
-                  {saving ? 'Đang lưu...' : (editingEvent ? t('event.save') : t('event.create'))}
+                  {saving ? 'Đang lưu...' : (editingEvent ? 'Lưu' : 'Tạo')}
                 </button>
               </div>
             </div>
@@ -1199,7 +1454,7 @@ const EventManagement: React.FC = () => {
           <div className="modal event-detail-modal">
             <div className="modal-header event-detail-header">
               <div className="header-content">
-                <h3>{t('event.eventDetail')}</h3>
+                <h3>Chi tiết sự kiện</h3>
                 <p>{selectedEvent.title}</p>
               </div>
               <button className="close" onClick={() => setShowDetailModal(false)}>✖</button>
@@ -1224,7 +1479,7 @@ const EventManagement: React.FC = () => {
                         className="info-label"
                         style={{ color: isDarkMode ? '#d1d5db' : undefined }}
                       >
-                        {t('event.eventStatus')}:
+                        Trạng thái sự kiện:
                       </span>
                       <span className={`status-badge ${getEventStatus(selectedEvent)}`}>
                         {getEventStatusText(selectedEvent)}
@@ -1236,7 +1491,7 @@ const EventManagement: React.FC = () => {
                         className="info-label"
                         style={{ color: isDarkMode ? '#d1d5db' : undefined }}
                       >
-                        {t('event.startDate')}:
+                        Ngày bắt đầu:
                       </span>
                       <span 
                         className="info-value"
@@ -1251,7 +1506,7 @@ const EventManagement: React.FC = () => {
                         className="info-label"
                         style={{ color: isDarkMode ? '#d1d5db' : undefined }}
                       >
-                        {t('event.endDate')}:
+                        Ngày kết thúc:
                       </span>
                       <span 
                         className="info-value"
@@ -1266,7 +1521,7 @@ const EventManagement: React.FC = () => {
                         className="info-label"
                         style={{ color: isDarkMode ? '#d1d5db' : undefined }}
                       >
-                        {t('event.eventLocation')}:
+                        Địa điểm:
                       </span>
                       <span 
                         className="info-value"
@@ -1281,7 +1536,7 @@ const EventManagement: React.FC = () => {
                         className="info-label"
                         style={{ color: isDarkMode ? '#d1d5db' : undefined }}
                       >
-                        {t('event.eventOrganizer')}:
+                        Người tổ chức:
                       </span>
                       <span 
                         className="info-value"
@@ -1296,7 +1551,7 @@ const EventManagement: React.FC = () => {
                         className="info-label"
                         style={{ color: isDarkMode ? '#d1d5db' : undefined }}
                       >
-                        {t('event.eventPrice')}:
+                        Giá:
                       </span>
                       <span 
                         className="info-value price-value"
@@ -1311,13 +1566,13 @@ const EventManagement: React.FC = () => {
                         className="info-label"
                         style={{ color: isDarkMode ? '#d1d5db' : undefined }}
                       >
-                        {t('event.eventTickets')}:
+                        Vé:
                       </span>
                       <span 
                         className="info-value"
                         style={{ color: isDarkMode ? '#ffffff' : undefined }}
                       >
-                        {selectedEvent.ticketsSold} / {selectedEvent.ticketsAvailable} {t('event.ticketsLabel')}
+                        {selectedEvent.ticketsSold} / {selectedEvent.ticketsAvailable} vé
                       </span>
                     </div>
                   </div>
@@ -1354,11 +1609,11 @@ const EventManagement: React.FC = () => {
               <div className="footer-actions">
                 <button className="btn btn-secondary" onClick={() => setShowDetailModal(false)}>
                   <span className="btn-icon">❌</span>
-                  {t('event.cancel')}
+                  Đóng
                 </button>
                 <button className="btn btn-primary" onClick={() => { setShowDetailModal(false); openEditEvent(selectedEvent); }}>
                   <span className="btn-icon">✏️</span>
-                  {t('event.editEvent')}
+                  Chỉnh sửa
                 </button>
               </div>
             </div>
@@ -1371,10 +1626,10 @@ const EventManagement: React.FC = () => {
         <button 
           className="btn btn-secondary manage-types-btn"
           onClick={() => setShowCategoryManager(true)}
-          title={t('event.manageEventTypes')}
+          title="Quản lý loại sự kiện"
         >
           <span className="btn-icon">🏷️</span>
-          <span className="btn-text">{t('event.manageEventTypes')}</span>
+          <span className="btn-text">Quản lý loại sự kiện</span>
         </button>
       </div>
 
@@ -1382,7 +1637,7 @@ const EventManagement: React.FC = () => {
         <div className="modal-overlay">
           <div className="category-modal">
             <div className="modal-header">
-              <h3>{t('event.manageEventTypes')}</h3>
+              <h3>Quản lý loại sự kiện</h3>
               <button className="close" onClick={() => setShowCategoryManager(false)}>✖</button>
             </div>
             <div className="modal-body">
