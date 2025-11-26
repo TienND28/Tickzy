@@ -1634,6 +1634,18 @@ const STEPS = [
   { id: 3, label: 'Cài đặt', icon: Settings },
 ];
 
+const CUSTOM_VENUE_OPTION = 'custom';
+
+const getVenueId = (venue: Venue) => venue._id || venue.id || '';
+
+const formatVenueAddress = (venue: Venue) => {
+  const provinceName = typeof venue.province === 'object' ? venue.province.name : '';
+  const districtName = typeof venue.district === 'object' ? venue.district.name : '';
+  const wardName = typeof venue.ward === 'object' ? venue.ward.name : '';
+
+  return [venue.street, wardName, districtName, provinceName].filter(Boolean).join(', ');
+};
+
 export default function CreateEventForm() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -1657,6 +1669,7 @@ export default function CreateEventForm() {
   const [districts, setDistricts] = useState<District[]>([]);
   const [wards, setWards] = useState<Ward[]>([]);
   const [loadingLocations, setLoadingLocations] = useState(false);
+
   const [eventPrivacy, setEventPrivacy] = useState<'public' | 'private'>('public');
   const [confirmationMessage, setConfirmationMessage] = useState('');
   const [isEventDateCollapsed, setIsEventDateCollapsed] = useState(false);
@@ -1715,6 +1728,12 @@ export default function CreateEventForm() {
     },
   });
 
+  useEffect(() => {
+    if (formData.venue && !selectedVenueType) {
+      setSelectedVenueType(formData.venue);
+    }
+  }, [formData.venue, selectedVenueType]);
+
   // Create object URLs for image previews using useMemo
   const eventImageUrl = useMemo(() => {
     if (!formData.eventImage) {
@@ -1771,6 +1790,37 @@ export default function CreateEventForm() {
     
     return '';
   }, [formData.coverImage]);
+
+  const selectedVenue = useMemo(() => {
+    if (!selectedVenueType || selectedVenueType === CUSTOM_VENUE_OPTION) {
+      return null;
+    }
+    return venues.find((venue) => getVenueId(venue) === selectedVenueType) || null;
+  }, [selectedVenueType, venues]);
+
+  const isCustomVenue = selectedVenueType === CUSTOM_VENUE_OPTION;
+  const normalizeSelectedVenueValue = (value?: string | null) => {
+    if (!value) return '';
+    if (value === 'Khác') return CUSTOM_VENUE_OPTION;
+    return value;
+  };
+
+  const selectedVenueLabel = useMemo(() => {
+    if (selectedVenue) {
+      const address = formatVenueAddress(selectedVenue);
+      return address || selectedVenue.name;
+    }
+    return venueName.trim();
+  }, [selectedVenue, venueName]);
+
+  const venueOptions = useMemo(() => {
+    return venues.map((venue) => {
+      const venueId = getVenueId(venue);
+      const address = formatVenueAddress(venue);
+      const label = address ? `${venue.name} — ${address}` : venue.name;
+      return { id: venueId, label };
+    });
+  }, [venues]);
 
   // Refs to track previous URLs for cleanup
   const prevEventImageUrlRef = useRef<string>('');
@@ -1955,7 +2005,8 @@ export default function CreateEventForm() {
             // Khi edit, form luôn bắt đầu từ bước 1
             setCurrentStep(1);
             setVenueName(event.draftData.venueName || '');
-            setSelectedVenueType(event.draftData.selectedVenueType || '');
+            const pendingVenueValue = loadedFormData.venue || event.draftData.selectedVenueType;
+            setSelectedVenueType(normalizeSelectedVenueValue(pendingVenueValue));
             setDescriptionHtml(event.draftData.descriptionHtml || '');
             setEventPrivacy(event.draftData.eventPrivacy || 'public');
             setConfirmationMessage(event.draftData.confirmationMessage || '');
@@ -2144,7 +2195,8 @@ export default function CreateEventForm() {
           setCurrentStep(draft.draftData.currentStep || 1);
           // isOnlineEvent always false - only offline events supported
           setVenueName(draft.draftData.venueName || '');
-          setSelectedVenueType(draft.draftData.selectedVenueType || '');
+          const draftVenueValue = draft.draftData.formData?.venue || draft.draftData.selectedVenueType;
+          setSelectedVenueType(normalizeSelectedVenueValue(draftVenueValue));
           setDescriptionHtml(draft.draftData.descriptionHtml || '');
           setEventPrivacy(draft.draftData.eventPrivacy || 'public');
           setConfirmationMessage(draft.draftData.confirmationMessage || '');
@@ -2238,6 +2290,7 @@ export default function CreateEventForm() {
       const hasData = formData.name.trim() || 
                      formData.description.trim() || 
                      formData.eventType || 
+                     formData.venue ||
                      venueName.trim() ||
                      formData.ticketTypes.length > 0 ||
                      formData.coverImage || // Check for cover image
@@ -2374,7 +2427,7 @@ export default function CreateEventForm() {
         time: formData.startTime
           ? new Date(formData.startTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
           : 'Chưa có giờ',
-        location: venueName || 'Chưa có địa điểm',
+        location: selectedVenueLabel || 'Chưa có địa điểm',
         image: previewImage,
         status: 'draft' as const,
         category: eventTypes.find(t => t.id === formData.eventType)?.name || 'Chưa chọn loại',
@@ -2778,25 +2831,25 @@ export default function CreateEventForm() {
           break;
         
         case 'customVenue.province':
-          if (selectedVenueType === 'Khác' && !fieldValue) {
+          if (isCustomVenue && !fieldValue) {
             error = 'Vui lòng chọn tỉnh/thành phố';
           }
           break;
         
         case 'customVenue.district':
-          if (selectedVenueType === 'Khác' && !fieldValue) {
+          if (isCustomVenue && !fieldValue) {
             error = 'Vui lòng chọn quận/huyện';
           }
           break;
         
         case 'customVenue.ward':
-          if (selectedVenueType === 'Khác' && !fieldValue) {
+          if (isCustomVenue && !fieldValue) {
             error = 'Vui lòng chọn phường/xã';
           }
           break;
         
         case 'customVenue.street':
-          if (selectedVenueType === 'Khác' && (!fieldValue || !fieldValue.trim())) {
+          if (isCustomVenue && (!fieldValue || !fieldValue.trim())) {
             error = 'Vui lòng nhập số nhà, đường';
           }
           break;
@@ -3124,7 +3177,7 @@ export default function CreateEventForm() {
         // Validate venue
         if (!selectedVenueType) {
           newErrors.selectedVenueType = 'Vui lòng chọn địa điểm sự kiện';
-        } else if (selectedVenueType === 'Khác') {
+        } else if (isCustomVenue) {
             // Chỉ validate các trường địa chỉ khi chọn "Khác"
             if (!venueName.trim()) {
               newErrors.venueName = 'Vui lòng nhập tên địa điểm';
@@ -3141,9 +3194,8 @@ export default function CreateEventForm() {
             if (!formData.customVenue.street.trim()) {
               newErrors['customVenue.street'] = 'Vui lòng nhập số nhà, đường';
             }
-        } else if (!venueName.trim()) {
-          // Khi chọn địa điểm phổ biến, chỉ cần kiểm tra venueName đã được điền
-          newErrors.venueName = 'Vui lòng chọn địa điểm sự kiện';
+        } else if (!formData.venue) {
+          newErrors.selectedVenueType = 'Vui lòng chọn địa điểm hợp lệ';
         }
         
         // Validate organizer info
@@ -3436,7 +3488,7 @@ export default function CreateEventForm() {
       submitData.append('eventType', formData.eventType);
       
       // Venue - Only offline events supported
-      if (selectedVenueType === 'Khác') {
+      if (isCustomVenue) {
         // Khi chọn "Khác", gửi địa chỉ đầy đủ
         const customVenueData = {
           country: formData.customVenue.country || 'Việt Nam',
@@ -3452,45 +3504,10 @@ export default function CreateEventForm() {
         submitData.append('customVenue[district]', customVenueData.district);
         submitData.append('customVenue[ward]', customVenueData.ward);
         submitData.append('customVenue[street]', customVenueData.street);
+      } else if (formData.venue) {
+        submitData.append('venue', formData.venue);
       } else {
-        // Khi chọn địa điểm phổ biến, vẫn cần gửi customVenue với đầy đủ thông tin
-        // Tìm province ID từ tên (nếu có trong ngoặc đơn)
-        let defaultProvinceId = '';
-        if (venueName.includes('(TP.HCM)') || venueName.includes('(Hồ Chí Minh)')) {
-          const hcmProvince = provinces.find(p => p.name.includes('Hồ Chí Minh') || p.name.includes('TP.HCM'));
-          defaultProvinceId = hcmProvince?._id || '';
-        } else if (venueName.includes('(Hà Nội)')) {
-          const hnProvince = provinces.find(p => p.name.includes('Hà Nội'));
-          defaultProvinceId = hnProvince?._id || '';
-        } else {
-          // Mặc định lấy Hà Nội nếu không tìm thấy
-          const hnProvince = provinces.find(p => p.name.includes('Hà Nội'));
-          defaultProvinceId = hnProvince?._id || (provinces.length > 0 ? provinces[0]._id : '');
-        }
-        
-        // Nếu có province ID, tìm district và ward mặc định (lấy đầu tiên)
-        let defaultDistrictId = '';
-        let defaultWardId = '';
-        if (defaultProvinceId && districts.length > 0) {
-          defaultDistrictId = districts[0]._id;
-          if (defaultDistrictId && wards.length > 0) {
-            defaultWardId = wards[0]._id;
-          }
-        }
-        
-        const customVenueData = {
-          country: 'Việt Nam',
-          province: defaultProvinceId || formData.customVenue.province,
-          district: defaultDistrictId || formData.customVenue.district,
-          ward: defaultWardId || formData.customVenue.ward,
-          street: venueName.trim(),
-        };
-        
-        submitData.append('customVenue[country]', customVenueData.country);
-        submitData.append('customVenue[province]', customVenueData.province);
-        submitData.append('customVenue[district]', customVenueData.district);
-        submitData.append('customVenue[ward]', customVenueData.ward);
-        submitData.append('customVenue[street]', customVenueData.street);
+        throw new Error('Vui lòng chọn địa điểm sự kiện hợp lệ');
       }
       
       // Dates - use eventDates if available, otherwise use legacy startTime/endTime
@@ -3732,8 +3749,9 @@ export default function CreateEventForm() {
           ? new Date(formData.startTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
           : '',
       location: (() => {
-        if (selectedVenueType && selectedVenueType !== 'Khác') {
-          return selectedVenueType;
+        if (selectedVenue && !isCustomVenue) {
+          const address = formatVenueAddress(selectedVenue);
+          return address || selectedVenue.name;
         }
         if (formData.customVenue.street) {
           const parts: string[] = [formData.customVenue.street];
@@ -3902,9 +3920,10 @@ export default function CreateEventForm() {
 
   // Build full address string for Google Maps
   const buildFullAddress = () => {
-    // Nếu chọn địa điểm phổ biến (không phải "Khác")
-    if (selectedVenueType && selectedVenueType !== 'Khác') {
-      return `${selectedVenueType}, Việt Nam`;
+    // Nếu chọn địa điểm có sẵn từ backend
+    if (selectedVenue && !isCustomVenue) {
+      const address = formatVenueAddress(selectedVenue);
+      return address || selectedVenue.name;
     }
     
     // Nếu chọn "Khác" và có địa chỉ đầy đủ
@@ -3926,8 +3945,8 @@ export default function CreateEventForm() {
 
   const fullAddress = buildFullAddress();
   // Hiển thị map khi: chọn địa điểm phổ biến HOẶC (chọn "Khác" và có tỉnh/thành + quận/huyện + phường/xã + số nhà, đường)
-  const hasValidAddress = (selectedVenueType && selectedVenueType !== 'Khác') || 
-    (selectedVenueType === 'Khác' && formData.customVenue.province && formData.customVenue.district && 
+  const hasValidAddress = (!!selectedVenue && !isCustomVenue) || 
+    (isCustomVenue && formData.customVenue.province && formData.customVenue.district && 
      formData.customVenue.ward && formData.customVenue.street.trim());
   
   // Debug log (có thể xóa sau)
@@ -3936,27 +3955,6 @@ export default function CreateEventForm() {
       console.log('📍 Map should be visible:', { selectedVenueType, fullAddress, hasValidAddress });
     }
   }, [hasValidAddress, selectedVenueType, fullAddress]);
-
-  // Danh sách các địa điểm sự kiện phổ biến ở Việt Nam
-  const popularVenues = [
-    'Trung tâm Hội nghị Quốc gia (Hà Nội)',
-    'Trung tâm Hội nghị và Triển lãm Sài Gòn (SECC)',
-    'Nhà thi đấu Quân khu 7 (TP.HCM)',
-    'Nhà hát Lớn Hà Nội',
-    'Nhà hát Thành phố Hồ Chí Minh',
-    'Trung tâm Văn hóa Nghệ thuật Việt Nam (Hà Nội)',
-    'Trung tâm Hội chợ và Triển lãm Việt Nam (Hà Nội)',
-    'Trung tâm Hội chợ Triển lãm Tân Bình (TP.HCM)',
-    'Bảo tàng Dân tộc học Việt Nam (Hà Nội)',
-    'Cung Văn hóa Hữu nghị Việt Xô (Hà Nội)',
-    'Nhà văn hóa Thanh niên (TP.HCM)',
-    'Trung tâm Hội nghị White Palace (TP.HCM)',
-    'Gem Center (TP.HCM)',
-    'Landmark 81 (TP.HCM)',
-    'Vincom Center (Hà Nội, TP.HCM)',
-    'Lotte Center (Hà Nội)',
-    'Khác'
-  ];
 
   return (
     <div className="create-event-form">
@@ -4342,12 +4340,13 @@ export default function CreateEventForm() {
                           onChange={(e) => {
                             const value = e.target.value;
                             setSelectedVenueType(value);
-                            if (value === 'Khác') {
-                              // Khi chọn "Khác", reset venueName
+                            if (value === CUSTOM_VENUE_OPTION) {
                               setVenueName('');
+                              handleInputChange('venue', '');
                             } else if (value) {
-                              // Khi chọn địa điểm phổ biến, tự động điền tên địa điểm
-                              setVenueName(value);
+                              handleInputChange('venue', value);
+                            } else {
+                              handleInputChange('venue', '');
                             }
                             if (errors.selectedVenueType) {
                               setErrors(prev => ({ ...prev, selectedVenueType: '' }));
@@ -4358,17 +4357,30 @@ export default function CreateEventForm() {
                           }}
                         >
                           <option value="">Chọn địa điểm sự kiện</option>
-                          {popularVenues.map((venue) => (
-                            <option key={venue} value={venue}>
-                              {venue}
+                          {venueOptions.map((option) => (
+                            <option key={option.id} value={option.id}>
+                              {option.label}
                             </option>
                           ))}
+                          <option value={CUSTOM_VENUE_OPTION}>Khác (nhập địa điểm mới)</option>
                         </select>
                         {errors.selectedVenueType && <span className="error-message">{errors.selectedVenueType}</span>}
                       </div>
 
+                      {selectedVenue && !isCustomVenue && (
+                        <div className="selected-venue-summary">
+                          <p><strong>{selectedVenue.name}</strong></p>
+                          <p>{formatVenueAddress(selectedVenue) || 'Địa chỉ đang cập nhật'}</p>
+                          {selectedVenue.mapUrl && (
+                            <a href={selectedVenue.mapUrl} target="_blank" rel="noopener noreferrer">
+                              Xem bản đồ
+                            </a>
+                          )}
+                        </div>
+                      )}
+
                       {/* Chỉ hiển thị các trường nhập khi chọn "Khác" */}
-                      {selectedVenueType === 'Khác' && (
+                      {isCustomVenue && (
                         <>
                           {/* Venue Name - Separate Card */}
                           <div className="form-group" style={{ marginTop: '1.5rem' }}>
