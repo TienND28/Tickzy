@@ -1266,12 +1266,11 @@
 }
 
 .notification-detail-modal {
-  background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+  background: #000000;
   border-radius: 18px;
   box-shadow: 
     0 20px 60px rgba(0, 0, 0, 0.5),
-    0 0 0 1px rgba(255, 215, 0, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    0 0 0 1px rgba(255, 255, 255, 0.1);
   max-width: 800px;
   width: 90%;
   max-height: 85vh;
@@ -1280,37 +1279,13 @@
   color: #ffffff;
   position: relative;
 
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: 
-      radial-gradient(circle at 20% 50%, rgba(255, 215, 0, 0.03) 0%, transparent 50%),
-      radial-gradient(circle at 80% 50%, rgba(255, 215, 0, 0.03) 0%, transparent 50%);
-    pointer-events: none;
-  }
-
   .notification-detail-header {
-    background: #2a2a2a;
+    background: #000000;
     padding: 20px 24px;
     color: white;
     position: relative;
     overflow: hidden;
-    border-bottom: 1px solid #404040;
-
-    &::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%);
-      pointer-events: none;
-    }
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 
     .modal-title-section {
       display: flex;
@@ -1423,8 +1398,8 @@
           flex-direction: column;
           justify-content: flex-start;
           padding: 30px 30px 20px 30px;
-          background: linear-gradient(180deg, rgba(26, 26, 26, 0.8) 0%, rgba(45, 45, 45, 0.6) 100%);
-          border-right: 1px solid rgba(255, 255, 255, 0.08);
+          background: #000000;
+          border-right: 1px solid rgba(255, 255, 255, 0.1);
           gap: 0;
 
           @media (max-width: 968px) {
@@ -1522,7 +1497,7 @@
           flex-direction: column;
           justify-content: center;
           padding: 30px 30px 15px 30px;
-          background: linear-gradient(180deg, rgba(45, 45, 45, 0.6) 0%, rgba(26, 26, 26, 0.8) 100%);
+          background: #000000;
           gap: 20px;
 
           @media (max-width: 968px) {
@@ -1675,8 +1650,8 @@
 
   .notification-detail-footer {
     padding: 12px 24px;
-    background: #2a2a2a;
-    border-top: 1px solid #404040;
+    background: #000000;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
 
     .footer-actions {
       display: flex;

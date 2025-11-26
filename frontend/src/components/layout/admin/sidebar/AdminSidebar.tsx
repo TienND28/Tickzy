@@ -1,6 +1,5 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import Clock from '../clock/Clock';
 import './AdminSidebar.scss';
 
 interface AdminSidebarProps {
@@ -143,8 +142,6 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
           </ul>
         </div>
       </nav>
-
-      {!collapsed && <Clock />}
 
       <div className="sidebar-footer">
         <button
