@@ -26,16 +26,17 @@
     margin: 0 auto;
     padding: 1rem 2rem;
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
     height: 70px;
-    gap: 1.5rem; // ✅ giữ khoảng cách đồng đều giữa logo, nav, action
+    gap: 1.75rem; // ✅ giữ khoảng cách đồng đều giữa logo, nav, action
 
     .logo {
       display: flex;
       align-items: center;
       gap: 0.75rem;
       text-decoration: none;
+      flex-shrink: 0;
 
       .logo-wrapper {
         display: flex;
@@ -83,7 +84,11 @@
   .desktop-nav {
     display: flex;
     align-items: center;
-    gap: 1.5rem;
+    justify-content: center;
+    flex: 1;
+    gap: 1.6rem;
+    min-width: 0;
+    margin: 0 1.5rem;
 
     @media (max-width: 768px) {
       display: none;
@@ -134,12 +139,15 @@
       align-items: center;
       background: #f9fafb;
       border: 1.5px solid #000000;
-      border-radius: 50px;
-      padding: -3rem;
-      margin-left: 1rem;
+      border-radius: 999px;
+      padding: 0 0.45rem;
+      margin-left: 2rem;
       transition: all 0.2s ease;
       min-width: 230px;
-      height: 30px;
+      height: 36px;
+      max-width: 360px;
+      gap: 0.35rem;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
 
       &:focus-within {
         border-color: #6366f1;
@@ -147,16 +155,21 @@
         background: white;
       }
 
-      .search-icon {
-        background: none;
+      .search-icon,
+      .mic-button {
+        background: transparent;
         border: none;
         cursor: pointer;
-        font-size: 1rem;
-        padding: 0.5rem;
+        width: 32px;
+        height: 32px;
         color: #6b7280;
-        display: flex;
+        display: inline-flex;
         align-items: center;
         justify-content: center;
+        border-radius: 50%;
+        transition: all 0.2s ease;
+        flex-shrink: 0;
+        line-height: 0;
 
         svg {
           width: 16px;
@@ -165,6 +178,12 @@
 
         &:hover {
           color: #6366f1;
+          background: rgba(99, 102, 241, 0.08);
+        }
+
+        &:focus-visible {
+          outline: none;
+          box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25);
         }
       }
 
@@ -172,10 +191,11 @@
         border: none;
         outline: none;
         background: transparent;
-        padding: 0rem;
+        padding: 0.15rem 0.25rem;
         flex: 1;
-        font-size: 0.8rem;
+        font-size: 0.9rem;
         color: #374151;
+        min-width: 120px;
 
         &::placeholder {
           color: #9ca3af;
@@ -183,27 +203,9 @@
       }
 
       .mic-button {
-        background: none;
-        border: none;
-        cursor: pointer;
+        width: 32px;
+        height: 32px;
         font-size: 1rem;
-        padding: 0.45rem;
-        color: #6b7280;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 50%;
-        transition: all 0.2s ease;
-
-        svg {
-          width: 14px;
-          height: 14px;
-        }
-
-        &:hover {
-          color: #6366f1;
-          background: rgba(99, 102, 241, 0.1);
-        }
 
         &:active {
           background: rgba(99, 102, 241, 0.2);
@@ -232,7 +234,8 @@
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    margin-left: 1rem;
+    margin-left: 1.5rem;
+    flex-shrink: 0;
 
     // Duy trì cùng chiều cao cho tất cả nút
     button,
@@ -359,7 +362,7 @@
       background: transparent;
       color: #000000;
       border: 1.3px solid #000000;
-      padding: 0 1.2rem;
+      padding: 0 1rem;
 
       &:hover {
         border-color: #6366f1;
@@ -728,6 +731,60 @@
         font-size: 0.875rem;
         color: #6b7280;
       }
+    }
+  }
+}
+
+// Responsive tweaks để giữ header một hàng
+@media (max-width: 1360px) {
+  .event-header {
+    .header-container {
+      padding: 0.9rem 1.5rem;
+      gap: 1.5rem;
+    }
+
+    .logo .footer-logo {
+      width: 70px;
+      height: 70px;
+    }
+
+    .desktop-nav {
+      gap: 1.1rem;
+
+      .nav-link {
+        font-size: 0.85rem;
+      }
+
+      .search-container {
+        margin-left: 1.25rem;
+        min-width: 180px;
+        max-width: 320px;
+        height: 34px;
+      }
+    }
+
+    .action-buttons {
+      gap: 0.5rem;
+
+      button,
+      .user-btn {
+        padding: 0 0.8rem;
+        font-size: 0.85rem;
+      }
+    }
+  }
+}
+
+@media (max-width: 1200px) {
+  .event-header {
+    .desktop-nav .search-container {
+      min-width: 160px;
+      max-width: 260px;
+      height: 32px;
+    }
+
+    .action-buttons {
+      gap: 0.45rem;
     }
   }
 }

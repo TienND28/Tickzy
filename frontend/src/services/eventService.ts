@@ -319,8 +319,19 @@ export const getAdminEvents = async (params?: {
  */
 export const createAdminEvent = async (eventData: any): Promise<any> => {
   try {
-    console.log('📤 [eventService] Creating admin event:', eventData);
-    const response = await axiosClient.post('/api/events', eventData);
+    const isFormData = eventData instanceof FormData;
+    const config = isFormData ? {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    } : {};
+    
+    console.log('📤 [eventService] Creating admin event:', {
+      isFormData,
+      data: isFormData ? 'FormData' : eventData
+    });
+    
+    const response = await axiosClient.post('/api/events', eventData, config);
     const data = response.data as any;
     
     console.log('📥 [eventService] Event created:', data);
@@ -341,8 +352,20 @@ export const createAdminEvent = async (eventData: any): Promise<any> => {
  */
 export const updateAdminEvent = async (eventId: string, eventData: any): Promise<any> => {
   try {
-    console.log('📤 [eventService] Updating admin event:', eventId, eventData);
-    const response = await axiosClient.put(`/api/events/${eventId}`, eventData);
+    const isFormData = eventData instanceof FormData;
+    const config = isFormData ? {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    } : {};
+    
+    console.log('📤 [eventService] Updating admin event:', {
+      eventId,
+      isFormData,
+      data: isFormData ? 'FormData' : eventData
+    });
+    
+    const response = await axiosClient.put(`/api/events/${eventId}`, eventData, config);
     const data = response.data as any;
     
     console.log('📥 [eventService] Event updated:', data);
