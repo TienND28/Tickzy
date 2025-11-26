@@ -9,6 +9,7 @@ export interface IOrder extends Document {
   status: "PENDING" | "PAID" | "FAILED" | "CANCELLED";
   paymentMethod: string; // "PAYOS", "WALLET", etc.
   paymentOrderCode?: string; // từ PayOS
+  transactionId?: Schema.Types.ObjectId; // Transaction reference từ wallet
   buyerName: string;
   buyerEmail: string;
   buyerPhone: string;
@@ -50,6 +51,12 @@ const OrderSchema = new Schema<IOrder>(
     paymentOrderCode: {
       type: String,
       sparse: true, // cho phép null/undefined nhưng phải unique khi có giá trị
+    },
+
+    transactionId: {
+      type: Schema.Types.ObjectId,
+      ref: "Transaction",
+      required: false,
     },
     buyerName: {
       type: String,
