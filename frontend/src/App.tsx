@@ -7,7 +7,6 @@ import { AuthModalProvider, useAuthModal } from "./contexts/LoginModalContext";
 import LoginPage from "./features/auth/login/LoginPage";
 import RegisterPage from "./features/auth/register/RegisterPage";
 import ForgotPasswordPage from "./features/auth/forgot-password/ForgotPasswordPage";
-import "./i18n/i18n";
 import Header from "./components/layout/home/header/Header";
 import RoleBasedRedirect from "./components/RoleBasedRedirect";
 import { getUserProfile } from "./services/userService";

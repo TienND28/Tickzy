@@ -1,35 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
 import Highcharts from 'highcharts';
 import HighchartsReact from 'highcharts-react-official';
 import './AdminDashboard.scss';
 
 const AdminDashboard: React.FC = () => {
-  const { t } = useTranslation();
   const [timeFilter, setTimeFilter] = useState('7days');
   const [revenueData, setRevenueData] = useState<any[]>([]);
   const [ticketData, setTicketData] = useState<any[]>([]);
-  const [isDarkMode, setIsDarkMode] = useState(false);
-
-  // Check for dark mode
-  useEffect(() => {
-    const checkDarkMode = () => {
-      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-      setIsDarkMode(isDark);
-    };
-    
-    checkDarkMode();
-    
-    // Listen for theme changes
-    const observer = new MutationObserver(checkDarkMode);
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-theme']
-    });
-    
-    return () => observer.disconnect();
-  }, []);
 
   // Mock data - in real app, this would come from API
   useEffect(() => {
@@ -70,40 +48,46 @@ const AdminDashboard: React.FC = () => {
     chart: {
       type: 'line',
       backgroundColor: 'transparent',
-      height: 400
+      height: 280
     },
     title: {
-      text: t('dashboard.revenue') || 'Revenue',
+      text: 'Doanh thu từ tất cả sự kiện',
       style: {
-        fontSize: '18px',
+        fontSize: '16px',
         fontWeight: '600',
-        color: isDarkMode ? '#f9fafb' : '#374151'
+        color: '#374151'
       }
     },
     xAxis: {
       type: 'datetime',
       title: {
-        text: t('common.time'),
+        text: 'Thời gian',
         style: {
-          color: isDarkMode ? '#d1d5db' : '#374151'
+          color: '#374151'
         }
       },
       labels: {
         style: {
-          color: isDarkMode ? '#d1d5db' : '#6b7280'
+          color: '#6b7280'
+        },
+        formatter: function() {
+          const date = new Date(this.value);
+          const day = date.getDate();
+          const month = date.toLocaleDateString('en-US', { month: 'short' });
+          return `${month} ${day}`;
         }
       }
     },
     yAxis: {
       title: {
-        text: t('common.revenue'),
+        text: 'Doanh thu',
         style: {
-          color: isDarkMode ? '#d1d5db' : '#374151'
+          color: '#374151'
         }
       },
       labels: {
         style: {
-          color: isDarkMode ? '#d1d5db' : '#6b7280'
+          color: '#6b7280'
         },
         formatter: function() {
           return new Intl.NumberFormat('vi-VN').format(Number(this.value));
@@ -122,15 +106,15 @@ const AdminDashboard: React.FC = () => {
       }
     }],
     tooltip: {
-      backgroundColor: isDarkMode ? '#1f2937' : '#ffffff',
-      borderColor: isDarkMode ? '#374151' : '#e5e7eb',
+      backgroundColor: '#ffffff',
+      borderColor: '#e5e7eb',
       style: {
-        color: isDarkMode ? '#f9fafb' : '#374151'
+        color: '#374151'
       },
       formatter: function() {
         return `<b>${this.series.name}</b><br/>
-                ${t('common.time')}: ${new Date(this.x).toLocaleDateString('vi-VN')}<br/>
-                ${t('common.revenue')}: ${new Intl.NumberFormat('vi-VN', {
+                Thời gian: ${new Date(this.x).toLocaleDateString('vi-VN')}<br/>
+                Doanh thu: ${new Intl.NumberFormat('vi-VN', {
                   style: 'currency',
                   currency: 'VND'
                 }).format(Number(this.y))}`;
@@ -148,60 +132,82 @@ const AdminDashboard: React.FC = () => {
     chart: {
       type: 'column',
       backgroundColor: 'transparent',
-      height: 400
+      height: 280
     },
     title: {
-      text: t('dashboard.tickets') || 'Tickets',
+      text: 'Vé bán được cho mỗi sự kiện',
       style: {
-        fontSize: '18px',
+        fontSize: '16px',
         fontWeight: '600',
-        color: isDarkMode ? '#f9fafb' : '#374151'
+        color: '#374151'
       }
     },
     xAxis: {
       type: 'datetime',
       title: {
-        text: t('common.time'),
+        text: 'Thời gian',
         style: {
-          color: isDarkMode ? '#d1d5db' : '#374151'
+          color: '#374151'
         }
       },
       labels: {
         style: {
-          color: isDarkMode ? '#d1d5db' : '#6b7280'
+          color: '#6b7280'
+        },
+        formatter: function() {
+          const date = new Date(this.value);
+          const day = date.getDate();
+          const month = date.toLocaleDateString('en-US', { month: 'short' });
+          return `${month} ${day}`;
         }
       }
     },
     yAxis: {
       title: {
-        text: t('common.tickets'),
+        text: 'Số lượng vé',
         style: {
-          color: isDarkMode ? '#d1d5db' : '#374151'
+          color: '#374151'
         }
       },
       labels: {
         style: {
-          color: isDarkMode ? '#d1d5db' : '#6b7280'
+          color: '#6b7280'
+        }
+      }
+    },
+    plotOptions: {
+      column: {
+        borderRadius: 4,
+        color: {
+          linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 },
+          stops: [
+            [0, '#10b981'], // Xanh lá cây đậm ở trên
+            [0.5, 'rgba(16, 185, 129, 0.6)'], // Giữa
+            [1, 'rgba(16, 185, 129, 0.2)'] // Mờ/nhạt ở dưới
+          ]
+        },
+        states: {
+          hover: {
+            brightness: 0.9
+          }
         }
       }
     },
     series: [{
       name: 'Vé bán được',
       type: 'column',
-      data: ticketData,
-      color: '#10b981',
-      borderRadius: 4
+      data: ticketData
     }],
     tooltip: {
-      backgroundColor: isDarkMode ? '#1f2937' : '#ffffff',
-      borderColor: isDarkMode ? '#374151' : '#e5e7eb',
+      backgroundColor: '#ffffff',
+      borderColor: '#e5e7eb',
       style: {
-        color: isDarkMode ? '#f9fafb' : '#374151'
+        color: '#374151'
       },
       formatter: function() {
         return `<b>${this.series.name}</b><br/>
-                ${t('common.time')}: ${new Date(this.x).toLocaleDateString('vi-VN')}<br/>
-                ${t('common.tickets')}: ${this.y}`;
+                Thời gian: ${new Date(this.x).toLocaleDateString('vi-VN')}<br/>
+                Số lượng vé: ${this.y}`;
       }
     },
     legend: {
@@ -214,7 +220,7 @@ const AdminDashboard: React.FC = () => {
 
   const statsCards = [
     {
-      title: t('dashboard.totalRevenue'),
+      title: 'Tổng doanh thu',
       value: '125,450,000',
       currency: 'VNĐ',
       icon: '💲',
@@ -222,21 +228,21 @@ const AdminDashboard: React.FC = () => {
       change: '+12.5%'
     },
     {
-      title: t('dashboard.totalEvents'),
+      title: 'Tổng sự kiện',
       value: '24',
       icon: '🎯',
       color: '#667eea',
       change: '+3'
     },
     {
-      title: t('dashboard.ticketsSold'),
+      title: 'Vé đã bán',
       value: '1,234',
       icon: '🎫',
       color: '#f59e0b',
       change: '+8.2%'
     },
     {
-      title: t('dashboard.activeUsers'),
+      title: 'Người dùng hoạt động',
       value: '456',
       icon: '👤',
       color: '#ef4444',
@@ -247,7 +253,7 @@ const AdminDashboard: React.FC = () => {
   return (
     <div className="admin-dashboard">
       <AdminPageHeader 
-        title={t('dashboard.title')}
+        title="Bảng điều khiển "
         showBackButton={false}
         rightContent={
           <div className="time-filter-dropdown">
@@ -256,9 +262,9 @@ const AdminDashboard: React.FC = () => {
               onChange={(e) => setTimeFilter(e.target.value)}
               className="btn btn-primary"
             >
-              <option value="7days">{t('common.last7Days')}</option>
-              <option value="30days">{t('common.last30Days')}</option>
-              <option value="1year">{t('common.lastYear')}</option>
+              <option value="7days">7 ngày qua</option>
+              <option value="30days">30 ngày qua</option>
+              <option value="1year">1 năm qua</option>
             </select>
           </div>
         }
