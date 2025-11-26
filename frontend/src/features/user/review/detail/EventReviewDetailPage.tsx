@@ -14,7 +14,7 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 import { submitEventReview, getEventById } from '../../../../services/reviewService';
-import Toast from '../../../../components/common/Toast/Toast';
+import Toast from '../../../../components/common/toast/Toast';
 import './EventReviewDetailPage.scss';
 
 // Types
