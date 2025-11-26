@@ -57,7 +57,7 @@ import { useAppSelector } from '../../hooks/reduxHooks';
 import { getEventTypes, EventType } from '../../services/eventTypesService';
 import { getAllVenues, Venue } from '../../services/venueService';
 import { createOrganizerEvent } from '../../services/eventService';
-import { vietnamAddresses } from '../../data/vietnamAddresses';
+import locationService, { Province, District, Ward } from '../../services/locationService';
 import GoogleMap from '../../components/common/GoogleMap';
 import './CreateEventForm.scss';
 
@@ -1608,7 +1608,9 @@ interface EventFormData {
   useCustomVenue: boolean;
   customVenue: {
     country: string;
-    province: string;
+    province: string; // MongoId
+    district: string; // MongoId
+    ward: string; // MongoId
     street: string;
   };
   startTime: string; // Legacy, kept for backward compatibility
@@ -1651,10 +1653,10 @@ export default function CreateEventForm() {
   const [venueName, setVenueName] = useState('');
   const [selectedVenueType, setSelectedVenueType] = useState<string>(''); // 'popular' venue or 'other'
   const [descriptionHtml, setDescriptionHtml] = useState('');
-  const [provinceSearch, setProvinceSearch] = useState('');
-  const [showProvinceSuggestions, setShowProvinceSuggestions] = useState(false);
-  const [showAllProvinces, setShowAllProvinces] = useState(false);
-  const provinceInputRef = useRef<HTMLDivElement>(null);
+  const [provinces, setProvinces] = useState<Province[]>([]);
+  const [districts, setDistricts] = useState<District[]>([]);
+  const [wards, setWards] = useState<Ward[]>([]);
+  const [loadingLocations, setLoadingLocations] = useState(false);
   const [eventPrivacy, setEventPrivacy] = useState<'public' | 'private'>('public');
   const [confirmationMessage, setConfirmationMessage] = useState('');
   const [isEventDateCollapsed, setIsEventDateCollapsed] = useState(false);
@@ -1694,6 +1696,8 @@ export default function CreateEventForm() {
     customVenue: {
       country: 'Việt Nam',
       province: '',
+      district: '',
+      ward: '',
       street: '',
     },
     startTime: '',
@@ -1967,7 +1971,6 @@ export default function CreateEventForm() {
               address: '',
               taxCode: '0',
             });
-            setProvinceSearch(event.draftData.provinceSearch || '');
             
             // Log để debug - kiểm tra xem tất cả thông tin đã được load chưa
             console.log('Loaded pending event data for editing:', {
@@ -2001,6 +2004,8 @@ export default function CreateEventForm() {
               customVenue: prev.customVenue || {
                 country: 'Việt Nam',
                 province: '',
+                district: '',
+                ward: '',
                 street: '',
               },
               organizer: prev.organizer || {
@@ -2117,6 +2122,8 @@ export default function CreateEventForm() {
             customVenue: loadedFormData.customVenue || {
               country: 'Việt Nam',
               province: '',
+              district: '',
+              ward: '',
               street: '',
             },
             startTime: loadedFormData.startTime || '',
@@ -2153,7 +2160,6 @@ export default function CreateEventForm() {
             address: '',
             taxCode: '0',
           });
-          setProvinceSearch(draft.draftData.provinceSearch || '');
           
           // Log để debug
           console.log('Loaded draft data for editing:', {
@@ -2312,7 +2318,6 @@ export default function CreateEventForm() {
         confirmationMessage,
         paymentInfo,
         redInvoice,
-        provinceSearch,
       };
 
       const stored = localStorage.getItem('myEvents');
@@ -2433,6 +2438,8 @@ export default function CreateEventForm() {
       redInvoice.address.trim() ||
       redInvoice.taxCode !== '0' ||
       formData.customVenue.province ||
+      formData.customVenue.district ||
+      formData.customVenue.ward ||
       formData.customVenue.street.trim()
     );
     
@@ -2524,16 +2531,80 @@ export default function CreateEventForm() {
 
   const loadData = async () => {
     try {
-      const [types, venueList] = await Promise.all([
+      const [types, venueList, provinceList] = await Promise.all([
         getEventTypes(),
         getAllVenues(),
+        locationService.getAllProvinces(),
       ]);
       setEventTypes(types.filter(t => t.isActive));
       setVenues(venueList);
+      setProvinces(provinceList);
     } catch (error) {
       console.error('Error loading data:', error);
     }
   };
+
+  // Load districts when province changes
+  useEffect(() => {
+    const loadDistricts = async () => {
+      if (formData.customVenue.province) {
+        try {
+          setLoadingLocations(true);
+          console.log('Loading districts for province:', formData.customVenue.province);
+          const data = await locationService.getDistrictsByProvince(formData.customVenue.province);
+          console.log('Districts loaded:', data);
+          setDistricts(data);
+          // Reset district and ward when province changes
+          setFormData(prev => ({
+            ...prev,
+            customVenue: {
+              ...prev.customVenue,
+              district: '',
+              ward: ''
+            }
+          }));
+          setWards([]);
+        } catch (error) {
+          console.error('Error loading districts:', error);
+          console.error('Error details:', (error as any).response?.data || (error as any).message);
+        } finally {
+          setLoadingLocations(false);
+        }
+      } else {
+        setDistricts([]);
+        setWards([]);
+      }
+    };
+    loadDistricts();
+  }, [formData.customVenue.province]);
+
+  // Load wards when district changes
+  useEffect(() => {
+    const loadWards = async () => {
+      if (formData.customVenue.district) {
+        try {
+          setLoadingLocations(true);
+          const data = await locationService.getWardsByDistrict(formData.customVenue.district);
+          setWards(data);
+          // Reset ward when district changes
+          setFormData(prev => ({
+            ...prev,
+            customVenue: {
+              ...prev.customVenue,
+              ward: ''
+            }
+          }));
+        } catch (error) {
+          console.error('Error loading wards:', error);
+        } finally {
+          setLoadingLocations(false);
+        }
+      } else {
+        setWards([]);
+      }
+    };
+    loadWards();
+  }, [formData.customVenue.district]);
 
   const handleInputChange = (field: string, value: any) => {
     setFormData(prev => {
@@ -2709,6 +2780,18 @@ export default function CreateEventForm() {
         case 'customVenue.province':
           if (selectedVenueType === 'Khác' && !fieldValue) {
             error = 'Vui lòng chọn tỉnh/thành phố';
+          }
+          break;
+        
+        case 'customVenue.district':
+          if (selectedVenueType === 'Khác' && !fieldValue) {
+            error = 'Vui lòng chọn quận/huyện';
+          }
+          break;
+        
+        case 'customVenue.ward':
+          if (selectedVenueType === 'Khác' && !fieldValue) {
+            error = 'Vui lòng chọn phường/xã';
           }
           break;
         
@@ -3049,6 +3132,12 @@ export default function CreateEventForm() {
             if (!formData.customVenue.province) {
               newErrors['customVenue.province'] = 'Vui lòng chọn tỉnh/thành phố';
             }
+            if (!formData.customVenue.district) {
+              newErrors['customVenue.district'] = 'Vui lòng chọn quận/huyện';
+            }
+            if (!formData.customVenue.ward) {
+              newErrors['customVenue.ward'] = 'Vui lòng chọn phường/xã';
+            }
             if (!formData.customVenue.street.trim()) {
               newErrors['customVenue.street'] = 'Vui lòng nhập số nhà, đường';
             }
@@ -3275,6 +3364,8 @@ export default function CreateEventForm() {
           'selectedVenueType': 'địa điểm sự kiện',
           'venueName': 'tên địa điểm',
           'customVenue.province': 'tỉnh/thành phố',
+          'customVenue.district': 'quận/huyện',
+          'customVenue.ward': 'phường/xã',
           'customVenue.street': 'số nhà, đường',
           'organizer.name': 'tên ban tổ chức',
           'organizer.description': 'thông tin ban tổ chức',
@@ -3350,31 +3441,55 @@ export default function CreateEventForm() {
         const customVenueData = {
           country: formData.customVenue.country || 'Việt Nam',
           province: formData.customVenue.province,
+          district: formData.customVenue.district,
+          ward: formData.customVenue.ward,
           street: formData.customVenue.street.trim(),
         };
         
         // Append customVenue fields individually for proper parsing
         submitData.append('customVenue[country]', customVenueData.country);
         submitData.append('customVenue[province]', customVenueData.province);
+        submitData.append('customVenue[district]', customVenueData.district);
+        submitData.append('customVenue[ward]', customVenueData.ward);
         submitData.append('customVenue[street]', customVenueData.street);
       } else {
-        // Khi chọn địa điểm phổ biến, chỉ gửi tên địa điểm và địa chỉ mặc định
-        // Tìm tỉnh/thành từ tên địa điểm (nếu có trong ngoặc đơn)
-        let defaultProvince = 'Hà Nội'; // Mặc định
+        // Khi chọn địa điểm phổ biến, vẫn cần gửi customVenue với đầy đủ thông tin
+        // Tìm province ID từ tên (nếu có trong ngoặc đơn)
+        let defaultProvinceId = '';
         if (venueName.includes('(TP.HCM)') || venueName.includes('(Hồ Chí Minh)')) {
-          defaultProvince = 'Thành phố Hồ Chí Minh';
+          const hcmProvince = provinces.find(p => p.name.includes('Hồ Chí Minh') || p.name.includes('TP.HCM'));
+          defaultProvinceId = hcmProvince?._id || '';
         } else if (venueName.includes('(Hà Nội)')) {
-          defaultProvince = 'Hà Nội';
+          const hnProvince = provinces.find(p => p.name.includes('Hà Nội'));
+          defaultProvinceId = hnProvince?._id || '';
+        } else {
+          // Mặc định lấy Hà Nội nếu không tìm thấy
+          const hnProvince = provinces.find(p => p.name.includes('Hà Nội'));
+          defaultProvinceId = hnProvince?._id || (provinces.length > 0 ? provinces[0]._id : '');
+        }
+        
+        // Nếu có province ID, tìm district và ward mặc định (lấy đầu tiên)
+        let defaultDistrictId = '';
+        let defaultWardId = '';
+        if (defaultProvinceId && districts.length > 0) {
+          defaultDistrictId = districts[0]._id;
+          if (defaultDistrictId && wards.length > 0) {
+            defaultWardId = wards[0]._id;
+          }
         }
         
         const customVenueData = {
           country: 'Việt Nam',
-          province: defaultProvince,
+          province: defaultProvinceId || formData.customVenue.province,
+          district: defaultDistrictId || formData.customVenue.district,
+          ward: defaultWardId || formData.customVenue.ward,
           street: venueName.trim(),
         };
         
         submitData.append('customVenue[country]', customVenueData.country);
         submitData.append('customVenue[province]', customVenueData.province);
+        submitData.append('customVenue[district]', customVenueData.district);
+        submitData.append('customVenue[ward]', customVenueData.ward);
         submitData.append('customVenue[street]', customVenueData.street);
       }
       
@@ -3584,7 +3699,6 @@ export default function CreateEventForm() {
       confirmationMessage,
       paymentInfo,
       redInvoice,
-      provinceSearch,
     };
 
     // Format event data for MyEventsPage
@@ -3617,9 +3731,22 @@ export default function CreateEventForm() {
         : formData.startTime
           ? new Date(formData.startTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
           : '',
-      location: formData.customVenue.street 
-        ? `${formData.customVenue.street}${formData.customVenue.province ? ', ' + formData.customVenue.province : ''}`.replace(/^,\s*|,\s*$/g, '').replace(/,\s*,/g, ',')
-        : '',
+      location: (() => {
+        if (selectedVenueType && selectedVenueType !== 'Khác') {
+          return selectedVenueType;
+        }
+        if (formData.customVenue.street) {
+          const parts: string[] = [formData.customVenue.street];
+          const selectedWard = wards.find(w => w._id === formData.customVenue.ward);
+          const selectedDistrict = districts.find(d => d._id === formData.customVenue.district);
+          const selectedProvince = provinces.find(p => p._id === formData.customVenue.province);
+          if (selectedWard) parts.push(selectedWard.name);
+          if (selectedDistrict) parts.push(selectedDistrict.name);
+          if (selectedProvince) parts.push(selectedProvince.name);
+          return parts.join(', ');
+        }
+        return '';
+      })(),
       image: imageUrl,
       status: editingEventId ? originalStatus : ('pending' as const), // Keep original status when editing
       category: eventTypes.find(t => t.id === formData.eventType)?.name || '',
@@ -3730,6 +3857,8 @@ export default function CreateEventForm() {
       customVenue: {
         country: 'Việt Nam',
         province: '',
+        district: '',
+        ward: '',
         street: '',
       },
       startTime: '',
@@ -3749,8 +3878,6 @@ export default function CreateEventForm() {
     setSelectedVenueType('');
     setVenueName('');
     // isOnlineEvent always false - only offline events supported
-    setProvinceSearch('');
-    setShowProvinceSuggestions(false);
     setPaymentInfo({
       accountHolder: '',
       accountNumber: '0',
@@ -3783,15 +3910,25 @@ export default function CreateEventForm() {
     // Nếu chọn "Khác" và có địa chỉ đầy đủ
     const parts: string[] = [];
     if (formData.customVenue.street) parts.push(formData.customVenue.street);
-    if (formData.customVenue.province) parts.push(formData.customVenue.province);
+    
+    // Get names from provinces/districts/wards arrays
+    const selectedWard = wards.find(w => w._id === formData.customVenue.ward);
+    const selectedDistrict = districts.find(d => d._id === formData.customVenue.district);
+    const selectedProvince = provinces.find(p => p._id === formData.customVenue.province);
+    
+    if (selectedWard) parts.push(selectedWard.name);
+    if (selectedDistrict) parts.push(selectedDistrict.name);
+    if (selectedProvince) parts.push(selectedProvince.name);
     if (formData.customVenue.country) parts.push(formData.customVenue.country);
+    
     return parts.join(', ');
   };
 
   const fullAddress = buildFullAddress();
-  // Hiển thị map khi: chọn địa điểm phổ biến HOẶC (chọn "Khác" và có tỉnh/thành + số nhà, đường)
+  // Hiển thị map khi: chọn địa điểm phổ biến HOẶC (chọn "Khác" và có tỉnh/thành + quận/huyện + phường/xã + số nhà, đường)
   const hasValidAddress = (selectedVenueType && selectedVenueType !== 'Khác') || 
-    (selectedVenueType === 'Khác' && formData.customVenue.province && formData.customVenue.street.trim());
+    (selectedVenueType === 'Khác' && formData.customVenue.province && formData.customVenue.district && 
+     formData.customVenue.ward && formData.customVenue.street.trim());
   
   // Debug log (có thể xóa sau)
   useEffect(() => {
@@ -3799,41 +3936,6 @@ export default function CreateEventForm() {
       console.log('📍 Map should be visible:', { selectedVenueType, fullAddress, hasValidAddress });
     }
   }, [hasValidAddress, selectedVenueType, fullAddress]);
-
-  // Filter provinces based on search input
-  // If showAllProvinces is true (when focused), show all provinces
-  // Otherwise, if search is empty, show all provinces; otherwise filter by search term
-  const filteredProvinces = showAllProvinces
-    ? vietnamAddresses
-    : provinceSearch.trim() === ''
-    ? vietnamAddresses
-    : vietnamAddresses.filter(addr =>
-        addr.province.toLowerCase().includes(provinceSearch.toLowerCase())
-      );
-
-  // Sync provinceSearch with formData.customVenue.province
-  useEffect(() => {
-    if (formData.customVenue.province) {
-      setProvinceSearch(formData.customVenue.province);
-    } else {
-      setProvinceSearch('');
-    }
-  }, [formData.customVenue.province]);
-
-  // Handle click outside to close suggestions
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (provinceInputRef.current && !provinceInputRef.current.contains(event.target as Node)) {
-        setShowProvinceSuggestions(false);
-        setShowAllProvinces(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, []);
 
   // Danh sách các địa điểm sự kiện phổ biến ở Việt Nam
   const popularVenues = [
@@ -4241,15 +4343,11 @@ export default function CreateEventForm() {
                             const value = e.target.value;
                             setSelectedVenueType(value);
                             if (value === 'Khác') {
-                              // Khi chọn "Khác", reset venueName và provinceSearch
+                              // Khi chọn "Khác", reset venueName
                               setVenueName('');
-                              setProvinceSearch('');
-                              setShowProvinceSuggestions(false);
                             } else if (value) {
                               // Khi chọn địa điểm phổ biến, tự động điền tên địa điểm
                               setVenueName(value);
-                              setProvinceSearch('');
-                              setShowProvinceSuggestions(false);
                             }
                             if (errors.selectedVenueType) {
                               setErrors(prev => ({ ...prev, selectedVenueType: '' }));
@@ -4303,91 +4401,87 @@ export default function CreateEventForm() {
                             <label className="form-label">
                               <span className="required">*</span> Tỉnh/Thành
                             </label>
-                            <div 
-                              ref={provinceInputRef}
-                              className="province-autocomplete-wrapper"
-                              style={{ position: 'relative' }}
+                            <select
+                              className={`form-input ${errors['customVenue.province'] ? 'error' : ''}`}
+                              value={formData.customVenue.province}
+                              onChange={(e) => {
+                                handleInputChange('customVenue', {
+                                  ...formData.customVenue,
+                                  province: e.target.value,
+                                  district: '',
+                                  ward: ''
+                                });
+                                if (errors['customVenue.province']) {
+                                  setErrors(prev => ({ ...prev, 'customVenue.province': '' }));
+                                }
+                              }}
+                              disabled={loadingLocations}
                             >
-                              <input
-                                type="text"
-                                className={`form-input ${errors['customVenue.province'] ? 'error' : ''}`}
-                                value={provinceSearch}
-                                onChange={(e) => {
-                                  const value = e.target.value;
-                                  setProvinceSearch(value);
-                                  setShowProvinceSuggestions(true);
-                                  // Khi người dùng bắt đầu gõ, tắt chế độ hiển thị tất cả
-                                  setShowAllProvinces(false);
-                                  
-                                  // Clear province if input is empty
-                                  if (!value) {
-                                    handleInputChange('customVenue', {
-                                      ...formData.customVenue,
-                                      province: '',
-                                    });
-                                  }
-                                  
-                                  if (errors['customVenue.province']) {
-                                    setErrors(prev => ({ ...prev, 'customVenue.province': '' }));
-                                  }
-                                }}
-                                onFocus={() => {
-                                  // Khi focus vào input, luôn hiển thị tất cả tỉnh/thành
-                                  setShowAllProvinces(true);
-                                  setShowProvinceSuggestions(true);
-                                }}
-                                placeholder="Tỉnh/Thành - Gõ để tìm kiếm"
-                              />
-                              {showProvinceSuggestions && filteredProvinces.length > 0 && (
-                                <div className="province-suggestions" style={{
-                                  position: 'absolute',
-                                  top: '100%',
-                                  left: 0,
-                                  right: 0,
-                                  backgroundColor: '#fff',
-                                  border: '1px solid #ddd',
-                                  borderRadius: '4px',
-                                  maxHeight: '200px',
-                                  overflowY: 'auto',
-                                  zIndex: 1000,
-                                  boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                                  marginTop: '4px'
-                                }}>
-                                  {filteredProvinces.map(addr => (
-                                    <div
-                                      key={addr.province}
-                                      className="province-suggestion-item"
-                                      style={{
-                                        padding: '8px 12px',
-                                        cursor: 'pointer',
-                                        borderBottom: '1px solid #f0f0f0'
-                                      }}
-                                      onMouseEnter={(e) => {
-                                        e.currentTarget.style.backgroundColor = '#f5f5f5';
-                                      }}
-                                      onMouseLeave={(e) => {
-                                        e.currentTarget.style.backgroundColor = '#fff';
-                                      }}
-                                      onClick={() => {
-                                        handleInputChange('customVenue', {
-                                          ...formData.customVenue,
-                                          province: addr.province,
-                                        });
-                                        setProvinceSearch(addr.province);
-                                        setShowAllProvinces(false);
-                                        setShowProvinceSuggestions(false);
-                                        if (errors['customVenue.province']) {
-                                          setErrors(prev => ({ ...prev, 'customVenue.province': '' }));
-                                        }
-                                      }}
-                                    >
-                                      {addr.province}
-                                    </div>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
+                              <option value="">Chọn tỉnh/thành phố</option>
+                              {provinces.map(province => (
+                                <option key={province._id} value={province._id}>
+                                  {province.name}
+                                </option>
+                              ))}
+                            </select>
                             {errors['customVenue.province'] && <span className="error-message">{errors['customVenue.province']}</span>}
+                          </div>
+                          <div className="address-field">
+                            <label className="form-label">
+                              <span className="required">*</span> Quận/Huyện
+                            </label>
+                            <select
+                              className={`form-input ${errors['customVenue.district'] ? 'error' : ''}`}
+                              value={formData.customVenue.district}
+                              onChange={(e) => {
+                                handleInputChange('customVenue', {
+                                  ...formData.customVenue,
+                                  district: e.target.value,
+                                  ward: ''
+                                });
+                                if (errors['customVenue.district']) {
+                                  setErrors(prev => ({ ...prev, 'customVenue.district': '' }));
+                                }
+                              }}
+                              disabled={!formData.customVenue.province || loadingLocations}
+                            >
+                              <option value="">Chọn quận/huyện</option>
+                              {districts.map(district => (
+                                <option key={district._id} value={district._id}>
+                                  {district.name}
+                                </option>
+                              ))}
+                            </select>
+                            {errors['customVenue.district'] && <span className="error-message">{errors['customVenue.district']}</span>}
+                          </div>
+                        </div>
+                        <div className="address-row">
+                          <div className="address-field">
+                            <label className="form-label">
+                              <span className="required">*</span> Phường/Xã
+                            </label>
+                            <select
+                              className={`form-input ${errors['customVenue.ward'] ? 'error' : ''}`}
+                              value={formData.customVenue.ward}
+                              onChange={(e) => {
+                                handleInputChange('customVenue', {
+                                  ...formData.customVenue,
+                                  ward: e.target.value
+                                });
+                                if (errors['customVenue.ward']) {
+                                  setErrors(prev => ({ ...prev, 'customVenue.ward': '' }));
+                                }
+                              }}
+                              disabled={!formData.customVenue.district || loadingLocations}
+                            >
+                              <option value="">Chọn phường/xã</option>
+                              {wards.map(ward => (
+                                <option key={ward._id} value={ward._id}>
+                                  {ward.name}
+                                </option>
+                              ))}
+                            </select>
+                            {errors['customVenue.ward'] && <span className="error-message">{errors['customVenue.ward']}</span>}
                           </div>
                           <div className="address-field">
                             <label className="form-label">
@@ -4406,8 +4500,6 @@ export default function CreateEventForm() {
                                   if (errors['customVenue.street']) {
                                     setErrors(prev => ({ ...prev, 'customVenue.street': '' }));
                                   }
-                                  
-                                  // Clear existing geocode timeout
                                 }}
                                 placeholder="Số nhà, đường"
                                 maxLength={80}

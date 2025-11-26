@@ -40,11 +40,26 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
       tooltip: 'Tạo và quản lý sự kiện, vé'
     },
     {
+      id: 'activity-logs',
+      title: 'Quản lý log',
+      icon: '📜',
+      path: '/admin/activity-logs',
+      tooltip: 'Xem hoạt động, đăng ký mới và API đã test'
+    },
+
+    {
       id: 'event-types',
       title: 'Loại Sự kiện',
       icon: '🏷️',
       path: '/admin/event-types',
       tooltip: 'Quản lý loại sự kiện'
+    },
+    {
+      id: 'venues',
+      title: 'Địa điểm',
+      icon: '📍', // Location icon for venues
+      path: '/admin/venues',
+      tooltip: 'Quản lý địa điểm'
     }
   ];
 
@@ -87,11 +102,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
                   title={collapsed ? item.tooltip : ''}
                 >
                   <span className="nav-icon">{item.icon}</span>
-                  {!collapsed && (
-                    <>
-                      <span className="nav-text">{item.title}</span>
-                    </>
-                  )}
+                  {!collapsed && <span className="nav-text">{item.title}</span>}
                   {collapsed && (
                     <div className="nav-tooltip">
                       <div className="tooltip-content">
@@ -117,11 +128,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
                   title={collapsed ? item.tooltip : ''}
                 >
                   <span className="nav-icon">{item.icon}</span>
-                  {!collapsed && (
-                    <>
-                      <span className="nav-text">{item.title}</span>
-                    </>
-                  )}
+                  {!collapsed && <span className="nav-text">{item.title}</span>}
                   {collapsed && (
                     <div className="nav-tooltip">
                       <div className="tooltip-content">
@@ -137,11 +144,10 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
         </div>
       </nav>
 
-      {/* Simple Clock */}
       {!collapsed && <Clock />}
 
       <div className="sidebar-footer">
-        <button 
+        <button
           className="collapse-btn"
           onClick={onToggle}
           title={collapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
