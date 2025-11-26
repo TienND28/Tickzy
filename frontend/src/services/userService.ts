@@ -47,12 +47,25 @@ export const getUserProfile = async (): Promise<User> => {
     const data = response.data as any;
     
     const userData = data.data || data.user || data;
-    
+
+    // Fallback: nếu backend không trả role thì lấy từ localStorage để tránh mất quyền hiện tại
+    let cachedRole: string | undefined;
+    try {
+      const cachedUserStr = localStorage.getItem('auth_user');
+      if (cachedUserStr) {
+        const cachedUser = JSON.parse(cachedUserStr);
+        cachedRole = cachedUser?.role;
+      }
+    } catch (error) {
+      console.warn('⚠️ [userService] Failed to parse cached user role:', error);
+    }
+
     // QUAN TRỌNG: Normalize role (convert 'user' cũ thành 'attendee' nếu có)
-    const normalizedRole = normalizeRole(userData.role);
+    const normalizedRole = normalizeRole(userData.role ?? cachedRole);
     
     console.log('🔄 [userService] getUserProfile - Role normalization:', {
       backendRole: userData.role,
+      cachedRole,
       normalizedRole: normalizedRole,
       userId: userData.id || userData._id
     });
@@ -83,7 +96,22 @@ export const updateUserProfile = async (profileData: UpdateUserProfileData): Pro
     // Cập nhật user info trong localStorage nếu có
     const updatedUser = data.data || data.user || data;
     if (updatedUser) {
-      localStorage.setItem('auth_user', JSON.stringify(updatedUser));
+      let cachedRole: string | undefined;
+      try {
+        const cachedUserStr = localStorage.getItem('auth_user');
+        if (cachedUserStr) {
+          const cachedUser = JSON.parse(cachedUserStr);
+          cachedRole = cachedUser?.role;
+        }
+      } catch (error) {
+        console.warn('⚠️ [userService] Failed to parse cached user role while updating profile:', error);
+      }
+
+      const normalizedRole = normalizeRole(updatedUser.role ?? cachedRole);
+      const userToCache = { ...updatedUser, role: normalizedRole };
+
+      localStorage.setItem('auth_user', JSON.stringify(userToCache));
+      return userToCache;
     }
     
     return updatedUser;

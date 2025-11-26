@@ -84,12 +84,12 @@ export const VenueService = {
 
     const districtObj = await District.findOne({
       _id: districtId,
-      province: provinceId,
+      provinceId: provinceId,
     });
     if (!districtObj)
       throw new Error("District does not belong to this province");
 
-    const wardObj = await Ward.findOne({ _id: wardId, district: districtId });
+    const wardObj = await Ward.findOne({ _id: wardId, districtId: districtId });
     if (!wardObj) throw new Error("Ward does not belong to this district");
 
     const venue = new Venue({
@@ -118,7 +118,7 @@ export const VenueService = {
         const districtId = new Types.ObjectId(data.district);
         const districtObj = await District.findOne({
           _id: districtId,
-          province: provinceId,
+          provinceId: provinceId,
         });
         if (!districtObj)
           throw new Error("District does not belong to this province");
@@ -128,7 +128,7 @@ export const VenueService = {
           const wardId = new Types.ObjectId(data.ward);
           const wardObj = await Ward.findOne({
             _id: wardId,
-            district: districtId,
+          provinceIdId: districtId,
           });
           if (!wardObj)
             throw new Error("Ward does not belong to this district");

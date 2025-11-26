@@ -1,4 +1,5 @@
 import { createVerificationTemplate } from "../email/templates/verification.template";
+import { createPasswordResetOtpTemplate } from "../email/templates/passwordResetOtp.template";
 import { generateToken } from "../utils/jwt/jwtUtil";
 import { ENV } from "../configs/env";
 import nodemailer from "nodemailer";
@@ -61,6 +62,24 @@ export const EmailService = {
       user.email,
       "Verify your email address",
       emailTemplate
+    );
+  },
+
+  async sendPasswordResetOtp(
+    email: string,
+    otp: string,
+    name?: string,
+    expiresInMinutes = 10
+  ) {
+    const template = createPasswordResetOtpTemplate(
+      otp,
+      name || email,
+      expiresInMinutes
+    );
+    await this.sendEmail(
+      email,
+      "Your password reset code",
+      template
     );
   },
 };
