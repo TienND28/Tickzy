@@ -7,7 +7,7 @@ import { LoginDto, RegisterDto } from "../../dtos/auth.dto";
 import { SendOtpDto, VerifyOtpDto, ResetPasswordDto } from "../../dtos/passwordReset.dto";
 import { validateInput } from "../../utils/validation/validateInput";
 import { ENV } from "../../configs/env";
-import { SessionService } from "../../services/session.service";
+
 
 /** ────────────────────────────────
  *  Login Controller
@@ -117,7 +117,7 @@ export const logout = async (req: Request, res: Response) => {
         message: "Not logged in",
       });
 
-    await AuthService.logout(req, res); 
+    await AuthService.logout(req, res);
     return res.status(200).json({
       status: true,
       message: "Logout successful",
@@ -137,7 +137,7 @@ export const logout = async (req: Request, res: Response) => {
 
 export const getSessions = async (req: Request, res: Response) => {
   try {
-    const currentUser = req.user; 
+    const currentUser = req.user;
     if (!currentUser) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
