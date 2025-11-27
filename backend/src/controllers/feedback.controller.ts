@@ -2,6 +2,33 @@ import type { Request, Response } from "express";
 import { FeedbackService } from "../services/feedback.service";
 
 export const FeedbackController = {
+  async getEvents(req: Request, res: Response) {
+    try {
+      const userId = req.user?._id;
+
+      if (!userId) {
+        return res.status(401).json({
+          status: false,
+          message: "Unauthorized",
+        });
+      }
+
+      const events = await FeedbackService.getEventsForFeedback(String(userId));
+
+      return res.status(200).json({
+        status: true,
+        message: "Events retrieved successfully",
+        data: events,
+      });
+    } catch (error: any) {
+      console.error("Get events for feedback error:", error);
+      return res.status(400).json({
+        status: false,
+        message: error.message || "Failed to get events",
+      });
+    }
+  },
+
   async create(req: Request, res: Response) {
     try {
       const userId = req.user?._id;
@@ -13,13 +40,15 @@ export const FeedbackController = {
         });
       }
 
-      const { eventId, comment } = req.body;
+      const { eventId } = req.params;
       if (!eventId || typeof eventId !== "string") {
         return res.status(400).json({
           status: false,
           message: "Event ID is required",
         });
       }
+
+      const { comment } = req.body;
 
       if (!comment || typeof comment !== "string") {
         return res.status(400).json({
