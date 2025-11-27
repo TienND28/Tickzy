@@ -16,7 +16,7 @@ const PasswordResetSchema = new Schema<IPasswordReset>(
   {
     email: { type: String, required: true, lowercase: true, index: true },
     otpHash: { type: String, required: true },
-    otpExpiresAt: { type: Date, required: true },
+    otpExpiresAt: { type: Date, required: true, index: true },
     attempts: { type: Number, default: 0 },
     verified: { type: Boolean, default: false },
     resetToken: { type: String, default: null },
