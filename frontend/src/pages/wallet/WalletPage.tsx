@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAppSelector } from "../../hooks/reduxHooks";
 import { Wallet, ArrowDownCircle, ArrowUpCircle, History, Plus, TrendingUp, CreditCard, Eye, EyeOff, RefreshCw } from "lucide-react";
 import walletService, { WalletInfo } from "../../services/walletService";
@@ -15,6 +16,7 @@ interface Transaction {
 
 const MIN_DEPOSIT = 10000;
 const MAX_DEPOSIT = 100000000;
+const PENDING_ORDER_CODE_KEY = "wallet_pending_order_code";
 
 const normalizeTransactionStatus = (raw?: string): Transaction["status"] => {
   const status = raw?.toLowerCase();
@@ -25,6 +27,8 @@ const normalizeTransactionStatus = (raw?: string): Transaction["status"] => {
 };
 
 const WalletPage: React.FC = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
   const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
   const [activeTab, setActiveTab] = useState<"deposit" | "withdraw" | "history">("deposit");
   const [depositAmount, setDepositAmount] = useState<string>("");
@@ -48,6 +52,25 @@ const WalletPage: React.FC = () => {
   const [isAutoPolling, setIsAutoPolling] = useState(false);
   const [isCheckingStatus, setIsCheckingStatus] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  useEffect(() => {
+    const savedOrderCode = localStorage.getItem(PENDING_ORDER_CODE_KEY);
+    if (savedOrderCode) {
+      setPendingOrderCode(savedOrderCode);
+      setDepositFeedback({
+        type: "info",
+        message: "Đang tiếp tục theo dõi giao dịch PayOS trước đó. Vui lòng chờ trong giây lát.",
+      });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (pendingOrderCode) {
+      localStorage.setItem(PENDING_ORDER_CODE_KEY, pendingOrderCode);
+    } else {
+      localStorage.removeItem(PENDING_ORDER_CODE_KEY);
+    }
+  }, [pendingOrderCode]);
+
 
   useEffect(() => {
     setImageError(false);
@@ -106,6 +129,19 @@ const WalletPage: React.FC = () => {
     [refreshWalletInfo]
   );
 
+  const checkStatusForOrderCode = useCallback(
+    async (orderCode: string) => {
+      const result = await walletService.checkDepositStatus(orderCode);
+      if (!result.found) {
+        return { found: false } as const;
+      }
+      const normalizedStatus = normalizeTransactionStatus(result.status || result.transaction?.status);
+      const handled = await handleNormalizedStatus(normalizedStatus);
+      return { found: true, normalizedStatus, handled } as const;
+    },
+    [handleNormalizedStatus]
+  );
+
   useEffect(() => {
     refreshWalletInfo();
   }, [refreshWalletInfo]);
@@ -137,11 +173,9 @@ const WalletPage: React.FC = () => {
     const checkStatus = async () => {
       if (stopped || !pendingOrderCode) return;
       try {
-        const result = await walletService.checkDepositStatus(pendingOrderCode);
-        if (result.found) {
-          const normalizedStatus = normalizeTransactionStatus(result.status || result.transaction?.status);
-          const done = await handleNormalizedStatus(normalizedStatus);
-          if (done) {
+        const result = await checkStatusForOrderCode(pendingOrderCode);
+        if (result?.found) {
+          if (result.handled) {
             stopped = true;
             return;
           }
@@ -165,7 +199,50 @@ const WalletPage: React.FC = () => {
       clearInterval(poll);
       setIsAutoPolling(false);
     };
-  }, [pendingOrderCode, handleNormalizedStatus]);
+  }, [pendingOrderCode, checkStatusForOrderCode]);
+
+  useEffect(() => {
+    if (!location.search) return;
+    const params = new URLSearchParams(location.search);
+    const returnOrderCode = params.get("orderCode") || params.get("order");
+    if (!returnOrderCode) return;
+
+    const rawStatus = params.get("status") || params.get("code");
+    const loweredStatus = rawStatus?.toLowerCase();
+
+    const cleanPayOSParams = () => {
+      const nextParams = new URLSearchParams(location.search);
+      ["orderCode", "order", "status", "code", "id", "message"].forEach((key) => nextParams.delete(key));
+      const search = nextParams.toString();
+      navigate({ pathname: location.pathname, search: search ? `?${search}` : "" }, { replace: true });
+    };
+
+    setPendingOrderCode(returnOrderCode);
+    setStatusMessage(null);
+
+    if (loweredStatus === "cancelled" || loweredStatus === "canceled") {
+      setDepositFeedback({
+        type: "error",
+        message: "Bạn đã hủy thanh toán trên PayOS. Số dư ví không thay đổi.",
+      });
+      cleanPayOSParams();
+      return;
+    }
+
+    setDepositFeedback({
+      type: "info",
+      message: "PayOS đã chuyển bạn về ví. Đang xác minh trạng thái giao dịch...",
+    });
+
+    checkStatusForOrderCode(returnOrderCode)
+      .catch((error: any) => {
+        console.warn("[WalletPage] Failed to verify PayOS return:", error);
+        setStatusMessage(error?.message || "Không thể xác minh giao dịch ngay lúc này. Vui lòng thử lại sau.");
+      })
+      .finally(() => {
+        cleanPayOSParams();
+      });
+  }, [location.pathname, location.search, navigate, checkStatusForOrderCode]);
 
   const handleDeposit = async () => {
     setDepositFeedback(null);
@@ -221,27 +298,23 @@ const WalletPage: React.FC = () => {
     }
   };
 
-  const handleManualStatusCheck = async () => {
+  const handleManualStatusCheck = useCallback(async () => {
     if (!pendingOrderCode) return;
     setIsCheckingStatus(true);
     setStatusMessage(null);
     try {
-      const result = await walletService.checkDepositStatus(pendingOrderCode);
-      if (!result.found) {
+      const result = await checkStatusForOrderCode(pendingOrderCode);
+      if (!result?.found) {
         setStatusMessage("Không tìm thấy giao dịch với mã PayOS hiện tại. Vui lòng chờ thêm hoặc tạo lại yêu cầu.");
-      } else {
-        const normalizedStatus = normalizeTransactionStatus(result.status || result.transaction?.status);
-        const done = await handleNormalizedStatus(normalizedStatus);
-        if (!done) {
-          setStatusMessage("PayOS vẫn đang xử lý. Hãy thử lại sau ít phút.");
-        }
+      } else if (!result.handled) {
+        setStatusMessage("PayOS vẫn đang xử lý. Hãy thử lại sau ít phút.");
       }
     } catch (error: any) {
       setStatusMessage(error?.message || "Không thể kiểm tra trạng thái lúc này.");
     } finally {
       setIsCheckingStatus(false);
     }
-  };
+  }, [pendingOrderCode, checkStatusForOrderCode]);
 
   const handleWithdraw = () => {
     if (!withdrawAmount || parseFloat(withdrawAmount) <= 0) {
