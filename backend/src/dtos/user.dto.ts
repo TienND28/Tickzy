@@ -1,4 +1,12 @@
-import { IsOptional, IsString, IsUrl, Length, Matches, IsIn, IsDateString } from "class-validator";
+import {
+  IsOptional,
+  IsString,
+  Length,
+  Matches,
+  IsIn,
+  IsDateString,
+  IsEnum,
+} from "class-validator";
 
 export class UpdateProfileDto {
   @IsOptional()
@@ -14,7 +22,7 @@ export class UpdateProfileDto {
   phone?: string;
 
   @IsOptional()
-  @IsUrl({}, { message: "Avatar must be a valid URL" })
+  @IsString()
   avatar?: string | null;
 
   @IsOptional()
@@ -26,4 +34,14 @@ export class UpdateProfileDto {
   @IsOptional()
   @IsDateString({}, { message: "Birthday must be a valid date (YYYY-MM-DD)" })
   birthday?: Date; // ISO format: "2001-04-15"
+}
+
+export type UserRole = "admin" | "organizer" | "attendee";
+
+export class UpdateUserRoleDto {
+  @IsString()
+  @IsEnum(["admin", "organizer", "attendee"], {
+    message: "Role must be one of the following: admin, organizer, attendee",
+  })
+  role!: UserRole;
 }
