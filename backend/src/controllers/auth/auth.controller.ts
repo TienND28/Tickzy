@@ -2,12 +2,11 @@ import { EmailService } from "../../services/email.service";
 import type { Request, Response } from "express";
 import { AuthService } from "../../services/auth.service";
 import { PasswordResetService } from "../../services/passwordReset.service";
-import { SessionService } from "../../services/session.service";
 import { LoginDto, RegisterDto } from "../../dtos/auth.dto";
+import { SessionService } from "../../services/session.service";
 import { SendOtpDto, VerifyOtpDto, ResetPasswordDto } from "../../dtos/passwordReset.dto";
 import { validateInput } from "../../utils/validation/validateInput";
 import { ENV } from "../../configs/env";
-import { SessionService } from "../../services/session.service";
 
 /** ────────────────────────────────
  *  Login Controller
