@@ -53,7 +53,7 @@ const NotificationManagement: React.FC = () => {
     target: 'all' as 'all' | 'organizer' | 'attendee', // Hardcoded target options
     selectedUsers: [] as string[],
   });
-  const [contentImages, setContentImages] = useState<ImageFile[]>([]); // Images for content textarea
+  const [contentImages, setContentImages] = useState<ImageFile[]>([]); // Images for content textarea (will be used as main image)
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const contentImageInputRef = useRef<HTMLInputElement>(null); // For image upload from content textarea
 
@@ -287,11 +287,15 @@ const NotificationManagement: React.FC = () => {
     
     setLoading(true);
     try {
+      // Get first image from contentImages as main image
+      const mainImageFile = contentImages.length > 0 ? contentImages[0].file : undefined;
+      
       await createNotification({
         title: form.title,
         content: form.content,
         type: typeIdToUse, // Use default type
         target: targetObj._id, // Use target ID from key
+        image: mainImageFile || undefined, // Pass first image file from contentImages
       });
       
       // Reload notifications to get the new one
@@ -312,6 +316,7 @@ const NotificationManagement: React.FC = () => {
           _id: notif._id,
           title: notif.title,
           content: notif.content,
+          image: notif.image || undefined, // Include image URL from API
           type: typeof notif.type === 'object' ? (notif.type as any).key || 'info' : 'info',
           target: targetKey || 'all', // Use key instead of object
           recipients: notif.targetUsers || [],
@@ -331,7 +336,7 @@ const NotificationManagement: React.FC = () => {
     }
   };
 
-  // Handler for content image upload (from textarea)
+  // Handler for content image upload (from textarea) - This will be used as main image
   const handleContentImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
     if (!files || files.length === 0) return;
@@ -351,11 +356,21 @@ const NotificationManagement: React.FC = () => {
       return;
     }
 
-    // Thêm ảnh vào content images
+    // Chỉ cho phép 1 ảnh - thay thế ảnh cũ nếu có
     const id = `content-img-${Date.now()}-${Math.random()}`;
     const preview = URL.createObjectURL(file);
     
-    setContentImages(prev => [...prev, { id, file, preview }]);
+    // Cleanup old image preview if exists
+    if (contentImages.length > 0) {
+      contentImages.forEach(img => {
+        if (img.preview.startsWith('blob:')) {
+          URL.revokeObjectURL(img.preview);
+        }
+      });
+    }
+    
+    // Set new image (only one image allowed)
+    setContentImages([{ id, file, preview }]);
     
     // Clear error if successful
     setErrors(prev => {
@@ -379,6 +394,7 @@ const NotificationManagement: React.FC = () => {
       return prev.filter(img => img.id !== imageId);
     });
   };
+
 
 
   const getStatusBadge = (status: string) => {
@@ -425,6 +441,7 @@ const NotificationManagement: React.FC = () => {
           _id: notif._id,
           title: notif.title,
           content: notif.content,
+          image: notif.image || undefined, // Include image URL from API
           type: typeof notif.type === 'object' ? (notif.type as any).key || 'info' : 'info',
           target: targetKey || 'all', // Use key instead of object
           recipients: notif.targetUsers || [],
@@ -481,6 +498,7 @@ const NotificationManagement: React.FC = () => {
           _id: notif._id,
           title: notif.title,
           content: notif.content,
+          image: notif.image || undefined, // Include image URL from API
           type: typeof notif.type === 'object' ? (notif.type as any).key || 'info' : 'info',
           target: targetKey || 'all', // Use key instead of object
           recipients: notif.targetUsers || [],
@@ -795,6 +813,7 @@ const NotificationManagement: React.FC = () => {
                       <div className="select-arrow">▼</div>
                     </div>
                   </div>
+
                 </div>
 
                 {/* Cột Phải (60%) - Nội dung */}

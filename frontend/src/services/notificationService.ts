@@ -21,6 +21,7 @@ export interface Notification {
   target: NotificationTarget | string; // Can be populated object or just ID
   targetUsers?: string[];
   isActive?: boolean;
+  image?: string; // Image URL from Cloudinary
   createdAt: string;
   updatedAt: string;
 }
@@ -38,10 +39,12 @@ export interface CreateNotificationData {
   content: string;
   type: string; // NotificationType _id
   target: string; // NotificationTarget _id
+  image?: File | null; // Optional image file for upload
 }
 
 export interface UpdateNotificationData extends Partial<CreateNotificationData> {
   isActive?: boolean;
+  image?: File | null; // Optional image file for upload
 }
 
 export interface NotificationFilters {
@@ -187,22 +190,46 @@ export const getNotificationById = async (id: string): Promise<Notification> => 
 /**
  * Tạo notification mới
  * POST /api/notifications/
+ * Hỗ trợ upload hình ảnh qua FormData
  */
 export const createNotification = async (
   notificationData: CreateNotificationData
 ): Promise<Notification> => {
   try {
-    const response = await axiosClient.post('/api/notifications/', notificationData);
-    const data = response.data;
-    
-    // Backend có thể trả về object trực tiếp hoặc wrapped
-    if (data._id || data.id) {
+    // Nếu có file image, sử dụng FormData
+    if (notificationData.image instanceof File) {
+      const formData = new FormData();
+      formData.append('title', notificationData.title);
+      formData.append('content', notificationData.content);
+      formData.append('type', notificationData.type);
+      formData.append('target', notificationData.target);
+      formData.append('image', notificationData.image);
+
+      const response = await axiosClient.post('/api/notifications/', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      
+      const data = response.data;
+      if (data._id || data.id) {
+        return data;
+      } else if (data.data) {
+        return data.data;
+      }
       return data;
-    } else if (data.data) {
-      return data.data;
+    } else {
+      // Không có file, gửi JSON bình thường
+      const response = await axiosClient.post('/api/notifications/', notificationData);
+      const data = response.data;
+      
+      if (data._id || data.id) {
+        return data;
+      } else if (data.data) {
+        return data.data;
+      }
+      return data;
     }
-    
-    return data;
   } catch (error: any) {
     console.error('Create notification error:', error);
     throw new Error(error.response?.data?.message || 'Không thể tạo thông báo');
@@ -212,23 +239,61 @@ export const createNotification = async (
 /**
  * Cập nhật notification
  * PUT /api/notifications/:id
+ * Hỗ trợ upload hình ảnh qua FormData
  */
 export const updateNotification = async (
   id: string,
   notificationData: UpdateNotificationData
 ): Promise<Notification> => {
   try {
-    const response = await axiosClient.put(`/api/notifications/${id}`, notificationData);
-    const data = response.data;
-    
-    // Backend có thể trả về object trực tiếp hoặc wrapped
-    if (data._id || data.id) {
+    // Nếu có file image, sử dụng FormData
+    if (notificationData.image instanceof File) {
+      const formData = new FormData();
+      
+      // Chỉ append các field có giá trị
+      if (notificationData.title !== undefined) {
+        formData.append('title', notificationData.title);
+      }
+      if (notificationData.content !== undefined) {
+        formData.append('content', notificationData.content);
+      }
+      if (notificationData.type !== undefined) {
+        formData.append('type', notificationData.type);
+      }
+      if (notificationData.target !== undefined) {
+        formData.append('target', notificationData.target);
+      }
+      if (notificationData.isActive !== undefined) {
+        formData.append('isActive', notificationData.isActive.toString());
+      }
+      
+      formData.append('image', notificationData.image);
+
+      const response = await axiosClient.put(`/api/notifications/${id}`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      
+      const data = response.data;
+      if (data._id || data.id) {
+        return data;
+      } else if (data.data) {
+        return data.data;
+      }
       return data;
-    } else if (data.data) {
-      return data.data;
+    } else {
+      // Không có file, gửi JSON bình thường
+      const response = await axiosClient.put(`/api/notifications/${id}`, notificationData);
+      const data = response.data;
+      
+      if (data._id || data.id) {
+        return data;
+      } else if (data.data) {
+        return data.data;
+      }
+      return data;
     }
-    
-    return data;
   } catch (error: any) {
     console.error('Update notification error:', error);
     throw new Error(error.response?.data?.message || 'Không thể cập nhật thông báo');
