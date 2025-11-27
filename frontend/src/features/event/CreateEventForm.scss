@@ -36,14 +36,14 @@
         .logo-box {
           width: 50px;
           height: 50px;
-          background: #10b981;
+          background: #000000;
           border-radius: 8px;
           display: flex;
           flex-direction: column;
           align-items: center;
           justify-content: center;
           padding: 0.5rem;
-          box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
           flex-shrink: 0;
 
           .logo-text {
@@ -58,7 +58,7 @@
         .sidebar-title {
           font-size: 1.5rem;
           font-weight: 700;
-          color: #10b981;
+          color: #000000;
           margin: 0;
         }
       }
@@ -112,8 +112,8 @@
         }
 
         &.active {
-          background: rgba(16, 185, 129, 0.1);
-          border-left: 3px solid #10b981;
+          background: rgba(0, 0, 0, 0.1);
+          border-left: 3px solid #000000;
           padding-left: calc(1rem - 3px);
         }
       }
@@ -204,7 +204,7 @@
       gap: 1rem;
 
       .btn-create-event {
-        background: #10b981;
+        background: #000000;
         color: #fff;
         border: none;
         padding: 0.75rem 1.5rem;
@@ -217,7 +217,7 @@
         transition: background 0.2s;
 
         &:hover {
-          background: #059669;
+          background: #1a1a1a;
         }
       }
 
@@ -335,7 +335,7 @@
         width: 28px;
         height: 28px;
         border-radius: 50%;
-        background: #10b981;
+        background: #000000;
         color: #fff;
         display: flex;
         align-items: center;
@@ -352,7 +352,7 @@
         color: #000;
 
         .step-number {
-          background: #10b981;
+          background: #000000;
           color: #fff;
         }
 
@@ -366,7 +366,7 @@
             left: 0;
             width: 100%;
             height: 2px;
-            background: #10b981;
+            background: #000000;
           }
         }
       }
@@ -382,7 +382,7 @@
           color: #000;
           
           .step-number {
-            background: #10b981;
+            background: #000000;
             color: #fff;
             transform: scale(1.1);
           }
@@ -453,7 +453,7 @@
         gap: 0.75rem;
 
         .section-icon {
-          color: #10b981;
+          color: #000000;
           flex-shrink: 0;
         }
 
@@ -481,7 +481,7 @@
       }
 
       .link-text {
-        color: #10b981;
+        color: #000000;
         text-decoration: none;
         font-size: 0.9rem;
 
@@ -563,7 +563,7 @@
         pointer-events: auto;
 
         svg {
-          color: #10b981;
+          color: #000000;
           margin-bottom: 1rem;
         }
 
@@ -709,7 +709,7 @@
 
     &:focus {
       outline: none;
-      border-color: #10b981;
+      border-color: #000000;
       color: #000 !important;
     }
 
@@ -780,7 +780,7 @@
         width: 20px;
         height: 20px;
         cursor: pointer;
-        accent-color: #10b981;
+        accent-color: #000000;
       }
 
       .radio-label {
@@ -814,7 +814,7 @@
 
       &:hover,
       &:focus {
-        border-color: #10b981;
+        border-color: #000000;
       }
       
       &.error:hover,
@@ -881,7 +881,7 @@
           transition: border-color 0.2s;
 
           &:focus {
-            border-color: #10b981;
+            border-color: #000000;
           }
 
           &::placeholder {
@@ -1184,7 +1184,7 @@
         }
 
         svg {
-          color: #10b981;
+          color: #000000;
           flex-shrink: 0;
         }
 
@@ -1346,7 +1346,7 @@
     }
 
     .btn-primary {
-      background: #10b981;
+      background: #000000;
       border: none;
       color: #fff;
       padding: 0.75rem 2rem;
@@ -1357,7 +1357,7 @@
       transition: background 0.2s;
 
       &:hover:not(:disabled) {
-        background: #059669;
+        background: #1a1a1a;
       }
 
       &:disabled {
@@ -1551,11 +1551,11 @@
         gap: 0.75rem;
         font-size: 1.2rem;
         font-weight: 600;
-        color: #10b981;
+        color: #000000;
         margin: 0 0 0.5rem 0;
 
         svg {
-          color: #10b981;
+          color: #000000;
         }
       }
 
@@ -1583,15 +1583,15 @@
         transition: all 0.2s;
 
         &:hover {
-          border-color: #10b981;
+          border-color: #000000;
           transform: translateY(-2px);
-          box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
         }
 
         .position-preview {
           width: 64px;
           height: 64px;
-          background: rgba(16, 185, 129, 0.1);
+          background: rgba(0, 0, 0, 0.1);
           border-radius: 50%;
           display: flex;
           align-items: center;
@@ -1599,7 +1599,7 @@
           margin-bottom: 1rem;
 
           svg {
-            color: #10b981;
+            color: #000000;
           }
         }
 
@@ -1628,7 +1628,7 @@
       justify-content: flex-end;
 
       .btn-primary {
-        background: #10b981;
+        background: #000000;
         border: none;
         color: #fff;
         padding: 0.75rem 2rem;
@@ -1638,7 +1638,7 @@
         transition: background 0.2s;
 
         &:hover {
-          background: #059669;
+          background: #1a1a1a;
         }
       }
     }
@@ -1710,7 +1710,7 @@
           transition: all 0.2s;
 
           &:hover {
-            border-color: #10b981;
+            border-color: #000000;
             background: #f9fafb;
           }
 
@@ -1771,7 +1771,7 @@
       box-sizing: border-box;
 
       &.valid {
-        border-color: #10b981; // Green border when all info is filled
+        border-color: #000000; // Green border when all info is filled
       }
 
       &.collapsed {
@@ -1906,7 +1906,7 @@
                 &:focus,
                 &.focused {
                   outline: none;
-                  border-color: #10b981;
+                  border-color: #000000;
                   border-width: 2px;
                 }
                 
@@ -2138,7 +2138,7 @@
           justify-content: center;
           gap: 0.5rem;
           padding: 0.75rem 1.5rem;
-          background: #10b981;
+          background: #000000;
           border: none;
           border-radius: 6px;
           color: #fff;
@@ -2150,7 +2150,7 @@
           margin-top: 1rem;
 
           &:hover:not(:disabled) {
-            background: #059669;
+            background: #1a1a1a;
             transform: translateY(-1px);
           }
 
@@ -2178,7 +2178,7 @@
         justify-content: center;
         gap: 0.5rem;
         padding: 0.75rem 1.5rem;
-        background: #10b981;
+        background: #000000;
         border: none;
         border-radius: 6px;
         color: #fff;
@@ -2189,7 +2189,7 @@
         margin-bottom: 1.5rem;
 
         &:hover:not(:disabled) {
-          background: #059669;
+          background: #1a1a1a;
           transform: translateY(-1px);
         }
 
@@ -2208,7 +2208,7 @@
       .showtimes-table-container {
         margin-top: 1.5rem;
         background: #252525;
-        border: 1px solid #10b981;
+        border: 1px solid #000000;
         border-radius: 8px;
         overflow: hidden;
 
@@ -2273,7 +2273,7 @@
                   .ticket-type-badge {
                     display: inline-block;
                     padding: 0.25rem 0.75rem;
-                    background: #10b981;
+                    background: #000000;
                     color: #fff;
                     border-radius: 4px;
                     font-size: 0.85rem;
@@ -2304,10 +2304,10 @@
                   }
 
                   .showtime-edit-btn {
-                    color: #10b981;
+                    color: #000000;
 
                     &:hover {
-                      background: rgba(16, 185, 129, 0.1);
+                      background: rgba(0, 0, 0, 0.1);
                     }
                   }
 
@@ -2337,7 +2337,7 @@
     transition: all 0.3s ease;
 
     &.valid {
-      border-color: #10b981;
+      border-color: #000000;
     }
 
     &.collapsed {
@@ -2429,7 +2429,7 @@
         align-items: center;
         gap: 0.5rem;
         padding: 0.75rem 1.5rem;
-        background: #10b981;
+        background: #000000;
         border: none;
         border-radius: 6px;
         color: #fff;
@@ -2440,7 +2440,7 @@
         margin-bottom: 1.5rem;
 
         &:hover:not(:disabled) {
-          background: #059669;
+          background: #1a1a1a;
           transform: translateY(-1px);
         }
 
@@ -2467,7 +2467,7 @@
           align-items: center;
           gap: 0.5rem;
           padding: 0.75rem 1.5rem;
-          background: #10b981;
+          background: #000000;
           border: none;
           border-radius: 6px;
           color: #fff;
@@ -2477,7 +2477,7 @@
           transition: all 0.2s;
 
           &:hover {
-            background: #059669;
+            background: #1a1a1a;
             transform: translateY(-1px);
           }
         }
@@ -2495,10 +2495,10 @@
     transition: all 0.3s ease;
 
     &.valid {
-      border: 2px solid #10b981;
+      border: 2px solid #000000;
       
       &.collapsed {
-        border: 2px solid #10b981;
+        border: 2px solid #000000;
       }
     }
 
@@ -2592,7 +2592,7 @@
             &:focus,
             &.focused {
               outline: none;
-              border-color: #10b981;
+              border-color: #000000;
               border-width: 2px;
             }
             
@@ -2794,7 +2794,7 @@
                           background: transparent;
                           color: #fff;
                           font-weight: 600;
-                          border: 2px solid #10b981 !important;
+                          border: 2px solid #000000 !important;
                           box-sizing: border-box;
                         }
 
@@ -3035,10 +3035,10 @@
                     }
 
                     &.today {
-                      background: rgba(16, 185, 129, 0.1);
+                      background: rgba(0, 0, 0, 0.1);
                       font-weight: 600;
-                      color: #10b981;
-                      border-color: rgba(16, 185, 129, 0.3);
+                      color: #000000;
+                      border-color: rgba(0, 0, 0, 0.3);
                       
                       // Không áp dụng nếu là past-date
                       &.past-date {
@@ -3050,10 +3050,10 @@
                     }
 
                     &.selected {
-                      background: #10b981;
+                      background: #000000;
                       color: #fff;
                       font-weight: 600;
-                      border: 2px solid #10b981 !important;
+                      border: 2px solid #000000 !important;
                       box-sizing: border-box;
                       
                       // Không áp dụng nếu là past-date
@@ -3172,7 +3172,7 @@
                   border-radius: 4px;
 
                   &.selected {
-                    background: #10b981;
+                    background: #000000;
                     color: #fff;
                     font-weight: 600;
                   }
@@ -3222,8 +3222,8 @@
                 transition: all 0.2s;
 
                 &:hover:not(:disabled) {
-                  border-color: #10b981;
-                  background: #10b981;
+                  border-color: #000000;
+                  background: #000000;
                   color: #fff;
                 }
 
@@ -3253,7 +3253,7 @@
       align-items: center;
       gap: 0.5rem;
       padding: 0.75rem 1.5rem;
-      background: #10b981;
+      background: #000000;
       border: none;
       border-radius: 6px;
       color: #fff;
@@ -3263,7 +3263,7 @@
       transition: all 0.2s;
 
       &:hover:not(:disabled) {
-        background: #059669;
+        background: #1a1a1a;
       }
 
       &:disabled {
@@ -3302,7 +3302,7 @@
         }
 
         .edit-ticket-btn {
-          background: #10b981;
+          background: #000000;
           border: none;
           color: #fff;
           padding: 0.5rem 1rem;
@@ -3311,7 +3311,7 @@
           font-size: 0.9rem;
 
           &:hover {
-            background: #059669;
+            background: #1a1a1a;
           }
         }
       }
@@ -3332,7 +3332,7 @@
       align-items: center;
       gap: 0.5rem;
       padding: 0.75rem 1.5rem;
-      background: #10b981;
+      background: #000000;
       border: none;
       border-radius: 6px;
       color: #fff;
@@ -3341,7 +3341,7 @@
       font-weight: 500;
 
       &:hover {
-        background: #059669;
+        background: #1a1a1a;
       }
     }
   }
@@ -3445,7 +3445,7 @@
 
         &:focus {
           outline: none;
-          border-color: #10b981;
+          border-color: #000000;
         }
 
         &::placeholder {
@@ -3508,7 +3508,7 @@
                 width: 18px;
                 height: 18px;
                 cursor: pointer;
-                accent-color: #10b981;
+                accent-color: #000000;
               }
             }
           }
@@ -3684,7 +3684,7 @@
             width: 18px;
             height: 18px;
             cursor: pointer;
-            accent-color: #10b981;
+            accent-color: #000000;
             flex-shrink: 0;
           }
 
@@ -3714,7 +3714,7 @@
         justify-content: center;
         gap: 0.5rem;
         padding: 0.75rem 1.5rem;
-        background: #10b981;
+        background: #000000;
         border: none;
         border-radius: 6px;
         color: #fff;
@@ -3726,7 +3726,7 @@
         width: 100%;
 
         &:hover {
-          background: #059669;
+          background: #1a1a1a;
         }
 
         svg {
@@ -3767,12 +3767,12 @@
           transition: all 0.2s;
 
           &:hover {
-            border-color: #10b981;
+            border-color: #000000;
             background: #f3f4f6;
           }
 
           svg {
-            color: #10b981;
+            color: #000000;
             margin-bottom: 0.5rem;
             width: 32px;
             height: 32px;
@@ -3858,7 +3858,7 @@
       justify-content: center;
 
       .btn-save {
-        background: #10b981;
+        background: #000000;
         border: none;
         color: #fff;
         padding: 0.75rem 3rem;
@@ -3870,7 +3870,7 @@
         transition: background 0.2s;
 
         &:hover {
-          background: #059669;
+          background: #1a1a1a;
         }
       }
     }
@@ -3890,7 +3890,7 @@
       justify-content: flex-end;
 
       .btn-create-event-date {
-        background: #10b981;
+        background: #000000;
         border: none;
         color: #fff;
         padding: 0.75rem 1.5rem;
@@ -3901,7 +3901,7 @@
         transition: all 0.2s;
 
         &:hover:not(:disabled) {
-          background: #059669;
+          background: #1a1a1a;
         }
 
         &:disabled {
@@ -4034,7 +4034,7 @@
               font-weight: 500;
 
               svg {
-                color: #10b981;
+                color: #000000;
               }
             }
 
@@ -4103,12 +4103,12 @@
           width: 48px;
           height: 48px;
           border-radius: 50%;
-          background: rgba(16, 185, 129, 0.1);
+          background: rgba(0, 0, 0, 0.1);
           display: flex;
           align-items: center;
           justify-content: center;
           flex-shrink: 0;
-          color: #10b981;
+          color: #000000;
         }
 
         .privacy-option-text {
@@ -4134,7 +4134,7 @@
           width: 24px;
           height: 24px;
           border-radius: 50%;
-          background: #10b981;
+          background: #000000;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -4154,8 +4154,8 @@
       }
 
       &.selected .privacy-option-content {
-        border-color: #10b981;
-        background: rgba(16, 185, 129, 0.05);
+        border-color: #000000;
+        background: rgba(0, 0, 0, 0.05);
       }
     }
   }
@@ -4185,7 +4185,7 @@
 
       &:focus {
         outline: none;
-        border-color: #10b981;
+        border-color: #000000;
       }
 
       &::placeholder {
@@ -4247,7 +4247,7 @@
       align-items: center;
       gap: 0.5rem;
       padding: 0.75rem 1.5rem;
-      background: #10b981;
+      background: #000000;
       border: none;
       border-radius: 6px;
       color: #fff;
@@ -4257,7 +4257,7 @@
       width: 100%;
 
       &:hover {
-        background: #059669;
+        background: #1a1a1a;
       }
     }
 
@@ -4270,7 +4270,7 @@
         align-items: center;
         gap: 0.5rem;
         padding: 0.75rem 1.5rem;
-        background: #10b981;
+        background: #000000;
         border: none;
         border-radius: 6px;
         color: #fff;
@@ -4280,7 +4280,7 @@
         transition: all 0.2s;
 
         &:hover {
-          background: #059669;
+          background: #1a1a1a;
         }
       }
 
@@ -4394,7 +4394,7 @@
     }
 
     .modal-action-btn {
-      background: #10b981;
+      background: #000000;
       color: #fff;
       border: none;
       padding: 0.875rem 2rem;
@@ -4406,7 +4406,7 @@
       width: 100%;
 
       &:hover {
-        background: #059669;
+        background: #1a1a1a;
       }
     }
   }
@@ -4429,7 +4429,7 @@
       align-items: center;
       gap: 0.5rem;
       padding: 0.75rem 1.5rem;
-      background: #10b981;
+      background: #000000;
       border: none;
       border-radius: 6px;
       color: #fff;
@@ -4439,7 +4439,7 @@
       transition: all 0.2s;
 
       &:hover:not(:disabled) {
-        background: #059669;
+        background: #1a1a1a;
       }
 
       &:disabled {
@@ -4478,7 +4478,7 @@
         }
 
         .edit-ticket-btn {
-          background: #10b981;
+          background: #000000;
           border: none;
           color: #fff;
           padding: 0.5rem 1rem;
@@ -4487,7 +4487,7 @@
           font-size: 0.9rem;
 
           &:hover {
-            background: #059669;
+            background: #1a1a1a;
           }
         }
       }
@@ -4596,7 +4596,7 @@
             &:focus,
             &.focused {
               outline: none;
-              border-color: #10b981;
+              border-color: #000000;
               border-width: 2px;
             }
             
@@ -4798,7 +4798,7 @@
                           background: transparent;
                           color: #fff;
                           font-weight: 600;
-                          border: 2px solid #10b981 !important;
+                          border: 2px solid #000000 !important;
                           box-sizing: border-box;
                         }
 
@@ -5035,10 +5035,10 @@
                     }
 
                     &.today {
-                      background: rgba(16, 185, 129, 0.1);
+                      background: rgba(0, 0, 0, 0.1);
                       font-weight: 600;
-                      color: #10b981;
-                      border-color: rgba(16, 185, 129, 0.3);
+                      color: #000000;
+                      border-color: rgba(0, 0, 0, 0.3);
                       
                       // Không áp dụng nếu là past-date
                       &.past-date {
@@ -5050,10 +5050,10 @@
                     }
 
                     &.selected {
-                      background: #10b981;
+                      background: #000000;
                       color: #fff;
                       font-weight: 600;
-                      border: 2px solid #10b981 !important;
+                      border: 2px solid #000000 !important;
                       box-sizing: border-box;
                       
                       // Không áp dụng nếu là past-date
@@ -5172,7 +5172,7 @@
                   border-radius: 4px;
 
                   &.selected {
-                    background: #10b981;
+                    background: #000000;
                     color: #fff;
                     font-weight: 600;
                   }
@@ -5222,8 +5222,8 @@
                 transition: all 0.2s;
 
                 &:hover:not(:disabled) {
-                  border-color: #10b981;
-                  background: #10b981;
+                  border-color: #000000;
+                  background: #000000;
                   color: #fff;
                 }
 
@@ -5253,7 +5253,7 @@
       align-items: center;
       gap: 0.5rem;
       padding: 0.75rem 1.5rem;
-      background: #10b981;
+      background: #000000;
       border: none;
       border-radius: 6px;
       color: #fff;
@@ -5263,7 +5263,7 @@
       transition: all 0.2s;
 
       &:hover:not(:disabled) {
-        background: #059669;
+        background: #1a1a1a;
       }
 
       &:disabled {
@@ -5302,7 +5302,7 @@
         }
 
         .edit-ticket-btn {
-          background: #10b981;
+          background: #000000;
           border: none;
           color: #fff;
           padding: 0.5rem 1rem;
@@ -5311,7 +5311,7 @@
           font-size: 0.9rem;
 
           &:hover {
-            background: #059669;
+            background: #1a1a1a;
           }
         }
       }
@@ -5332,7 +5332,7 @@
       align-items: center;
       gap: 0.5rem;
       padding: 0.75rem 1.5rem;
-      background: #10b981;
+      background: #000000;
       border: none;
       border-radius: 6px;
       color: #fff;
@@ -5341,7 +5341,7 @@
       font-weight: 500;
 
       &:hover {
-        background: #059669;
+        background: #1a1a1a;
       }
     }
   }
@@ -5445,7 +5445,7 @@
 
         &:focus {
           outline: none;
-          border-color: #10b981;
+          border-color: #000000;
         }
 
         &::placeholder {
@@ -5508,7 +5508,7 @@
                 width: 18px;
                 height: 18px;
                 cursor: pointer;
-                accent-color: #10b981;
+                accent-color: #000000;
               }
             }
           }
@@ -5684,7 +5684,7 @@
             width: 18px;
             height: 18px;
             cursor: pointer;
-            accent-color: #10b981;
+            accent-color: #000000;
             flex-shrink: 0;
           }
 
@@ -5714,7 +5714,7 @@
         justify-content: center;
         gap: 0.5rem;
         padding: 0.75rem 1.5rem;
-        background: #10b981;
+        background: #000000;
         border: none;
         border-radius: 6px;
         color: #fff;
@@ -5726,7 +5726,7 @@
         width: 100%;
 
         &:hover {
-          background: #059669;
+          background: #1a1a1a;
         }
 
         svg {
@@ -5767,12 +5767,12 @@
           transition: all 0.2s;
 
           &:hover {
-            border-color: #10b981;
+            border-color: #000000;
             background: #f3f4f6;
           }
 
           svg {
-            color: #10b981;
+            color: #000000;
             margin-bottom: 0.5rem;
             width: 32px;
             height: 32px;
@@ -5863,8 +5863,8 @@
 
         .btn-add-more {
           background: #ffffff;
-          border: 2px solid #10b981;
-          color: #10b981;
+          border: 2px solid #000000;
+          color: #000000;
           padding: 0.75rem 1.75rem;
           border-radius: 8px;
           font-size: 0.95rem;
@@ -5882,10 +5882,10 @@
           }
 
           &:hover {
-            background: #10b981;
+            background: #000000;
             color: #ffffff;
-            border-color: #10b981;
-            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+            border-color: #000000;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
             transform: translateY(-1px);
 
             svg {
@@ -5895,7 +5895,7 @@
 
           &:active {
             transform: translateY(0);
-            box-shadow: 0 2px 6px rgba(16, 185, 129, 0.2);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
           }
 
           span {
@@ -5904,7 +5904,7 @@
         }
 
         .btn-save {
-          background: #10b981;
+          background: #000000;
           border: none;
           color: #fff;
           padding: 0.75rem 2rem;
@@ -5914,17 +5914,17 @@
           cursor: pointer;
           transition: all 0.2s;
           min-width: 120px;
-          box-shadow: 0 2px 4px rgba(16, 185, 129, 0.2);
+          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 
           &:hover:not(:disabled) {
-            background: #059669;
-            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+            background: #1a1a1a;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
             transform: translateY(-1px);
           }
 
           &:active:not(:disabled) {
             transform: translateY(0);
-            box-shadow: 0 2px 6px rgba(16, 185, 129, 0.2);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
           }
 
           &:disabled {
@@ -5938,7 +5938,7 @@
       }
 
       .btn-save {
-        background: #10b981;
+        background: #000000;
         border: none;
         color: #fff;
         padding: 0.75rem 3rem;
@@ -5950,7 +5950,7 @@
         transition: background 0.2s;
 
         &:hover {
-          background: #059669;
+          background: #1a1a1a;
         }
       }
     }
@@ -5991,21 +5991,21 @@
 
           &:hover {
             background: #f0f9ff;
-            border-color: #10b981;
-            box-shadow: 0 2px 8px rgba(16, 185, 129, 0.1);
+            border-color: #000000;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
             transform: translateY(-1px);
           }
 
           &:active {
             transform: translateY(0);
-            box-shadow: 0 1px 4px rgba(16, 185, 129, 0.1);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
           }
 
           &.editing {
             background: #ecfdf5;
-            border-color: #10b981;
+            border-color: #000000;
             border-width: 2px;
-            box-shadow: 0 2px 8px rgba(16, 185, 129, 0.15);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
           }
 
           .created-ticket-info {
@@ -6028,7 +6028,7 @@
             }
 
             .created-ticket-price {
-              color: #10b981;
+              color: #000000;
               font-weight: 600;
               font-size: 0.9rem;
               margin-left: 0.5rem;
@@ -6080,7 +6080,7 @@
       justify-content: flex-end;
 
       .btn-create-event-date {
-        background: #10b981;
+        background: #000000;
         border: none;
         color: #fff;
         padding: 0.75rem 1.5rem;
@@ -6091,7 +6091,7 @@
         transition: all 0.2s;
 
         &:hover:not(:disabled) {
-          background: #059669;
+          background: #1a1a1a;
         }
 
         &:disabled {
@@ -6224,7 +6224,7 @@
               font-weight: 500;
 
               svg {
-                color: #10b981;
+                color: #000000;
               }
             }
 
@@ -6339,7 +6339,7 @@
           align-items: center;
           justify-content: center;
           flex-shrink: 0;
-          color: #10b981;
+          color: #000000;
           
           svg {
             width: 24px;
@@ -6382,7 +6382,7 @@
             width: 10px;
             height: 10px;
             border-radius: 50%;
-            background: #10b981;
+            background: #000000;
             opacity: 0;
             transition: opacity 0.2s;
           }
@@ -6400,8 +6400,8 @@
 
       input[type="radio"]:checked + .privacy-option-label .privacy-option-content {
         .privacy-option-radio {
-          border-color: #10b981;
-          background: #10b981;
+          border-color: #000000;
+          background: #000000;
 
           .radio-dot {
             opacity: 1;
@@ -6414,12 +6414,12 @@
       
       // Also handle when radio is checked via state
       &.selected .privacy-option-content {
-        border-color: #10b981;
-        background: rgba(16, 185, 129, 0.05);
+        border-color: #000000;
+        background: rgba(0, 0, 0, 0.05);
         
         .privacy-option-radio {
-          border-color: #10b981;
-          background: #10b981;
+          border-color: #000000;
+          background: #000000;
 
           .radio-dot {
             opacity: 1;
@@ -6459,7 +6459,7 @@
 
       &:focus {
         outline: none;
-        border-color: #10b981;
+        border-color: #000000;
       }
 
       &::placeholder {
@@ -6755,7 +6755,7 @@
             &.selected {
               background: #fff !important; // White background
               color: #000 !important; // Màu đen cho ngày được chọn
-              border: 2px solid #10b981 !important; // Green border for selected
+              border: 2px solid #000000 !important; // Black border for selected
               font-weight: 600 !important;
               cursor: pointer !important;
             }
@@ -6856,7 +6856,7 @@
           z-index: 2 !important;
 
           &.selected {
-            background: #10b981 !important; // Green background when selected
+            background: #000000 !important; // Black background when selected
             color: #fff !important; // White text when selected
             font-weight: 600 !important;
           }
@@ -6898,7 +6898,7 @@
       .ok-btn {
         font-size: 0.8rem !important;
         padding: 0.35rem 1rem !important;
-        background: #059669 !important; // Dark green background
+        background: #1a1a1a !important; // Dark background
         border: none !important;
         color: #fff !important; // White text
         border-radius: 4px !important; // Rounded button
@@ -6906,7 +6906,7 @@
         transition: all 0.2s !important;
 
         &:hover {
-          background: #047857 !important; // Darker green on hover
+          background: #000000 !important; // Black on hover
         }
       }
     }
@@ -6952,7 +6952,7 @@
     width: 80px;
     height: 80px;
     border-radius: 50%;
-    background: #10b981;
+            background: #000000;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -6968,7 +6968,7 @@
   .success-modal-title {
     font-size: 1.5rem;
     font-weight: 600;
-    color: #10b981;
+    color: #000000;
     margin: 0 0 1rem 0;
     line-height: 1.4;
   }
@@ -6991,7 +6991,7 @@
   .btn-view-details {
     flex: 1;
     padding: 0.75rem 1.5rem;
-    background: #10b981;
+            background: #000000;
     color: #fff;
     border: none;
     border-radius: 8px;
@@ -7001,9 +7001,9 @@
     transition: all 0.2s ease;
 
     &:hover {
-      background: #059669;
+      background: #1a1a1a;
       transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
     }
 
     &:active {
@@ -7121,7 +7121,7 @@
       left: 0;
       right: 0;
       height: 4px;
-      background: linear-gradient(90deg, #3b82f6, #10b981, #f59e0b);
+      background: linear-gradient(90deg, #3b82f6, #000000, #f59e0b);
     }
   }
 
@@ -7256,24 +7256,24 @@
     }
 
     &.save-btn {
-      background: linear-gradient(135deg, #10b981 0%, #059669 50%, #047857 100%);
+      background: linear-gradient(135deg, #000000 0%, #1a1a1a 50%, #0a0a0a 100%);
       color: #fff;
-      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35),
-                  0 2px 8px rgba(16, 185, 129, 0.2),
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35),
+                  0 2px 8px rgba(0, 0, 0, 0.2),
                   inset 0 1px 0 rgba(255, 255, 255, 0.2);
 
       &:hover {
-        background: linear-gradient(135deg, #059669 0%, #047857 50%, #065f46 100%);
+        background: linear-gradient(135deg, #1a1a1a 0%, #0a0a0a 50%, #000000 100%);
         transform: translateY(-3px) scale(1.02);
-        box-shadow: 0 12px 32px rgba(16, 185, 129, 0.45),
-                    0 4px 12px rgba(16, 185, 129, 0.3),
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45),
+                    0 4px 12px rgba(0, 0, 0, 0.3),
                     inset 0 1px 0 rgba(255, 255, 255, 0.3);
       }
 
       &:active {
         transform: translateY(-1px) scale(0.98);
-        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35),
-                    0 1px 4px rgba(16, 185, 129, 0.2),
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35),
+                    0 1px 4px rgba(0, 0, 0, 0.2),
                     inset 0 1px 0 rgba(255, 255, 255, 0.2);
       }
     }
