@@ -133,6 +133,7 @@ const NotificationManagement: React.FC = () => {
             _id: notif._id,
             title: notif.title,
             content: notif.content,
+            image: notif.image || undefined, // Include image URL from API
             type: typeof notif.type === 'object' ? (notif.type as any).key || 'info' : 'info',
             target: targetKey || 'all', // Use key instead of object
             recipients: notif.targetUsers || [],
@@ -623,11 +624,16 @@ const NotificationManagement: React.FC = () => {
                         <img 
                           src={notification.image} 
                           alt={notification.title}
+                          referrerPolicy="no-referrer"
                           onError={(e) => {
                             const target = e.currentTarget as HTMLImageElement;
+                            console.error('Image load error:', target.src);
                             if (target.src.indexOf('/Logo.png') === -1) {
                               target.src = '/Logo.png';
                             }
+                          }}
+                          onLoad={() => {
+                            console.log('Image loaded successfully:', notification.image);
                           }}
                         />
                       </div>
@@ -967,11 +973,16 @@ const NotificationManagement: React.FC = () => {
                         <img 
                           src={selectedNotification.image} 
                           alt={selectedNotification.title}
+                          referrerPolicy="no-referrer"
                           onError={(e) => {
                             const target = e.currentTarget as HTMLImageElement;
+                            console.error('Image load error:', target.src);
                             if (target.src.indexOf('/Logo.png') === -1) {
                               target.src = '/Logo.png';
                             }
+                          }}
+                          onLoad={() => {
+                            console.log('Image loaded successfully:', selectedNotification.image);
                           }}
                         />
                       </div>

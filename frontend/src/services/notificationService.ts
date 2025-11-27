@@ -212,6 +212,8 @@ export const createNotification = async (
       });
       
       const data = response.data;
+      
+      // Backend có thể trả về object trực tiếp hoặc wrapped
       if (data._id || data.id) {
         return data;
       } else if (data.data) {
