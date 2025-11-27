@@ -1,6 +1,7 @@
 import express from "express";
 import { NotificationController } from "../controllers/notification.controller";
 import { protectRoute } from "../middlewares/protectRoute";
+import { cloudinaryUpload } from "../middlewares/cloudinaryUpload";
 
 const router = express.Router();
 
@@ -19,10 +20,10 @@ router.get("/", NotificationController.getAllFiltered);
 router.get("/:id", NotificationController.getById);
 
 // POST  http://locahost:8000/api/notifications/
-router.post("/", NotificationController.create);
+router.post("/", cloudinaryUpload([{ name: "image", maxCount: 1 }], "images"), NotificationController.create);
 
 // PUT  http://locahost:8000/api/notifications/:id
-router.put("/:id", NotificationController.update);
+router.put("/:id", cloudinaryUpload([{ name: "image", maxCount: 1 }], "images"), NotificationController.update);
 
 // DELETE api/notifications/:id?force=true
 // DELETE api/notifications/:id
