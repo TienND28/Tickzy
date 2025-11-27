@@ -12,6 +12,10 @@ export class CreateNotificationDto {
 
   @IsMongoId({ message: "Invalid notification target ID" })
   target!: string;
+
+  @IsOptional()
+  @IsString()
+  image?: string;
 }
 
 export class UpdateNotificationDto {
@@ -22,6 +26,10 @@ export class UpdateNotificationDto {
   @IsOptional()
   @IsString()
   content?: string;
+
+  @IsOptional()
+  @IsString()
+  image?: string;
 
   @IsOptional()
   @IsMongoId({ message: "Invalid notification type ID" })

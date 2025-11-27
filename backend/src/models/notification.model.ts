@@ -7,7 +7,7 @@ export interface INotification extends Document {
   target: Types.ObjectId;
   targetUsers?: string[];
   isActive?: boolean;
-  // image?: string; // ảnh optional
+  image?: string; // ảnh optional
   createdAt: Date;
   updatedAt: Date;
 }
@@ -50,11 +50,11 @@ const NotificationSchema = new Schema<INotification>(
       index: true,
     },
 
-    // image: {
-    //   type: String,
-    //   required: false,
-    //   default: null,
-    // },
+    image: {
+      type: String,
+      required: false,
+      default: null,
+    },
   },
   {
     timestamps: true,

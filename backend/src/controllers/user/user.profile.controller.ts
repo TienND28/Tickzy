@@ -71,7 +71,21 @@ export const UserProfileController = {
         data.birthday = new Date(data.birthday);
       }
 
-      const updatedUser = await UserService.updateUser(String(userId), data);
+      const safeUpdateData: {
+        name?: string;
+        phone?: string;
+        avatar?: string | null;
+        gender?: string;
+        birthday?: Date;
+      } = {};
+
+      if (data.name !== undefined) safeUpdateData.name = data.name;
+      if (data.phone !== undefined) safeUpdateData.phone = data.phone;
+      if (data.avatar !== undefined) safeUpdateData.avatar = data.avatar;
+      if (data.gender !== undefined) safeUpdateData.gender = data.gender;
+      if (data.birthday !== undefined) safeUpdateData.birthday = data.birthday;
+
+      const updatedUser = await UserService.updateUser(String(userId), safeUpdateData);
       if (!updatedUser) {
         return res.status(404).json({
           status: false,

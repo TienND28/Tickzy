@@ -2,7 +2,10 @@ import type { Request, Response } from "express";
 import { NotificationService } from "../services/notification.service";
 import { validateInput } from "../utils/validation/validateInput";
 import { IdDto } from "../dtos/id.dto";
-import { CreateNotificationDto } from "../dtos/notification.dto";
+import {
+  CreateNotificationDto,
+  UpdateNotificationDto,
+} from "../dtos/notification.dto";
 
 export const NotificationController = {
   async getAllType(req: Request, res: Response) {
@@ -77,6 +80,9 @@ export const NotificationController = {
 
   async create(req: Request, res: Response) {
     try {
+      if (req.file) {
+        req.body.image = req.file.path;
+      }
       const { data } = await validateInput(CreateNotificationDto, req.body);
 
       const result = await NotificationService.create(data);
@@ -97,8 +103,15 @@ export const NotificationController = {
 
   async update(req: Request, res: Response) {
     try {
+      if (req.file) {
+        req.body.image = req.file.path;
+      }
       const { id } = (await validateInput(IdDto, req.params)).data;
-      const notification = await NotificationService.update(id, req.body);
+      const { data: updateData } = await validateInput(
+        UpdateNotificationDto,
+        req.body
+      );
+      const notification = await NotificationService.update(id, updateData);
       return res.status(200).json(notification);
     } catch (err: any) {
       console.error("[NotificationController][updateById] Error:", err);
