@@ -729,15 +729,19 @@ const events = await eventService.getPublicEvents({ limit: 8, sort: 'newest' });
                     )}
 
                     <button 
-                      className={`buy-ticket-btn ${isOrganizer ? 'disabled' : ''}`}
-                      disabled={isOrganizer}
-                      aria-disabled={isOrganizer}
-                      title={isOrganizer ? 'Tài khoản organizer không thể mua vé' : ''}
+                      // className={`buy-ticket-btn ${isOrganizer ? 'disabled' : ''}`}
+                      // disabled={isOrganizer}
+                      // aria-disabled={isOrganizer}
+                      // title={isOrganizer ? 'Tài khoản organizer không thể mua vé' : ''}
+                        className={`buy-ticket-btn ${isOrganizer ? 'organizer' : ''}`}
+                        data-role={isOrganizer ? 'organizer' : 'user'}
                       onClick={(e) => {
-                        if (isOrganizer) { e.stopPropagation(); return; }
-                  
-                        e.stopPropagation(); 
-                        
+                     
+                         e.stopPropagation();
+                        if (isOrganizer) {
+                          navigate(`/event/${event.id}`);
+                          return;
+                        }
                         const ticketInfo = {
                           eventInfo: {
                             id: event.id,
@@ -765,7 +769,7 @@ const events = await eventService.getPublicEvents({ limit: 8, sort: 'newest' });
                         }
                       }}
                     >
-                      <span>Mua vé ngay</span>
+                      <span>{isOrganizer ? 'Xem chi tiết' : 'Mua vé ngay'}</span>
                       <span className="btn-arrow">→</span>
                     </button>
                   </div>
@@ -836,12 +840,44 @@ const events = await eventService.getPublicEvents({ limit: 8, sort: 'newest' });
                 </div>
                 
                 <button
-                  className={`leaderboard-btn ${isOrganizer ? 'disabled' : ''}`}
-                  disabled={isOrganizer}
-                  aria-disabled={isOrganizer}
-                  title={isOrganizer ? 'Tài khoản organizer không thể mua vé' : ''}
+                 className={`leaderboard-btn ${isOrganizer ? 'organizer' : ''}`}
+                 data-role={isOrganizer ? 'organizer' : ''}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (isOrganizer) {
+                      navigate(`/event/${event.id}`);
+                      return;
+                    }
+
+                    // For non-organizer (attendee or guest): start purchase flow
+                    const ticketInfo = {
+                      eventInfo: {
+                        id: event.id,
+                        title: event.title,
+                        date: event.date,
+                        location: event.location,
+                        address: event.location,
+                        poster: event.image
+                      },
+                      ticketInfo: {
+                        type: "VÉ TIÊU CHUẨN",
+                        price: typeof event.price === "string"
+                          ? parseInt(event.price.replace(/\./g, "").replace(/[^\d]/g, "")) || 300000
+                          : 300000,
+                        quantity: 1
+                      }
+                    };
+
+                    if (user) {
+                      navigate("/checkout", { state: ticketInfo });
+                    } else {
+                      sessionStorage.setItem('pending_ticket_purchase', JSON.stringify(ticketInfo));
+                      sessionStorage.setItem('auth_return_url', '/checkout');
+                      openLoginModal();
+                    }
+                  }}
                 >
-                  <span>Mua vé</span>
+                  <span>{isOrganizer ? 'Xem chi tiết' : 'Mua vé'}</span>
                   <span className="btn-arrow">→</span>
                 </button>
               </div>
