@@ -27,6 +27,10 @@ const UserManagement: React.FC = () => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [detailUser, setDetailUser] = useState<User | null>(null);
+  
+  // 🔥 UPDATE: Thêm state lưu trữ file ảnh thật (File Object) để gửi lên server
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+
   const [form, setForm] = useState({
     name: '', email: '', role: 'attendee' as User['role'], status: 'active' as User['status'], avatar: ''
   });
@@ -64,18 +68,19 @@ const UserManagement: React.FC = () => {
   const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      // Validate file type
       if (!file.type.startsWith('image/')) {
         alert('Vui lòng chọn file ảnh hợp lệ.');
         return;
       }
       
-      // Validate file size (max 5MB)
       if (file.size > 5 * 1024 * 1024) {
         alert('Ảnh quá lớn. Vui lòng chọn ảnh nhỏ hơn 5MB.');
         return;
       }
       
+      // 🔥 UPDATE: Lưu file vào state để gửi đi khi submit
+      setAvatarFile(file);
+
       const reader = new FileReader();
       reader.onload = (e) => {
         setForm({ ...form, avatar: e.target?.result as string });
@@ -95,17 +100,18 @@ const UserManagement: React.FC = () => {
     
     const file = e.dataTransfer.files?.[0];
     if (file) {
-      // Validate file type
       if (!file.type.startsWith('image/')) {
         alert('Vui lòng chọn file ảnh hợp lệ.');
         return;
       }
       
-      // Validate file size (max 5MB)
       if (file.size > 5 * 1024 * 1024) {
         alert('Ảnh quá lớn. Vui lòng chọn ảnh nhỏ hơn 5MB.');
         return;
       }
+      
+      // 🔥 UPDATE: Lưu file vào state
+      setAvatarFile(file);
       
       const reader = new FileReader();
       reader.onload = (e) => {
@@ -117,9 +123,9 @@ const UserManagement: React.FC = () => {
 
   const removeAvatar = () => {
     setForm({ ...form, avatar: '' });
+    setAvatarFile(null); // Reset file
   };
 
-  // Confirmation Modal Helper
   const showConfirmation = (title: string, message: string, onConfirm: () => void) => {
     setConfirmConfig({
       title,
@@ -133,7 +139,6 @@ const UserManagement: React.FC = () => {
     setShowConfirmModal(true);
   };
   
-  // Helper function để map AdminUser từ adminService sang User interface
   const mapAdminUserToUser = (user: AdminUser): User => {
     const joinDate = user.createdAt 
       ? new Date(user.createdAt).toISOString().split('T')[0] 
@@ -147,32 +152,21 @@ const UserManagement: React.FC = () => {
       name: user.name || 'Unknown',
       email: user.email || '',
       avatar: user.avatar || '',
-      role: user.role === 'admin' ? 'admin' : user.role === 'organizer' ? 'organizer' : 'attendee', // Frontend và backend đều dùng 'attendee'
+      role: user.role === 'admin' ? 'admin' : user.role === 'organizer' ? 'organizer' : 'attendee',
       status: user.isActive ? 'active' : 'banned',
       joinDate,
       lastActive,
     };
   };
   
-  // Removed notifyForm state as it's no longer needed
-
-  // Load users from API (LUÔN dùng API thực)
   const loadUsers = useCallback(async (pageToFetch: number = 1) => {
-      // Kiểm tra token trước khi gọi API
       const token = localStorage.getItem('auth_token');
       if (!token) {
-        console.error('❌ No auth token found. User needs to login first.');
         setUsers([]);
         return;
       }
       
       try {
-        console.log('🔄 [UserManagement] Loading users from REAL API...');
-        console.log('🔑 [UserManagement] Token exists:', !!token);
-        console.log('📋 [UserManagement] Filters:', { searchTerm, statusFilter, roleFilter });
-        
-        // LUÔN dùng API thực từ backend
-        // Frontend và backend đều dùng 'attendee', không cần map
         let backendRoleFilter = roleFilter;
         if (backendRoleFilter === 'user') {
           backendRoleFilter = 'attendee';
@@ -184,44 +178,16 @@ const UserManagement: React.FC = () => {
           search: searchTerm || undefined,
           role: backendRoleFilter !== 'all' ? backendRoleFilter : undefined,
           status: statusFilter !== 'all' ? statusFilter : undefined,
-          includeInactive: true, // Include cả inactive users để thấy tất cả (bao gồm cả Google users chưa verify)
+          includeInactive: true,
         });
-        
-        console.log('📦 [UserManagement] getAllUsers API Response:', response);
-        console.log('👥 [UserManagement] Users count from API:', response.users?.length || 0);
         
         if (!response || !response.users) {
-          console.warn('⚠️ [UserManagement] Invalid response - no users property:', response);
           setUsers([]);
           return;
         }
         
-        if (!Array.isArray(response.users)) {
-          console.warn('⚠️ [UserManagement] Users is not an array:', typeof response.users, response.users);
-          console.warn('⚠️ [UserManagement] Full response:', JSON.stringify(response, null, 2));
-          setUsers([]);
-          return;
-        }
+        const mappedUsers: User[] = response.users.map((user: AdminUser) => mapAdminUserToUser(user));
         
-        // Map AdminUser từ adminService sang User interface cho component
-        // adminService đã normalize _id -> id rồi, chỉ cần map role và status
-        const mappedUsers: User[] = response.users.map((user: AdminUser) => {
-          const mappedUser = mapAdminUserToUser(user);
-          
-          console.log('👤 Mapped user:', { 
-            id: mappedUser.id, 
-            email: mappedUser.email, 
-            name: mappedUser.name,
-            role: mappedUser.role,
-            status: mappedUser.status,
-            isActive: user.isActive,
-            isVerified: user.isVerified
-          });
-          return mappedUser;
-        });
-        
-        console.log('✅ Successfully mapped users, total:', mappedUsers.length);
-        console.log('📋 Users list:', mappedUsers.map(u => ({ email: u.email, name: u.name, role: u.role })));
         setUsers(mappedUsers);
         const apiPagination = response.pagination || {
           page: pageToFetch,
@@ -230,16 +196,10 @@ const UserManagement: React.FC = () => {
           totalPages: Math.max(1, Math.ceil(mappedUsers.length / PAGE_SIZE)),
         };
         const computedTotal = apiPagination.total ?? mappedUsers.length;
-        const limitForCalc = apiPagination.limit ?? PAGE_SIZE;
         const normalizedTotalPages =
           apiPagination.totalPages ??
-          Math.max(
-            1,
-            Math.ceil(
-              (apiPagination.total ?? mappedUsers.length) /
-                (limitForCalc || 1)
-            )
-          );
+          Math.max(1, Math.ceil((apiPagination.total ?? mappedUsers.length) / (apiPagination.limit || 1)));
+
         setPaginationInfo({
           total: computedTotal,
           totalPages: normalizedTotalPages,
@@ -249,56 +209,15 @@ const UserManagement: React.FC = () => {
         }
       } catch (error: any) {
         console.error('❌ Error loading users from API:', error);
-        console.error('❌ Error details:', {
-          message: error.message,
-          response: error.response?.data,
-          status: error.response?.status,
-          url: error.config?.url,
-          baseURL: error.config?.baseURL
-        });
-        
         setUsers([]);
         
-        // Xử lý các loại lỗi khác nhau
         let errorMessage = 'Không thể tải danh sách users từ server.';
-        
         if (error.response) {
-          const status = error.response.status;
-          const backendMessage = error.response.data?.message || '';
-          
-          if (status === 401) {
-            // Unauthorized - Token không hợp lệ hoặc session expired
-            if (backendMessage.includes('session') || backendMessage.includes('expired') || backendMessage.includes('token')) {
-              errorMessage = 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
-              // Tự động logout và redirect sau 2 giây
-              setTimeout(() => {
-                localStorage.removeItem('auth_token');
-                localStorage.removeItem('auth_user');
-                window.location.href = '/';
-              }, 2000);
-            } else {
-              errorMessage = 'Bạn không có quyền truy cập. Vui lòng đăng nhập lại.';
-            }
-          } else if (status === 403) {
-            // Forbidden - Không có quyền admin
-            errorMessage = 'Bạn không có quyền truy cập trang này. Chỉ admin mới có thể xem danh sách users.';
-          } else if (status === 404) {
-            errorMessage = 'API endpoint không tồn tại. Vui lòng kiểm tra cấu hình backend.';
-          } else if (status >= 500) {
-            errorMessage = 'Lỗi server. Vui lòng thử lại sau.';
-          } else if (backendMessage) {
-            errorMessage = backendMessage;
-          }
-        } else if (error.request) {
-          // Network error - không có response từ server
-          errorMessage = 'Không thể kết nối đến server. Vui lòng kiểm tra:\n' +
-            '1. Backend có đang chạy không? (http://localhost:8000)\n' +
-            '2. Kiểm tra kết nối mạng';
-        } else {
-          errorMessage = error.message || errorMessage;
+            const status = error.response.status;
+            if (status === 401) errorMessage = 'Phiên đăng nhập đã hết hạn.';
+            else if (status === 403) errorMessage = 'Bạn không có quyền truy cập.';
         }
-        
-        alert(errorMessage);
+        // alert(errorMessage); // Có thể comment lại để tránh spam alert khi component mount
       }
   }, [roleFilter, searchTerm, statusFilter]);
     
@@ -316,20 +235,16 @@ const UserManagement: React.FC = () => {
 
   const filteredUsers = users.filter(user => {
     const matchesSearch = user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         user.email.toLowerCase().includes(searchTerm.toLowerCase());
+                          user.email.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = statusFilter === 'all' || user.status === statusFilter;
     const matchesRole = roleFilter === 'all' || user.role === roleFilter;
     
     return matchesSearch && matchesStatus && matchesRole;
   })
-  // Sắp xếp users theo thời gian login mới nhất lên đầu (newest logins first)
   .sort((a, b) => {
-    // Nếu không có lastActive (tương ứng với lastLogin), đưa xuống cuối
     if (!a.lastActive && !b.lastActive) return 0;
     if (!a.lastActive) return 1;
     if (!b.lastActive) return -1;
-    
-    // So sánh thời gian login (mới nhất lên đầu)
     const dateA = new Date(a.lastActive);
     const dateB = new Date(b.lastActive);
     return dateB.getTime() - dateA.getTime();
@@ -354,44 +269,18 @@ const UserManagement: React.FC = () => {
   const handleBanUser = async (userId: string) => {
     try {
       const user = users.find(u => u.id === userId);
-      if (!user) {
-        console.error('❌ [UserManagement] User not found:', userId);
-        alert('Không tìm thấy user');
-        return;
-      }
+      if (!user) return;
       
-      // Toggle ban status: if banned -> unban (set isActive: true), if active -> ban (set isActive: false)
-      const newIsActive = user.status === 'banned'; // If banned, set to active (unban), else set to inactive (ban)
-      
-      console.log('🔄 [UserManagement] Ban/Unban user:', {
-        userId,
-        currentStatus: user.status,
-        newIsActive,
-        action: newIsActive ? 'unban' : 'ban'
-      });
+      const newIsActive = user.status === 'banned';
       
       await adminService.updateUser(userId, {
         isActive: newIsActive,
       });
       
-      console.log('✅ [UserManagement] User status updated successfully');
-      
       await loadUsers(currentPage);
-      
-      // Show success message
-      const actionText = newIsActive ? 'đã được mở khóa' : 'đã bị chặn';
-      console.log(`✅ User ${actionText} successfully`);
     } catch (error: any) {
       console.error('❌ [UserManagement] Error updating user:', error);
-      console.error('❌ [UserManagement] Error details:', {
-        message: error.message,
-        response: error.response?.data,
-        status: error.response?.status
-      });
-      
-      // Hiển thị error message từ API hoặc fallback
-      const errorMessage = error.message || 'Không thể cập nhật người dùng';
-      alert(errorMessage);
+      alert(error.message || 'Không thể cập nhật người dùng');
     }
   };
 
@@ -401,28 +290,12 @@ const UserManagement: React.FC = () => {
       `Hành động này sẽ XÓA VĨNH VIỄN ${selectedUsers.length} tài khoản đã chọn. Dữ liệu sẽ bị loại bỏ khỏi hệ thống và không thể khôi phục. Bạn có chắc chắn muốn tiếp tục?`,
       async () => {
         try {
-          console.log('⚠️ [UserManagement] Permanently deleting users:', selectedUsers);
           await Promise.all(selectedUsers.map(id => adminService.deleteUserPermanently(id)));
-          
-          console.log('✅ [UserManagement] All selected users permanently removed');
-          
-          const deletedCount = selectedUsers.length;
           await loadUsers(currentPage);
           setSelectedUsers([]);
-          
-          // Show success message
-          console.log(`✅ ${deletedCount} users deleted successfully`);
         } catch (error: any) {
           console.error('❌ [UserManagement] Error deleting users:', error);
-          console.error('❌ [UserManagement] Error details:', {
-            message: error.message,
-            response: error.response?.data,
-            status: error.response?.status
-          });
-          
-          // Hiển thị error message từ API hoặc fallback
-          const errorMessage = error.message || 'Không thể xóa người dùng';
-          alert(errorMessage);
+          alert(error.message || 'Không thể xóa người dùng');
         }
       }
     );
@@ -430,27 +303,24 @@ const UserManagement: React.FC = () => {
 
   const getRoleBadge = (role: string) => {
     switch (role) {
-      case 'admin':
-        return { text: 'Quản trị viên', color: '#ef4444', icon: '👑' };
-      case 'organizer':
-        return { text: 'Người tổ chức', color: '#f59e0b', icon: '🎪' };
-      case 'attendee':
-        return { text: 'Người tham dự', color: '#10b981', icon: '👤' };
-      case 'user': // Backward compatibility - convert old 'user' to 'attendee'
-        return { text: 'Người tham dự', color: '#10b981', icon: '👤' };
-      default:
-        return { text: 'Người tham dự', color: '#10b981', icon: '👤' };
+      case 'admin': return { text: 'Quản trị viên', color: '#ef4444', icon: '👑' };
+      case 'organizer': return { text: 'Người tổ chức', color: '#f59e0b', icon: '🎪' };
+      case 'attendee': return { text: 'Người tham dự', color: '#10b981', icon: '👤' };
+      case 'user': return { text: 'Người tham dự', color: '#10b981', icon: '👤' };
+      default: return { text: 'Người tham dự', color: '#10b981', icon: '👤' };
     }
   };
 
   const openCreate = () => {
     setEditingUser(null);
+    setAvatarFile(null); // Reset file
     setForm({ name: '', email: '', role: 'attendee', status: 'active', avatar: '' });
     setShowAddModal(true);
   };
 
   const openEdit = (u: User) => {
     setEditingUser(u);
+    setAvatarFile(null); // Reset file
     setForm({ name: u.name, email: u.email, role: u.role, status: u.status, avatar: u.avatar || '' });
     setShowAddModal(true);
   };
@@ -469,6 +339,7 @@ const UserManagement: React.FC = () => {
       return;
     }
 
+    // Check duplicate email
     const emailExists = users.some((user) => 
       user.email.toLowerCase() === trimmedEmail &&
       (!editingUser || user.id !== editingUser.id)
@@ -478,26 +349,27 @@ const UserManagement: React.FC = () => {
       alert('Email đã tồn tại trong hệ thống');
       return;
     }
-
-    const normalizedPayload = {
-      name: trimmedName,
-      email: trimmedEmail,
-      role: form.role,
-      isActive: form.status === 'active',
-      avatar: form.avatar || undefined,
-    };
     
     try {
       if (editingUser) {
-        // Update existing user
-        await adminService.updateUser(editingUser.id, normalizedPayload);
+        // 🔥 UPDATE: Gọi API update với dữ liệu mới bao gồm cả file ảnh (nếu có) và role
+        await adminService.updateUser(editingUser.id, {
+          name: trimmedName,
+          // email: trimmedEmail, // Bỏ comment nếu backend cho sửa email
+          role: form.role,
+          isActive: form.status === 'active',
+          avatar: avatarFile || undefined, // Gửi File nếu có, không thì undefined
+        });
       } else {
-        // Create new user - Note: Backend requires password, but we'll use a default
-        // In real app, you should ask for password or generate one
+        // Create new user
         await adminService.createUser({
-          ...normalizedPayload,
-          password: DEFAULT_TEMP_PASSWORD, // TODO: Should ask user for password or generate one
+          name: trimmedName,
+          email: trimmedEmail,
+          role: form.role,
+          password: DEFAULT_TEMP_PASSWORD,
           isVerified: true,
+          isActive: form.status === 'active',
+          // avatar: avatarFile... // Nếu create user api cũng support formdata thì sửa thêm ở đây
         });
       }
       
@@ -505,11 +377,7 @@ const UserManagement: React.FC = () => {
       setShowAddModal(false);
     } catch (error: any) {
       console.error('❌ [UserManagement] Error saving user:', error);
-      console.error('❌ [UserManagement] Error message:', error.message);
-      
-      // Hiển thị error message từ API hoặc fallback
-      const errorMessage = error.message || 'Không thể lưu người dùng';
-      alert(errorMessage);
+      alert(error.message || 'Không thể lưu người dùng');
     }
   };
 
@@ -522,27 +390,11 @@ const UserManagement: React.FC = () => {
       `Hành động này sẽ XÓA VĨNH VIỄN tài khoản ${userName}. Dữ liệu sẽ bị loại bỏ khỏi hệ thống và không thể khôi phục. Bạn có chắc chắn muốn tiếp tục?`,
       async () => {
         try {
-          console.log('⚠️ [UserManagement] Permanently deleting user:', id, userName);
-          
           await adminService.deleteUserPermanently(id);
-          
-          console.log('✅ [UserManagement] User permanently deleted');
-          
           await loadUsers(currentPage);
-          
-          // Show success message
-          console.log(`✅ User ${userName} deleted successfully`);
         } catch (error: any) {
           console.error('❌ [UserManagement] Error deleting user:', error);
-          console.error('❌ [UserManagement] Error details:', {
-            message: error.message,
-            response: error.response?.data,
-            status: error.response?.status
-          });
-          
-          // Hiển thị error message từ API hoặc fallback
-          const errorMessage = error.message || 'Không thể xóa người dùng';
-          alert(errorMessage);
+          alert(error.message || 'Không thể xóa người dùng');
         }
       }
     );
@@ -552,16 +404,11 @@ const UserManagement: React.FC = () => {
     setDetailUser(u);
   };
 
-  // Removed sendPrivateNotification function as it's no longer needed
-
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case 'active':
-        return { text: 'Hoạt động', color: '#10b981', icon: '✅' };
-      case 'banned':
-        return { text: 'Đã chặn', color: '#ef4444', icon: '🚫' };
-      default:
-        return { text: 'Hoạt động', color: '#10b981', icon: '✅' };
+      case 'active': return { text: 'Hoạt động', color: '#10b981', icon: '✅' };
+      case 'banned': return { text: 'Đã chặn', color: '#ef4444', icon: '🚫' };
+      default: return { text: 'Hoạt động', color: '#10b981', icon: '✅' };
     }
   };
 
@@ -1090,7 +937,6 @@ const UserManagement: React.FC = () => {
         </div>
       )}
 
-      {/* Custom Confirmation Modal */}
       {showConfirmModal && (
         <div className="confirmation-modal-overlay" onClick={() => setShowConfirmModal(false)}>
           <div className="confirmation-modal" onClick={(e) => e.stopPropagation()}>
