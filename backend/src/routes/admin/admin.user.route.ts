@@ -17,6 +17,7 @@ router.put(
   cloudinaryUpload([{ name: "avatar", maxCount: 1 }], "avatars"),
   AdminUserController.update
 );
+router.put("/:id/role", AdminUserController.updateRole);
 router.delete("/:id", AdminUserController.softDelete);
 
 export default router;
