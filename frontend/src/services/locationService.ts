@@ -10,14 +10,16 @@ export interface Province {
 export interface District {
   _id: string;
   name: string;
-  province: string | { _id: string; name: string };
+  province?: string | { _id: string; name: string };
+  provinceId?: string | { _id: string; name: string };
   deleted?: boolean;
 }
 
 export interface Ward {
   _id: string;
   name: string;
-  district: string | { _id: string; name: string };
+  district?: string | { _id: string; name: string };
+  districtId?: string | { _id: string; name: string };
   deleted?: boolean;
 }
 

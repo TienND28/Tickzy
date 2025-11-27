@@ -28,6 +28,7 @@ import sessionRouter from "./routes/session.route";
 import walletRoutes from "./routes/user/wallet.route";
 import { payosWebhookRoutes } from "./routes/payos.routes";
 import notificationRoutes from "./routes/notification.route";
+import feedbackRoutes from "./routes/feedback.route";
 
 const app = express();
 const httpServer = createServer(app);
@@ -73,6 +74,8 @@ app.use("/api/events", eventRouter);
 app.use("/api/user", walletRoutes);
 app.use("/api/sessions", sessionRouter);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/feedback", feedbackRoutes);
+
 
 app.get("/", (_req, res) => {
   res.json({ message: "Event Management System API is running" });

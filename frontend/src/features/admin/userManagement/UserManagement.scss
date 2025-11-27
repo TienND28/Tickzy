@@ -8,6 +8,29 @@
   font-family: inherit;
   color: #0f172a;
 
+  // Style cho nút "Thêm người dùng" trong header - làm nhỏ lại giống "Tạo thông báo"
+  .admin-page-header {
+    .header-right {
+      .btn.btn-primary {
+        padding: 0.4rem 1rem !important;
+        font-size: 0.8125rem !important;
+        min-height: 34px !important;
+        height: 34px !important;
+        
+        .btn-icon {
+          width: 16px !important;
+          height: 16px !important;
+          font-size: 16px !important;
+          
+          svg {
+            width: 16px !important;
+            height: 16px !important;
+          }
+        }
+      }
+    }
+  }
+
   .filters-section {
     display: flex;
     gap: 12px;
