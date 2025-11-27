@@ -9,6 +9,7 @@ import VenueManagement from '../features/admin/venueManagement/VenueManagement';
 import NotificationManagement from '../features/admin/notificate/NotificationManagement';
 import AdminSettings from '../features/admin/setting/AdminSettings';
 import ActivityLogManager from '../components/admin/ActivityLogManager';
+import MessagesPage from '../features/admin/messaging/MessagesPage';
 
 const AdminRouter: React.FC = () => {
   return (
@@ -21,6 +22,7 @@ const AdminRouter: React.FC = () => {
         <Route path="event-types" element={<EventTypeManagement />} />
         <Route path="venues" element={<VenueManagement />} />
         <Route path="notifications" element={<NotificationManagement />} />
+        <Route path="messages" element={<MessagesPage />} />
         <Route path="settings" element={<AdminSettings />} />
         <Route path="activity-logs" element={<ActivityLogManager />} />
         <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
