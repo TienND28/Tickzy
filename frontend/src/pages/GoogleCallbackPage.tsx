@@ -86,43 +86,31 @@ const GoogleCallbackPage: React.FC = () => {
         const state = searchParams.get('state');
         const fromEmail = searchParams.get('from_email') === 'true';
 
-        // -----------------------------------------------------------
-        // 1. XỬ LÝ LỖI (SỬA LẠI: Đóng bất chấp)
-        // -----------------------------------------------------------
+        // 1. XỬ LÝ LỖI
         if (error) {
            const isUserCancelled = error === 'access_denied' || error === 'user_cancelled';
-           
            if (isUserCancelled) {
-             console.log('User cancelled -> Closing popup immediately');
-             // Cố gắng báo tin nếu còn kết nối
              if (window.opener) {
                try { 
-                 window.opener.postMessage({ 
-                   type: 'GOOGLE_LOGIN_CANCELLED', 
-                   shouldOpenLogin: true,
-                   error: 'User cancelled' 
-                 }, '*'); 
+                 window.opener.postMessage({ type: 'GOOGLE_LOGIN_CANCELLED', shouldOpenLogin: true, error: 'User cancelled' }, '*'); 
                } catch(e){}
              }
-             
-             // [QUAN TRỌNG] Đóng ngay lập tức, không cần check window.opener
              forceClose(); 
              return;
            }
-
-           // Chỉ hiện lỗi nếu KHÔNG PHẢI là do user hủy
            setStatus('error');
            setErrorMessage(`Lỗi: ${error}`);
            return;
         }
 
-        // 2. Các case thành công/pending giữ nguyên...
+        // 2. Case: Verify Email Thành Công
         if (verified === 'true' && email) {
            setStatus('success');
            setTimeout(() => { window.location.href = '/api/auth/google/start'; }, 1000);
            return;
         }
 
+        // 3. Case: Pending Email
         if (email && !token && !verified) {
            setStatus('pending');
            setPendingEmail(email);
@@ -130,6 +118,7 @@ const GoogleCallbackPage: React.FC = () => {
            return;
         }
 
+        // 4. Case: Có Token (Direct)
         if (token && userParam) {
           try {
             const parsedUser = JSON.parse(decodeURIComponent(userParam));
@@ -142,18 +131,23 @@ const GoogleCallbackPage: React.FC = () => {
             const isVerifyEmailFlow = fromEmail === true || document.referrer.includes('/verify');
 
             if (!isVerifyEmailFlow) {
+              // Popup Mode: Xử lý ngầm rồi đóng
               localStorage.setItem('google_auth_sync', JSON.stringify({ token, user: finalUser, timestamp: Date.now() }));
               if (window.opener) try { window.opener.postMessage({ type: 'GOOGLE_LOGIN_SUCCESS', payload: { token, user: finalUser } }, '*'); } catch(e) {}
+              
+              // Đóng cực nhanh
               setTimeout(forceClose, 10);
               return; 
             }
             
+            // Tab Mới: Hiện UI
             setStatus('success');
             setSuccessUser(finalUser);
             handleSuccessfulLogin(finalUser);
           } catch (parseError) { setStatus('error'); setErrorMessage('Lỗi xử lý dữ liệu'); }
         }
 
+        // 5. Case: Auth Code
         if (code && !token) {
            setStatus('loading');
            try {
@@ -172,6 +166,7 @@ const GoogleCallbackPage: React.FC = () => {
                const isVerifyEmailFlow = fromEmail === true || document.referrer.includes('/verify');
 
                if (!isVerifyEmailFlow) {
+                  // Popup Mode: Xử lý ngầm rồi đóng
                   localStorage.setItem('google_auth_sync', JSON.stringify({ token: backendToken, user: finalUser, timestamp: Date.now() }));
                   if (window.opener) try { window.opener.postMessage({ type: 'GOOGLE_LOGIN_SUCCESS', payload: { token: backendToken, user: finalUser } }, '*'); } catch(e){}
                   setTimeout(forceClose, 10);
@@ -189,13 +184,32 @@ const GoogleCallbackPage: React.FC = () => {
     handleGoogleCallback();
   }, [searchParams, navigate, dispatch, handleSuccessfulLogin, hydrateUserProfile]);
 
-  // [QUAN TRỌNG] Chặn render UI nếu phát hiện lỗi access_denied ngay từ searchParams
-  // Điều này ngăn chặn việc "nháy" màn hình đỏ trước khi window.close() kịp chạy
-  const currentError = searchParams.get('error');
-  if (currentError === 'access_denied' || currentError === 'user_cancelled') {
+  // =========================================================================
+  // [LOGIC MỚI] BLOCK RENDER UI (CHO CẢ LỖI VÀ THÀNH CÔNG)
+  // =========================================================================
+  
+  // 1. Lấy thông tin từ URL
+  const token = searchParams.get('token');
+  const userParam = searchParams.get('user');
+  const fromEmail = searchParams.get('from_email') === 'true';
+  const error = searchParams.get('error');
+
+  // 2. Xác định các trường hợp cần ẩn UI
+  // - Case A: User hủy login (Access Denied)
+  const isUserCancelled = error === 'access_denied' || error === 'user_cancelled';
+  
+  // - Case B: Login thành công trong Popup (Có token và không phải flow verify email)
+  // Lưu ý: document.referrer có thể rỗng ở một số trình duyệt bảo mật, nên check param là chính
+  const isVerifyEmailFlow = fromEmail === true || (typeof document !== 'undefined' && document.referrer.includes('/verify'));
+  const isPopupSuccess = token && userParam && !isVerifyEmailFlow;
+
+  // 3. Nếu rơi vào trường hợp trên => Render màn hình trắng
+  if (isUserCancelled || isPopupSuccess) {
       return <div style={{background: 'white', height: '100vh', width: '100%'}}></div>;
   }
 
+  // =========================================================================
+  
   const isPopup = typeof window !== 'undefined' && !!window.opener;
 
   return (
