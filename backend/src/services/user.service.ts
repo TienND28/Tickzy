@@ -94,4 +94,16 @@ export const UserService = {
     await user.deleteOne(); 
     return true;
   },
+
+  async updateRole(id: string, role: "admin" | "organizer" | "attendee") {
+    const user = await User.findById(id);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    user.role = role;
+    await user.save();
+
+    return user;
+  },
 };

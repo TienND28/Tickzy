@@ -22,6 +22,32 @@ export const EventController = {
     }
   },
 
+  async getMine(req: Request, res: Response) {
+    try {
+      const user = req.user;
+      if (!user || (user.role !== "admin" && user.role !== "organizer")) {
+        return res.status(403).json({
+          status: false,
+          message: "Only admin or organizer can view their own events",
+        });
+      }
+
+      const events = await EventService.getByOrganizer(new Types.ObjectId(user._id));
+
+      return res.status(200).json({
+        status: true,
+        message: "Fetched organizer events successfully",
+        data: events,
+      });
+    } catch (err: any) {
+      return res.status(500).json({
+        status: false,
+        message: "Failed to fetch organizer events",
+        details: err.message,
+      });
+    }
+  },
+
   async getById(req: Request, res: Response) {
     try {
       const event = await EventService.getById(req.params.id);

@@ -3,6 +3,7 @@ import { UserService } from "../../services/user.service";
 import { sanitizeUser } from "../../utils/sanitizeUser";
 import { validateInput } from "../../utils/validation/validateInput";
 import { IdDto } from "../../dtos/id.dto";
+import { UpdateUserRoleDto } from "../../dtos/user.dto";
 
 export const AdminUserController = {
   async getAll(req: Request, res: Response) {
@@ -62,6 +63,31 @@ export const AdminUserController = {
       });
     } catch (error) {
       return res.status(400).json({ success: false, message: "Cannot update user", error });
+    }
+  },
+
+  async updateRole(req: Request, res: Response) {
+    try {
+      const { id } = (await validateInput(IdDto, req.params)).data;
+      const { role } = (await validateInput(UpdateUserRoleDto, req.body)).data;
+
+      const updatedUser = await UserService.updateRole(id, role);
+
+      return res.status(200).json({
+        data: sanitizeUser(updatedUser)
+      });
+    } catch (error: any) {
+      console.error("[AdminUserController][updateRole] Error:", error);
+
+      if (error.message.includes("not found")) {
+        return res.status(404).json({ success: false, message: error.message });
+      }
+
+      if (error.message.includes("Validation failed")) {
+        return res.status(400).json({ success: false, message: error.message });
+      }
+
+      return res.status(500).json({ success: false, message: error.message });
     }
   },
 

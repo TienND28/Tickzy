@@ -141,6 +141,26 @@ export const EventService = {
     return Event.find({ isPublished: true }).populate("venue eventType organizer");
   },
 
+  async getByOrganizer(organizerId: Types.ObjectId) {
+    const events = await Event.find({ organizerId }).populate(
+      "venue eventType organizer"
+    );
+
+    const eventIds = events.map((e) => e._id);
+    const approvals = await EventApproval.find({ eventId: { $in: eventIds } });
+
+    const approvalMap = new Map<string, (typeof approvals)[number]>();
+    approvals.forEach((a) => approvalMap.set(String(a.eventId), a));
+
+    return events.map((event) => {
+      const approval = approvalMap.get(String(event._id));
+      return {
+        event,
+        approval,
+      };
+    });
+  },
+
   async getById(id: string) {
     return Event.findById(id).populate("venue eventType organizer");
   },

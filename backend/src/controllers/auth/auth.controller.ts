@@ -1,10 +1,12 @@
 import { EmailService } from "../../services/email.service";
 import type { Request, Response } from "express";
 import { AuthService } from "../../services/auth.service";
+import { PasswordResetService } from "../../services/passwordReset.service";
+import { SessionService } from "../../services/session.service";
 import { LoginDto, RegisterDto } from "../../dtos/auth.dto";
+import { SendOtpDto, VerifyOtpDto, ResetPasswordDto } from "../../dtos/passwordReset.dto";
 import { validateInput } from "../../utils/validation/validateInput";
 import { ENV } from "../../configs/env";
-import { SessionService } from "../../services/session.service";
 
 /** ────────────────────────────────
  *  Login Controller
@@ -147,5 +149,62 @@ export const getSessions = async (req: Request, res: Response) => {
     return res.json({ sessions });
   } catch (error: any) {
     return res.status(500).json({ message: 'Failed to get sessions', detail: error.message });
+  }
+};
+
+export const sendForgotPasswordOtp = async (req: Request, res: Response) => {
+  try {
+    const { data } = await validateInput(SendOtpDto, req.body);
+    const result = await PasswordResetService.sendOtp(data.email);
+    return res.status(200).json({
+      status: true,
+      message: "OTP has been sent to your email",
+      data: result,
+    });
+  } catch (error: any) {
+    return res.status(400).json({
+      status: false,
+      message: error.message || "Failed to send OTP",
+      details: error.details,
+    });
+  }
+};
+
+export const verifyForgotPasswordOtp = async (req: Request, res: Response) => {
+  try {
+    const { data } = await validateInput(VerifyOtpDto, req.body);
+    const result = await PasswordResetService.verifyOtp(data.email, data.otp);
+    return res.status(200).json({
+      status: true,
+      message: "OTP verified successfully",
+      data: result,
+    });
+  } catch (error: any) {
+    return res.status(400).json({
+      status: false,
+      message: error.message || "Failed to verify OTP",
+      details: error.details,
+    });
+  }
+};
+
+export const resetPasswordWithOtp = async (req: Request, res: Response) => {
+  try {
+    const { data } = await validateInput(ResetPasswordDto, req.body);
+    await PasswordResetService.resetPassword(
+      data.email,
+      data.resetToken,
+      data.newPassword
+    );
+    return res.status(200).json({
+      status: true,
+      message: "Password has been reset successfully",
+    });
+  } catch (error: any) {
+    return res.status(400).json({
+      status: false,
+      message: error.message || "Failed to reset password",
+      details: error.details,
+    });
   }
 };
