@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { useRole } from "../../hooks/useRole";
 import { useAppSelector } from "../../hooks/reduxHooks";
 import { useAuthModal } from "../../contexts/LoginModalContext";
 import "./EventDetailsPage.scss";
@@ -319,7 +320,7 @@ const EventDetailsPage: React.FC = () => {
   const navigate = useNavigate();
   const user = useAppSelector((state) => state.auth.user);
   const { openLoginModal } = useAuthModal();
-
+ const { isOrganizer } = useRole();
   const eventData = eventDetailsData[id || ""] || defaultEventData;
 
   // --- HELPER: Lấy avatar an toàn ---
@@ -396,17 +397,20 @@ const EventDetailsPage: React.FC = () => {
                     <div className="location-address">{eventData.address}</div>
                   </div>
                 </div>
-                
-                <div className="info-item price-info">
-                  <div className="price-label">Giá từ</div>
-                  <div className="price-value">{eventData.price} {eventData.currency}</div>
-                  <span className="price-arrow">→</span>
-                </div>
+                    {!isOrganizer && (
+                  <div className="info-item price-info">
+                    <div className="price-label">Giá từ</div>
+                    <div className="price-value">{eventData.price} {eventData.currency}</div>
+                    <span className="price-arrow">→</span>
+                  </div>
+                )}
               </div>
 
-              <button 
-                className="buy-ticket-btn" 
-                onClick={() => {
+              {!isOrganizer && (
+                <button 
+                  className="buy-ticket-btn" 
+                  onClick={() => {
+         
                   const ticketInfo = {
                     eventInfo: {
                       id: id || "",
@@ -441,10 +445,11 @@ const EventDetailsPage: React.FC = () => {
                     });
                     openLoginModal();
                   }
-                }}
-              >
-                Mua vé ngay
-              </button>
+                    }}
+                >
+                  Mua vé ngay
+                </button>
+              )}
             </div>
 
             <div className="event-poster-panel">

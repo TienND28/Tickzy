@@ -3,10 +3,12 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAppSelector } from "../../hooks/reduxHooks";
 import { useLoginModal } from "../../contexts/LoginModalContext";
 import "./Homepage.scss";
+import { useRole } from "../../hooks/useRole";
 
 // --- [NEW IMPORT] Service API ---
 import eventService from '../../services/eventService';
 import eventTypesService from '../../services/eventTypesService';
+import venueService, { Venue as VenueModel } from '../../services/venueService';
 
 const HomePage: React.FC = () => {
   const navigate = useNavigate();
@@ -14,6 +16,7 @@ const HomePage: React.FC = () => {
   const user = useAppSelector((s) => s.auth.user);
   const { openLoginModal } = useLoginModal();
   const role = (user as any)?.role;
+  const { isOrganizer } = useRole();
   const isAdmin = role === "admin";
   const [currentSlide, setCurrentSlide] = useState(0); 
   const [forYouSlide, setForYouSlide] = useState(0);
@@ -253,7 +256,22 @@ const HomePage: React.FC = () => {
     },
   ];
 
-  const experienceVenues = [
+  type ExperienceVenue = {
+    id: string | number;
+    name: string;
+    location: string;
+    capacity: string;
+    image: string;
+    eventCount: number;
+    rating: number;
+    description: string;
+    featuredReview: {
+      user: string;
+      content: string;
+    };
+  };
+
+  const mockExperienceVenues: ExperienceVenue[] = [
     {
       id: 1,
       name: "Mỹ Đình National Stadium",
@@ -354,6 +372,7 @@ const HomePage: React.FC = () => {
   // Khởi tạo state bằng dữ liệu Mock, sau đó sẽ update bằng API
   const [upcomingEvents, setUpcomingEvents] = useState<any[]>(mockUpcomingEvents);
   const [discoverCategories, setDiscoverCategories] = useState<any[]>(mockDiscoverCategories);
+  const [experienceVenues, setExperienceVenues] = useState<ExperienceVenue[]>(mockExperienceVenues);
 
   useEffect(() => {
     const fetchHomeData = async () => {
@@ -396,6 +415,29 @@ const events = await eventService.getPublicEvents({ limit: 8, sort: 'newest' });
                     topComment: null 
                 }));
                 setUpcomingEvents(mappedEvents);
+            }
+
+            // 3. Get featured venues
+            const venuesResponse = await venueService.getAllVenues();
+            if (venuesResponse && venuesResponse.length > 0) {
+                const mappedVenues: ExperienceVenue[] = venuesResponse.slice(0, mockExperienceVenues.length).map((venue: VenueModel, index) => {
+                    const fallback = mockExperienceVenues[index % mockExperienceVenues.length];
+                    const provinceName = typeof venue.province === 'object' ? venue.province.name : '';
+                    const districtName = typeof venue.district === 'object' ? venue.district.name : '';
+                    const wardName = typeof venue.ward === 'object' ? venue.ward.name : '';
+                    const address = [venue.street, wardName, districtName, provinceName].filter(Boolean).join(', ');
+                    
+                    return {
+                        ...fallback,
+                        id: venue._id || venue.id || fallback.id,
+                        name: venue.name || fallback.name,
+                        location: address || fallback.location,
+                        capacity: fallback.capacity,
+                        description: venue.street || fallback.description,
+                        featuredReview: fallback.featuredReview,
+                    };
+                });
+                setExperienceVenues(mappedVenues);
             }
         } catch (error) {
             console.error("Home data fetch failed, using mock data", error);
@@ -687,8 +729,13 @@ const events = await eventService.getPublicEvents({ limit: 8, sort: 'newest' });
                     )}
 
                     <button 
-                      className="buy-ticket-btn"
+                      className={`buy-ticket-btn ${isOrganizer ? 'disabled' : ''}`}
+                      disabled={isOrganizer}
+                      aria-disabled={isOrganizer}
+                      title={isOrganizer ? 'Tài khoản organizer không thể mua vé' : ''}
                       onClick={(e) => {
+                        if (isOrganizer) { e.stopPropagation(); return; }
+                  
                         e.stopPropagation(); 
                         
                         const ticketInfo = {
@@ -788,7 +835,12 @@ const events = await eventService.getPublicEvents({ limit: 8, sort: 'newest' });
                   <span className="stat-sold">🎫 {event.soldPercentage}% đã bán</span>
                 </div>
                 
-                <button className="leaderboard-btn">
+                <button
+                  className={`leaderboard-btn ${isOrganizer ? 'disabled' : ''}`}
+                  disabled={isOrganizer}
+                  aria-disabled={isOrganizer}
+                  title={isOrganizer ? 'Tài khoản organizer không thể mua vé' : ''}
+                >
                   <span>Mua vé</span>
                   <span className="btn-arrow">→</span>
                 </button>
