@@ -987,15 +987,41 @@ const NotificationManagement: React.FC = () => {
                         />
                       </div>
                     )}
-                    <div className="form-group">
-                      <label className="form-label">
-                        <FileText size={18} className="label-icon" />
-                        NỘI DUNG:
-                      </label>
-                      <div className="content-wrapper">
-                        <p className="content-text">{selectedNotification.content}</p>
-                      </div>
-                    </div>
+                     <div className="form-group">
+                       <label className="form-label">
+                         <FileText size={18} className="label-icon" />
+                         NỘI DUNG:
+                       </label>
+                       <div className="content-wrapper">
+                         <div className="content-text">
+                           {selectedNotification.content.split('\n').map((line, index) => {
+                             const trimmed = line.trim();
+                             
+                             // Nếu là dòng trống, render <br>
+                             if (!trimmed) {
+                               return <br key={index} />;
+                             }
+                             
+                             // Nếu là bullet point (bắt đầu bằng - hoặc •)
+                             if (trimmed.startsWith('-') || trimmed.startsWith('•')) {
+                               return (
+                                 <div key={index} className="content-line content-bullet">
+                                   <span className="bullet-marker">•</span>
+                                   <span className="bullet-text">{trimmed.substring(1).trim()}</span>
+                                 </div>
+                               );
+                             }
+                             
+                             // Dòng thường
+                             return (
+                               <div key={index} className="content-line">
+                                 {trimmed}
+                               </div>
+                             );
+                           })}
+                         </div>
+                       </div>
+                     </div>
                   </div>
                 </div>
               </div>
