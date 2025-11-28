@@ -2,9 +2,11 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, Crown, Zap, Sparkles, ArrowLeft } from "lucide-react";
 import "./UpgradePage.scss";
-
-export type SubscriptionPlan = "free" | "pro" | "premium";
-
+import { Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, Button } from "@mui/material";
+import { useAppSelector } from "../../hooks/reduxHooks";
+import { useRole } from "../../hooks/useRole";
+import { useLoginModal } from "../../contexts/LoginModalContext";
+export type SubscriptionPlan = "free" | "organizer" | "admin";
 interface Plan {
   id: SubscriptionPlan;
   name: string;
@@ -21,6 +23,10 @@ interface Plan {
 const PricingPage: React.FC = () => {
   const navigate = useNavigate();
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("monthly");
+ const { isOrganizer, isAttendee } = useRole();
+  const user = useAppSelector((s) => s.auth.user);
+  const { openLoginModal } = useLoginModal();
+  const [showCreateEventModal, setShowCreateEventModal] = useState(false);
 
   const plans: Plan[] = [
     {
@@ -41,8 +47,8 @@ const PricingPage: React.FC = () => {
       ],
     },
     {
-      id: "pro",
-      name: "Pro",
+      id: "organizer",
+      name: "Organizer",
       price: "199.000",
       priceYearly: "1.990.000",
       description: "Dành cho người tổ chức sự kiện",
@@ -61,24 +67,23 @@ const PricingPage: React.FC = () => {
       ],
     },
     {
-      id: "premium",
-      name: "Premium",
+      id: "admin",
+      name: "Admin",
       price: "499.000",
       priceYearly: "4.990.000",
-      description: "Giải pháp hoàn chỉnh cho doanh nghiệp",
+       description: "Giải pháp hoàn chỉnh cho quản trị",
       icon: <Crown size={32} />,
       color: "#f59e0b",
       gradient: "linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)",
       features: [
-        "Tất cả tính năng Pro",
+        "Tất cả tính năng Organizer",
         "Advanced analytics & reports",
         "Custom branding cho sự kiện",
         "API access",
         "White-label options",
         "Hỗ trợ 24/7",
         "Priority ticket sales",
-        "Early access features",
-        "Team collaboration",
+       
       ],
     },
   ];
@@ -86,6 +91,23 @@ const PricingPage: React.FC = () => {
   const handleSelectPlan = (planId: SubscriptionPlan) => {
     // In real app, this would call API to upgrade subscription
     console.log(`Selected plan: ${planId}`);
+     if (planId === "organizer") {
+      if (!user) {
+        openLoginModal();
+        return;
+      }
+
+      if (isOrganizer) {
+        // already organizer
+        navigate("/dashboard");
+        return;
+      }
+
+      // attendee -> must create an event first
+      setShowCreateEventModal(true);
+      return;
+    }
+
     // For now, just navigate back to dashboard
     navigate("/dashboard");
   };
@@ -143,7 +165,13 @@ const PricingPage: React.FC = () => {
               <div className="plan-pricing">
                 <div className="price-wrapper">
                   <span className="price-value">
-                    {billingCycle === "monthly" ? plan.price : plan.priceYearly}
+                       {
+                      // If current user is Organizer or Attendee, show 0 for Free and Organizer plans
+                      (isOrganizer || isAttendee) && plan.id !== "admin"
+                        ? "0"
+                        : (billingCycle === "monthly" ? plan.price : plan.priceYearly)
+                    }
+                    
                   </span>
                   <span className="price-currency">đ</span>
                   {plan.id !== "free" && (
@@ -152,7 +180,7 @@ const PricingPage: React.FC = () => {
                     </span>
                   )}
                 </div>
-                {plan.id !== "free" && billingCycle === "yearly" && (
+                 {plan.id !== "free" && billingCycle === "yearly" && !((isOrganizer || isAttendee) && plan.id !== "admin") && (
                   <p className="price-savings">
                     Tiết kiệm{" "}
                     {(
@@ -191,6 +219,43 @@ const PricingPage: React.FC = () => {
             </div>
           ))}
         </div>
+ {/* Create Event Requirement Modal (MUI Dialog) */}
+        <Dialog
+          open={showCreateEventModal}
+          onClose={() => setShowCreateEventModal(false)}
+          aria-labelledby="upgrade-dialog-title"
+          maxWidth="sm"
+          fullWidth
+        >
+          <DialogTitle id="upgrade-dialog-title">Xác nhận nâng cấp</DialogTitle>
+          <DialogContent>
+            <DialogContentText>
+              Bạn đang yêu cầu nâng cấp từ <strong>Attendee</strong> lên gói <strong>Organizer</strong>.
+              Theo quy trình, bạn cần tạo ít nhất một sự kiện để chúng tôi xác thực tài khoản
+              Organizer của bạn. Bạn có muốn tiếp tục và tạo sự kiện ngay bây giờ?
+            </DialogContentText>
+          </DialogContent>
+          <DialogActions sx={{ px: 3, py: 2 }}>
+            <Button onClick={() => setShowCreateEventModal(false)} color="inherit">
+              Hủy
+            </Button>
+            <Button
+              variant="contained"
+              onClick={() => {
+                setShowCreateEventModal(false);
+                navigate("/dashboard/events/create");
+              }}
+              sx={{
+                background: "linear-gradient(90deg, #7c3aed 0%, #a78bfa 100%)",
+                color: "#fff",
+                fontWeight: 700,
+                '&:hover': { opacity: 0.95 },
+              }}
+            >
+              Tạo sự kiện
+            </Button>
+          </DialogActions>
+        </Dialog>
 
         {/* FAQ Section */}
         <div className="pricing-faq">
