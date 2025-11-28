@@ -20,7 +20,9 @@ router.post(
   cloudinaryUpload(
     [
       { name: "eventImage", maxCount: 1 },
-      { name: "coverImage", maxCount: 1 }
+      { name: "coverImage", maxCount: 1 },
+      { name: "ticketTypeImages", maxCount: 10 },
+      { name: "logoOrganization", maxCount: 1}
     ],
     "events"
   ),

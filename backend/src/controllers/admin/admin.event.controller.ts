@@ -1,5 +1,4 @@
 import type { Request, Response } from "express";
-import { EventService } from "../../services/event.service";
 import { EventApproval } from "../../models/eventApproval.model";
 
 export const AdminEventController = {
