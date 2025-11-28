@@ -77,7 +77,7 @@ export async function processWebhookPayment(params: {
     
     const existingTransaction = await TransactionService.findByPaymentReference(String(orderCode));
     if (existingTransaction?.status === "completed") {
-        console.log(`[Webhook] Payment ${orderCode} already processed`);
+        console.log(`Payment ${orderCode} already processed`);
         return;
     }
 
@@ -93,6 +93,6 @@ export async function processWebhookPayment(params: {
                 await Event.findByIdAndUpdate(order.eventId, { $inc: { "ticketTypes.quantity": -order.quantity } });
             }
         }
-        console.log(`[Webhook] Completed ${kind} payment:`, orderCode);
+        console.log(`Completed ${kind} payment:`, orderCode);
     }
 }

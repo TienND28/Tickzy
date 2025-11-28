@@ -1,4 +1,5 @@
 import { User, type IUser } from "../models/user.model";
+import { SessionService } from "../services/session.service";
 
 export const UserService = {
   async getAllFilteredUsers(
@@ -74,7 +75,21 @@ export const UserService = {
   },
 
   async updateUser(id: string, data: Partial<IUser>) {
-    return User.findByIdAndUpdate(id, data, { new: true }).select("-password");
+    const user = await User.findById(id);
+    if (!user) {
+      throw new Error("User not found");
+    }
+    const oldRole = user.role;
+
+    const updatedUser = await User.findByIdAndUpdate(id, data, {
+      new: true,
+    }).select("-password");
+
+    if (data.role && data.role !== oldRole) {
+      await SessionService.removeByUserId(id);
+    }
+
+    return updatedUser;
   },
 
   async softDelete(id: string) {
@@ -91,19 +106,7 @@ export const UserService = {
     const user = await User.findById(id);
     if (!user) throw new Error("User not found");
 
-    await user.deleteOne(); 
+    await user.deleteOne();
     return true;
-  },
-
-  async updateRole(id: string, role: "admin" | "organizer" | "attendee") {
-    const user = await User.findById(id);
-    if (!user) {
-      throw new Error("User not found");
-    }
-
-    user.role = role;
-    await user.save();
-
-    return user;
   },
 };
