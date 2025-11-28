@@ -624,7 +624,9 @@ const NotificationManagement: React.FC = () => {
                         <img 
                           src={notification.image} 
                           alt={notification.title}
+                          crossOrigin="anonymous"
                           referrerPolicy="no-referrer"
+                          loading="lazy"
                           onError={(e) => {
                             const target = e.currentTarget as HTMLImageElement;
                             console.error('Image load error:', target.src);
@@ -973,7 +975,9 @@ const NotificationManagement: React.FC = () => {
                         <img 
                           src={selectedNotification.image} 
                           alt={selectedNotification.title}
+                          crossOrigin="anonymous"
                           referrerPolicy="no-referrer"
+                          loading="lazy"
                           onError={(e) => {
                             const target = e.currentTarget as HTMLImageElement;
                             console.error('Image load error:', target.src);
