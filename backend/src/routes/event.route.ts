@@ -7,16 +7,22 @@ const router = Router();
 
 router.get("/search", EventController.search);
 router.get("/", EventController.getAll);
-router.get("/:id", EventController.getById);
 
+// Các route cần đăng nhập
 router.use(protectRoute);
+router.get("/mine", EventController.getMine);
+
+// Public: xem chi tiết event theo id
+router.get("/:id", EventController.getById);
 
 router.post(
   "/",
   cloudinaryUpload(
     [
       { name: "eventImage", maxCount: 1 },
-      { name: "coverImage", maxCount: 1 }
+      { name: "coverImage", maxCount: 1 },
+      { name: "ticketTypeImages", maxCount: 10 },
+      { name: "logoOrganization", maxCount: 1}
     ],
     "events"
   ),

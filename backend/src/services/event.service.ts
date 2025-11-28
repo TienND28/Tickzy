@@ -107,7 +107,7 @@ const assertEventReadyForPublish = (data: Partial<IEvent>) => {
   if (!isNonEmptyString(data.coverImage)) {
     throw new Error("Cover image is required");
   }
-  if (!data.organizer || !isNonEmptyString((data.organizer as any)?.name) || !isNonEmptyString((data.organizer as any)?.logo)) {
+  if (!isNonEmptyString(data.nameOrganization) || !isNonEmptyString(data.logoOrganization)) {
     throw new Error("Organizer name and logo are required");
   }
 
@@ -138,11 +138,31 @@ export const EventService = {
     return { event, approval };
   },
   async getAll() {
-    return Event.find({ isPublished: true }).populate("venue eventType organizer");
+    return Event.find({ isPublished: true }).populate("venue eventType organizerId");
+  },
+
+  async getByOrganizer(organizerId: Types.ObjectId) {
+    const events = await Event.find({ organizerId }).populate(
+      "venue eventType organizerId"
+    );
+
+    const eventIds = events.map((e) => e._id);
+    const approvals = await EventApproval.find({ eventId: { $in: eventIds } });
+
+    const approvalMap = new Map<string, (typeof approvals)[number]>();
+    approvals.forEach((a) => approvalMap.set(String(a.eventId), a));
+
+    return events.map((event) => {
+      const approval = approvalMap.get(String(event._id));
+      return {
+        event,
+        approval,
+      };
+    });
   },
 
   async getById(id: string) {
-    return Event.findById(id).populate("venue eventType organizer");
+    return Event.findById(id).populate("venue eventType organizerId");
   },
 
   async create(data: Partial<IEvent>) {
@@ -169,7 +189,7 @@ export const EventService = {
       throw new Error("Either venue or customVenue must be provided");
     }
 
-    return Event.findByIdAndUpdate(id, data, { new: true }).populate("venue eventType organizer");
+    return Event.findByIdAndUpdate(id, data, { new: true }).populate("venue eventType organizerId");
   },
 
   async remove(id: string) {
@@ -185,7 +205,7 @@ export const EventService = {
 
     // Only search among published events
     return Event.find({ isPublished: true, name: { $regex: escaped, $options: "i" } }).populate(
-      "venue eventType organizer"
+      "venue eventType organizerId"
     );
   },
 

@@ -1,0 +1,26 @@
+import { Router } from "express";
+import { protectRoute } from "../middlewares/protectRoute";
+import { OrderController } from "../controllers/order.controller";
+
+const router = Router();
+
+// Tất cả routes đều yêu cầu authentication
+router.use(protectRoute);
+
+// POST /api/order - Tạo order và thanh toán bằng ví
+router.post("/", OrderController.createOrder);
+
+// GET /api/order/my-tickets - Lấy danh sách vé đã mua với QR code
+router.get("/my-tickets", OrderController.getMyTickets);
+
+// GET /api/order/ticket/:ticketId - Xem chi tiết một vé
+router.get("/ticket/:ticketId", OrderController.getTicketDetail);
+
+// GET /api/order/:id - Lấy thông tin order theo ID
+router.get("/:id", OrderController.getOrderById);
+
+// GET /api/order - Lấy danh sách orders của user hiện tại
+router.get("/", OrderController.getMyOrders);
+
+export default router;
+

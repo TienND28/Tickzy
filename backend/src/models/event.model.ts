@@ -14,15 +14,13 @@ export interface IEvent extends Document {
     coordinates?: { lat: number; lng: number };
   };
   eventType?: Types.ObjectId | string;
-  eventImage?: string; // optional 720x958
-  coverImage?: string; // 1280x720
-  organizer?: {
-    name: string;
-    logo: string;
-    description?: string;
-  };
+  eventImage?: string; 
+  coverImage?: string;
+  nameOrganization?: string;
+  logoOrganization?: string;
+  descriptionOrganization?: string;
   draftTitle?: string;
-  organizerId: Types.ObjectId; // NEW: reference to User (organizer)
+  organizerId: Types.ObjectId;
   startTime?: Date;
   endTime?: Date;
   ticketSaleStartDate?: Date;
@@ -31,6 +29,8 @@ export interface IEvent extends Document {
     name: string;
     price: number;
     quantity: number;
+    description?: string;
+    image?: string;
   }>;
   createdAt: Date;
   updatedAt: Date;
@@ -60,11 +60,9 @@ const EventSchema = new Schema<IEvent>(
     },
     eventImage: { type: String },
     coverImage: { type: String },
-    organizer: {
-      name: { type: String },
-      logo: { type: String },
-      description: String,
-    },
+    nameOrganization: { type: String },
+    logoOrganization: { type: String },
+    descriptionOrganization: { type: String },
     draftTitle: { type: String, trim: true },
     organizerId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
     startTime: { type: Date },
@@ -77,6 +75,8 @@ const EventSchema = new Schema<IEvent>(
           name: { type: String, required: true },
           price: { type: Number, required: true },
           quantity: { type: Number, required: true },
+          description: { type: String },
+          image: { type: String },
         },
       ],
       default: [],
