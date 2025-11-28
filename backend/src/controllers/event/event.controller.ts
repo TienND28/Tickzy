@@ -81,6 +81,17 @@ export const EventController = {
         }
       }
 
+      if (typeof req.body.customVenue === "string") {
+        try {
+          const parsed = JSON.parse(req.body.customVenue);
+          if (parsed && typeof parsed === "object") {
+            req.body.customVenue = parsed;
+          }
+        } catch (parseErr) {
+          console.error("JSON parse customVenue error:", parseErr);
+        }
+      }
+
       const { data } = await validateInput(CreateEventDto, req.body);
 
       if (data.ticketSaleStartDate && data.ticketSaleEndDate && new Date(data.ticketSaleEndDate) <= new Date(data.ticketSaleStartDate)) {
@@ -128,6 +139,17 @@ export const EventController = {
           }
         } catch (parseErr) {
           console.error("JSON parse ticketTypes error:", parseErr);
+        }
+      }
+
+      if (typeof req.body.customVenue === "string") {
+        try {
+          const parsed = JSON.parse(req.body.customVenue);
+          if (parsed && typeof parsed === "object") {
+            req.body.customVenue = parsed;
+          }
+        } catch (parseErr) {
+          console.error("JSON parse customVenue error:", parseErr);
         }
       }
 
