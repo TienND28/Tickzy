@@ -95,19 +95,48 @@
       }
 
       &.btn-primary {
-        background: #000000;
-        color: white;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        background: linear-gradient(135deg, #fef3c7 0%, #fde68a 50%, #fcd34d 100%);
+        border: 2px solid #fbbf24;
+        color: #d97706;
+        box-shadow: 0 4px 12px rgba(251, 191, 36, 0.5);
         border-radius: 20px;
+        padding: 0.5rem 1.25rem;
+        font-size: 0.875rem;
+        font-weight: 700;
+        height: auto;
+        min-height: 40px;
 
         &:hover:not(:disabled) {
-          background: #000000;
-          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+          background: linear-gradient(135deg, #fde68a 0%, #fcd34d 50%, #fbbf24 100%);
+          border-color: #f59e0b;
+          box-shadow: 0 6px 16px rgba(251, 191, 36, 0.6);
+          transform: translateY(-1px);
         }
 
         .btn-icon {
-          color: white !important;
-          filter: brightness(0) invert(1);
+          color: #d97706 !important;
+          stroke: #d97706 !important;
+          fill: none !important;
+          filter: none;
+          font-size: 18px;
+          width: 18px;
+          height: 18px;
+        }
+
+        span:not(.btn-icon) {
+          color: #d97706;
+          font-weight: 700;
+        }
+
+        // Đảm bảo tất cả text và icon đều màu vàng đậm
+        * {
+          color: #d97706 !important;
+        }
+
+        svg.btn-icon {
+          color: #d97706 !important;
+          stroke: #d97706 !important;
+          fill: none !important;
         }
       }
 
@@ -144,50 +173,57 @@
       &::after {
         content: '';
         position: absolute;
-        right: 0.75rem;
+        right: 0.6rem;
         top: 50%;
         transform: translateY(-50%);
-        width: 10px;
-        height: 10px;
+        width: 8px;
+        height: 8px;
         pointer-events: none;
         background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e");
         background-repeat: no-repeat;
-        background-size: 10px 10px;
+        background-size: 8px 8px;
       }
 
       select {
-        padding: 0.3rem 0.7rem;
-        border: none;
+        padding: 0.25rem 0.6rem;
+        border: none !important;
         border-radius: 20px;
-        font-size: 0.7rem;
+        font-size: 0.65rem;
         font-weight: 600;
         cursor: pointer;
         background: #000000 !important;
-        color: white;
-        height: 24px;
-        min-width: 85px;
+        color: white !important;
+        height: 22px;
+        min-width: 75px;
         width: auto;
         appearance: none;
         background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e");
         background-repeat: no-repeat;
-        background-position: right 0.5rem center;
-        background-size: 0.75rem;
-        padding-right: 1.8rem;
-        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+        background-position: right 0.4rem center;
+        background-size: 0.65rem;
+        padding-right: 1.5rem;
+        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
 
         &:hover {
           background: #000000 !important;
-          box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.1);
+          color: white !important;
+          border: none !important;
+          box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.1) !important;
+          transform: none !important;
         }
 
         &:focus {
           outline: none;
           background: #000000 !important;
-          box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3);
+          color: white !important;
+          border: none !important;
+          box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
         }
 
         &:active {
           background: #000000 !important;
+          color: white !important;
+          border: none !important;
         }
 
         option {

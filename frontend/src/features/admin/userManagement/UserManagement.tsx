@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { Plus } from 'lucide-react';
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
 import adminService, { AdminUser } from '../../../services/adminService';
 import './UserManagement.scss';
@@ -422,7 +423,7 @@ const UserManagement: React.FC = () => {
             className="btn btn-primary"
             onClick={openCreate}
           >
-            <span className="btn-icon">➕</span>
+            <Plus className="btn-icon" size={18} />
             <span>Thêm người dùng</span>
           </button>
         }
