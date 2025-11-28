@@ -124,3 +124,45 @@ body {
   background: rgba(99, 102, 241, 0.3);
   color: #1f2937;
 }
+
+/* Ensure pagination Prev/Next buttons are displayed horizontally
+   This targets common pagination container classnames used across the app
+   (adjust selectors if your pagination uses different class names). */
+.pagination,
+.pagination-actions,
+.page-actions,
+.table-footer .pagination,
+.ant-pagination,
+.MuiPagination-root {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 0.5rem !important;
+  flex-wrap: nowrap !important;
+}
+
+.pagination button,
+.pagination .btn,
+.pagination-actions button,
+.page-actions button,
+.ant-pagination button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+/* Activity list pagination: put summary on the left and actions on the right */
+.activity-list .pagination {
+  justify-content: space-between !important;
+  width: 100%;
+  gap: 1rem !important;
+}
+
+.activity-list .pagination .muted {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.activity-list .pagination .pagination-actions {
+  margin-left: auto;
+}
