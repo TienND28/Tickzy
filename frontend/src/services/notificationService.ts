@@ -71,6 +71,41 @@ export interface NotificationFilters {
  * - PATCH /api/notifications/:id/restore
  */
 
+// Type guards để kiểm tra kiểu dữ liệu an toàn
+const isNotificationType = (obj: any): obj is NotificationType => {
+  return obj && typeof obj === 'object' && typeof obj._id === 'string';
+};
+
+const isNotificationTarget = (obj: any): obj is NotificationTarget => {
+  return obj && typeof obj === 'object' && typeof obj._id === 'string';
+};
+
+const isNotification = (obj: any): obj is Notification => {
+  return obj && typeof obj === 'object' && (typeof obj._id === 'string' || typeof obj.id === 'string');
+};
+
+const isNotificationTypeArray = (obj: any): obj is NotificationType[] => {
+  return Array.isArray(obj) && (obj.length === 0 || isNotificationType(obj[0]));
+};
+
+const isNotificationTargetArray = (obj: any): obj is NotificationTarget[] => {
+  return Array.isArray(obj) && (obj.length === 0 || isNotificationTarget(obj[0]));
+};
+
+const isNotificationArray = (obj: any): obj is Notification[] => {
+  return Array.isArray(obj) && (obj.length === 0 || isNotification(obj[0]));
+};
+
+const isNotificationListResponse = (obj: any): obj is NotificationListResponse => {
+  return obj && 
+    typeof obj === 'object' &&
+    Array.isArray(obj.data) && 
+    typeof obj.total === 'number' &&
+    typeof obj.page === 'number' &&
+    typeof obj.limit === 'number' &&
+    typeof obj.totalPages === 'number';
+};
+
 /**
  * Lấy danh sách tất cả notification types
  * GET /api/notifications/types
@@ -78,13 +113,16 @@ export interface NotificationFilters {
 export const getNotificationTypes = async (): Promise<NotificationType[]> => {
   try {
     const response = await axiosClient.get('/api/notifications/types');
-    const data = response.data;
+    const data = response.data as unknown;
     
     // Backend có thể trả về array trực tiếp hoặc wrapped
-    if (Array.isArray(data)) {
+    if (isNotificationTypeArray(data)) {
       return data;
-    } else if (data.data && Array.isArray(data.data)) {
-      return data.data;
+    } else if (data && typeof data === 'object' && 'data' in data) {
+      const wrapped = data as { data: unknown };
+      if (isNotificationTypeArray(wrapped.data)) {
+        return wrapped.data;
+      }
     }
     
     return [];
@@ -101,13 +139,16 @@ export const getNotificationTypes = async (): Promise<NotificationType[]> => {
 export const getNotificationTargets = async (): Promise<NotificationTarget[]> => {
   try {
     const response = await axiosClient.get('/api/notifications/targets');
-    const data = response.data;
+    const data = response.data as unknown;
     
     // Backend có thể trả về array trực tiếp hoặc wrapped
-    if (Array.isArray(data)) {
+    if (isNotificationTargetArray(data)) {
       return data;
-    } else if (data.data && Array.isArray(data.data)) {
-      return data.data;
+    } else if (data && typeof data === 'object' && 'data' in data) {
+      const wrapped = data as { data: unknown };
+      if (isNotificationTargetArray(wrapped.data)) {
+        return wrapped.data;
+      }
     }
     
     return [];
@@ -137,22 +178,27 @@ export const getAllNotifications = async (
     if (filters?.status) params.status = filters.status;
     
     const response = await axiosClient.get('/api/notifications/', { params });
-    const data = response.data;
+    const data = response.data as unknown;
     
     // Backend trả về { data: [], total, page, limit, totalPages }
-    if (data.data && Array.isArray(data.data)) {
-      return {
-        data: data.data,
-        total: data.total || 0,
-        page: data.page || 1,
-        limit: data.limit || 10,
-        totalPages: data.totalPages || 0,
-      };
+    if (isNotificationListResponse(data)) {
+      return data;
+    } else if (data && typeof data === 'object' && 'data' in data) {
+      const wrapped = data as any;
+      if (Array.isArray(wrapped.data)) {
+        return {
+          data: wrapped.data,
+          total: typeof wrapped.total === 'number' ? wrapped.total : 0,
+          page: typeof wrapped.page === 'number' ? wrapped.page : 1,
+          limit: typeof wrapped.limit === 'number' ? wrapped.limit : 10,
+          totalPages: typeof wrapped.totalPages === 'number' ? wrapped.totalPages : 0,
+        };
+      }
     }
     
     // Fallback nếu format khác
     return {
-      data: Array.isArray(data) ? data : [],
+      data: isNotificationArray(data) ? data : [],
       total: 0,
       page: 1,
       limit: 10,
@@ -171,13 +217,16 @@ export const getAllNotifications = async (
 export const getNotificationById = async (id: string): Promise<Notification> => {
   try {
     const response = await axiosClient.get(`/api/notifications/${id}`);
-    const data = response.data;
+    const data = response.data as unknown;
     
     // Backend có thể trả về object trực tiếp hoặc wrapped
-    if (data._id || data.id) {
+    if (isNotification(data)) {
       return data;
-    } else if (data.data) {
-      return data.data;
+    } else if (data && typeof data === 'object' && 'data' in data) {
+      const wrapped = data as { data: unknown };
+      if (isNotification(wrapped.data)) {
+        return wrapped.data;
+      }
     }
     
     throw new Error('Notification not found');
@@ -211,26 +260,32 @@ export const createNotification = async (
         },
       });
       
-      const data = response.data;
+      const data = response.data as unknown;
       
       // Backend có thể trả về object trực tiếp hoặc wrapped
-      if (data._id || data.id) {
+      if (isNotification(data)) {
         return data;
-      } else if (data.data) {
-        return data.data;
+      } else if (data && typeof data === 'object' && 'data' in data) {
+        const wrapped = data as { data: unknown };
+        if (isNotification(wrapped.data)) {
+          return wrapped.data;
+        }
       }
-      return data;
+      throw new Error('Invalid notification response');
     } else {
       // Không có file, gửi JSON bình thường
       const response = await axiosClient.post('/api/notifications/', notificationData);
-      const data = response.data;
+      const data = response.data as unknown;
       
-      if (data._id || data.id) {
+      if (isNotification(data)) {
         return data;
-      } else if (data.data) {
-        return data.data;
+      } else if (data && typeof data === 'object' && 'data' in data) {
+        const wrapped = data as { data: unknown };
+        if (isNotification(wrapped.data)) {
+          return wrapped.data;
+        }
       }
-      return data;
+      throw new Error('Invalid notification response');
     }
   } catch (error: any) {
     console.error('Create notification error:', error);
@@ -277,24 +332,30 @@ export const updateNotification = async (
         },
       });
       
-      const data = response.data;
-      if (data._id || data.id) {
+      const data = response.data as unknown;
+      if (isNotification(data)) {
         return data;
-      } else if (data.data) {
-        return data.data;
+      } else if (data && typeof data === 'object' && 'data' in data) {
+        const wrapped = data as { data: unknown };
+        if (isNotification(wrapped.data)) {
+          return wrapped.data;
+        }
       }
-      return data;
+      throw new Error('Invalid notification response');
     } else {
       // Không có file, gửi JSON bình thường
       const response = await axiosClient.put(`/api/notifications/${id}`, notificationData);
-      const data = response.data;
+      const data = response.data as unknown;
       
-      if (data._id || data.id) {
+      if (isNotification(data)) {
         return data;
-      } else if (data.data) {
-        return data.data;
+      } else if (data && typeof data === 'object' && 'data' in data) {
+        const wrapped = data as { data: unknown };
+        if (isNotification(wrapped.data)) {
+          return wrapped.data;
+        }
       }
-      return data;
+      throw new Error('Invalid notification response');
     }
   } catch (error: any) {
     console.error('Update notification error:', error);
@@ -327,16 +388,19 @@ export const deleteNotification = async (
 export const restoreNotification = async (id: string): Promise<Notification> => {
   try {
     const response = await axiosClient.patch(`/api/notifications/${id}/restore`);
-    const data = response.data;
+    const data = response.data as unknown;
     
     // Backend có thể trả về object trực tiếp hoặc wrapped
-    if (data._id || data.id) {
+    if (isNotification(data)) {
       return data;
-    } else if (data.data) {
-      return data.data;
+    } else if (data && typeof data === 'object' && 'data' in data) {
+      const wrapped = data as { data: unknown };
+      if (isNotification(wrapped.data)) {
+        return wrapped.data;
+      }
     }
     
-    return data;
+    throw new Error('Invalid notification response');
   } catch (error: any) {
     console.error('Restore notification error:', error);
     throw new Error(error.response?.data?.message || 'Không thể khôi phục thông báo');
