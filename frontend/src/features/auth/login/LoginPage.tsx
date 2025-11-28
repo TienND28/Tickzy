@@ -18,10 +18,10 @@ const LOGO_URL = "/Logo.png";
 const API_URL = process.env.REACT_APP_API_URL || "http://localhost:8000/api"; 
 
 const forgotPasswordApi = {
-  sendOtp: (email: string) => axios.post(`${API_URL}/auth/forgot-password/otp`, { email }),
-  verifyOtp: (email: string, otp: string) => axios.post(`${API_URL}/auth/forgot-password/verify`, { email, otp }),
+  sendOtp: (email: string) => axios.post(`${API_URL}/auth/forgot-password/send-otp`, { email }),
+  verifyOtp: (email: string, otp: string) => axios.post(`${API_URL}/auth/forgot-password/verify-otp`, { email, otp }),
   resetPassword: (email: string, resetToken: string, newPassword: string) => 
-    axios.post(`${API_URL}/auth/reset-password`, { email, resetToken, newPassword }),
+    axios.post(`${API_URL}/auth/forgot-password/reset-password`, { email, resetToken, newPassword }),
 };
 // --------------------
 
