@@ -500,6 +500,49 @@ export const initiateGoogleLogin = (): Promise<AuthResponse> => {
   });
 };
 
+export const sendForgotPasswordOtp = async (email: string) => {
+  try {
+    const response = await axiosClient.post("/api/auth/forgot-password/send-otp", { email });
+    return response.data;
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || "Gửi OTP thất bại");
+  }
+};
+
+/**
+ * Xác thực OTP quên mật khẩu
+ * POST /api/auth/forgot-password/verify-otp
+ */
+export const verifyForgotPasswordOtp = async (email: string, otp: string) => {
+  try {
+    // Gọi đúng đường dẫn verify-otp
+    const response = await axiosClient.post("/api/auth/forgot-password/verify-otp", { 
+      email, 
+      otp 
+    });
+    return response.data;
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || "Mã OTP không đúng hoặc đã hết hạn");
+  }
+};
+
+/**
+ * Bước 3: Đặt lại mật khẩu mới
+ * POST /api/auth/forgot-password/reset-password
+ */
+export const resetPasswordWithOtp = async (email: string, resetToken: string, newPassword: string) => {
+  try {
+    const response = await axiosClient.post("/api/auth/forgot-password/reset-password", {
+      email,
+      resetToken, // Token nhận được từ bước verify bên trên
+      newPassword
+    });
+    return response.data;
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || "Đặt lại mật khẩu thất bại");
+  }
+};
+
 // Export default authService
 const authService = {
   loginWithCredentials,
@@ -511,6 +554,9 @@ const authService = {
   loginWithGoogle,
   linkGoogleAccount,
   initiateGoogleLogin,
+  sendForgotPasswordOtp,
+  verifyForgotPasswordOtp,
+  resetPasswordWithOtp,    
 };
 
 export default authService;
