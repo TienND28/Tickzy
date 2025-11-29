@@ -5,7 +5,7 @@ import { logout } from "../../../../features/auth/authSlice";
 import { useLoginModal } from "../../../../contexts/LoginModalContext";
 import "./Header.scss";
 
-// --- 1. DỮ LIỆU MOCK ---
+// --- 1. DỮ LIỆU MOCK (GIỮ NGUYÊN) ---
 const RAW_MOCK_DATA: Record<string, any> = {
   "1": { title: "Hội nghị Khởi nghiệp Quốc gia 2025", slug: "1" },
   "2": { title: "Diễn đàn Doanh nghiệp 2025", slug: "2" },
@@ -52,6 +52,9 @@ const Header: React.FC = () => {
   const [isListening, setIsListening] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
   const [isScrolled, setIsScrolled] = useState(false);
+
+  // --- [NEW] Ref để lưu trữ instance của SpeechRecognition ---
+  const recognitionRef = useRef<any>(null);
 
   useEffect(() => {
     const savedHistory = localStorage.getItem('search_history');
@@ -122,6 +125,56 @@ const Header: React.FC = () => {
     navigate(`/discover?search=${encodeURIComponent(trimmedQuery)}`);
   };
 
+  // --- [NEW] TÍNH NĂNG TÌM KIẾM BẰNG GIỌNG NÓI ---
+  const handleVoiceSearch = () => {
+    // Nếu đang nghe thì dừng lại (toggle)
+    if (isListening) {
+      if (recognitionRef.current) {
+        recognitionRef.current.stop();
+      }
+      setIsListening(false);
+      return;
+    }
+
+    // Kiểm tra trình duyệt có hỗ trợ không
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      alert("Trình duyệt của bạn không hỗ trợ tìm kiếm bằng giọng nói.");
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognitionRef.current = recognition;
+
+    recognition.lang = 'vi-VN'; // Thiết lập ngôn ngữ tiếng Việt
+    recognition.continuous = false; // Chỉ nghe 1 câu rồi dừng
+    recognition.interimResults = false; // Không lấy kết quả tạm thời
+
+    recognition.onstart = () => {
+      setIsListening(true);
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+    };
+
+    recognition.onresult = (event: any) => {
+      const transcript = event.results[0][0].transcript;
+      if (transcript) {
+        setSearchQuery(transcript); // Điền text vào ô input
+        handleSearchAction(transcript); // Tự động tìm kiếm luôn (hoặc bỏ dòng này nếu muốn user tự ấn enter)
+      }
+    };
+
+    recognition.onerror = (event: any) => {
+      console.error("Lỗi nhận diện giọng nói:", event.error);
+      setIsListening(false);
+    };
+
+    recognition.start();
+  };
+
   const handleLogout = (e: React.MouseEvent) => {
       e.preventDefault(); e.stopPropagation(); e.nativeEvent.stopImmediatePropagation();
       const performLogout = () => {
@@ -162,15 +215,20 @@ const Header: React.FC = () => {
             
             <input
               type="text"
-              placeholder=""
+              placeholder={isListening ? "Đang nghe..." : ""} // Thay đổi placeholder khi đang nghe
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onFocus={() => setShowDropdown(true)}
               onKeyDown={(e) => { if (e.key === "Enter") handleSearchAction(); }}
-              className="search-input"
+              className={`search-input ${isListening ? "listening-mode" : ""}`}
             />
             
-            <button className={`mic-button ${isListening ? 'listening' : ''}`} onClick={() => {}}>
+            {/* [UPDATED] Button Mic với logic handleVoiceSearch */}
+            <button 
+              className={`mic-button ${isListening ? 'listening' : ''}`} 
+              onClick={handleVoiceSearch}
+              title="Tìm kiếm bằng giọng nói"
+            >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" /> <path d="M19 10v2a7 7 0 0 1-14 0v-2" /> <line x1="12" y1="19" x2="12" y2="23" /> <line x1="8" y1="23" x2="16" y2="23" />
               </svg>
@@ -200,7 +258,6 @@ const Header: React.FC = () => {
                             </span>
                             <div>
                               <div className="suggestion-name">{item.name}</div>
-                              <div className="suggestion-date">{item.date}</div>
                             </div>
                           </div>
                         </li>
@@ -248,20 +305,19 @@ const Header: React.FC = () => {
         </nav>
 
         <div className="action-buttons">
-             {/* Button Tạo sự kiện & Nâng cấp */}
-             <button className="create-event-btn" onClick={() => user ? navigate('/dashboard/events/create') : openLoginModal()}>
+              {/* Button Tạo sự kiện & Nâng cấp */}
+              <button className="create-event-btn" onClick={() => user ? navigate('/dashboard/events/create') : openLoginModal()}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="btn-icon"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Tạo sự kiện
-             </button>
-             <button className="upgrade-btn" onClick={() => navigate('/upgrade')}>
+              </button>
+              <button className="upgrade-btn" onClick={() => navigate('/upgrade')}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="btn-icon"><polygon points="13,2 3,14 12,14 11,22 21,10 12,10"/></svg> Nâng cấp
-             </button>
+              </button>
 
-             {user ? (
+              {user ? (
                 <div className="user-menu-wrapper">
                   <button 
                     className="login-btn user-btn" 
                     onClick={() => setIsAvatarMenuOpen(!isAvatarMenuOpen)}
-                    // Thêm tooltip hiển thị email từ code mới
                     title={`${user?.fullName || user?.name || 'Người dùng'} (${user?.email || ''})`}
                   >
                     <span className="user-avatar-small">
@@ -272,7 +328,6 @@ const Header: React.FC = () => {
                   {isAvatarMenuOpen && (
                     <div className="user-dropdown">
                       <div className="dropdown-menu">
-                        {/* Giữ lại menu gốc như trong comment của HEAD */}
                         <div className="dropdown-item" onClick={() => { navigate("/dashboard"); setIsAvatarMenuOpen(false); }}><span>Tài khoản của tôi</span></div>
                         <div className="dropdown-item" onClick={() => { navigate("/setting"); setIsAvatarMenuOpen(false); }}><span>Cài đặt</span></div>
                         <div className="dropdown-item" onClick={() => { navigate("/wallet"); setIsAvatarMenuOpen(false); }}><span>Ví</span></div>
@@ -282,9 +337,9 @@ const Header: React.FC = () => {
                     </div>
                   )}
                 </div>
-             ) : (
+              ) : (
                 <button className="login-btn" onClick={() => openLoginModal()}>Đăng nhập</button>
-             )}
+              )}
         </div>
 
         <button className={`mobile-menu-toggle ${isMobileMenuOpen ? "active" : ""}`} onClick={toggleMobileMenu}>
