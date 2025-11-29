@@ -78,33 +78,6 @@ export const OrderController = {
     }
   },
 
-  // ... giữ nguyên các methods khác
-  async getOrderById(req: Request, res: Response) {
-    try {
-      const userId = (req as any).user?._id;
-      const { id } = req.params;
-
-      if (!id) {
-        return res.status(400).json({ message: "Order ID is required" });
-      }
-
-      const order = await OrderService.getOrderById(id, userId?.toString());
-
-      if (!order) {
-        return res.status(404).json({ message: "Order not found" });
-      }
-
-      return res.status(200).json({
-        success: true,
-        data: order,
-      });
-    } catch (err: any) {
-      console.error("[OrderController] getOrderById error:", err);
-      return res.status(500).json({
-        message: err.message || "Internal server error",
-      });
-    }
-  },
 
   async getMyOrders(req: Request, res: Response) {
     try {
@@ -217,4 +190,59 @@ export const OrderController = {
       });
     }
   },
+
+  /**
+   * GET /api/order/filter/:filterType
+   * Lọc orders theo trạng thái sự kiện
+   * filterType: "upcoming" | "past" | "can-review"
+   */
+  async getOrdersByEventStatus(req: Request, res: Response) {
+    try {
+      const userId = (req as any).user?._id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const { filterType } = req.params;
+      const { limit, skip } = req.query;
+
+      // Validate filterType
+      if (!["upcoming", "past", "can-review"].includes(filterType)) {
+        return res.status(400).json({
+          message: "Invalid filterType. Must be one of: upcoming, past, can-review",
+        });
+      }
+
+      const options: any = {};
+      if (limit) {
+        options.limit = parseInt(limit as string, 10);
+      }
+      if (skip) {
+        options.skip = parseInt(skip as string, 10);
+      }
+
+      const result = await OrderService.getOrdersByEventStatus(
+        userId.toString(),
+        filterType as "upcoming" | "past" | "can-review",
+        options
+      );
+
+      return res.status(200).json({
+        success: true,
+        message: `Orders filtered by ${filterType} successfully`,
+        data: result.orders,
+        pagination: {
+          total: result.total,
+          limit: options.limit || 50,
+          skip: options.skip || 0,
+        },
+      });
+    } catch (err: any) {
+      console.error("[OrderController] getOrdersByEventStatus error:", err);
+      return res.status(500).json({
+        message: err.message || "Internal server error",
+      });
+    }
+  },
 };
+
