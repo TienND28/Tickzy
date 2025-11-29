@@ -12,8 +12,8 @@
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 20px;
-    padding: 1.2rem;
+    // margin-bottom: 20px;
+    padding: 1rem;
     /* use rem for scaling */
     background: white;
     border-radius: 12px;
@@ -35,7 +35,7 @@
         }
 
         .page-title {
-            font-size: 2.25rem;
+            font-size: 2.5rem;
             font-weight: 800;
             background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 50%, #3B82F6 100%);
             -webkit-background-clip: text;
@@ -109,6 +109,36 @@
     display: flex;
     gap: 16px;
     flex-wrap: wrap;
+        /* Activity summary cards — make smaller and more compact */
+.activity-cards {
+    gap: 12px;
+}
+
+.activity-card {
+    background: linear-gradient(180deg,#ffffff,#fbfdff);
+    padding: 12px 14px;
+    min-width: 140px;
+    border-radius: 12px;
+    box-shadow: 0 8px 26px rgba(15,23,42,0.04);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.activity-card h3 {
+    font-size: 1.6rem; /* smaller prominent number */
+    margin: 4px 0 8px 0;
+    font-weight: 900;
+    line-height: 1.02;
+    color: #0f172a;
+}
+
+.activity-card .muted,
+.activity-card .small-note {
+    font-size: 12px;
+    color: #64748b;
+    margin-top: 4px;
+}
 }
 
 /* Ensure header-left uses percentage basis so title area also scales */
@@ -119,7 +149,7 @@
 }
 
 .activity-card {
-    background: linear-gradient(180deg, #d6d2d2 0%, #f6f0f4 100%);
+    background: linear-gradient(180deg, #ffffff 0%, #f6f0f4 100%);
     border-radius: 16px;
     padding: 20px;
     box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
@@ -127,7 +157,13 @@
     min-width: 200px;
     flex: 1 1 220px;
 }
-
+.activity-list h3{
+    font-size: 2.2rem;
+    margin: 6px 0 10px 0;
+    font-weight: 500;
+    color: #0f172a;
+    letter-spacing: -0.5px;
+}
 .activity-card .muted {
     color: #6b7280;
     /* slightly darker muted */
@@ -188,6 +224,15 @@
 
 .flex-spacer {
     flex: 1;
+}
+/* Hàng nghi ngờ */
+.row-suspicious td {
+    background-color: rgba(255, 0, 0, 0.08) !important; /* đỏ nhẹ */
+}
+
+/* Hover vẫn hoạt động nhưng không mất màu nền */
+.row-suspicious:hover td {
+    background-color: rgba(255, 0, 0, 0.15) !important;
 }
 
 .ua-cell {
@@ -284,7 +329,7 @@
 }
 
 .controls .btn.btn-primary {
-    background: linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%);
+    background: linear-gradient(135deg, #0a0a0b 0%, #070607 100%);
     color: white;
     box-shadow: 0 6px 20px rgba(139, 92, 246, 0.2);
 }
@@ -676,7 +721,7 @@
 }
 
 .page-title {
-    font-size: 2.6rem;
+    font-size: 1.8rem;
     line-height: 1.02;
     letter-spacing: -0.6px;
     margin-left: 22px;
@@ -704,10 +749,11 @@
 
 .activity-card h3 {
     color: #0b1220;
+    
 }
 
 .activity-list {
-    padding: 16px;
+    padding: 15px;
 }
 
 /* Ensure the right side controls row stays anchored to the right */
@@ -920,4 +966,70 @@
         justify-content: flex-start;
         gap: 0.5rem;
     }
+}
+
+/* Action buttons: make the three buttons compact, single-line, and color their icons */
+.row-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: nowrap; /* force single-line */
+}
+
+.row-actions .btn,
+.row-actions a.btn {
+    padding: 6px 10px;
+    font-size: 0.92rem;
+    border-radius: 8px;
+    min-width: 84px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    white-space: nowrap;
+    box-sizing: border-box;
+}
+
+/* icons inside action buttons */
+.row-actions .btn svg,
+.row-actions a.btn svg,
+.row-actions .btn .icon,
+.row-actions a.btn .icon {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 auto;
+}
+
+/* View (Xem) — light green background, dark green icon/text */
+.row-actions .btn.btn-secondary {
+    background: rgba(16,185,129,0.10);
+    color: #065f46; /* dark green */
+    border: 1px solid rgba(16,185,129,0.16);
+    box-shadow: none;
+}
+// .row-actions .btn.btn-secondary svg { fill: #065f46; stroke: #065f46; }
+
+/* Delete (Xóa) — strong red button and white icon/text to match global delete style */
+.row-actions .btn.btn-danger {
+    background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
+    color: #ffffff;
+    border: none;
+}
+.row-actions .btn.btn-danger svg { fill: #ffffff; stroke: #ffffff; }
+
+/* IP Lookup — compact bordered blue button, smaller and aligned */
+.row-actions a.btn {
+    padding: 6px 10px;
+    font-size: 0.92rem;
+    border-radius: 8px;
+    border: 1px solid rgba(59,130,246,0.18);
+    color: #1e40af;
+    background: rgba(59,130,246,0.04);
+}
+.row-actions a.btn svg { fill: #1e40af; stroke: #1e40af; }
+
+/* Responsive fallback: allow wrap if container is too narrow */
+@media (max-width: 520px) {
+    .row-actions { flex-wrap: wrap; }
+    .row-actions .btn, .row-actions a.btn { min-width: 100%; }
 }

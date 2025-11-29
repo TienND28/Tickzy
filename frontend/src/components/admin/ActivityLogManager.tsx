@@ -304,12 +304,13 @@ const ActivityLogManager: React.FC = () => {
     const closeDetail = () => setDetailSession(null);
 
     return (
+
         <div className="activity-log-manager">
+            <div className="header-left">
+                <h1 className="page-title">Quản lý hoạt động ghi Log</h1>
+            </div>
             <div className="activity-header">
-                <div className="header-left">
-                    <h1 className="page-title">Quản lý Activity Log</h1>
-                    <p className="header-sub">Người hoạt động, đăng ký mới và logs theo thời gian thực</p>
-                </div>
+
                 <div className="header-right">
                     <input
                         className="search-input"
@@ -379,7 +380,8 @@ const ActivityLogManager: React.FC = () => {
                                     const rowKey = s._id || s._userId || s._lastActive || idx;
 
                                     return (
-                                        <tr key={rowKey}>
+                                        <tr key={rowKey} className={s._suspiciousUA ? "row-suspicious" : ""}>
+                                            
                                             <td>{s._lastActive ? new Date(s._lastActive).toLocaleString() : '-'}</td>
                                             <td>{s._userDisplay || '-'}</td>
                                             <td>{s._ip || '-'}</td>
@@ -389,20 +391,46 @@ const ActivityLogManager: React.FC = () => {
                                             </td>
                                             <td>
                                                 <div className="row-actions">
-                                                    <button className="btn btn-secondary" onClick={() => openDetail(s)}>Xem</button>
-                                                    <button className="btn btn-danger" onClick={() => onDeleteSession(s._id, s._userId, s._userDisplay)}>Xóa</button>
-                                                    {/* <button className="btn small-btn" onClick={async () => {
-                                                        // copy ip
-                                                        if (s._ip) {
-                                                            try {
-                                                                await navigator.clipboard.writeText(s._ip);
-                                                                setToast({ message: 'Sao chép IP thành công', type: 'success', isVisible: true });
-                                                            } catch (err) {
-                                                                console.warn('Copy IP failed', err);
-                                                                setToast({ message: 'Sao chép IP thất bại', type: 'error', isVisible: true });
-                                                            }
-                                                        }
-                                                    }}>IP</button> */}
+                                                    <button
+                                                        className="btn btn-secondary"
+                                                        onClick={() => openDetail(s)}
+                                                        aria-label="Xem chi tiết"
+                                                        title="Xem"
+                                                    >
+                                                        <svg
+                                                            xmlns="http://www.w3.org/2000/svg"
+                                                            width="20"
+                                                            height="20"
+                                                            viewBox="0 0 24 24"
+                                                            fill="none"
+                                                            stroke="currentColor"
+                                                            strokeWidth="2"
+                                                            strokeLinecap="round"
+                                                            strokeLinejoin="round"
+                                                            className="lucide lucide-eye"
+                                                            style={{ marginRight: "6px" }}
+                                                        >
+                                                            <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
+                                                            <circle cx="12" cy="12" r="3" />
+                                                        </svg>
+
+                                                    </button>
+
+
+                                                    <button
+                                                        className="btn btn-danger"
+                                                        onClick={() => onDeleteSession(s._id, s._userId, s._userDisplay)}
+                                                        aria-label="Xóa phiên"
+                                                    >
+                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                                                            <polyline points="3 6 5 6 21 6" />
+                                                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                                                            <path d="M10 11v6" />
+                                                            <path d="M14 11v6" />
+                                                            <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" />
+                                                        </svg>
+                                                    </button>
+
                                                     {s._ip && (
                                                         <a className="btn small-btn" target="_blank" rel="noreferrer" href={`https://ipinfo.io/${s._ip}`}>Tra cứu IP</a>
                                                     )}

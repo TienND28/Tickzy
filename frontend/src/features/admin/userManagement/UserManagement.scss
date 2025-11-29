@@ -47,7 +47,7 @@
 
       .search-input {
         width: 100%;
-        padding: 8px 12px 8px 44px; /* bring placeholder closer to icon */
+        padding: 10px 12px 8px 50px; /* bring placeholder closer to icon */
         border: 2px solid #e5e7eb; /* thicker inner border to match removed outer border */
         border-radius: 6px;
         font-size: 13px;
@@ -108,7 +108,7 @@
     justify-content: space-between;
     align-items: center;
     margin-bottom: 12px;
-    padding: 10px 14px;
+    padding: 2px 14px;
     background: #ffffff;
     border-radius: 24px; /* pill shape */
     border: 1px solid #eef2f6; /* subtle outer border */
@@ -291,7 +291,7 @@
             border-radius: 999px;
             font-size: 11px;
             font-weight: 500;
-            color: white;
+            // color: white;
           }
 
           .last-active-info {
@@ -503,15 +503,7 @@
     justify-content: flex-end; 
     border-top: 1px solid #e5e7eb; 
   }
-  
-  .form-group { 
-    margin-bottom: 12px; 
-    label { 
-      display: block; 
-      font-size: 14px; 
-      margin-bottom: 6px; 
-    } 
-  }
+ 
   
   .form-input, .form-textarea { 
     width: 100%; 
@@ -2117,6 +2109,43 @@
                 box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
               }
             }
+            /* Custom status badge styles to match design */
+            .status-badge {
+              padding: 6px 14px;
+              border-radius: 999px;
+              font-size: 12px;
+              font-weight: 800;
+              text-transform: uppercase;
+              letter-spacing: 0.6px;
+              display: inline-block;
+              color: rgba(255,255,255,0.95);
+              box-shadow: 0 6px 12px rgba(16, 185, 129, 0.12);
+              border: 1px solid rgba(0,0,0,0.06);
+              padding-left: 12px;
+              padding-right: 12px;
+            }
+
+            .status-badge.status-active {
+              background: linear-gradient(180deg, rgba(16,185,129,1) 0%, rgba(34,197,94,0.95) 100%);
+              color: rgba(10,35,18,0.98);
+              font-weight: 900; /* make 'Hoạt động' text bolder */
+              box-shadow: 0 6px 18px rgba(16,185,129,0.16), inset 0 -6px 12px rgba(0,0,0,0.06);
+              border: 1px solid rgba(6,95,63,0.12);
+              text-shadow: 0 1px 0 rgba(255,255,255,0.06), 0 6px 14px rgba(16,185,129,0.06);
+              -webkit-font-smoothing: antialiased;
+            }
+
+            .status-badge.status-banned {
+              /* Light red background with darker red text */
+              background: rgba(15, 13, 13, 0.804); /* pale red backdrop */
+              color: rgba(190, 18, 60, 1); /* darker red text */
+              border: 1px solid rgba(202, 44, 44, 0.18);
+              box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+              text-shadow: none;
+              font-weight: 800;
+              letter-spacing: 0.6px;
+              -webkit-font-smoothing: antialiased;
+            }
           }
         }
       }
@@ -2448,4 +2477,31 @@
 .user-management .user-modal .avatar-preview-circle .remove-image-btn:hover {
   transform: translateY(-2px) !important;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22) !important;
+}
+
+/* Strong overrides for table status badges (ensure they appear correctly in both light/dark themes) */
+.user-management .users-table .table-cell .status-badge.status-active {
+  background: rgb(12 86 56) !important;
+  color: #55e5ab;
+  box-shadow: 0 6px 18px rgba(16,185,129,0.12) !important;
+  border: 1px solid rgba(6,95,63,0.12) !important;
+  text-shadow: 0 1px 0 rgba(255,255,255,0.06) !important;
+  -webkit-font-smoothing: antialiased !important;
+  font-weight: 900 !important;
+}
+
+.user-management .users-table .table-cell .status-badge.status-banned {
+  background: rgba(239, 68, 68, 0.25) !important; /* pale red backdrop */
+  color:#e51111 !important; /* darker red text */
+  border: 1px solid rgba(239, 68, 68, 0.18) !important;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.06) !important;
+  text-shadow: none !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.6px !important;
+  -webkit-font-smoothing: antialiased !important;
+}
+
+/* Ensure role badges keep intended background if needed */
+.user-management .users-table .table-cell .role-badge {
+  color: #ffffff !important;
 }
