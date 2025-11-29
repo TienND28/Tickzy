@@ -13,50 +13,8 @@ export const OrderController = {
         return res.status(401).json({ message: "Unauthorized" });
       }
 
+      // Validation đã được xử lý bởi middleware
       const { eventId, quantity, ticketTypeIndex, buyerName, buyerEmail, buyerPhone, notes } = req.body;
-
-      // Validate required fields
-      if (!eventId || !quantity || ticketTypeIndex === undefined) {
-        return res.status(400).json({
-          message: "Missing required fields: eventId, quantity, ticketTypeIndex",
-        });
-      }
-
-      if (!buyerName || !buyerEmail || !buyerPhone) {
-        return res.status(400).json({
-          message: "Missing required fields: buyerName, buyerEmail, buyerPhone",
-        });
-      }
-
-      // Validate quantity
-      if (quantity <= 0 || !Number.isInteger(quantity)) {
-        return res.status(400).json({
-          message: "Quantity must be a positive integer",
-        });
-      }
-
-      // Validate ticketTypeIndex
-      if (ticketTypeIndex < 0 || !Number.isInteger(ticketTypeIndex)) {
-        return res.status(400).json({
-          message: "Invalid ticketTypeIndex",
-        });
-      }
-
-      // Validate email format
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(buyerEmail)) {
-        return res.status(400).json({
-          message: "Invalid email format",
-        });
-      }
-
-      // Validate phone format (9-11 digits)
-      const phoneRegex = /^[0-9]{9,11}$/;
-      if (!phoneRegex.test(buyerPhone.replace(/\s/g, ""))) {
-        return res.status(400).json({
-          message: "Invalid phone format (9-11 digits)",
-        });
-      }
 
       // Create order with wallet payment
       const result = await OrderService.createOrderWithWallet({
@@ -120,10 +78,7 @@ export const OrderController = {
     }
   },
 
-  /**
-   * GET /api/order/:id
-   * Lấy thông tin order theo ID
-   */
+  // ... giữ nguyên các methods khác
   async getOrderById(req: Request, res: Response) {
     try {
       const userId = (req as any).user?._id;
@@ -151,10 +106,6 @@ export const OrderController = {
     }
   },
 
-  /**
-   * GET /api/order
-   * Lấy danh sách orders của user hiện tại
-   */
   async getMyOrders(req: Request, res: Response) {
     try {
       const userId = (req as any).user?._id;
@@ -194,10 +145,6 @@ export const OrderController = {
     }
   },
 
-  /**
-   * GET /api/order/my-tickets
-   * Lấy danh sách vé đã mua (PAID) với QR code và thông tin đầy đủ
-   */
   async getMyTickets(req: Request, res: Response) {
     try {
       const userId = (req as any).user?._id;
@@ -221,10 +168,6 @@ export const OrderController = {
     }
   },
 
-  /**
-   * GET /api/order/ticket/:ticketId
-   * Xem chi tiết một vé cụ thể
-   */
   async getTicketDetail(req: Request, res: Response) {
     try {
       const userId = (req as any).user?._id;
@@ -275,4 +218,3 @@ export const OrderController = {
     }
   },
 };
-

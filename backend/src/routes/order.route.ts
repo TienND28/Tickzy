@@ -1,14 +1,16 @@
 import { Router } from "express";
 import { protectRoute } from "../middlewares/protectRoute";
 import { OrderController } from "../controllers/order.controller";
+import { validateBody } from "../middlewares/validateDto";
+import { CreateOrderDto } from "../dtos/order.dto";
 
 const router = Router();
 
 // Tất cả routes đều yêu cầu authentication
 router.use(protectRoute);
 
-// POST /api/order - Tạo order và thanh toán bằng ví
-router.post("/", OrderController.createOrder);
+// POST /api/order - Tạo order và thanh toán bằng ví (có validation)
+router.post("/", validateBody(CreateOrderDto), OrderController.createOrder);
 
 // GET /api/order/my-tickets - Lấy danh sách vé đã mua với QR code
 router.get("/my-tickets", OrderController.getMyTickets);
@@ -23,4 +25,3 @@ router.get("/:id", OrderController.getOrderById);
 router.get("/", OrderController.getMyOrders);
 
 export default router;
-
