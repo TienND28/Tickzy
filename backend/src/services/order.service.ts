@@ -4,6 +4,7 @@ import { Order, type IOrder } from "../models/order.model";
 import { Event } from "../models/event.model";
 import { Wallet } from "../models/wallet.model";
 import { TransactionService } from "./transaction.service";
+import { FeedbackModel } from "../models/feedback.model";
 
 export interface CreateOrderWithWalletParams {
   userId: string | Types.ObjectId;
@@ -147,20 +148,6 @@ export const OrderService = {
       await order.save();
       throw error;
     }
-  },
-
-  /**
-   * Lấy order theo ID
-   */
-  async getOrderById(orderId: string, userId?: string): Promise<IOrder | null> {
-    const query: any = { _id: orderId };
-    if (userId) {
-      query.userId = userId;
-    }
-    return Order.findOne(query)
-      .populate("userId", "name email")
-      .populate("eventId", "name startTime endTime")
-      .populate("transactionId");
   },
 
   /**
@@ -422,6 +409,91 @@ export const OrderService = {
         purchasedAt: order.createdAt,
         paymentMethod: order.paymentMethod,
       },
+    };
+  },
+
+  /**
+   * Lọc orders của user theo trạng thái sự kiện
+   * @param userId - ID của user
+   * @param filterType - Loại filter: "upcoming" | "past" | "can-review"
+   *   - "upcoming": Mua vé thành công, sự kiện chưa bắt đầu
+   *   - "past": Mua vé thành công, sự kiện đã kết thúc (đã đi)
+   *   - "can-review": Chỉ hiển thị sự kiện đã đi để đánh giá (nếu chưa đánh giá)
+   * @param options - Pagination options
+   */
+  async getOrdersByEventStatus(
+    userId: string,
+    filterType: "upcoming" | "past" | "can-review",
+    options?: { limit?: number; skip?: number }
+  ): Promise<{ orders: any[]; total: number }> {
+    const now = new Date();
+    const userIdObj = new Types.ObjectId(userId);
+
+    // Base query: chỉ lấy orders PAID của user
+    const baseQuery: any = {
+      userId: userIdObj,
+      status: "PAID",
+    };
+
+    // Lấy tất cả orders PAID và populate event để filter
+    const allOrders = await Order.find(baseQuery)
+      .populate("eventId", "name startTime endTime eventImage coverImage")
+      .sort({ createdAt: -1 });
+
+    let filteredOrders: any[] = [];
+
+    for (const order of allOrders) {
+      const event = order.eventId as any;
+      if (!event || !event.startTime || !event.endTime) continue;
+
+      const startTime = new Date(event.startTime);
+      const endTime = new Date(event.endTime);
+
+      if (filterType === "upcoming") {
+        // Sự kiện chưa bắt đầu
+        if (startTime > now) {
+          filteredOrders.push({
+            ...order.toObject(),
+            eventStatus: "upcoming",
+          });
+        }
+      } else if (filterType === "past") {
+        // Sự kiện đã kết thúc
+        if (endTime < now) {
+          filteredOrders.push({
+            ...order.toObject(),
+            eventStatus: "past",
+          });
+        }
+      } else if (filterType === "can-review") {
+        // Sự kiện đã kết thúc và chưa đánh giá
+        if (endTime < now) {
+          // Kiểm tra xem user đã đánh giá chưa
+          const existingFeedback = await FeedbackModel.findOne({
+            userId: userIdObj,
+            eventId: event._id,
+          });
+
+          if (!existingFeedback) {
+            filteredOrders.push({
+              ...order.toObject(),
+              eventStatus: "past",
+              canReview: true,
+            });
+          }
+        }
+      }
+    }
+
+    // Apply pagination
+    const total = filteredOrders.length;
+    const limit = options?.limit || 50;
+    const skip = options?.skip || 0;
+    const paginatedOrders = filteredOrders.slice(skip, skip + limit);
+
+    return {
+      orders: paginatedOrders,
+      total,
     };
   },
 };

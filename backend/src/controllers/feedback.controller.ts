@@ -2,33 +2,6 @@ import type { Request, Response } from "express";
 import { FeedbackService } from "../services/feedback.service";
 
 export const FeedbackController = {
-  async getEvents(req: Request, res: Response) {
-    try {
-      const userId = req.user?._id;
-
-      if (!userId) {
-        return res.status(401).json({
-          status: false,
-          message: "Unauthorized",
-        });
-      }
-
-      const events = await FeedbackService.getEventsForFeedback(String(userId));
-
-      return res.status(200).json({
-        status: true,
-        message: "Events retrieved successfully",
-        data: events,
-      });
-    } catch (error: any) {
-      console.error("Get events for feedback error:", error);
-      return res.status(400).json({
-        status: false,
-        message: error.message || "Failed to get events",
-      });
-    }
-  },
-
   async create(req: Request, res: Response) {
     try {
       const userId = req.user?._id;
@@ -110,6 +83,7 @@ export const FeedbackController = {
 
   async getByEvent(req: Request, res: Response) {
     try {
+      const userId = req.user?._id;
       const { eventId } = req.params;
 
       if (!eventId) {
@@ -119,7 +93,17 @@ export const FeedbackController = {
         });
       }
 
-      const feedbacks = await FeedbackService.getFeedbackByEvent(eventId);
+      if (!userId) {
+        return res.status(401).json({
+          status: false,
+          message: "Unauthorized",
+        });
+      }
+
+      const feedbacks = await FeedbackService.getFeedbackByEvent(
+        eventId,
+        String(userId)
+      );
 
       return res.status(200).json({
         status: true,
@@ -128,33 +112,15 @@ export const FeedbackController = {
       });
     } catch (error: any) {
       console.error("Get feedbacks by event error:", error);
-      return res.status(400).json({
-        status: false,
-        message: error.message || "Failed to get feedbacks",
-      });
-    }
-  },
-
-  async getByUser(req: Request, res: Response) {
-    try {
-      const userId = req.user?._id;
-
-      if (!userId) {
-        return res.status(401).json({
+      
+      // Handle specific error messages
+      if (error.message === "Access denied. Only admin or event organizer can view feedbacks") {
+        return res.status(403).json({
           status: false,
-          message: "Unauthorized",
+          message: error.message,
         });
       }
 
-      const feedbacks = await FeedbackService.getFeedbackByUser(String(userId));
-
-      return res.status(200).json({
-        status: true,
-        message: "Feedbacks retrieved successfully",
-        data: feedbacks,
-      });
-    } catch (error: any) {
-      console.error("Get feedbacks by user error:", error);
       return res.status(400).json({
         status: false,
         message: error.message || "Failed to get feedbacks",

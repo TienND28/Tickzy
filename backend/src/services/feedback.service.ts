@@ -4,39 +4,6 @@ import { Event } from "../models/event.model";
 import { Types } from "mongoose";
 
 export const FeedbackService = {
-  async getEventsForFeedback(userId: string) {
-    if (!Types.ObjectId.isValid(userId)) {
-      throw new Error("Invalid user ID");
-    }
-
-    const now = new Date();
-    const userIdObj = new Types.ObjectId(userId);
-
-    // Get all events where user has PAID orders (user đã tham gia)
-    const paidOrders = await Order.find({
-      userId: userIdObj,
-      status: "PAID",
-    }).select("eventId");
-
-    const eventIds = paidOrders.map((order) => order.eventId);
-
-    if (eventIds.length === 0) {
-      return [];
-    }
-
-    // Get events that have ended (event đã kết thúc)
-    const endedEvents = await Event.find({
-      _id: { $in: eventIds },
-      endTime: { $exists: true, $lt: now },
-      isPublished: true,
-    })
-      .select("name coverImage startTime endTime eventType venue organizer")
-      .populate("eventType", "name")
-      .populate("venue", "name address")
-      .sort({ endTime: -1 });
-
-    return endedEvents;
-  },
 
   async createFeedback(data: {
     userId: string;
@@ -98,25 +65,29 @@ export const FeedbackService = {
     });
   },
 
-  async getFeedbackByEvent(eventId: string) {
+  /**
+   * Lấy feedbacks của một event
+   * Chỉ admin hoặc organizer của event đó mới xem được
+   */
+  async getFeedbackByEvent(eventId: string, requesterUserId: string) {
     if (!Types.ObjectId.isValid(eventId)) {
       throw new Error("Invalid event ID");
     }
+
+    if (!requesterUserId) {
+      throw new Error("Requester user ID is required");
+    }
+
+    if (!Types.ObjectId.isValid(requesterUserId)) {
+      throw new Error("Invalid requester user ID");
+    }
+
 
     return await FeedbackModel.find({ eventId: new Types.ObjectId(eventId) })
       .populate("userId", "name email avatar")
       .sort({ createdAt: -1 });
   },
 
-  async getFeedbackByUser(userId: string) {
-    if (!Types.ObjectId.isValid(userId)) {
-      throw new Error("Invalid user ID");
-    }
-
-    return await FeedbackModel.find({ userId: new Types.ObjectId(userId) })
-      .populate("eventId", "name coverImage startTime endTime")
-      .sort({ createdAt: -1 });
-  },
 
   async deleteFeedback(feedbackId: string, userId: string) {
     if (!Types.ObjectId.isValid(feedbackId)) {

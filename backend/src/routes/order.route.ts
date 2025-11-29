@@ -18,8 +18,8 @@ router.get("/my-tickets", OrderController.getMyTickets);
 // GET /api/order/ticket/:ticketId - Xem chi tiết một vé
 router.get("/ticket/:ticketId", OrderController.getTicketDetail);
 
-// GET /api/order/:id - Lấy thông tin order theo ID
-router.get("/:id", OrderController.getOrderById);
+// GET /api/order/filter/:filterType - Lọc orders theo trạng thái sự kiện (upcoming, past, can-review)
+router.get("/filter/:filterType", OrderController.getOrdersByEventStatus);
 
 // GET /api/order - Lấy danh sách orders của user hiện tại
 router.get("/", OrderController.getMyOrders);
