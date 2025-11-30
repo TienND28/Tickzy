@@ -10,6 +10,7 @@ import NotificationManagement from '../features/admin/notificate/NotificationMan
 import AdminSettings from '../features/admin/setting/AdminSettings';
 import ActivityLogManager from '../components/admin/ActivityLogManager';
 import MessagesPage from '../features/admin/messaging/MessagesPage';
+import AdminFeedback from '../features/admin/feedback/AdminFeedback';
 
 const AdminRouter: React.FC = () => {
   return (
@@ -23,6 +24,7 @@ const AdminRouter: React.FC = () => {
         <Route path="venues" element={<VenueManagement />} />
         <Route path="notifications" element={<NotificationManagement />} />
         <Route path="messages" element={<MessagesPage />} />
+        <Route path="feedback" element={<AdminFeedback />} />
         <Route path="settings" element={<AdminSettings />} />
         <Route path="activity-logs" element={<ActivityLogManager />} />
         <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
