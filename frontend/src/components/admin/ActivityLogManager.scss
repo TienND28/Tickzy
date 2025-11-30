@@ -2,7 +2,7 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 12px;
     background: #ffffff !important;
     min-height: 100vh;
 }
@@ -48,11 +48,11 @@
     justify-content: space-between;
     align-items: center;
     // margin-bottom: 20px;
-    padding: 1rem;
+    padding: 0.6rem 0.8rem;
     /* use rem for scaling */
     background: white;
-    border-radius: 12px;
-    box-shadow: 0 6px 24px rgba(2, 6, 23, 0.04);
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(2, 6, 23, 0.04);
     border: 1px solid #e6edf5;
     box-sizing: border-box;
     /* ensure padding included in width calculations */
@@ -63,7 +63,7 @@
     .header-right {
         display: flex;
         align-items: center;
-        gap: 0.6rem;
+        gap: 0.4rem;
         margin-top: 0;
         justify-content: flex-end;
         flex: 0 0 60%;
@@ -77,6 +77,8 @@
             min-width: 28%;
             /* relative minimum to avoid collapsing */
             max-width: 70%;
+            font-size: 12px;
+            padding: 0.4rem 0.6rem;
         }
 
         .select-compact {
@@ -84,11 +86,13 @@
             /* each select ~18% */
             min-width: 10%;
             max-width: 24%;
+            font-size: 12px;
+            padding: 0.4rem 0.6rem;
         }
 
         .controls {
             display: flex;
-            gap: 0.5rem;
+            gap: 0.4rem;
             align-items: center;
             flex: 0 0 30%;
             /* controls occupy up to ~30% */
@@ -100,10 +104,11 @@
         .action-btn {
             background: linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%);
             color: white;
-            padding: 0.6rem 1rem;
-            border-radius: 12px;
-            font-weight: 700;
-            box-shadow: 0 8px 24px rgba(124, 58, 237, 0.12);
+            padding: 0.4rem 0.8rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 12px;
+            box-shadow: 0 4px 12px rgba(124, 58, 237, 0.12);
             border: none;
             cursor: pointer;
         }
@@ -112,27 +117,24 @@
 
 .activity-cards {
     display: flex;
-    gap: 16px;
+    gap: 10px;
     flex-wrap: wrap;
-        /* Activity summary cards — make smaller and more compact */
-.activity-cards {
-    gap: 12px;
 }
 
 .activity-card {
     background: linear-gradient(180deg,#ffffff,#fbfdff);
-    padding: 12px 14px;
-    min-width: 140px;
-    border-radius: 12px;
-    box-shadow: 0 8px 26px rgba(15,23,42,0.04);
+    padding: 8px 10px;
+    min-width: 120px;
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(15,23,42,0.04);
     display: flex;
     flex-direction: column;
     justify-content: center;
 }
 
 .activity-card h3 {
-    font-size: 1.6rem; /* smaller prominent number */
-    margin: 4px 0 8px 0;
+    font-size: 1.3rem; /* smaller prominent number */
+    margin: 2px 0 4px 0;
     font-weight: 900;
     line-height: 1.02;
     color: #0f172a;
@@ -140,10 +142,9 @@
 
 .activity-card .muted,
 .activity-card .small-note {
-    font-size: 12px;
+    font-size: 10px;
     color: #64748b;
-    margin-top: 4px;
-}
+    margin-top: 2px;
 }
 
 /* Ensure header-left uses percentage basis so title area also scales */
@@ -155,16 +156,16 @@
 
 .activity-card {
     background: linear-gradient(180deg, #ffffff 0%, #f6f0f4 100%);
-    border-radius: 16px;
-    padding: 20px;
-    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+    border-radius: 10px;
+    padding: 12px 14px;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
     border: 1px solid rgba(99,102,241,0.06);
-    min-width: 200px;
-    flex: 1 1 220px;
+    min-width: 160px;
+    flex: 1 1 180px;
 }
 .activity-list h3{
-    font-size: 2.2rem;
-    margin: 6px 0 10px 0;
+    font-size: 1.5rem;
+    margin: 4px 0 6px 0;
     font-weight: 500;
     color: #0f172a;
     letter-spacing: -0.5px;
@@ -172,15 +173,15 @@
 .activity-card .muted {
     color: #6b7280;
     /* slightly darker muted */
-    font-size: 13px;
+    font-size: 11px;
     font-weight: 600;
-    margin-bottom: 8px;
+    margin-bottom: 4px;
 }
 
 .activity-card h3 {
-    font-size: 2.4rem;
+    font-size: 1.8rem;
     /* large, prominent number */
-    margin: 6px 0 10px 0;
+    margin: 4px 0 6px 0;
     font-weight: 900;
     color: #0f172a;
     letter-spacing: -0.5px;
@@ -192,9 +193,9 @@
 
 .activity-list {
     background: linear-gradient(180deg, #e2f3f3 0%, #fbfdff 100%);
-    border-radius: 16px;
-    padding: 20px;
-    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+    border-radius: 10px;
+    padding: 12px;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
     border: 1px solid rgba(99,102,241,0.04);
     overflow: hidden;
 }
@@ -208,9 +209,9 @@
 .activity-list th,
 .activity-list td {
     text-align: left;
-    padding: 10px 12px;
+    padding: 6px 8px;
     border-bottom: 1px solid #eef2f6;
-    font-size: 14px;
+    font-size: 13px;
     color: #1f2937;
 }
 
@@ -223,7 +224,7 @@
 
 .controls {
     display: flex;
-    gap: 8px;
+    gap: 4px;
     align-items: center;
 }
 
@@ -257,15 +258,15 @@
     background-color: rgba(124, 58, 237, 0.03);
 }
 
-/* Action buttons hover - lift and glow */
+/* Action buttons hover - no lift effect */
 .row-actions button,
 .row-actions a.btn {
-    transition: transform 140ms cubic-bezier(.2,.9,.2,1), box-shadow 140ms ease;
+    transition: none;
 }
 .row-actions button:hover,
 .row-actions a.btn:hover {
-    transform: translateY(-3px) scale(1.015);
-    box-shadow: 0 10px 30px rgba(15,23,42,0.12);
+    transform: none;
+    box-shadow: none;
 }
 
 /* Custom UA tooltip shown on hover (uses data-full attribute set on the TD) */
@@ -313,9 +314,10 @@
 
 /* Buttons inside controls */
 .controls .btn {
-    padding: 0.6rem 0.9rem;
-    border-radius: 12px;
+    padding: 0.3rem 0.6rem;
+    border-radius: 6px;
     font-weight: 600;
+    font-size: 10px;
     cursor: pointer;
     border: none;
     box-sizing: border-box;
@@ -323,7 +325,6 @@
     min-width: 10%;
     /* percent based minimum to scale with container */
     max-width: 48%;
-    font-size: 0.9rem; /* use rem so zoom scales font proportionally */
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -331,6 +332,7 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    transition: none;
 }
 
 .controls .btn.btn-primary {
@@ -339,8 +341,11 @@
     box-shadow: 0 6px 20px rgba(139, 92, 246, 0.2);
 }
 
-.controls .btn.btn-primary:hover {
-    transform: translateY(-2px);
+.controls .btn:hover,
+.controls .btn.btn-primary:hover,
+.controls .btn.btn-danger:hover {
+    transform: none;
+    box-shadow: none;
 }
 
 .controls .btn.btn-danger {
@@ -360,13 +365,13 @@
     color: #5B21B6;
     /* purple-700 */
     border: 1px solid rgba(124, 58, 237, 0.12);
-    padding: 0.6rem 0.9rem;
-    border-radius: 12px;
-    font-weight: 800;
-    box-shadow: 0 8px 26px rgba(124, 58, 237, 0.06);
+    padding: 0.4rem 0.7rem;
+    border-radius: 8px;
+    font-weight: 700;
+    box-shadow: 0 4px 16px rgba(124, 58, 237, 0.06);
     cursor: pointer;
     transition: transform 160ms cubic-bezier(.2, .9, .2, 1), box-shadow 160ms ease;
-    font-size: 0.9rem;
+    font-size: 11px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -387,22 +392,22 @@
 
 /* Search input */
 .search-input {
-    padding: 8px 12px;
-    border-radius: 10px;
+    padding: 0.4rem 0.6rem;
+    border-radius: 6px;
     border: 1px solid #e2e8f0;
-    min-width: 280px;
-    font-size: 14px;
+    min-width: 200px;
+    font-size: 11px;
 }
 
 .select-compact {
-    min-width: 140px;
-    padding: 8px 10px;
-    font-size: 13px;
+    min-width: 100px;
+    padding: 0.4rem 0.6rem;
+    font-size: 11px;
 }
 
 .row-actions {
     display: flex;
-    gap: 8px;
+    gap: 4px;
     align-items: center;
 }
 
@@ -414,9 +419,9 @@
     flex: 1 1 18%;
     min-width: 10%;
     max-width: 40%;
-    padding: 0.45rem 0.6rem;
-    border-radius: 8px;
-    font-size: 0.9rem;
+    padding: 3px 6px;
+    font-size: 9px;
+    border-radius: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -441,14 +446,15 @@
     border: 1px solid rgba(59,130,246,0.18); /* subtle blue border */
     color: #1e40af; /* blue-800 */
     background: transparent;
-    padding: 0.45rem 0.7rem;
-    border-radius: 8px;
+    padding: 0.3rem 0.5rem;
+    border-radius: 6px;
+    font-size: 10px;
 }
 
 .row-actions a.btn:hover {
     background: rgba(59,130,246,0.06);
-    box-shadow: 0 8px 20px rgba(59,130,246,0.06);
-    transform: translateY(-2px);
+    box-shadow: none;
+    transform: none;
 }
 
 .badge-suspicious {
@@ -709,12 +715,12 @@
 }
 
 .activity-card {
-    transition: transform 220ms cubic-bezier(.2, .9, .2, 1), box-shadow 220ms ease;
+    transition: none;
 }
 
 .activity-card:hover {
-    transform: translateY(-8px);
-    box-shadow: 0 30px 80px rgba(15, 23, 42, 0.08);
+    transform: none;
+    box-shadow: none;
 }
 
 .activity-card h3 {
@@ -827,8 +833,9 @@
 }
 
 .row-actions .btn {
-    border-radius: 10px;
-    padding: 8px 12px;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 10px;
 }
 
 .row-actions .btn.btn-secondary {
@@ -841,17 +848,17 @@
 }
 
 .row-actions .btn.btn-secondary:hover {
-    transform: translateY(-3px) scale(1.02);
-    box-shadow: 0 18px 40px rgba(6,95,70,0.18), 0 0 0 6px rgba(16,185,129,0.08);
+    transform: none;
+    box-shadow: none;
 }
 
 .row-actions .btn.btn-danger {
-    /* stronger red theme for 'Xóa' button */
-    background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
-    color: #ffffff;
-    font-weight: 800;
-    border: 1px solid rgba(220,38,38,0.12);
-    box-shadow: 0 12px 34px rgba(220,38,38,0.12);
+    /* red pastel background and red icon */
+    background: #fee2e2;
+    color: #dc2626;
+    font-weight: 700;
+    border: 1px solid #ef4444;
+    box-shadow: 0 4px 12px rgba(220,38,38,0.1);
 }
 
 .ua-cell {
@@ -946,14 +953,14 @@
 
 .row-actions .btn,
 .row-actions a.btn {
-    padding: 6px 10px;
-    font-size: 0.92rem;
-    border-radius: 8px;
-    min-width: 84px;
+    padding: 4px 8px;
+    font-size: 10px;
+    border-radius: 6px;
+    min-width: 55px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 4px;
     white-space: nowrap;
     box-sizing: border-box;
 }
@@ -963,8 +970,8 @@
 .row-actions a.btn svg,
 .row-actions .btn .icon,
 .row-actions a.btn .icon {
-    width: 16px;
-    height: 16px;
+    width: 14px;
+    height: 14px;
     flex: 0 0 auto;
 }
 
@@ -977,19 +984,19 @@
 }
 // .row-actions .btn.btn-secondary svg { fill: #065f46; stroke: #065f46; }
 
-/* Delete (Xóa) — strong red button and white icon/text to match global delete style */
+/* Delete (Xóa) — red pastel background and red icon */
 .row-actions .btn.btn-danger {
-    background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
-    color: #ffffff;
-    border: none;
+    background: #fee2e2;
+    color: #dc2626;
+    border: 1px solid #ef4444;
 }
-.row-actions .btn.btn-danger svg { fill: #ffffff; stroke: #ffffff; }
+.row-actions .btn.btn-danger svg { fill: #dc2626; stroke: #dc2626; }
 
 /* IP Lookup — compact bordered blue button, smaller and aligned */
 .row-actions a.btn {
-    padding: 6px 10px;
-    font-size: 0.92rem;
-    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 10px;
+    border-radius: 6px;
     border: 1px solid rgba(59,130,246,0.18);
     color: #1e40af;
     background: rgba(59,130,246,0.04);

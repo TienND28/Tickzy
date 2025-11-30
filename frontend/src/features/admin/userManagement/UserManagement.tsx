@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Plus, Search, Trash2 } from 'lucide-react';
+import { Plus, Search, Trash2, Pencil } from 'lucide-react';
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
 import adminService, { AdminUser } from '../../../services/adminService';
 import './UserManagement.scss';
@@ -744,7 +744,7 @@ const UserManagement: React.FC = () => {
                     openEdit(user);
                   }}
                 >
-                  ✏️
+                  <Pencil className="btn-icon" size={14} />
                 </button>
                 <button 
                   className={`btn btn-sm ${user.status === 'banned' ? 'btn-success' : 'btn-warning'}`}
@@ -764,7 +764,7 @@ const UserManagement: React.FC = () => {
                     deleteOne(user.id);
                   }}
                 >
-                  🗑️
+                  <Trash2 className="btn-icon" size={14} />
                 </button>
               </div>
             </div>

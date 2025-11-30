@@ -126,34 +126,36 @@
     justify-content: space-between;
     align-items: center;
     margin-bottom: 12px;
-    padding: 2px 14px;
+    padding: 4px 12px;
     background: #ffffff;
-    border-radius: 24px; /* pill shape */
+    border-radius: 16px; /* pill shape */
     border: 1px solid #eef2f6; /* subtle outer border */
     box-shadow: 0 1px 0 rgba(0,0,0,0.02) inset;
 
     .selection-info {
-      font-size: 13px;
+      font-size: 11px;
       color: #9ca3af; /* lighter gray text */
       font-weight: 500;
-      padding-left: 8px;
+      padding-left: 6px;
     }
 
     .bulk-actions {
       display: flex;
-      gap: 12px;
+      gap: 4px;
 
       .btn {
         display: flex;
         align-items: center;
-        gap: 8px;
-        padding: 8px 14px;
+        gap: 2px;
+        padding: 1px 5px;
         border: none;
         border-radius: 999px;
-        font-size: 13px;
+        font-size: 8px;
         font-weight: 600;
         cursor: pointer;
         transition: all 0.18s ease;
+        min-height: 20px;
+        height: 20px;
 
         &:disabled {
           opacity: 0.45;
@@ -162,25 +164,33 @@
         }
 
         &.btn-danger {
-          background: linear-gradient(180deg, #ff5a63 0%, #ef4444 100%);
-          color: white;
-          border: 1px solid rgba(0,0,0,0.06);
-          box-shadow: 0 6px 18px rgba(239,68,68,0.18);
+          background: #fee2e2;
+          color: #dc2626;
+          border: 1px solid #fecaca;
+          box-shadow: 0 2px 4px rgba(239,68,68,0.1);
+          opacity: 0.9;
 
           &:hover:not(:disabled) {
+            background: #fecaca;
             transform: translateY(-1px);
+            opacity: 1;
           }
         }
 
         .btn-icon {
-          font-size: 14px;
+          font-size: 8px;
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          width: 20px;
-          height: 20px;
-          background: rgba(255,255,255,0.12);
-          border-radius: 6px;
+          width: 10px;
+          height: 10px;
+          background: transparent;
+          border-radius: 2px;
+          color: #dc2626;
+          
+          svg {
+            stroke: #dc2626;
+          }
         }
 
         .btn-text {
@@ -200,13 +210,13 @@
 
     .table-header {
       display: grid;
-      grid-template-columns: 40px minmax(180px, 1.3fr) minmax(90px, 0.6fr) minmax(100px, 0.6fr) minmax(110px, 0.7fr) minmax(130px, 0.8fr) minmax(110px, 0.6fr);
-      gap: 8px;
-      padding: 10px 16px;
+      grid-template-columns: 35px minmax(160px, 1.3fr) minmax(80px, 0.6fr) minmax(90px, 0.6fr) minmax(100px, 0.7fr) minmax(120px, 0.8fr) minmax(100px, 0.6fr);
+      gap: 6px;
+      padding: 6px 12px;
       background: #f9fafb;
       border-bottom: 1px solid #e5e7eb;
       font-weight: 600;
-      font-size: 12px;
+      font-size: 11px;
       color: #374151;
 
       .table-cell {
@@ -222,20 +232,20 @@
     .table-body {
       .table-row {
         display: grid;
-        grid-template-columns: 40px minmax(180px, 1.3fr) minmax(90px, 0.6fr) minmax(100px, 0.6fr) minmax(110px, 0.7fr) minmax(130px, 0.8fr) minmax(110px, 0.6fr);
-        gap: 8px;
-        padding: 8px 16px;
+        grid-template-columns: 35px minmax(160px, 1.3fr) minmax(80px, 0.6fr) minmax(90px, 0.6fr) minmax(100px, 0.7fr) minmax(120px, 0.8fr) minmax(100px, 0.6fr);
+        gap: 6px;
+        padding: 5px 12px;
         border-bottom: 1px solid #f3f4f6;
-        transition: all 0.3s ease;
-        border-radius: 6px;
-        margin-bottom: 2px;
+        transition: none;
+        border-radius: 4px;
+        margin-bottom: 1px;
         cursor: pointer;
 
         &:hover {
-          background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
-          transform: translateY(-1px);
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-          border-color: #8B5CF6;
+          background: #f8fafc;
+          transform: none;
+          box-shadow: none;
+          border-color: #f3f4f6;
         }
 
         &:last-child {
@@ -245,14 +255,14 @@
         .table-cell {
           display: flex;
           align-items: center;
-          font-size: 12px;
+          font-size: 11px;
 
           &.checkbox {
             justify-content: center;
 
             input[type="checkbox"] {
-              width: 14px;
-              height: 14px;
+              width: 12px;
+              height: 12px;
               cursor: pointer;
             }
           }
@@ -260,11 +270,11 @@
           &.user-info {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
 
             .user-avatar {
-              width: 32px;
-              height: 32px;
+              width: 28px;
+              height: 28px;
               border-radius: 50%;
               overflow: hidden;
               background: #111827; /* black avatars */
@@ -281,7 +291,7 @@
               .avatar-initial {
                 color: #ffffff;
                 font-weight: 700;
-                font-size: 13px;
+                font-size: 11px;
               }
             }
 
@@ -290,11 +300,11 @@
                 font-weight: 600;
                 color: #111827;
                 margin-bottom: 1px;
-                font-size: 0.875rem;
+                font-size: 0.8125rem;
               }
 
               .user-email {
-                font-size: 0.75rem;
+                font-size: 0.6875rem;
                 color: #6b7280;
               }
             }
@@ -304,10 +314,10 @@
           .status-badge {
             display: inline-flex;
             align-items: center;
-            gap: 3px;
-            padding: 3px 8px;
+            gap: 2px;
+            padding: 2px 6px;
             border-radius: 999px;
-            font-size: 11px;
+            font-size: 10px;
             font-weight: 500;
             // color: white;
           }
@@ -316,23 +326,23 @@
             display: flex;
             flex-direction: column;
             align-items: flex-start;
-            gap: 2px;
+            gap: 1px;
 
             .date-time {
-              font-size: 13px;
+              font-size: 11px;
               font-weight: 600;
               color: #1f2937;
             }
 
             .time-only {
-              font-size: 11px;
+              font-size: 10px;
               color: #6b7280;
               font-weight: 500;
             }
           }
 
           .no-login {
-            font-size: 12px;
+            font-size: 10px;
             color: #9ca3af;
             font-style: italic;
             font-weight: 500;
@@ -340,21 +350,21 @@
 
           &.actions {
             display: flex;
-            gap: 8px;
+            gap: 4px;
             justify-content: flex-start; /* align buttons left to match header */
 
             .btn {
               display: inline-flex;
               align-items: center;
               justify-content: center;
-              min-width: 36px; /* ensure enough room for three buttons */
-              height: 28px;
-              padding: 0 8px;
+              min-width: 28px; /* ensure enough room for three buttons */
+              height: 24px;
+              padding: 0 6px;
               border: none;
-              border-radius: 6px;
+              border-radius: 4px;
               cursor: pointer;
               transition: all 0.18s ease;
-              font-size: 13px;
+              font-size: 11px;
               flex-shrink: 0; /* prevent buttons from shrinking */
               white-space: nowrap;
               overflow: visible;
@@ -363,15 +373,22 @@
                 &.btn-primary {
                   background: #dbeafe;
                   color: #2563eb;
+                  border: 1px solid #3b82f6;
 
                   &:hover {
                     background: #bfdbfe;
+                  }
+
+                  .btn-icon {
+                    color: #2563eb;
+                    stroke: #2563eb;
                   }
                 }
 
                 &.btn-success {
                   background: #d1fae5;
                   color: #059669;
+                  border: 1px solid #10b981;
 
                   &:hover {
                     background: #a7f3d0;
@@ -381,6 +398,7 @@
                 &.btn-warning {
                   background: #fef3c7;
                   color: #d97706;
+                  border: 1px solid #f59e0b;
 
                   &:hover {
                     background: #fde68a;
@@ -390,9 +408,15 @@
                 &.btn-danger {
                   background: #fee2e2;
                   color: #dc2626;
+                  border: 1px solid #ef4444;
 
                   &:hover {
                     background: #fecaca;
+                  }
+
+                  .btn-icon {
+                    color: #dc2626;
+                    stroke: #dc2626;
                   }
                 }
               }
@@ -1549,11 +1573,11 @@
       text-shadow: 0 1px 3px rgba(255, 255, 255, 0.1);
 
       &:hover {
-        background: linear-gradient(135deg, #2d2d2d 0%, #1f1f1f 100%) !important;
-        transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-        border-color: #8B5CF6 !important;
-        text-shadow: 0 1px 3px rgba(255, 255, 255, 0.2);
+        background: #1a1a1a !important;
+        transform: none;
+        box-shadow: none;
+        border-color: #4b5563 !important;
+        text-shadow: none;
       }
 
       .table-cell {
@@ -2144,12 +2168,12 @@
             }
 
             .status-badge.status-active {
-              background: linear-gradient(180deg, rgba(16,185,129,1) 0%, rgba(34,197,94,0.95) 100%);
-              color: rgba(10,35,18,0.98);
-              font-weight: 900; /* make 'Hoạt động' text bolder */
-              box-shadow: 0 6px 18px rgba(16,185,129,0.16), inset 0 -6px 12px rgba(0,0,0,0.06);
-              border: 1px solid rgba(6,95,63,0.12);
-              text-shadow: 0 1px 0 rgba(255,255,255,0.06), 0 6px 14px rgba(16,185,129,0.06);
+              background: #dcfce7;
+              color: #15803d;
+              font-weight: 600;
+              box-shadow: 0 2px 4px rgba(16,185,129,0.1);
+              border: 1px solid #bbf7d0;
+              text-shadow: none;
               -webkit-font-smoothing: antialiased;
             }
 
@@ -2499,13 +2523,13 @@
 
 /* Strong overrides for table status badges (ensure they appear correctly in both light/dark themes) */
 .user-management .users-table .table-cell .status-badge.status-active {
-  background: rgb(12 86 56) !important;
-  color: #55e5ab;
-  box-shadow: 0 6px 18px rgba(16,185,129,0.12) !important;
-  border: 1px solid rgba(6,95,63,0.12) !important;
-  text-shadow: 0 1px 0 rgba(255,255,255,0.06) !important;
+  background: #dcfce7 !important;
+  color: #15803d !important;
+  box-shadow: 0 2px 4px rgba(16,185,129,0.1) !important;
+  border: 1px solid #bbf7d0 !important;
+  text-shadow: none !important;
   -webkit-font-smoothing: antialiased !important;
-  font-weight: 900 !important;
+  font-weight: 600 !important;
 }
 
 .user-management .users-table .table-cell .status-badge.status-banned {
