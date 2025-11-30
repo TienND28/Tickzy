@@ -1,4 +1,5 @@
 import { User, type IUser } from "../models/user.model";
+import { SessionService } from "../services/session.service";
 
 export const UserService = {
   async getAllFilteredUsers(
@@ -77,6 +78,23 @@ export const UserService = {
     return User.findByIdAndUpdate(id, data, { new: true }).select("-password");
   },
 
+  async updateRole(id: string, role: "admin" | "organizer" | "attendee") {
+    const user = await User.findById(id);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    const oldRole = user.role;
+
+    if(oldRole !== role ){
+      await SessionService.removeByUserId(id);
+    }
+    user.role = role;
+    await user.save();
+
+    return user;
+  },
+
   async softDelete(id: string) {
     const user = await User.findById(id);
     if (!user) throw new Error("User not found");
@@ -91,19 +109,7 @@ export const UserService = {
     const user = await User.findById(id);
     if (!user) throw new Error("User not found");
 
-    await user.deleteOne(); 
+    await user.deleteOne();
     return true;
-  },
-
-  async updateRole(id: string, role: "admin" | "organizer" | "attendee") {
-    const user = await User.findById(id);
-    if (!user) {
-      throw new Error("User not found");
-    }
-
-    user.role = role;
-    await user.save();
-
-    return user;
   },
 };
