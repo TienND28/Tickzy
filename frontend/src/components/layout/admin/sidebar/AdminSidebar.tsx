@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import './AdminSidebar.scss';
+import { title } from 'process';
 
 // Speech bubble icon component - giống với các icon khác (màu trắng)
 const MessageIcon: React.FC<{ className?: string }> = ({ className }) => (
@@ -85,6 +86,13 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
       icon: 'message',
       path: '/admin/messages',
       tooltip: 'Xem và quản lý tin nhắn'
+    },
+    {
+      id: 'feedback',
+      title: 'Phản hồi',
+      icon: '💬',
+      path: '/admin/feedback',
+      tooltip: 'Xem và quản lý phản hồi từ người dùng'
     }
   ];
 

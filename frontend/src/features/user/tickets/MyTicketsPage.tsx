@@ -45,7 +45,8 @@ const MyTicketsPage: React.FC = () => {
   // Nhận filter từ navigation state
   useEffect(() => {
     if (location.state?.filter) {
-      setStatusFilter(location.state.filter);
+      const newFilter = location.state.filter === "processing" ? "all" : location.state.filter;
+      setStatusFilter(newFilter);
     }
   }, [location.state]);
 
@@ -64,7 +65,7 @@ const MyTicketsPage: React.FC = () => {
     return [];
   };
 
-  // Mock data mặc định (chỉ dùng khi chưa có vé trong localStorage)
+  // Mock data mặc định
   const defaultMockTickets: Ticket[] = [
     {
       id: "TK001",
@@ -77,9 +78,9 @@ const MyTicketsPage: React.FC = () => {
       status: "success",
       orderDate: "10/02/2025",
       ticketType: "VIP",
-      endDate: "2025-03-15", // Đã kết thúc
-      hasReviewed: false, // Chưa đánh giá
-      eventId: "EVT123", // ID sự kiện
+      endDate: "2025-03-15",
+      hasReviewed: false,
+      eventId: "EVT123",
     },
     {
       id: "TK002",
@@ -92,9 +93,9 @@ const MyTicketsPage: React.FC = () => {
       status: "success",
       orderDate: "12/02/2025",
       ticketType: "Standard",
-      endDate: "2025-02-22", // Đã kết thúc
-      hasReviewed: true, // Đã đánh giá
-      eventId: "EVT456", // ID sự kiện
+      endDate: "2025-02-22",
+      hasReviewed: true,
+      eventId: "EVT456",
     },
     {
       id: "TK003",
@@ -107,9 +108,9 @@ const MyTicketsPage: React.FC = () => {
       status: "processing",
       orderDate: "15/02/2025",
       ticketType: "Premium",
-      endDate: "2025-04-05", // Chưa kết thúc
+      endDate: "2025-04-05", 
       hasReviewed: false,
-      eventId: "EVT789", // ID sự kiện
+      eventId: "EVT789", 
     },
     {
       id: "TK004",
@@ -122,9 +123,9 @@ const MyTicketsPage: React.FC = () => {
       status: "success",
       orderDate: "01/03/2025",
       ticketType: "VIP",
-      endDate: "2025-12-20", // Sắp diễn ra - chưa kết thúc (ngày xa trong tương lai)
-      hasReviewed: false, // Chưa thể đánh giá vì chưa kết thúc
-      eventId: "EVT999", // ID sự kiện
+      endDate: "2025-12-20", 
+      hasReviewed: false, 
+      eventId: "EVT999", 
     },
     {
       id: "TK005",
@@ -137,26 +138,23 @@ const MyTicketsPage: React.FC = () => {
       status: "success",
       orderDate: "15/03/2025",
       ticketType: "Premium",
-      endDate: "2025-06-25", // Sắp diễn ra - chưa kết thúc, có thể hủy
+      endDate: "2025-06-25", 
       hasReviewed: false,
-      eventId: "EVT888", // ID sự kiện
+      eventId: "EVT888", 
     },
   ];
 
-  // Initialize tickets state - ưu tiên localStorage, fallback to mock data
+  // Initialize tickets state
   useEffect(() => {
     const storageTickets = getTicketsFromStorage();
     let initialTickets;
     
     if (storageTickets.length > 0) {
-      // Kiểm tra xem vé TK005 đã có chưa, nếu chưa thì thêm vào
       const hasTK005 = storageTickets.some(ticket => ticket.id === "TK005");
       if (!hasTK005) {
-        // Tìm vé TK005 trong mock data và thêm vào
         const tk005 = defaultMockTickets.find(ticket => ticket.id === "TK005");
         if (tk005) {
           initialTickets = [...storageTickets, tk005];
-          // Cập nhật localStorage với vé mới
           localStorage.setItem("user_tickets", JSON.stringify(initialTickets));
         } else {
           initialTickets = storageTickets;
@@ -209,7 +207,6 @@ const MyTicketsPage: React.FC = () => {
   const statusFilters = [
     { id: "all", label: "Tất cả" },
     { id: "success", label: "Thành công" },
-    { id: "processing", label: "Đang xử lý" },
     { id: "cancelled", label: "Đã hủy" },
   ];
 
@@ -264,7 +261,6 @@ const MyTicketsPage: React.FC = () => {
   // Handle confirm cancel
   const handleConfirmCancel = () => {
     if (ticketToCancel) {
-      // Update ticket status to cancelled
       setTickets(prevTickets =>
         prevTickets.map(ticket =>
           ticket.id === ticketToCancel.id
@@ -273,7 +269,6 @@ const MyTicketsPage: React.FC = () => {
         )
       );
       
-      // Update localStorage if tickets are stored there
       const updatedTickets = tickets.map(ticket =>
         ticket.id === ticketToCancel.id
           ? { ...ticket, status: "cancelled" as const }
@@ -281,7 +276,6 @@ const MyTicketsPage: React.FC = () => {
       );
       localStorage.setItem("user_tickets", JSON.stringify(updatedTickets));
       
-      // Close modal
       setShowCancelModal(false);
       setTicketToCancel(null);
     }
@@ -290,29 +284,49 @@ const MyTicketsPage: React.FC = () => {
 
   // Filter tickets based on status and time
   const filteredTickets = tickets.filter((ticket) => {
-    // Filter by status
-    const statusMatch = statusFilter === "all" || ticket.status === statusFilter;
+    let statusMatch = false;
+
+    if (statusFilter === "all") {
+        statusMatch = ticket.status !== "cancelled";
+    } else if (statusFilter === "success") {
+        statusMatch = ticket.status === "success" || ticket.status === "cancelled";
+    } else {
+        statusMatch = ticket.status === statusFilter;
+    }
+
     if (!statusMatch) return false;
 
-    // Filter by time (only apply when statusFilter is "all" or "success")
-    // Note: timeFilter chỉ hiển thị khi statusFilter là "all" hoặc "success"
-    if (statusFilter === "all" || statusFilter === "success") {
-      // Vé đã hủy không được hiển thị trong "Sắp diễn ra" hoặc "Đã kết thúc"
-      if (ticket.status === "cancelled") return false;
-      
+    // [CẬP NHẬT LOGIC]: Chỉ áp dụng filter thời gian khi ở tab "Thành công"
+    // Tab "Tất cả" sẽ hiển thị hết (gộp chung)
+    if (statusFilter === "success") {
       const eventEnded = isEventEnded(ticket.endDate);
       if (timeFilter === "upcoming" && eventEnded) return false;
       if (timeFilter === "finished" && !eventEnded) return false;
-      // Khi filter "finished", chỉ hiển thị vé có status "success" (không hiển thị "processing" dù event đã kết thúc)
+      
       if (timeFilter === "finished" && ticket.status === "processing") return false;
     }
-    // Nếu statusFilter là "processing" hoặc "cancelled", không áp dụng timeFilter
-    // (timeFilter chỉ hiển thị khi statusFilter là "all" hoặc "success")
 
     return true;
   });
 
-  const hasTickets = filteredTickets.length > 0;
+  // [LOGIC MỚI]: Sắp xếp vé
+  // Nếu đang ở tab "Tất cả": Vé sắp diễn ra (endDate >= now) lên đầu, Vé đã kết thúc xuống cuối
+  const sortedTickets = [...filteredTickets].sort((a, b) => {
+    if (statusFilter === 'all') {
+        const endedA = isEventEnded(a.endDate);
+        const endedB = isEventEnded(b.endDate);
+        
+        // Nếu cùng trạng thái (cùng sắp diễn ra hoặc cùng đã qua) -> giữ nguyên thứ tự hoặc sort theo ngày (tùy chọn)
+        if (endedA === endedB) return 0;
+        
+        // Nếu A chưa qua, B đã qua -> A lên trước (-1)
+        // Nếu A đã qua, B chưa qua -> B lên trước (1)
+        return endedA ? 1 : -1;
+    }
+    return 0; // Các tab khác giữ nguyên thứ tự mặc định
+  });
+
+  const hasTickets = sortedTickets.length > 0;
 
   return (
     <div className="my-tickets-page">
@@ -345,8 +359,8 @@ const MyTicketsPage: React.FC = () => {
         ))}
       </div>
 
-      {/* Time Filters - Only show for "Tất cả" and "Thành công" */}
-      {(statusFilter === "all" || statusFilter === "success") && (
+      {/* Time Filters - [CẬP NHẬT] Chỉ hiện khi statusFilter là "success" */}
+      {statusFilter === "success" && (
         <div className="time-filters">
           {timeFilters.map((filter) => (
             <button
@@ -360,17 +374,20 @@ const MyTicketsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Tickets List - Hiển thị card cho tất cả các mục */}
+      {/* Tickets List - Sử dụng sortedTickets để render */}
       {hasTickets && (
         <div className="tickets-list">
-          {filteredTickets.map((ticket) => {
-            const statusInfo = getStatusInfo(ticket.status);
+          {sortedTickets.map((ticket) => {
+            const displayStatus = (statusFilter === "success" && ticket.status === "cancelled") 
+                ? "success" 
+                : ticket.status;
+
+            const statusInfo = getStatusInfo(displayStatus);
             const StatusIcon = statusInfo.icon;
+            
             return (
             <div key={ticket.id} className="ticket-item">
-              {/* Classic Ticket Design - Main content left, Stub right with barcode */}
               <div className="ticket-visual">
-                  {/* Status badge ở góc trái trên cùng */}
                   <div className={`ticket-status ${statusInfo.badgeClass}`}>
                     <StatusIcon size={16} className="status-icon" />
                     <span className="status-text">{statusInfo.label}</span>
@@ -435,9 +452,7 @@ const MyTicketsPage: React.FC = () => {
                             bgColor="transparent"
                           />
                         ) : (
-                          // Fallback SVG if QRCode library not installed
                           <svg width="250" height="250" viewBox="0 0 100 100" fill="none">
-                            {/* QR Code pattern */}
                             <rect x="10" y="10" width="10" height="10" fill="#1a1a1a"/>
                             <rect x="25" y="10" width="5" height="5" fill="#1a1a1a"/>
                             <rect x="35" y="10" width="10" height="10" fill="#1a1a1a"/>
@@ -485,7 +500,6 @@ const MyTicketsPage: React.FC = () => {
                 </div>
 
               <div className="ticket-card-footer">
-                {/* Detail button - always visible */}
                 <button 
                   className="ticket-action-btn detail-btn"
                   onClick={() => handleDetailClick(ticket)}
@@ -493,13 +507,8 @@ const MyTicketsPage: React.FC = () => {
                   <Eye size={16} />
                   Chi tiết
                 </button>
-                {/* Show cancel button if:
-                    - Status is "processing" (Đang xử lý) - LUÔN có thể hủy đơn
-                    - Status is "success" (Thành công) - chỉ có thể hủy khi sự kiện CHƯA kết thúc
-                    - Status is NOT "cancelled"
-                */}
-                {ticket.status !== "cancelled" && 
-                 (ticket.status === "processing" || !isEventEnded(ticket.endDate)) && (
+                {displayStatus !== "cancelled" && 
+                 (displayStatus === "processing" || !isEventEnded(ticket.endDate)) && (
                   <button 
                     className="ticket-action-btn cancel"
                     onClick={() => handleCancelClick(ticket)}
@@ -508,13 +517,7 @@ const MyTicketsPage: React.FC = () => {
                     Hủy đơn
                   </button>
                 )}
-                {/* Show review button only if:
-                    - Status is success
-                    - Event has ended (sau khi sự kiện kết thúc mới được đánh giá)
-                    - Not reviewed yet
-                    - Has eventId
-                */}
-                {ticket.status === "success" && 
+                {displayStatus === "success" && 
                  isEventEnded(ticket.endDate) && 
                  !ticket.hasReviewed && 
                  ticket.eventId && (
@@ -533,8 +536,8 @@ const MyTicketsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Empty State - Hiển thị khi không có vé nào cả (trừ mục "Đang xử lý" vì đã có empty state riêng) */}
-      {statusFilter !== "processing" && tickets.length === 0 && (
+      {/* Empty State */}
+      {sortedTickets.length === 0 && (
         <div className="empty-state">
         <div className="empty-state-illustration">
           <svg
@@ -545,7 +548,6 @@ const MyTicketsPage: React.FC = () => {
             xmlns="http://www.w3.org/2000/svg"
           >
             <defs>
-              {/* Gradient definitions */}
               <linearGradient id="sunsetGradient" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#FF6B35" />
                 <stop offset="50%" stopColor="#FF8C61" />
@@ -564,32 +566,17 @@ const MyTicketsPage: React.FC = () => {
                 </feMerge>
               </filter>
             </defs>
-
-            {/* Background circle with sunset gradient */}
             <circle cx="150" cy="150" r="150" fill="url(#sunsetGradient)" />
-            
-            {/* Sun */}
             <circle cx="150" cy="210" r="50" fill="url(#sunGradient)" filter="url(#glow)" opacity="0.9" />
-            
-            {/* Sun reflection in water */}
             <ellipse cx="150" cy="240" rx="50" ry="18" fill="#FFA500" opacity="0.5" />
-            
-            {/* Floating ticket icon */}
             <g transform="translate(150, 120)">
-              {/* Main ticket */}
               <rect x="-35" y="-20" width="70" height="40" rx="6" fill="#FFFFFF" opacity="0.95" />
               <rect x="-35" y="-20" width="70" height="40" rx="6" fill="none" stroke="#667eea" strokeWidth="2" />
-              
-              {/* Perforated line */}
               <line x1="0" y1="-20" x2="0" y2="20" stroke="#667eea" strokeWidth="2" strokeDasharray="4 4" />
-              
-              {/* Ticket details */}
               <circle cx="-20" cy="0" r="6" fill="#667eea" />
               <rect x="-10" y="-8" width="25" height="3" rx="1.5" fill="#764ba2" />
               <rect x="-10" y="-2" width="20" height="2" rx="1" fill="#c4b5fd" />
               <rect x="-10" y="2" width="15" height="2" rx="1" fill="#c4b5fd" />
-              
-              {/* QR code placeholder */}
               <rect x="10" y="-8" width="18" height="18" rx="2" fill="#f3f4f6" />
               <rect x="12" y="-6" width="3" height="3" fill="#667eea" />
               <rect x="17" y="-6" width="2" height="2" fill="#764ba2" />
@@ -607,15 +594,11 @@ const MyTicketsPage: React.FC = () => {
               <rect x="17" y="10" width="2" height="2" fill="#764ba2" />
               <rect x="21" y="10" width="3" height="3" fill="#667eea" />
             </g>
-            
-            {/* Decorative elements - floating particles */}
             <circle cx="80" cy="100" r="4" fill="#FFFFFF" opacity="0.6" />
             <circle cx="220" cy="90" r="3" fill="#FFFFFF" opacity="0.5" />
             <circle cx="90" cy="250" r="5" fill="#FFFFFF" opacity="0.4" />
             <circle cx="210" cy="260" r="3.5" fill="#FFFFFF" opacity="0.5" />
             <circle cx="260" cy="150" r="4" fill="#FFFFFF" opacity="0.45" />
-            
-            {/* Water waves */}
             <path d="M0 250 Q75 245 150 250 T300 250 L300 300 L0 300 Z" fill="#FFB99D" opacity="0.3" />
             <path d="M0 260 Q75 255 150 260 T300 260 L300 300 L0 300 Z" fill="#FF8C61" opacity="0.2" />
           </svg>
@@ -644,5 +627,3 @@ const MyTicketsPage: React.FC = () => {
 };
 
 export default MyTicketsPage;
-
-
