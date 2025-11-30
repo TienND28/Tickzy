@@ -89,10 +89,10 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
     },
     {
       id: 'feedback',
-      title: 'Phản hồi',
-      icon: '💬',
+      title: 'Đánh giá',
+      icon: '💭',
       path: '/admin/feedback',
-      tooltip: 'Xem và quản lý phản hồi từ người dùng'
+      tooltip: 'Xem và quản lý đánh giá từ người dùng'
     }
   ];
 

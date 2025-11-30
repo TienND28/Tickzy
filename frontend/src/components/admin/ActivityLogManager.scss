@@ -1,10 +1,45 @@
 .activity-log-manager {
-    padding: 28px;
+    padding: 0;
     display: flex;
     flex-direction: column;
     gap: 20px;
-    background: linear-gradient(180deg, #f6f8ff 0%, #eef6ff 60%);
-    min-height: 100%;
+    background: #ffffff !important;
+    min-height: 100vh;
+}
+
+// Đảm bảo header đồng bộ với trang quản lý thông báo - giống hệt 100%
+// Copy chính xác từ .notification-management .admin-page-header và AdminPageHeader.scss
+.activity-log-manager .admin-page-header {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    padding: 0.5rem 0 !important;
+    margin-bottom: 0.75rem !important;
+    border-bottom: 1px solid #e5e7eb !important;
+    min-height: 42px !important;
+    height: 42px !important;
+    
+    .header-left {
+        display: flex !important;
+        align-items: center !important;
+        gap: 1rem !important;
+    }
+    
+    .page-title-section {
+        .page-title {
+            font-size: 1.75rem !important;
+            font-weight: 900 !important;
+            background: linear-gradient(135deg, #000000 0%, #666666 50%, #000000 100%) !important;
+            -webkit-background-clip: text !important;
+            -webkit-text-fill-color: transparent !important;
+            background-clip: text !important;
+            margin: 0 !important;
+            text-shadow: none !important;
+            letter-spacing: -0.5px !important;
+            line-height: 1.2 !important;
+            filter: contrast(1.2) !important;
+        }
+    }
 }
 
 .activity-header {
@@ -22,38 +57,8 @@
     box-sizing: border-box;
     /* ensure padding included in width calculations */
 
-    .header-left {
-        .back-btn {
-            display: inline-block;
-            margin-bottom: 8px;
-            background: #f3f4f6;
-            color: #374151;
-            padding: 8px 12px;
-            border-radius: 10px;
-            border: 1px solid #e6eef7;
-            cursor: pointer;
-        }
-
-        .page-title {
-            font-size: 2.5rem;
-            font-weight: 800;
-            background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 50%, #3B82F6 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            margin: 0;
-            text-shadow: 0 2px 4px rgba(139, 92, 246, 0.3);
-            letter-spacing: -0.5px;
-            line-height: 1.2;
-        }
-
-        .header-sub {
-            margin: 0;
-            font-size: 14px;
-            color: #475569;
-            font-weight: 500;
-        }
-    }
+    // Header đã được thay bằng AdminPageHeader component
+    // Xóa custom header styles
 
     .header-right {
         display: flex;
@@ -677,10 +682,7 @@
 /* --- Enhanced visual theme overrides for Activity Log (appended) --- */
 /* These rules layer on top of existing styles to give a bold, modern admin look */
 
-.activity-log-manager {
-    background: linear-gradient(180deg, #f6f8ff 0%, #eef6ff 60%);
-    padding: 32px;
-}
+// Đã được định nghĩa ở trên, không cần override
 
 .activity-header {
     display: flex;
@@ -690,43 +692,11 @@
     justify-content: space-between;
 }
 
-.activity-header>.header-left {
-    padding: 20px 24px;
-    border-radius: 14px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(248, 250, 255, 0.85));
-    box-shadow: 0 18px 40px rgba(17, 24, 39, 0.06);
-    border: 1px solid rgba(99, 102, 241, 0.06);
-    flex: 0 0 auto;
-    display: flex;
-    flex-direction: column;
-}
+// Các styles cũ cho header-left đã được thay bằng AdminPageHeader component
+// Xóa để tránh conflict
 
-/* Keep back button and title on one line; subtitle below */
-.header-left .back-btn {
-    display: inline-flex;
-    vertical-align: middle;
-    margin-bottom: 0;
-}
-
-.header-left .page-title {
-    display: inline-block;
-    vertical-align: middle;
-    margin-left: 12px;
-}
-
-.header-left .header-sub {
-    display: block;
-    margin-top: 8px;
-    margin-left: 0;
-}
-
-.page-title {
-    font-size: 1.8rem;
-    line-height: 1.02;
-    letter-spacing: -0.6px;
-    margin-left: 22px;
-    /* added spacing from back button */
-}
+// Các styles cũ đã được thay bằng AdminPageHeader component
+// Xóa để tránh conflict với header mới
 
 .header-sub {
     color: rgba(17, 24, 39, 0.7);
@@ -838,9 +808,7 @@
         width: 100%;
     }
 
-    .page-title {
-        margin-left: 12px;
-    }
+    // Styles cũ đã được thay bằng AdminPageHeader component
 }
 
 .activity-list thead th {

@@ -1,12 +1,32 @@
 // Modern Admin Settings Styles - RECOLORED TO BLACK/WHITE
 .admin-settings {
   min-height: 100vh;
-  background: #f8fafc; // Nền sáng nhẹ
-  padding: 1rem 2rem;
+  background: #ffffff; // Đồng bộ với các trang khác
+  padding: 0;
   color: #18181b; // Chữ đen than chì
   position: relative;
   overflow-x: hidden;
   transition: all 0.3s ease;
+  
+  // Đảm bảo header đồng bộ
+  .admin-page-header {
+    padding: 0.5rem 0 !important;
+    margin-bottom: 0.75rem !important;
+    border-bottom: 1px solid #e5e7eb !important;
+    min-height: 42px !important;
+    height: 42px !important;
+    
+    .page-title-section {
+      .page-title {
+        font-size: 1.75rem !important;
+        font-weight: 900 !important;
+        background: linear-gradient(135deg, #000000 0%, #666666 50%, #000000 100%) !important;
+        -webkit-background-clip: text !important;
+        -webkit-text-fill-color: transparent !important;
+        background-clip: text !important;
+      }
+    }
+  }
 
   // Dark mode styling
   &.dark-theme {
@@ -972,7 +992,7 @@
   @media (max-width: 768px) {
     padding: 1rem;
 
-    .page-header {
+    .admin-page-header {
       .header-left {
         flex-direction: column;
         align-items: flex-start;
@@ -980,7 +1000,7 @@
 
         .page-title-section {
           .page-title {
-            font-size: 2rem;
+            font-size: 1.75rem !important; // Đồng bộ với các trang khác
           }
         }
       }

@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import AdminPageHeader from '../layout/admin/adminPageHeader/AdminPageHeader';
 import sessionService from '../../services/sessionService';
 import axiosClient from '../../api/axiosClient';
 import apiConfig from '../../configs/api.config';
@@ -139,11 +139,6 @@ const ActivityLogManager: React.FC = () => {
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
-
-
-    const navigate = useNavigate();
-
-
 
     const [confirmState, setConfirmState] = useState<{ visible: boolean; title?: string; message?: string; action?: () => Promise<void> }>({ visible: false });
     const [deleteChoice, setDeleteChoice] = useState<{ visible: boolean; sessionId?: string | null; userId?: string | null; userDisplay?: string | null }>({ visible: false });
@@ -304,11 +299,11 @@ const ActivityLogManager: React.FC = () => {
     const closeDetail = () => setDetailSession(null);
 
     return (
-
         <div className="activity-log-manager">
-            <div className="header-left">
-                <h1 className="page-title">Quản lý hoạt động ghi Log</h1>
-            </div>
+            <AdminPageHeader 
+                title="Quản lý hoạt động ghi Log"
+                showBackButton={false}
+            />
             <div className="activity-header">
 
                 <div className="header-right">
