@@ -1,23 +1,23 @@
-// Modern Admin Settings Styles
+// Modern Admin Settings Styles - RECOLORED TO BLACK/WHITE
 .admin-settings {
   min-height: 100vh;
-  background: #ffffff;
-  padding: 1rem 2rem; // Giảm padding top để header lên trên
-  color: #333;
+  background: #f8fafc; // Nền sáng nhẹ
+  padding: 1rem 2rem;
+  color: #18181b; // Chữ đen than chì
   position: relative;
   overflow-x: hidden;
   transition: all 0.3s ease;
 
   // Dark mode styling
   &.dark-theme {
-    background: #0f172a;
+    background: #09090b; // Đen sâu
     color: #f8fafc;
 
     .settings-container {
       .settings-sidebar {
         .user-profile-card {
-          background: rgba(30, 41, 59, 0.95);
-          border-color: rgba(148, 163, 184, 0.2);
+          background: #18181b; // Nền đen xám
+          border-color: #27272a;
           color: #f8fafc;
 
           .profile-header {
@@ -27,11 +27,12 @@
               }
 
               .profile-role {
-                color: #cbd5e1;
+                color: #a1a1aa;
               }
 
               .profile-badge {
-                background: linear-gradient(135deg, #10b981, #059669);
+                background: #27272a; // Badge xám đậm
+                border: 1px solid #3f3f46;
                 color: #ffffff;
               }
             }
@@ -45,7 +46,7 @@
                 }
 
                 .stat-label {
-                  color: #94a3b8;
+                  color: #a1a1aa;
                 }
               }
             }
@@ -53,24 +54,24 @@
         }
 
         .settings-nav {
-          background: rgba(30, 41, 59, 0.95);
-          border-color: rgba(148, 163, 184, 0.2);
+          background: #18181b;
+          border-color: #27272a;
 
           .nav-header h3 {
             color: #f8fafc;
           }
 
           .nav-item {
-            color: #cbd5e1;
+            color: #a1a1aa;
 
             &:hover {
-              background: rgba(102, 126, 234, 0.2);
+              background: #27272a;
               color: #f8fafc;
             }
 
             &.active {
-              background: linear-gradient(135deg, #667eea, #764ba2);
-              color: white;
+              background: #ffffff; // Active trong dark mode là trắng
+              color: #000000; // Chữ đen
             }
           }
         }
@@ -78,23 +79,23 @@
 
       .settings-content {
         .settings-section {
-          background: rgba(30, 41, 59, 0.95);
-          border-color: rgba(148, 163, 184, 0.2);
+          background: #18181b;
+          border-color: #27272a;
 
           .section-header {
             .section-title {
-              background: linear-gradient(135deg, #A855F7, #C084FC, #DDD6FE) !important;
-              -webkit-background-clip: text !important;
-              -webkit-text-fill-color: transparent !important;
-              background-clip: text !important;
-              text-shadow: 0 2px 4px rgba(168, 85, 247, 0.4) !important;
+              // Gỡ bỏ gradient tím, để màu trắng
+              background: none !important;
+              -webkit-text-fill-color: #ffffff !important;
+              color: #ffffff !important;
+              text-shadow: none !important;
             }
           }
 
           .form-container {
             .avatar-section {
               .avatar-preview {
-                border-color: rgba(148, 163, 184, 0.3);
+                border-color: #3f3f46;
 
                 .avatar-overlay {
                   background: rgba(0, 0, 0, 0.6);
@@ -102,7 +103,7 @@
               }
 
               .avatar-info p {
-                color: #94a3b8;
+                color: #a1a1aa;
               }
             }
 
@@ -120,24 +121,24 @@
                 .textarea-wrapper {
                   .input-icon,
                   .textarea-icon {
-                    color: #94a3b8;
+                    color: #a1a1aa;
                   }
 
                   .form-input,
                   .form-textarea {
-                    background: #1e293b;
-                    border-color: #475569;
+                    background: #27272a;
+                    border-color: #3f3f46;
                     color: #f8fafc;
                     padding: 1rem;
 
                     &:focus {
-                      background: #334155;
-                      border-color: #667eea;
-                      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+                      background: #27272a;
+                      border-color: #ffffff; // Focus viền trắng
+                      box-shadow: 0 0 0 1px #ffffff;
                     }
 
                     &::placeholder {
-                      color: #64748b;
+                      color: #71717a;
                     }
                   }
                 }
@@ -145,7 +146,7 @@
             }
 
             .form-actions {
-              border-top-color: #475569;
+              border-top-color: #27272a;
             }
           }
         }
@@ -153,96 +154,24 @@
     }
 
     .success-notification {
-      background: linear-gradient(135deg, #10b981, #059669);
+      background: #18181b;
+      border: 1px solid #22c55e;
       color: white;
     }
   }
 
-  // Additional dark mode selectors for better coverage - scoped to admin layout
-  .admin-layout[data-theme="dark"] &,
-  .admin-layout.dark-theme & {
-    background: #0f172a !important;
-    color: #f8fafc !important;
-
-    .settings-container {
-      .settings-sidebar {
-        .user-profile-card {
-          background: rgba(30, 41, 59, 0.95) !important;
-          border-color: rgba(148, 163, 184, 0.2) !important;
-          color: #f8fafc !important;
-        }
-
-        .settings-nav {
-          background: rgba(30, 41, 59, 0.95) !important;
-          border-color: rgba(148, 163, 184, 0.2) !important;
-        }
-      }
-
-      .settings-content {
-        .settings-section {
-          background: rgba(30, 41, 59, 0.95) !important;
-          border-color: rgba(148, 163, 184, 0.2) !important;
-          color: #f8fafc !important;
-
-          .section-header .section-title {
-            background: linear-gradient(135deg, #A855F7, #C084FC, #DDD6FE) !important;
-            -webkit-background-clip: text !important;
-            -webkit-text-fill-color: transparent !important;
-            background-clip: text !important;
-            text-shadow: 0 2px 4px rgba(168, 85, 247, 0.4) !important;
-          }
-
-          .form-container {
-            .form-grid {
-              .form-group {
-                label {
-                  color: #f8fafc !important;
-                }
-
-                .input-wrapper,
-                .textarea-wrapper {
-                  .form-input,
-                  .form-textarea {
-                    background: #1e293b !important;
-                    border-color: #475569 !important;
-                    color: #f8fafc !important;
-                    padding: 1rem !important;
-
-                    &:focus {
-                      background: #334155 !important;
-                      border-color: #667eea !important;
-                    }
-
-                    &::placeholder {
-                      color: #64748b !important;
-                    }
-                  }
-                }
-              }
-            }
-
-            .form-actions {
-              border-top-color: #475569 !important;
-            }
-          }
-        }
-      }
-    }
-  }
-
-  // Success Notification
+  // Success Notification (Light Mode)
   .success-notification {
     position: fixed;
     top: 2rem;
     right: 2rem;
-    background: linear-gradient(135deg, #10b981, #059669);
+    background: #18181b; // Thông báo nền đen
     color: white;
     padding: 1rem 1.5rem;
     border-radius: 12px;
-    box-shadow: 0 10px 25px rgba(16, 185, 129, 0.3);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
     z-index: 1000;
     animation: slideInRight 0.5s ease-out;
-    backdrop-filter: blur(10px);
 
     .success-content {
       display: flex;
@@ -252,6 +181,7 @@
 
       .success-icon {
         font-size: 1.25rem;
+        color: #22c55e; // Icon xanh lá
         animation: bounce 0.6s ease-in-out;
       }
     }
@@ -274,12 +204,11 @@
 
       // User Profile Card
       .user-profile-card {
-        background: rgba(255, 255, 255, 0.95);
+        background: #ffffff;
         border-radius: 20px;
         padding: 2rem;
-        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
-        backdrop-filter: blur(20px);
-        border: 3px solid rgba(0, 0, 0, 0.1);
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        border: 1px solid #e4e4e7; // Viền xám nhẹ
         transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         position: relative;
         overflow: hidden;
@@ -291,19 +220,15 @@
           left: 0;
           right: 0;
           height: 4px;
-          background: linear-gradient(90deg, #667eea, #764ba2, #f093fb);
-          opacity: 0;
+          background: #18181b; // Thanh trên cùng màu đen
+          opacity: 1;
           transition: opacity 0.3s ease;
         }
 
         &:hover {
-          transform: translateY(-8px) scale(1.02);
-          box-shadow: 0 30px 60px rgba(0, 0, 0, 0.2);
-          border-color: rgba(102, 126, 234, 0.3);
-
-          &::before {
-            opacity: 1;
-          }
+          transform: translateY(-4px);
+          box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+          border-color: #d4d4d8;
         }
 
         .profile-header {
@@ -312,36 +237,35 @@
           gap: 1rem;
           margin-bottom: 1.5rem;
 
-        .profile-avatar {
+          .profile-avatar {
             position: relative;
-          width: 80px;
-          height: 80px;
+            width: 80px;
+            height: 80px;
             border-radius: 20px;
-          overflow: hidden;
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
             transition: all 0.3s ease;
 
             &:hover {
-              transform: scale(1.1);
-              box-shadow: 0 12px 35px rgba(0, 0, 0, 0.25);
+              transform: scale(1.05);
             }
 
-          img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-          }
-
-          .avatar-initial {
+            img {
               width: 100%;
               height: 100%;
-              background: linear-gradient(135deg, #667eea, #764ba2);
+              object-fit: cover;
+            }
+
+            .avatar-initial {
+              width: 100%;
+              height: 100%;
+              background: #18181b; // Avatar mặc định màu Đen
               display: flex;
               align-items: center;
               justify-content: center;
               font-size: 2rem;
               font-weight: 700;
-            color: white;
+              color: white;
             }
 
             .avatar-status {
@@ -364,24 +288,24 @@
                 border-radius: 50%;
                 animation: pulse 2s infinite;
               }
+            }
           }
-        }
 
-        .profile-info {
+          .profile-info {
             flex: 1;
 
-          .profile-name {
+            .profile-name {
               font-size: 1.25rem;
               font-weight: 700;
-              color: #1f2937;
+              color: #18181b; // Tên màu đen
               margin: 0 0 0.5rem 0;
-          }
+            }
 
-          .profile-role {
+            .profile-role {
               display: flex;
               align-items: center;
               gap: 0.5rem;
-            color: #6b7280;
+              color: #71717a;
               font-weight: 500;
               margin: 0 0 0.75rem 0;
 
@@ -392,32 +316,34 @@
 
             .profile-badge {
               display: inline-block;
-              background: linear-gradient(135deg, #10b981, #059669);
-              color: white;
+              background: #f4f4f5; // Badge nền xám
+              color: #18181b; // Chữ đen
+              border: 1px solid #e4e4e7;
               padding: 0.25rem 0.75rem;
               border-radius: 20px;
               font-size: 0.75rem;
-              font-weight: 600;
+              font-weight: 700;
               text-transform: uppercase;
               letter-spacing: 0.5px;
             }
           }
-          }
+        }
 
-          .profile-stats {
+        .profile-stats {
           display: grid;
           grid-template-columns: repeat(3, 1fr);
           gap: 1rem;
           padding-top: 1.5rem;
-            border-top: 1px solid #e5e7eb;
+          border-top: 1px solid #e4e4e7;
 
-            .stat-item {
-              text-align: center;
+          .stat-item {
+            text-align: center;
 
             .stat-icon {
               font-size: 1.5rem;
               margin-bottom: 0.5rem;
               display: block;
+              color: #18181b;
             }
 
             .stat-content {
@@ -425,13 +351,13 @@
                 display: block;
                 font-size: 1.25rem;
                 font-weight: 700;
-                color: #1f2937;
+                color: #18181b;
                 margin-bottom: 0.25rem;
               }
 
               .stat-label {
                 font-size: 0.875rem;
-                color: #6b7280;
+                color: #71717a;
                 font-weight: 500;
               }
             }
@@ -441,12 +367,11 @@
 
       // Settings Navigation
       .settings-nav {
-        background: rgba(255, 255, 255, 0.95);
+        background: #ffffff;
         border-radius: 20px;
         padding: 1.5rem;
-        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
-        backdrop-filter: blur(20px);
-        border: 3px solid rgba(0, 0, 0, 0.1);
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        border: 1px solid #e4e4e7;
 
         .nav-header {
           margin-bottom: 1rem;
@@ -454,7 +379,7 @@
           h3 {
             font-size: 1.125rem;
             font-weight: 700;
-            color: #1f2937;
+            color: #18181b;
             margin: 0;
           }
         }
@@ -472,16 +397,18 @@
           cursor: pointer;
           transition: all 0.3s ease;
           text-align: left;
+          color: #71717a;
 
           &:hover {
-            background: rgba(102, 126, 234, 0.1);
+            background: #f4f4f5;
+            color: #18181b;
             transform: translateX(5px);
           }
 
           &.active {
-            background: linear-gradient(135deg, #667eea, #764ba2);
+            background: #18181b; // Menu đang chọn màu đen
             color: white;
-            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 
             .nav-arrow {
               transform: translateX(5px);
@@ -493,14 +420,14 @@
             align-items: center;
             gap: 1rem;
 
-          .nav-icon {
+            .nav-icon {
               font-size: 1.25rem;
               width: 24px;
               text-align: center;
-          }
+            }
 
             .nav-text {
-          .nav-label {
+              .nav-label {
                 display: block;
                 font-weight: 600;
                 font-size: 0.95rem;
@@ -510,7 +437,7 @@
               .nav-description {
                 display: block;
                 font-size: 0.8rem;
-                opacity: 0.7;
+                opacity: 0.8;
                 line-height: 1.3;
               }
             }
@@ -527,12 +454,11 @@
     // Settings Content
     .settings-content {
       .settings-section {
-        background: rgba(255, 255, 255, 0.95);
+        background: #ffffff;
         border-radius: 20px;
         padding: 2rem;
-        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
-        backdrop-filter: blur(20px);
-        border: 3px solid rgba(0, 0, 0, 0.1);
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        border: 1px solid #e4e4e7;
         transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         position: relative;
         overflow: hidden;
@@ -544,42 +470,37 @@
           left: 0;
           right: 0;
           height: 4px;
-          background: linear-gradient(90deg, #667eea, #764ba2, #f093fb);
-          opacity: 0;
+          background: #18181b; // Thanh trên cùng màu đen
+          opacity: 1;
           transition: opacity 0.3s ease;
         }
 
         &:hover {
-          transform: translateY(-4px);
-          box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
-          border-color: rgba(102, 126, 234, 0.2);
-
-          &::before {
-            opacity: 1;
-          }
+          transform: translateY(-2px);
+          box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
         }
         animation: fadeInUp 0.6s ease-out;
 
         .section-header {
           margin-bottom: 2rem;
           padding-bottom: 1rem;
-          border-bottom: 3px solid rgba(0, 0, 0, 0.1);
+          border-bottom: 3px solid #f4f4f5;
 
           .section-title {
             font-size: 1.75rem;
             font-weight: 800;
             margin: 0 0 0.5rem 0;
-            background: linear-gradient(135deg, #8B5CF6, #A855F7, #C084FC);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
+            // Xóa gradient tím
+            background: none;
+            -webkit-text-fill-color: initial;
+            color: #18181b; // Chữ đen
             letter-spacing: -0.5px;
-            text-shadow: 0 2px 4px rgba(139, 92, 246, 0.3);
+            text-shadow: none;
           }
 
           .section-description {
             font-size: 1rem;
-            color: #6b7280;
+            color: #71717a;
             margin: 0;
             line-height: 1.5;
           }
@@ -594,9 +515,9 @@
             gap: 1rem;
             margin-bottom: 1.5rem;
             padding: 1.5rem;
-            background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+            background: #f8fafc;
             border-radius: 16px;
-            border: 2px dashed #cbd5e1;
+            border: 2px dashed #e4e4e7;
 
             .avatar-preview {
               position: relative;
@@ -604,12 +525,12 @@
               height: 80px !important;
               border-radius: 16px !important;
               overflow: hidden;
-              box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+              box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
               transition: all 0.3s ease;
 
               &:hover {
                 transform: scale(1.05);
-                box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+                box-shadow: 0 10px 15px rgba(0, 0, 0, 0.15);
 
                 .avatar-overlay {
                   opacity: 1;
@@ -625,7 +546,7 @@
               .avatar-initial {
                 width: 100%;
                 height: 100%;
-                background: linear-gradient(135deg, #667eea, #764ba2);
+                background: #18181b; // Avatar chữ màu đen
                 display: flex;
                 align-items: center;
                 justify-content: center;
@@ -666,7 +587,7 @@
 
               p {
                 font-size: 0.875rem;
-                color: #6b7280;
+                color: #71717a;
                 margin: 0;
               }
             }
@@ -712,41 +633,42 @@
                   top: 50%;
                   transform: translateY(-50%);
                   font-size: 1.125rem;
-                  color: #6b7280;
+                  color: #9ca3af;
                   z-index: 1;
-              }
+                }
 
-              .form-input,
-              .form-textarea {
-                width: 100%;
+                .form-input,
+                .form-textarea {
+                  width: 100%;
                   padding: 1rem;
-                  border: 3px solid #d1d5db;
+                  border: 1px solid #d1d5db; // Viền mỏng hơn
                   border-radius: 12px;
                   font-size: 1rem;
                   transition: all 0.3s ease;
                   background: white;
+                  color: #18181b;
 
-                &:focus {
-                  outline: none;
-                  border-color: #667eea;
-                  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-                    transform: translateY(-2px);
+                  &:focus {
+                    outline: none;
+                    border-color: #18181b; // Focus viền đen
+                    box-shadow: 0 0 0 1px #18181b;
+                    transform: translateY(-1px);
                   }
 
                   &::placeholder {
-                    color: #9ca3af;
+                    color: #a1a1aa;
+                  }
                 }
-              }
 
-              .form-textarea {
-                padding-top: 1rem;
-                resize: vertical;
-                min-height: 120px;
-                font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
-                font-size: 1rem;
-                line-height: 1.5;
-                font-weight: 400;
-              }
+                .form-textarea {
+                  padding-top: 1rem;
+                  resize: vertical;
+                  min-height: 120px;
+                  font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+                  font-size: 1rem;
+                  line-height: 1.5;
+                  font-weight: 400;
+                }
               }
             }
           }
@@ -756,150 +678,150 @@
             gap: 1rem;
             justify-content: flex-end;
             padding-top: 1.5rem;
-            border-top: 1px solid #e5e7eb;
+            border-top: 1px solid #e4e4e7;
           }
         }
+      }
 
-        // Security Settings
-        .security-settings,
-        .notification-settings,
-        .preference-settings {
+      // Security & Notifications (Giữ nguyên cấu trúc, đổi màu)
+      .security-settings,
+      .notification-settings,
+      .preference-settings {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+
+        .security-item,
+        .notification-item,
+        .preference-item {
           display: flex;
-          flex-direction: column;
+          align-items: center;
           gap: 1rem;
+          padding: 1.5rem;
+          background: #ffffff;
+          border-radius: 16px;
+          border: 1px solid #e4e4e7;
+          transition: all 0.3s ease;
 
-          .security-item,
-          .notification-item,
-          .preference-item {
+          &:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            border-color: #d4d4d8;
+          }
+
+          .security-icon,
+          .notification-icon,
+          .preference-icon {
+            font-size: 2rem;
+            width: 60px;
+            height: 60px;
             display: flex;
             align-items: center;
-            gap: 1rem;
-            padding: 1.5rem;
-            background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+            justify-content: center;
+            background: #f4f4f5; // Nền icon xám
             border-radius: 16px;
-            border: 1px solid #e2e8f0;
+            color: #18181b; // Icon đen
+            box-shadow: none;
+          }
+
+          .security-info,
+          .notification-info,
+          .preference-info {
+            flex: 1;
+
+            h3 {
+              font-size: 1.125rem;
+              font-weight: 700;
+              color: #18181b;
+              margin: 0 0 0.5rem 0;
+            }
+
+            p {
+              font-size: 0.95rem;
+              color: #71717a;
+              margin: 0 0 0.5rem 0;
+              line-height: 1.4;
+            }
+
+            .security-status {
+              font-size: 0.8rem;
+              color: #a1a1aa;
+              font-weight: 500;
+            }
+          }
+
+          .preference-control {
+            min-width: 200px;
+          }
+
+          .form-select {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid #d1d5db;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            background: white;
             transition: all 0.3s ease;
 
-            &:hover {
-              transform: translateY(-2px);
-              box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
-              border-color: #cbd5e1;
-            }
-
-            .security-icon,
-            .notification-icon,
-            .preference-icon {
-              font-size: 2rem;
-              width: 60px;
-              height: 60px;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              background: linear-gradient(135deg, #667eea, #764ba2);
-              border-radius: 16px;
-              color: white;
-              box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
-            }
-
-            .security-info,
-            .notification-info,
-            .preference-info {
-              flex: 1;
-
-              h3 {
-                font-size: 1.125rem;
-                font-weight: 700;
-                color: #1f2937;
-                margin: 0 0 0.5rem 0;
-              }
-
-              p {
-                font-size: 0.95rem;
-                color: #6b7280;
-                margin: 0 0 0.5rem 0;
-                line-height: 1.4;
-              }
-
-              .security-status {
-                font-size: 0.8rem;
-                color: #9ca3af;
-              font-weight: 500;
-              }
-            }
-
-            .preference-control {
-              min-width: 200px;
-            }
-
-            .form-select {
-              width: 100%;
-              padding: 0.75rem 1rem;
-              border: 2px solid #e5e7eb;
-              border-radius: 12px;
-              font-size: 0.95rem;
-              background: white;
-              transition: all 0.3s ease;
-
-              &:focus {
-                outline: none;
-                border-color: #667eea;
-                box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-              }
-            }
-              }
-            }
-
-        // Toggle Switch
-            .toggle-switch {
-              position: relative;
-              display: inline-block;
-          width: 60px;
-          height: 34px;
-
-              input {
-                opacity: 0;
-                width: 0;
-                height: 0;
-
-                &:checked + .toggle-slider {
-              background: linear-gradient(135deg, #667eea, #764ba2);
-
-                  &:before {
-                    transform: translateX(26px);
-                  }
-                }
-              }
-
-              .toggle-slider {
-                position: absolute;
-                cursor: pointer;
-                top: 0;
-                left: 0;
-                right: 0;
-                bottom: 0;
-                background-color: #ccc;
-                transition: 0.4s;
-            border-radius: 34px;
-
-                &:before {
-                  position: absolute;
-                  content: "";
-              height: 26px;
-              width: 26px;
-              left: 4px;
-              bottom: 4px;
-                  background-color: white;
-                  transition: 0.4s;
-                  border-radius: 50%;
-              box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-                }
-              }
+            &:focus {
+              outline: none;
+              border-color: #18181b;
+              box-shadow: 0 0 0 1px #18181b;
             }
           }
         }
       }
 
-  // Buttons
+      // Toggle Switch
+      .toggle-switch {
+        position: relative;
+        display: inline-block;
+        width: 60px;
+        height: 34px;
+
+        input {
+          opacity: 0;
+          width: 0;
+          height: 0;
+
+          &:checked + .toggle-slider {
+            background: #18181b; // Checked màu đen
+
+            &:before {
+              transform: translateX(26px);
+            }
+          }
+        }
+
+        .toggle-slider {
+          position: absolute;
+          cursor: pointer;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background-color: #e4e4e7;
+          transition: 0.4s;
+          border-radius: 34px;
+
+          &:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: 0.4s;
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+          }
+        }
+      }
+    }
+  }
+
+  // Buttons (Recolored)
   .btn {
     display: inline-flex;
     align-items: center;
@@ -920,14 +842,16 @@
       cursor: not-allowed;
     }
 
+    // Nút Chính: MÀU ĐEN
     &.btn-primary {
-      background: linear-gradient(135deg, #667eea, #764ba2);
+      background: #18181b;
       color: white;
-      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 
       &:hover:not(:disabled) {
         transform: translateY(-2px);
-        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        box-shadow: 0 8px 15px rgba(0, 0, 0, 0.15);
+        background: #000000;
       }
 
       &.loading {
@@ -942,27 +866,29 @@
       }
     }
 
+    // Nút Phụ: Màu Trắng viền Xám
     &.btn-secondary {
       background: white;
       color: #374151;
-      border: 2px solid #e5e7eb;
+      border: 1px solid #d1d5db;
 
       &:hover:not(:disabled) {
         background: #f9fafb;
-        border-color: #d1d5db;
+        border-color: #9ca3af;
         transform: translateY(-2px);
-        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
       }
     }
 
+    // Nút Xóa: Màu Đỏ
     &.btn-danger {
-      background: linear-gradient(135deg, #ef4444, #dc2626);
-      color: white;
-      box-shadow: 0 4px 15px rgba(239, 68, 68, 0.3);
+      background: #fee2e2; // Nền đỏ nhạt
+      color: #dc2626; // Chữ đỏ đậm
+      border: 1px solid #fecaca;
+      box-shadow: none;
 
       &:hover:not(:disabled) {
         transform: translateY(-2px);
-        box-shadow: 0 8px 25px rgba(239, 68, 68, 0.4);
+        background: #fecaca;
       }
     }
 
@@ -971,7 +897,7 @@
     }
   }
 
-  // Animations
+  // Animations (Giữ nguyên)
   @keyframes fadeInUp {
     from {
       opacity: 0;
@@ -1027,7 +953,7 @@
     }
   }
 
-  // Responsive Design
+  // Responsive Design (Giữ nguyên)
   @media (max-width: 1024px) {
     .settings-container {
       grid-template-columns: 1fr;
@@ -1109,550 +1035,6 @@
           }
         }
       }
-  }
-}
-
-  // Dark theme - scoped to admin layout only
-  .admin-layout[data-theme="dark"],
-  .admin-layout.dark-theme {
-    .admin-settings {
-      // Keep the white background in light mode, but override for dark mode
-      background: #0f0f0f !important;
-      color: #ffffff;
-
-      // Force override ALL elements with white backgrounds
-      * {
-        &[style*="background: white"],
-        &[style*="background-color: white"],
-        &[style*="background: #fff"],
-        &[style*="background-color: #fff"],
-        &[style*="background: #ffffff"],
-        &[style*="background-color: #ffffff"],
-        &[style*="background: rgb(255, 255, 255)"],
-        &[style*="background-color: rgb(255, 255, 255)"] {
-          background: #1a1a1a !important;
-        }
-      }
-
-      // Override all white background classes
-      .bg-white,
-      .bg-light,
-      [class*="bg-white"],
-      [class*="bg-light"],
-      .white,
-      .light {
-        background: #1a1a1a !important;
-      }
-
-      // Force override ALL cards and containers with maximum specificity
-      .settings-container,
-      .settings-sidebar,
-      .settings-content,
-      .user-profile-card,
-      .settings-nav,
-      .settings-section,
-      .profile-header,
-      .profile-info,
-      .profile-stats,
-      .stat-item,
-      .stat-content,
-      .nav-header,
-      .nav-content,
-      .nav-text,
-      .section-header,
-      .form-container,
-      .avatar-section,
-      .avatar-preview,
-      .avatar-actions,
-      .avatar-info,
-      .form-grid,
-      .form-group,
-      .input-wrapper,
-      .textarea-wrapper,
-      .form-actions,
-      .security-settings,
-      .security-item,
-      .security-info,
-      .notification-settings,
-      .notification-item,
-      .notification-info,
-      .preference-settings,
-      .preference-item,
-      .preference-info,
-      .preference-control {
-        background: #1a1a1a !important;
-        border-color: #374151 !important;
-        color: #ffffff !important;
-      }
-
-      // Force override ALL white backgrounds within admin-settings with maximum specificity
-      * {
-        &[style*="background: white"],
-        &[style*="background-color: white"],
-        &[style*="background: #fff"],
-        &[style*="background-color: #fff"],
-        &[style*="background: #ffffff"],
-        &[style*="background-color: #ffffff"] {
-          background: #1a1a1a !important;
-        }
-      }
-
-      // Override all cards and containers with maximum specificity
-      .card,
-      .container,
-      .section,
-      .content,
-      .form-container,
-      .settings-section,
-      .user-profile-card,
-      .settings-nav,
-      .profile-header,
-      .profile-info,
-      .profile-stats,
-      .stat-item,
-      .stat-content,
-      .nav-header,
-      .nav-content,
-      .nav-text,
-      .section-header,
-      .avatar-section,
-      .avatar-preview,
-      .avatar-actions,
-      .avatar-info,
-      .form-grid,
-      .form-group,
-      .input-wrapper,
-      .textarea-wrapper,
-      .form-actions,
-      .security-settings,
-      .security-item,
-      .security-info,
-      .notification-settings,
-      .notification-item,
-      .notification-info,
-      .preference-settings,
-      .preference-item,
-      .preference-info,
-      .preference-control {
-        background: #1a1a1a !important;
-        border-color: #374151 !important;
-        color: #ffffff !important;
-      }
-
-      .success-notification {
-        background: linear-gradient(135deg, #059669, #047857);
-      }
-
-      // Force override ALL form elements
-      input,
-      textarea,
-      select,
-      [type="text"],
-      [type="email"],
-      [type="password"],
-      [type="tel"],
-      [type="url"],
-      [type="search"],
-      .form-input,
-      .form-textarea,
-      .form-select {
-        background: #1a1a1a !important;
-        border-color: #374151 !important;
-        color: #ffffff !important;
-        
-        &:focus {
-          border-color: #667eea !important;
-          box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2) !important;
-        }
-        
-        &::placeholder {
-          color: #9ca3af !important;
-        }
-
-        option {
-          background: #1a1a1a !important;
-          color: #ffffff !important;
-        }
-      }
-
-      // Force override ALL borders
-      .border,
-      .border-light,
-      .border-white,
-      [class*="border-light"],
-      [class*="border-white"],
-      [style*="border-color: white"],
-      [style*="border-color: #fff"],
-      [style*="border-color: #ffffff"] {
-        border-color: #374151 !important;
-      }
-
-      // Force override ALL shadows
-      .shadow,
-      .shadow-sm,
-      .shadow-lg,
-      [class*="shadow"] {
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
-      }
-
-      // Override any remaining white backgrounds
-      .bg-white,
-      .bg-light,
-      [class*="bg-white"],
-      [class*="bg-light"] {
-        background: #1a1a1a !important;
-      }
-
-      // Ensure all text is visible
-      .text-dark,
-      .text-black,
-      [class*="text-dark"],
-      [class*="text-black"],
-      h1, h2, h3, h4, h5, h6,
-      p, span, div, a, li, td, th,
-      .profile-name,
-      .profile-role,
-      .stat-value,
-      .stat-label,
-      .nav-label,
-      .nav-description,
-      .section-title,
-      .section-description,
-      .label-text,
-      .avatar-info p,
-      .security-info h3,
-      .security-info p,
-      .security-status,
-      .notification-info h3,
-      .notification-info p,
-      .preference-info h3,
-      .preference-info p {
-        color: #ffffff !important;
-      }
-
-      // Force override ALL text colors with maximum specificity
-      * {
-        &[style*="color: black"],
-        &[style*="color: #000"],
-        &[style*="color: #000000"],
-        &[style*="color: #333"],
-        &[style*="color: #333333"],
-        &[style*="color: rgb(0, 0, 0)"],
-        &[style*="color: rgb(51, 51, 51)"] {
-          color: #ffffff !important;
-        }
-      }
-
-      .page-header {
-        .header-left {
-      .back-btn {
-            background: rgba(55, 65, 81, 0.8);
-            border-color: rgba(75, 85, 99, 0.8);
-            color: #ffffff;
-
-        &:hover {
-              background: rgba(75, 85, 99, 0.9);
-              border-color: rgba(107, 114, 128, 0.9);
-        }
-      }
-
-          .page-title-section {
-      .page-title {
-              background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 50%, #3B82F6 100%) !important;
-              -webkit-background-clip: text !important;
-              -webkit-text-fill-color: transparent !important;
-              background-clip: text !important;
-              color: transparent !important;
-            }
-
-            .page-subtitle {
-              color: rgba(255, 255, 255, 0.8);
-            }
-          }
-      }
-    }
-
-    .settings-container {
-      .settings-sidebar {
-        .user-profile-card,
-        .settings-nav {
-              background: rgba(15, 15, 15, 0.95) !important;
-              border-color: rgba(55, 65, 81, 0.5) !important;
-              color: #ffffff !important;
-
-              // Override all child elements
-              * {
-                background: transparent !important;
-                color: #ffffff !important;
-              }
-
-              // Specific overrides for profile elements
-              .profile-header,
-              .profile-info,
-              .profile-stats,
-              .stat-item,
-              .stat-content,
-              .nav-header,
-              .nav-content,
-              .nav-text {
-                background: transparent !important;
-                color: #ffffff !important;
-              }
-
-            .profile-name,
-            .nav-header h3 {
-              color: #ffffff;
-            }
-
-            .profile-role,
-            .nav-description {
-              color: #d1d5db;
-            }
-
-            .profile-stats {
-              border-top-color: #374151;
-
-                .stat-value {
-                color: #ffffff;
-                }
-
-                .stat-label {
-                  color: #d1d5db;
-          }
-        }
-
-            .nav-item {
-          color: #d1d5db;
-
-          &:hover {
-                background: rgba(55, 65, 81, 0.5);
-          }
-
-          &.active {
-                background: linear-gradient(135deg, #667eea, #764ba2);
-                color: #ffffff;
-              }
-            }
-          }
-        }
-
-        .settings-content {
-          .settings-section {
-            background: rgba(15, 15, 15, 0.95) !important;
-            border-color: rgba(55, 65, 81, 0.5) !important;
-            color: #ffffff !important;
-
-            // Override all child elements
-            * {
-              background: transparent !important;
-              color: #ffffff !important;
-            }
-
-            // Specific overrides for section elements
-            .section-header,
-            .form-container,
-            .avatar-section,
-            .avatar-preview,
-            .avatar-actions,
-            .avatar-info,
-            .form-grid,
-            .form-group,
-            .input-wrapper,
-            .textarea-wrapper,
-            .form-actions,
-            .security-settings,
-            .security-item,
-            .security-info,
-            .notification-settings,
-            .notification-item,
-            .notification-info,
-            .preference-settings,
-            .preference-item,
-            .preference-info,
-            .preference-control {
-              background: transparent !important;
-              color: #ffffff !important;
-            }
-
-        .section-title {
-          background: linear-gradient(135deg, #A855F7, #C084FC, #DDD6FE) !important;
-          -webkit-background-clip: text !important;
-          -webkit-text-fill-color: transparent !important;
-          background-clip: text !important;
-          text-shadow: 0 2px 4px rgba(168, 85, 247, 0.4) !important;
-        }
-
-            .section-description {
-              color: #d1d5db;
-        }
-
-        .form-container {
-          .avatar-section {
-                  background: linear-gradient(135deg, #1a1a1a, #2a2a2a) !important;
-                  border-color: #4b5563 !important;
-
-                  // Override all child elements
-                  * {
-                    background: transparent !important;
-                    color: #ffffff !important;
-                  }
-
-                  .avatar-preview {
-                    width: 80px !important;
-                    height: 80px !important;
-                    border-radius: 16px !important;
-                    background: transparent !important;
-                    color: #ffffff !important;
-                  }
-
-                  .avatar-actions,
-                  .avatar-info {
-                    background: transparent !important;
-                    color: #ffffff !important;
-                  }
-
-                .avatar-info p {
-                  color: #d1d5db;
-                }
-              }
-
-              .form-grid {
-                .form-group {
-            label {
-                    color: #ffffff;
-
-                    .label-required {
-                      color: #fca5a5;
-                    }
-                  }
-
-                  .input-wrapper,
-                  .textarea-wrapper {
-                    background: transparent !important;
-                    color: #ffffff !important;
-
-                    .input-icon,
-                    .textarea-icon {
-                      color: #9ca3af !important;
-            }
-
-            .form-input,
-            .form-textarea {
-                      background: #1a1a1a !important;
-                      border-color: #374151 !important;
-                      color: #ffffff !important;
-
-              &:focus {
-                        border-color: #667eea !important;
-                        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2) !important;
-                      }
-
-                      &::placeholder {
-                        color: #9ca3af !important;
-                      }
-                    }
-                  }
-                }
-              }
-
-              .form-actions {
-                border-top-color: #374151;
-          }
-        }
-
-        .security-settings,
-        .notification-settings,
-        .preference-settings {
-              background: transparent !important;
-              color: #ffffff !important;
-
-          .security-item,
-          .notification-item,
-          .preference-item {
-                background: linear-gradient(135deg, #1a1a1a, #2a2a2a) !important;
-                border-color: #4b5563 !important;
-
-                // Override all child elements
-                * {
-                  background: transparent !important;
-                  color: #ffffff !important;
-                }
-
-            .security-info,
-            .notification-info,
-            .preference-info {
-                  background: transparent !important;
-                  color: #ffffff !important;
-
-                  h3 {
-                    color: #ffffff !important;
-                  }
-
-                  p {
-                    color: #d1d5db !important;
-                  }
-
-                  .security-status {
-                    color: #9ca3af !important;
-              }
-            }
-
-            .form-select {
-                  background: #1a1a1a !important;
-                  border-color: #374151 !important;
-                  color: #ffffff !important;
-
-              &:focus {
-                    border-color: #667eea !important;
-                    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2) !important;
-              }
-
-                  option {
-                    background: #1a1a1a !important;
-                    color: #ffffff !important;
-            }
-          }
-        }
-      }
     }
   }
 }
-
-      // Force override ALL buttons
-      .btn {
-        &.btn-secondary {
-          background: #1a1a1a !important;
-          color: #ffffff !important;
-          border-color: #374151 !important;
-
-          &:hover:not(:disabled) {
-            background: #2a2a2a !important;
-            border-color: #4b5563 !important;
-          }
-        }
-
-        &.btn-primary {
-          // Keep gradient colors for primary buttons
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
-          color: #ffffff !important;
-          border-color: transparent !important;
-
-          &:hover:not(:disabled) {
-            background: linear-gradient(135deg, #5a67d8 0%, #6a3da0 100%) !important;
-          }
-        }
-
-        &.btn-danger {
-          background: #dc2626 !important;
-          color: #ffffff !important;
-          border-color: #dc2626 !important;
-
-          &:hover:not(:disabled) {
-            background: #b91c1c !important;
-            border-color: #b91c1c !important;
-          }
-          }
-        }
-      }
-    }
-  }
