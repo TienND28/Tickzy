@@ -23,7 +23,7 @@ const AdminPageHeader: React.FC<AdminPageHeaderProps> = ({
         {showBackButton && (
           <Link to={backTo} className="back-btn">
             <span className="back-icon">←</span>
-            <span>Quay lại Dashboard</span>
+            <span>Quay lại</span>
           </Link>
         )}
         <div className="page-title-section">

@@ -79,6 +79,19 @@ export const API_ENDPOINTS = {
     SEND_VERIFICATION: `${API_BASE_URL}/api/email/send-verification`,  // Backend có sẵn
     VERIFY: (token: string) => `${API_BASE_URL}/api/email/verify/${token}`,  // Backend có sẵn
   },
+  
+  // Notification endpoints - ✅ BACKEND CÓ SẴN
+  NOTIFICATIONS: {
+    TYPES: `${API_BASE_URL}/api/notifications/types`,              // Backend có sẵn
+    TARGETS: `${API_BASE_URL}/api/notifications/targets`,          // Backend có sẵn
+    LIST: `${API_BASE_URL}/api/notifications/`,                    // Backend có sẵn
+    DETAIL: (id: string) => `${API_BASE_URL}/api/notifications/${id}`,  // Backend có sẵn
+    CREATE: `${API_BASE_URL}/api/notifications/`,                   // Backend có sẵn
+    UPDATE: (id: string) => `${API_BASE_URL}/api/notifications/${id}`,  // Backend có sẵn
+    DELETE: (id: string, force?: boolean) => 
+      `${API_BASE_URL}/api/notifications/${id}${force ? '?force=true' : ''}`,  // Backend có sẵn
+    RESTORE: (id: string) => `${API_BASE_URL}/api/notifications/${id}/restore`,  // Backend có sẵn
+  },
 };
 
 // API Configuration

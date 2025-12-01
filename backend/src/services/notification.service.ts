@@ -135,6 +135,7 @@ export const NotificationService = {
 
     if (data.title !== undefined) updateData.title = data.title;
     if (data.content !== undefined) updateData.content = data.content;
+    if (data.image !== undefined) updateData.image = data.image;
 
     return await Notification.findByIdAndUpdate(id, updateData, { new: true });
   },

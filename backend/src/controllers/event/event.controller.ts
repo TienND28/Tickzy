@@ -62,10 +62,34 @@ export const EventController = {
 
   async create(req: Request, res: Response) {
     try {
-      // Only admin or organizer can create events
       const user = req.user;
-      if (!user || (user.role !== "admin" && user.role !== "organizer")) {
-        return res.status(403).json({ status: false, message: "Only admin or organizer can create events" });
+      if (!user) {
+        return res.status(401).json({
+          status: false,
+          message: "Authentication required",
+        });
+      }
+
+      if (typeof req.body.ticketTypes === "string") {
+        try {
+          const parsed = JSON.parse(req.body.ticketTypes);
+          if (Array.isArray(parsed)) {
+            req.body.ticketTypes = parsed;
+          }
+        } catch (parseErr) {
+          console.error("JSON parse ticketTypes error:", parseErr);
+        }
+      }
+
+      if (typeof req.body.customVenue === "string") {
+        try {
+          const parsed = JSON.parse(req.body.customVenue);
+          if (parsed && typeof parsed === "object") {
+            req.body.customVenue = parsed;
+          }
+        } catch (parseErr) {
+          console.error("JSON parse customVenue error:", parseErr);
+        }
       }
 
       // Debug: Log request body để kiểm tra dữ liệu
@@ -115,6 +139,28 @@ export const EventController = {
 
   async update(req: Request, res: Response) {
     try {
+      if (typeof req.body.ticketTypes === "string") {
+        try {
+          const parsed = JSON.parse(req.body.ticketTypes);
+          if (Array.isArray(parsed)) {
+            req.body.ticketTypes = parsed;
+          }
+        } catch (parseErr) {
+          console.error("JSON parse ticketTypes error:", parseErr);
+        }
+      }
+
+      if (typeof req.body.customVenue === "string") {
+        try {
+          const parsed = JSON.parse(req.body.customVenue);
+          if (parsed && typeof parsed === "object") {
+            req.body.customVenue = parsed;
+          }
+        } catch (parseErr) {
+          console.error("JSON parse customVenue error:", parseErr);
+        }
+      }
+
       const { data } = await validateInput(UpdateEventDto, req.body);
 
       if (data.startTime && data.endTime && new Date(data.endTime) <= new Date(data.startTime)) {

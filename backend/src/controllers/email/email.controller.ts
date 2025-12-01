@@ -58,15 +58,16 @@ export const sendVerificationEmail = async (req: Request, res: Response) => {
   }
 };
 
-
 /**
  * ────────────────────────────────
  *   Verify Email Controller
  * ────────────────────────────────
+ * Supports both path parameter (/verify/:token) and query parameter (/verify?token=...)
  */
 export const verifyEmailLink = async (req: Request, res: Response) => {
   try {
-    const token = req.params.token as string;
+    // Support both path parameter and query parameter
+    const token = (req.params.token || req.query.token) as string;
 
     if (!token) {
       return res.status(400).json({

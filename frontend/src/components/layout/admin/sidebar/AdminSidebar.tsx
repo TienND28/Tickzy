@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { LayoutDashboard, Bell, Users, Calendar, FileText, Tag, MapPin, ChevronLeft, ChevronRight } from 'lucide-react';
+import { LayoutDashboard, Bell, Users, Calendar, FileText, Tag, MapPin, MessageSquare, Star, ChevronLeft, ChevronRight } from 'lucide-react';
 import './AdminSidebar.scss';
 
 interface AdminSidebarProps {
@@ -59,6 +59,20 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
       icon: MapPin,
       path: '/admin/venues',
       tooltip: 'Quản lý địa điểm'
+    },
+    {
+      id: 'messages',
+      title: 'Tin nhắn',
+      icon: MessageSquare,
+      path: '/admin/messages',
+      tooltip: 'Xem và quản lý tin nhắn'
+    },
+    {
+      id: 'feedback',
+      title: 'Đánh giá',
+      icon: Star,
+      path: '/admin/feedback',
+      tooltip: 'Xem và quản lý đánh giá từ người dùng'
     }
   ];
 
