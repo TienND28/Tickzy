@@ -24,23 +24,32 @@ export const ChatController = {
       const userId = (req as any).user.id;
       const userRole = (req as any).user.role;
 
-      const requestedFilter = req.query.role as "admin" | "organizer" | "attendee" | undefined;
+      const requestedFilter = req.query.role as
+        | "admin"
+        | "organizer"
+        | "attendee"
+        | undefined;
 
-      if (requestedFilter && !["admin", "organizer", "attendee"].includes(requestedFilter)) {
+      if (
+        requestedFilter &&
+        !["admin", "organizer", "attendee"].includes(requestedFilter)
+      ) {
         return res.status(400).json({
-          message: "Invalid role. Must be one of: admin, organizer, attendee"
+          message: "Invalid role. Must be one of: admin, organizer, attendee",
         });
       }
 
-
-      let roleFilter: "admin" | "organizer" | "attendee" | undefined = undefined;
+      let roleFilter: "admin" | "organizer" | "attendee" | undefined =
+        undefined;
 
       if (userRole === "admin" || userRole === "organizer") {
         roleFilter = requestedFilter;
       } else if (userRole === "attendee" && requestedFilter) {
         roleFilter = undefined;
 
-        console.log(`[Security] Attendee ${userId} attempted to use role filter: ${requestedFilter}`);
+        console.log(
+          `[Security] Attendee ${userId} attempted to use role filter: ${requestedFilter}`
+        );
       }
 
       const data = await ChatService.getConversations(userId, roleFilter);
@@ -72,8 +81,12 @@ export const ChatController = {
     } catch (err: any) {
       console.error("[ChatController][getMessages] Error:", err);
 
-      if (err.message.includes("Validation failed"))
-        return res.status(400).json({ message: err.message });
+      if (err.message.includes("Validation failed")) {
+        return res.status(400).json({
+          message: err.message,
+          details: err.details || [] // ✅ Thêm chi tiết lỗi validation
+        });
+      }
 
       if (err.message === "Conversation not found")
         return res.status(404).json({ message: err.message });
@@ -100,8 +113,12 @@ export const ChatController = {
     } catch (err: any) {
       console.error("[ChatController][sendMessage] Error:", err);
 
-      if (err.message.includes("Validation failed"))
-        return res.status(400).json({ message: err.message });
+      if (err.message.includes("Validation failed")) {
+        return res.status(400).json({
+          message: err.message,
+          details: err.details || [] // ✅ Thêm chi tiết lỗi validation
+        });
+      }
 
       if (err.message === "Message cannot be empty")
         return res.status(400).json({ message: err.message });
