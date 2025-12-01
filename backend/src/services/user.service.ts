@@ -75,21 +75,24 @@ export const UserService = {
   },
 
   async updateUser(id: string, data: Partial<IUser>) {
+    return User.findByIdAndUpdate(id, data, { new: true }).select("-password");
+  },
+
+  async updateRole(id: string, role: "admin" | "organizer" | "attendee") {
     const user = await User.findById(id);
     if (!user) {
       throw new Error("User not found");
     }
+
     const oldRole = user.role;
 
-    const updatedUser = await User.findByIdAndUpdate(id, data, {
-      new: true,
-    }).select("-password");
-
-    if (data.role && data.role !== oldRole) {
+    if(oldRole !== role ){
       await SessionService.removeByUserId(id);
     }
+    user.role = role;
+    await user.save();
 
-    return updatedUser;
+    return user;
   },
 
   async softDelete(id: string) {

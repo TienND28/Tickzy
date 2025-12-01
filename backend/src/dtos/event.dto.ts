@@ -17,6 +17,8 @@ class TicketTypeDto {
   @IsString() name!: string;
   @IsNumber() price!: number;
   @IsNumber() quantity!: number;
+  @IsOptional() @IsString() description?: string;
+  @IsOptional() @IsString() image?: string;
 }
 
 class CoordinatesDto {
@@ -39,12 +41,7 @@ class CustomVenueDto {
   coordinates?: CoordinatesDto;
 }
 
-// Organizer DTO
-class OrganizerDto {
-  @IsString() name!: string;
-  @IsString() logo!: string;
-  @IsOptional() @IsString() description?: string;
-}
+
 export class CreateEventDto {
   @ValidateIf((o) => !o.saveAsDraft)
   @IsString()
@@ -66,9 +63,16 @@ export class CreateEventDto {
   coverImage!: string;
 
   @ValidateIf((o) => !o.saveAsDraft)
-  @ValidateNested()
-  @Type(() => OrganizerDto)
-  organizer!: OrganizerDto;
+  @IsString()
+  nameOrganization!: string;
+
+  @ValidateIf((o) => !o.saveAsDraft)
+  @IsString()
+  logoOrganization!: string;
+
+  @IsOptional()
+  @IsString()
+  descriptionOrganization?: string;
 
   @ValidateIf((o) => !o.saveAsDraft)
   @IsDate()
@@ -114,10 +118,9 @@ export class UpdateEventDto {
   @IsOptional() @IsMongoId() eventType?: string;
   @IsOptional() @IsString() eventImage?: string;
   @IsOptional() @IsString() coverImage?: string;
-  @IsOptional()
-  @ValidateNested()
-  @Type(() => OrganizerDto)
-  organizer?: OrganizerDto;
+  @IsOptional() @IsString() nameOrganization?: string;
+  @IsOptional() @IsString() logoOrganization?: string;
+  @IsOptional() @IsString() descriptionOrganization?: string;
   @IsOptional() @IsDate() @Type(() => Date) startTime?: Date;
   @IsOptional() @IsDate() @Type(() => Date) endTime?: Date;
   @IsOptional() @IsDate() @Type(() => Date) ticketSaleStartDate?: Date;

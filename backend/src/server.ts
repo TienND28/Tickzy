@@ -30,6 +30,7 @@ import walletRoutes from "./routes/user/wallet.route";
 import { payosWebhookRoutes } from "./routes/payos.routes";
 import notificationRoutes from "./routes/notification.route";
 import feedbackRoutes from "./routes/feedback.route";
+import orderRoutes from "./routes/order.route";
 
 const app = express();
 const httpServer = createServer(app);
@@ -77,6 +78,7 @@ app.use("/api/user", walletRoutes);
 app.use("/api/sessions", sessionRouter);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/feedback", feedbackRoutes);
+app.use("/api/order", orderRoutes);
 
 
 app.get("/", (_req, res) => {

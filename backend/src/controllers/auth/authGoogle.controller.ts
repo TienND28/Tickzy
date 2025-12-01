@@ -50,12 +50,19 @@ export async function googleCallback(req: Request, res: Response) {
       error_description: errorDescription || "",
     });
 
-    return res.redirect(`${ENV.CLIENT_URL}/auth/google/error?${params.toString()}`);
+    return res.redirect(
+      `${ENV.CLIENT_URL}/auth/google/error?${params.toString()}`
+    );
   }
 
-  if (!code) return res.status(400).json({ success: false, message: "Missing authorization code" });
+  if (!code)
+    return res
+      .status(400)
+      .json({ success: false, message: "Missing authorization code" });
   if (!state || !cookieState || state !== cookieState)
-    return res.status(400).json({ success: false, message: "Invalid OAuth state" });
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid OAuth state" });
 
   try {
     const tokenData = await GoogleService.getGoogleTokens(code);
@@ -64,7 +71,9 @@ export async function googleCallback(req: Request, res: Response) {
     if (tokenData.id_token) {
       verified = await GoogleService.verifyGoogleIdToken(tokenData.id_token);
     } else {
-      const userInfo = await GoogleService.getGoogleUserInfo(tokenData.access_token);
+      const userInfo = await GoogleService.getGoogleUserInfo(
+        tokenData.access_token
+      );
       verified = {
         sub: userInfo.sub,
         email: userInfo.email,
@@ -85,7 +94,7 @@ export async function googleCallback(req: Request, res: Response) {
         name: verified.name,
         avatar: verified.picture,
         googleId: verified.sub,
-        isVerified: false, 
+        isVerified: false,
         isActive: true,
         role: "attendee",
       });
@@ -99,10 +108,12 @@ export async function googleCallback(req: Request, res: Response) {
         { expiresIn: "24h" }
       );
 
-      const verifyUrl = `${ENV.API_URL}/api/auth/verify-email?token=${verifyToken}`;
+      const verifyUrl = `${ENV.API_URL}/api/email/verify?token=${verifyToken}`;
       await sendVerificationEmail(user.email, verifyUrl);
 
-      return res.redirect(`${ENV.CLIENT_URL}/auth/google/pending?email=${user.email}`);
+      return res.redirect(
+        `${ENV.CLIENT_URL}/auth/google/pending?email=${user.email}`
+      );
     }
 
     // Nếu tài khoản chưa xác thực
@@ -115,10 +126,12 @@ export async function googleCallback(req: Request, res: Response) {
         ENV.JWT_SECRET,
         { expiresIn: "24h" }
       );
-      const verifyUrl = `${ENV.API_URL}/api/auth/verify-email?token=${verifyToken}`;
+      const verifyUrl = `${ENV.API_URL}/api/email/verify?token=${verifyToken}`;
       await sendVerificationEmail(user.email, verifyUrl);
 
-      return res.redirect(`${ENV.CLIENT_URL}/auth/google/pending?email=${user.email}`);
+      return res.redirect(
+        `${ENV.CLIENT_URL}/auth/google/pending?email=${user.email}`
+      );
     }
 
     // Nếu bị vô hiệu hóa
@@ -141,7 +154,11 @@ export async function googleCallback(req: Request, res: Response) {
       expiresAt,
     });
 
-    const token = await AuthService.issueToken(String(user._id), sessionId, res);
+    const token = await AuthService.issueToken(
+      String(user._id),
+      sessionId,
+      res
+    );
 
     const userData = {
       id: user._id,

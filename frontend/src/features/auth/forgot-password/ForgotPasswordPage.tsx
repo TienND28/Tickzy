@@ -2,7 +2,12 @@ import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
-import { sendVerificationEmail } from "../../../services/emailService";
+// 👇 Import đủ 3 hàm này từ authService
+import { 
+  sendForgotPasswordOtp, 
+  verifyForgotPasswordOtp, 
+  resetPasswordWithOtp 
+} from "../../../services/authService";
 import "./Forgot-password.scss";
 
 interface ForgotPasswordPageProps {
@@ -11,12 +16,13 @@ interface ForgotPasswordPageProps {
   onSwitchToRegister?: () => void;
 }
 
-type ForgotPasswordForm = {
-  email: string;
-};
-
-const schema = yup.object({
+// Validation Schema
+const emailSchema = yup.object({
   email: yup.string().required("Email là bắt buộc").email("Email không hợp lệ"),
+});
+
+const passwordSchema = yup.object({
+  password: yup.string().required("Mật khẩu là bắt buộc").min(6, "Mật khẩu phải ít nhất 6 ký tự"),
 });
 
 const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
@@ -24,48 +30,80 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
   onSwitchToLogin,
   onSwitchToRegister,
 }) => {
+  // Quản lý các bước: 1 (Email) -> 2 (OTP) -> 3 (New Password)
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [isLoading, setIsLoading] = useState(false);
-  const [alert, setAlert] = useState<{
-    show: boolean;
-    message: string;
-    type: "success" | "error" | "info";
-  }>({
-    show: false,
-    message: "",
-    type: "info",
+  const [userEmail, setUserEmail] = useState("");
+  const [resetToken, setResetToken] = useState(""); // 👈 Biến quan trọng để lưu Token
+  const [otpCode, setOtpCode] = useState("");
+
+  const [alert, setAlert] = useState<{ show: boolean; message: string; type: "success" | "error" | "info" }>({
+    show: false, message: "", type: "info",
   });
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-    reset,
-  } = useForm<ForgotPasswordForm>({
-    resolver: yupResolver(schema),
-  });
+  // Form hooks
+  const { register: registerEmail, handleSubmit: handleEmailSubmit, formState: { errors: emailErrors } } = useForm({ resolver: yupResolver(emailSchema) });
+  const { register: registerPass, handleSubmit: handlePassSubmit, formState: { errors: passErrors } } = useForm({ resolver: yupResolver(passwordSchema) });
 
-  const showAlert = (
-    message: string,
-    type: "success" | "error" | "info" = "info"
-  ) => {
+  const showAlert = (message: string, type: "success" | "error" | "info" = "info") => {
     setAlert({ show: true, message, type });
-    setTimeout(() => setAlert({ show: false, message: "", type: "info" }), 3500);
+    // setTimeout(() => setAlert({ show: false, message: "", type: "info" }), 5000);
   };
 
-  const onSubmit = async ({ email }: ForgotPasswordForm) => {
+  // BƯỚC 1: Gửi Email xin OTP
+  const onSendEmail = async (data: any) => {
     setIsLoading(true);
     try {
-      await sendVerificationEmail(email.trim());
-      showAlert(
-        "Chúng tôi đã gửi lại email xác thực. Sau khi xác thực tài khoản, đội ngũ hỗ trợ sẽ giúp đặt lại mật khẩu.",
-        "success"
-      );
-      reset();
+      await sendForgotPasswordOtp(data.email);
+      setUserEmail(data.email);
+      setStep(2); // Chuyển sang bước nhập OTP
+      showAlert("Đã gửi mã OTP! Vui lòng kiểm tra email.", "success");
     } catch (error: any) {
-      showAlert(
-        error.message || "Không thể gửi email xác thực. Vui lòng thử lại sau.",
-        "error"
-      );
+      showAlert(error.message, "error");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // BƯỚC 2: Xác thực OTP
+  const onVerifyOtp = async () => {
+    if (!otpCode) return showAlert("Vui lòng nhập mã OTP", "error");
+    setIsLoading(true);
+    try {
+      // 👇 Gọi API verify và NHẬN VỀ TOKEN
+      const response: any = await verifyForgotPasswordOtp(userEmail, otpCode);
+      
+      // 👇 QUAN TRỌNG: Lưu token lại để dùng cho bước sau
+      if (response.data && response.data.resetToken) {
+         setResetToken(response.data.resetToken);
+         setStep(3); // Chuyển sang bước nhập mật khẩu mới
+         showAlert("Xác thực thành công! Hãy nhập mật khẩu mới.", "success");
+      } else {
+         // Fallback nếu backend trả về cấu trúc khác (tuỳ backend bạn)
+         // Nếu backend bạn không trả resetToken ở bước này mà gộp bước, thì cần xem lại logic backend.
+         // Nhưng thường là sẽ trả về ở đây.
+         showAlert("Xác thực xong, nhưng không tìm thấy token đổi mật khẩu.", "error");
+      }
+    } catch (error: any) {
+      showAlert(error.message || "Mã OTP không đúng", "error");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // BƯỚC 3: Đổi mật khẩu mới
+  const onResetPassword = async (data: any) => {
+    setIsLoading(true);
+    try {
+      // 👇 Gọi API Reset với đủ 3 món: Email, Token, Password mới
+      await resetPasswordWithOtp(userEmail, resetToken, data.password);
+      
+      showAlert("Đổi mật khẩu thành công! Bạn có thể đăng nhập ngay.", "success");
+      setTimeout(() => {
+        if (onSwitchToLogin) onSwitchToLogin();
+      }, 2000);
+    } catch (error: any) {
+      showAlert(error.message || "Đổi mật khẩu thất bại", "error");
     } finally {
       setIsLoading(false);
     }
@@ -77,24 +115,22 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
         <div className="ticket-frame-left">
           <div className="ticket-content">
             <h3>Khôi Phục</h3>
-            <p>
-              Gửi yêu cầu xác thực để chúng tôi hỗ trợ đặt lại mật khẩu trong hệ thống hiện tại.
-            </p>
+            <p>Gửi yêu cầu xác thực để chúng tôi hỗ trợ đặt lại mật khẩu.</p>
           </div>
           <div className="ticket-barcode"></div>
         </div>
 
         <div className="ticket-form-right">
-          <button className="modal-close" onClick={onSuccess} type="button">
-            ×
-          </button>
-          <div className="brand-logo">
-            <img src="/Logo.png" alt="Tickzy Logo" />
-          </div>
+          <button className="modal-close" onClick={onSuccess} type="button">×</button>
+          <div className="brand-logo"><img src="/Logo.png" alt="Tickzy Logo" /></div>
 
           <div className="login-wrapper">
             <div className="login-header">
-              <p className="subtitle">Yêu cầu hỗ trợ khôi phục</p>
+              <p className="subtitle">
+                {step === 1 && "Nhập email tài khoản"}
+                {step === 2 && "Nhập mã xác thực"}
+                {step === 3 && "Đặt lại mật khẩu"}
+              </p>
             </div>
 
             {alert.show && (
@@ -103,51 +139,55 @@ const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
               </div>
             )}
 
-            <div className="info-message">
-              <p>
-                Backend chưa hỗ trợ API đặt lại mật khẩu tự động. Vui lòng gửi email xác thực, sau đó đội ngũ hỗ trợ sẽ xử lý yêu cầu của bạn thủ công.
-              </p>
-            </div>
+            {/* --- BƯỚC 1: NHẬP EMAIL --- */}
+            {step === 1 && (
+              <form onSubmit={handleEmailSubmit(onSendEmail)} className="login-form">
+                <div className="form-group">
+                  <input type="email" placeholder="Email của bạn" {...registerEmail("email")} />
+                  {emailErrors.email && <span className="error-message">{emailErrors.email.message as string}</span>}
+                </div>
+                <button type="submit" className={`otp-btn ${isLoading ? "loading" : ""}`} disabled={isLoading}>
+                  {isLoading ? "Đang gửi..." : "Gửi mã xác thực"}
+                </button>
+              </form>
+            )}
 
-            <form onSubmit={handleSubmit(onSubmit)} className="login-form">
-              <div className="form-group">
-                <label htmlFor="email">Email đã đăng ký</label>
-                <div className="input-wrapper">
-                  <input
-                    id="email"
-                    type="email"
-                    placeholder="user@example.com"
-                    {...register("email")}
+            {/* --- BƯỚC 2: NHẬP OTP --- */}
+            {step === 2 && (
+              <div className="login-form">
+                <div className="form-group">
+                  <input 
+                    type="text" 
+                    placeholder="Nhập mã OTP (6 số)" 
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value)}
+                    style={{ textAlign: "center", letterSpacing: "5px", fontWeight: "bold" }}
                   />
                 </div>
-                {errors.email && (
-                  <span className="error-message">{errors.email.message}</span>
-                )}
+                <button onClick={onVerifyOtp} className={`otp-btn ${isLoading ? "loading" : ""}`} disabled={isLoading}>
+                  {isLoading ? "Đang kiểm tra..." : "Xác thực OTP"}
+                </button>
+                <div style={{marginTop: 10, textAlign: 'center'}}>
+                    <small onClick={() => setStep(1)} style={{cursor: 'pointer', color: '#666'}}>Gửi lại mã?</small>
+                </div>
               </div>
+            )}
 
-              <button
-                type="submit"
-                className={`otp-btn ${isLoading ? "loading" : ""}`}
-                disabled={isLoading}
-              >
-                {isLoading ? (
-                  <>
-                    <div className="spinner"></div>
-                    Đang gửi...
-                  </>
-                ) : (
-                  "📧 Gửi yêu cầu xác thực"
-                )}
-              </button>
-            </form>
+            {/* --- BƯỚC 3: ĐẶT PASSWORD MỚI --- */}
+            {step === 3 && (
+              <form onSubmit={handlePassSubmit(onResetPassword)} className="login-form">
+                <div className="form-group">
+                  <input type="password" placeholder="Mật khẩu mới" {...registerPass("password")} />
+                  {passErrors.password && <span className="error-message">{passErrors.password.message as string}</span>}
+                </div>
+                <button type="submit" className={`otp-btn ${isLoading ? "loading" : ""}`} disabled={isLoading}>
+                  {isLoading ? "Đang xử lý..." : "Xác nhận đổi mật khẩu"}
+                </button>
+              </form>
+            )}
 
             <div className="form-footer" style={{ marginTop: "1.5rem" }}>
-              <button type="button" className="btn-primary" onClick={onSwitchToLogin}>
-                Quay lại đăng nhập
-              </button>
-              <button type="button" className="btn-secondary" onClick={onSwitchToRegister}>
-                Tạo tài khoản mới
-              </button>
+              <button type="button" className="btn-primary" onClick={onSwitchToLogin}>Quay lại đăng nhập</button>
             </div>
           </div>
         </div>

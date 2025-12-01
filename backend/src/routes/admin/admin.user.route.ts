@@ -19,5 +19,5 @@ router.put(
 );
 router.put("/:id/role", AdminUserController.updateRole);
 router.delete("/:id", AdminUserController.softDelete);
-
+  
 export default router;

@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import { EventService } from "../../services/event.service";
 import { EventApproval } from "../../models/eventApproval.model";
 import { Types } from "mongoose";
+import { UserService } from "../../services/user.service";
 
 export const AdminApprovalController = {
   async approveEvent(req: Request, res: Response) {
@@ -26,7 +27,15 @@ export const AdminApprovalController = {
 
       // Update event to published
       const event = await EventService.update(id, { isPublished: true });
+      if (!event) {
+        return res.status(404).json({
+          success: false,
+          message: "Event not found or already deleted",
+        });
+      }
       
+      await UserService.updateRole(event.organizerId.toString(), "organizer");
+
       return res.json({
         success: true,
         message: "Event approved successfully",

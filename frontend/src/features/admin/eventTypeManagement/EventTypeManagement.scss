@@ -1,7 +1,27 @@
 .event-type-management {
-  padding: 2rem;
+  padding: 0;
   min-height: 100vh;
-  background: var(--bg-color, #f5f7fa);
+  background: #ffffff;
+  
+  // Đảm bảo header đồng bộ
+  .admin-page-header {
+    padding: 0.5rem 0 !important;
+    margin-bottom: 0.75rem !important;
+    border-bottom: 1px solid #e5e7eb !important;
+    min-height: 42px !important;
+    height: 42px !important;
+    
+    .page-title-section {
+      .page-title {
+        font-size: 1.75rem !important;
+        font-weight: 900 !important;
+        background: linear-gradient(135deg, #000000 0%, #666666 50%, #000000 100%) !important;
+        -webkit-background-clip: text !important;
+        -webkit-text-fill-color: transparent !important;
+        background-clip: text !important;
+      }
+    }
+  }
 
   &.dark-theme {
     background: var(--bg-dark, #1a1a1a);

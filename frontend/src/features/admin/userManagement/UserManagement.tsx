@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, Search, Trash2, Pencil } from 'lucide-react';
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
 import adminService, { AdminUser } from '../../../services/adminService';
 import './UserManagement.scss';
@@ -584,6 +584,7 @@ const UserManagement: React.FC = () => {
 
       <div className="filters-section">
         <div className="search-box">
+          <Search className="search-icon" size={14} />
           <input
             type="text"
             placeholder="Tìm kiếm người dùng..."
@@ -591,7 +592,6 @@ const UserManagement: React.FC = () => {
             onChange={(e) => setSearchTerm(e.target.value)}
             className="search-input"
           />
-          <span className="search-icon">🔍</span>
         </div>
         
         <div className="filter-group">
@@ -621,21 +621,21 @@ const UserManagement: React.FC = () => {
       <div className="actions-bar">
         <div className="selection-info">
           <span>
-            {selectedUsers.length > 0 
+            {selectedUsers.length > 0
               ? `Đã chọn ${selectedUsers.length} người dùng`
-              : 'Chọn để thao tác'
+              : 'Chọn để thực hiện hành động'
             }
           </span>
         </div>
         <div className="bulk-actions">
           <button 
-            className="btn btn-danger"
+            className="btn btn-danger delete-pill"
             onClick={handleDeleteUsers}
             disabled={selectedUsers.length === 0}
             title="Xóa các tài khoản đã chọn - dữ liệu sẽ bị xóa vĩnh viễn"
           >
-            <span className="btn-icon">🗑️</span>
-            <span>Xóa đã chọn</span>
+            <Trash2 className="btn-icon" size={14} />
+            <span className="btn-text">Xóa đã chọn</span>
           </button>
         </div>
       </div>
@@ -702,12 +702,15 @@ const UserManagement: React.FC = () => {
               </div>
 
               <div className="table-cell">
-                <span 
-                  className="status-badge"
-                  style={{ backgroundColor: getStatusBadge(user.status).color }}
-                >
-                  {getStatusBadge(user.status).text}
-                </span>
+                {(() => {
+                  const statusInfo = getStatusBadge(user.status);
+                  const statusClass = user.status === 'active' ? 'status-active' : 'status-banned';
+                  return (
+                    <span className={`status-badge ${statusClass}`}>
+                      {statusInfo.text}
+                    </span>
+                  );
+                })()}
               </div>
 
               <div className="table-cell">
@@ -741,7 +744,7 @@ const UserManagement: React.FC = () => {
                     openEdit(user);
                   }}
                 >
-                  ✏️
+                  <Pencil className="btn-icon" size={14} />
                 </button>
                 <button 
                   className={`btn btn-sm ${user.status === 'banned' ? 'btn-success' : 'btn-warning'}`}
@@ -761,7 +764,7 @@ const UserManagement: React.FC = () => {
                     deleteOne(user.id);
                   }}
                 >
-                  🗑️
+                  <Trash2 className="btn-icon" size={14} />
                 </button>
               </div>
             </div>
@@ -812,14 +815,14 @@ const UserManagement: React.FC = () => {
                   <span className="icon-user-plus">👤</span>
                 </div>
                 <div className="modal-title-content">
-                  <h3>{editingUser ? 'Cập nhật người dùng' : 'Thêm người dùng mới'}</h3>
-                  <p className="modal-subtitle">
+                  <h3 style={{ color: '#111827' }}>{editingUser ? 'Cập nhật người dùng' : 'Thêm người dùng mới'}</h3>
+                  <p className="modal-subtitle" style={{ color: 'rgba(17,24,39,0.65)' }}>
                     {editingUser ? 'Cập nhật thông tin người dùng' : 'Thêm người dùng mới vào hệ thống'}
                   </p>
                 </div>
               </div>
               <button className="close-btn" onClick={() => setShowAddModal(false)}>
-                <span className="close-icon">✖</span>
+                <span className="close-icon" style={{ color: '#dc2626' }}>✖</span>
               </button>
             </div>
             <div className="modal-body user-modal-body">
