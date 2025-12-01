@@ -43,21 +43,35 @@ export const ChatService = {
   // ================================
   // All Conversations (list)
   // ================================
-  async getConversations(userId: string) {
+  async getConversations(userId: string, filterByRole?: "admin" | "organizer" | "attendee") {
     const conversations = await Conversation.find({ members: userId })
-      .populate("members", "fullName profileImage email")
+      .populate({
+        path: "members",
+        select: "fullName profileImage email role",
+        match: { _id: { $ne: userId } }
+      })
       .populate({
         path: "lastMessage",
         populate: { path: "sender", select: "fullName profileImage email" }
       })
       .sort({ updatedAt: -1 });
 
-    return conversations.map((conv: any) => {
+    let filteredConversations = conversations.map((conv: any) => {
       const otherUser = conv.members.find(
         (m: any) => m._id.toString() !== userId
       );
       return { ...conv.toObject(), otherUser };
     });
+
+    if (filterByRole) {
+      filteredConversations = filteredConversations.filter((conv: any) => {
+        return conv.members.some((member: any) =>
+          member._id.toString() !== userId && member.role === filterByRole
+        );
+      });
+    }
+
+    return filteredConversations;
   },
 
   // ================================
