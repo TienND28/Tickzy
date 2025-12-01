@@ -24,10 +24,10 @@ export const ChatService = {
       type: "support",
       members: { $all: members, $size: members.length }
     })
-      .populate("members", "fullName profileImage email")
+      .populate("members", "name avatar email")
       .populate({
         path: "lastMessage",
-        populate: { path: "sender", select: "fullName profileImage email" }
+        populate: { path: "sender", select: "name avatar email" }
       });
 
     if (conversation) return conversation;
@@ -37,27 +37,59 @@ export const ChatService = {
       members
     });
 
-    return conversation.populate("members", "fullName profileImage email");
+    return conversation.populate("members", "name avatar email");
   },
 
   // ================================
   // All Conversations (list)
   // ================================
-  async getConversations(userId: string) {
-    const conversations = await Conversation.find({ members: userId })
-      .populate("members", "fullName profileImage email")
+  async getConversations(userId: string, filterByRole?: "admin" | "organizer" | "attendee") {
+    const userIdObj = new Types.ObjectId(userId);
+
+    const conversations = await Conversation.find({ members: userIdObj })
+      .populate({
+        path: "members",
+        select: "name avatar role email", // ✅ name, avatar (match User model)
+      })
       .populate({
         path: "lastMessage",
-        populate: { path: "sender", select: "fullName profileImage email" }
+        populate: { path: "sender", select: "name avatar role email" } // ✅ Thêm email để biết người gửi
       })
-      .sort({ updatedAt: -1 });
+      .sort({ updatedAt: -1 })
+      .lean(); // Faster
 
-    return conversations.map((conv: any) => {
+    let filteredConversations = conversations.map((conv: any) => {
+      // Tìm "other user" (người chat với mình)
       const otherUser = conv.members.find(
         (m: any) => m._id.toString() !== userId
       );
-      return { ...conv.toObject(), otherUser };
+
+      // Chỉ trả về otherUser, không cần full members array
+      return {
+        _id: conv._id,
+        type: conv.type,
+        lastMessage: conv.lastMessage,
+        createdAt: conv.createdAt,
+        updatedAt: conv.updatedAt,
+        otherUser
+      };
     });
+
+    // Filter by role if specified
+    if (filterByRole) {
+      filteredConversations = filteredConversations.filter((conv: any) =>
+        conv.otherUser?.role === filterByRole
+      );
+    }
+
+    // Sort theo thời gian tin nhắn gần nhất
+    filteredConversations.sort((a: any, b: any) => {
+      const timeA = a.lastMessage?.createdAt || a.updatedAt;
+      const timeB = b.lastMessage?.createdAt || b.updatedAt;
+      return new Date(timeB).getTime() - new Date(timeA).getTime();
+    });
+
+    return filteredConversations;
   },
 
   // ================================
@@ -74,7 +106,7 @@ export const ChatService = {
 
     const [messages, total] = await Promise.all([
       Message.find({ conversationId })
-        .populate("sender", "fullName profileImage email")
+        .populate("sender", "name avatar email")
         .sort({ createdAt: 1 })
         .skip(skip)
         .limit(limit),
@@ -115,15 +147,15 @@ export const ChatService = {
     conv.lastMessage = message._id as Types.ObjectId;
     await conv.save();
 
-    return message.populate("sender", "fullName profileImage email");
+    return message.populate("sender", "name avatar email");
   },
 
   async getConversationById(conversationId: string) {
     return Conversation.findById(conversationId)
-      .populate("members", "fullName profileImage email")
+      .populate("members", "name avatar email")
       .populate({
         path: "lastMessage",
-        populate: { path: "sender", select: "fullName profileImage email" }
+        populate: { path: "sender", select: "name avatar email" }
       });
   },
 };
