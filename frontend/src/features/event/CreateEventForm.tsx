@@ -910,49 +910,6 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({ value, onChange }) => {
   );
 };
 
-// Image Position Modal Component
-interface ImagePositionModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-}
-
-const ImagePositionModal: React.FC<ImagePositionModalProps> = ({ isOpen, onClose }) => {
-  if (!isOpen) return null;
-
-  return (
-    <div className="image-position-modal-overlay" onClick={onClose}>
-      <div className="image-position-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header">
-          <h3 className="modal-title">Vị trí hiển thị ảnh</h3>
-          <button type="button" className="modal-close-btn" onClick={onClose}>
-            <X size={20} />
-          </button>
-        </div>
-        <div className="modal-content">
-          <div className="image-position-section">
-            <div className="position-section-title">
-              <ImageIcon size={20} />
-              <span>Ảnh sự kiện (720x958)</span>
-            </div>
-            <p className="position-section-desc">
-              Ảnh này sẽ được hiển thị ở các vị trí khác nhau trên trang chi tiết sự kiện và trang danh sách sự kiện.
-            </p>
-          </div>
-          <div className="image-position-section">
-            <div className="position-section-title">
-              <ImageIcon size={20} />
-              <span>Ảnh nền sự kiện (1280x720)</span>
-            </div>
-            <p className="position-section-desc">
-              Ảnh nền này sẽ được sử dụng làm ảnh bìa chính của sự kiện, hiển thị ở đầu trang chi tiết sự kiện.
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
 // Ticket Modal Component
 interface TicketModalProps {
   isOpen: boolean;
@@ -1655,7 +1612,6 @@ export default function CreateEventForm() {
   const [editingTicket, setEditingTicket] = useState<TicketType | null>(null);
   const [editingTicketIndex, setEditingTicketIndex] = useState<number | null>(null);
   
-  const [imagePositionModalOpen, setImagePositionModalOpen] = useState(false);
   const [isOnlineEvent] = useState(false); // Always false - only offline events supported
   const [venueName, setVenueName] = useState('');
   const [selectedVenueType, setSelectedVenueType] = useState<string>(''); // 'popular' venue or 'other'
@@ -3500,10 +3456,12 @@ export default function CreateEventForm() {
 
       const submitData = new FormData();
       
-      // Basic info
-      submitData.append('name', formData.name.trim());
+      // Basic info - truncate to reasonable lengths to avoid "Field value too long" error
+      const maxEventNameLength = 200;
+      const maxDescriptionLength = 5000;
+      submitData.append('name', formData.name.trim().substring(0, maxEventNameLength));
       if (formData.description) {
-      submitData.append('description', formData.description);
+        submitData.append('description', formData.description.substring(0, maxDescriptionLength));
       }
       
       // Validate eventType - phải là MongoDB ObjectId
@@ -3520,12 +3478,13 @@ export default function CreateEventForm() {
       // Venue - Only offline events supported
       if (isCustomVenue) {
         // Khi chọn "Khác", gửi địa chỉ đầy đủ
+        const maxStreetLength = 200;
         const customVenueData = {
           country: formData.customVenue.country || 'Việt Nam',
           province: formData.customVenue.province,
           district: formData.customVenue.district,
           ward: formData.customVenue.ward,
-          street: formData.customVenue.street.trim(),
+          street: formData.customVenue.street.trim().substring(0, maxStreetLength),
         };
         
         // Append customVenue fields individually for proper parsing
@@ -3588,8 +3547,9 @@ export default function CreateEventForm() {
       }
       
       // Tickets - format properly, ensure price and quantity are numbers
+      const maxTicketNameLength = 100;
       const formattedTickets = formData.ticketTypes.map(ticket => ({
-        name: ticket.name.trim(),
+        name: ticket.name.trim().substring(0, maxTicketNameLength),
         price: typeof ticket.price === 'string' ? parseFloat(ticket.price) || 0 : ticket.price,
         quantity: typeof ticket.quantity === 'string' ? parseInt(String(ticket.quantity), 10) : ticket.quantity,
       }));
@@ -3601,16 +3561,41 @@ export default function CreateEventForm() {
       });
       
       // Organizer - format properly
-      submitData.append('organizer[name]', formData.organizer.name.trim());
-      submitData.append('organizer[description]', formData.organizer.description.trim());
+      // Backend expects nameOrganization, logoOrganization, descriptionOrganization (not organizer[name])
+      const nameOrganization = formData.organizer.name.trim() || '';
+      const descriptionOrganization = formData.organizer.description.trim() || '';
       
-      // Organizer Logo - must be uploaded
+      // Ensure nameOrganization is always a string (required by backend)
+      // Truncate to reasonable length to avoid "Field value too long" error
+      const maxOrgNameLength = 200; // Reasonable limit for organization name
+      const maxOrgDescriptionLength = 1000; // Reasonable limit for organization description
+      submitData.append('nameOrganization', nameOrganization.substring(0, maxOrgNameLength));
+      submitData.append('descriptionOrganization', descriptionOrganization.substring(0, maxOrgDescriptionLength));
+      
+      // Organizer Logo - handle both File and string
+      // Backend expects logoOrganization as a string, but if it's a File, we send empty string
+      // and upload the file separately via organizerLogo field
       if (formData.organizer.logo instanceof File) {
+        // Upload file separately - don't send base64 in logoOrganization (too long)
         submitData.append('organizerLogo', formData.organizer.logo);
+        // Send empty string for logoOrganization when uploading file
+        // Backend will process the file and set the URL
+        submitData.append('logoOrganization', '');
       } else if (formData.organizer.logo) {
-        // If it's already a URL string, we still need to handle it
-        submitData.append('organizer[logo]', formData.organizer.logo);
+        // If it's already a URL string, use it directly
+        const logoUrl = String(formData.organizer.logo);
+        // Truncate URL to reasonable length (max 500 chars for URLs)
+        const maxUrlLength = 500;
+        submitData.append('logoOrganization', logoUrl.substring(0, maxUrlLength));
+        submitData.append('organizer[logo]', logoUrl.substring(0, maxUrlLength));
+      } else {
+        // If no logo, send empty string
+        submitData.append('logoOrganization', '');
       }
+      
+      // Keep organizer[name] and organizer[description] for backward compatibility if needed
+      submitData.append('organizer[name]', nameOrganization.substring(0, maxOrgNameLength));
+      submitData.append('organizer[description]', descriptionOrganization.substring(0, maxOrgDescriptionLength));
 
       // Check if editing existing pending event
       const editingEventId = (window as any).editingEventId;
@@ -4123,16 +4108,6 @@ export default function CreateEventForm() {
                     <h2 className="section-title">
                       Upload hình ảnh <span className="required">*</span>
                     </h2>
-                    <a 
-                      href="#" 
-                      className="link-text"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        setImagePositionModalOpen(true);
-                      }}
-                    >
-                      Xem vị trí hiển thị các ảnh
-                    </a>
                   </div>
 
                   <div className="image-upload-grid">
@@ -5206,12 +5181,6 @@ export default function CreateEventForm() {
         }}
         ticket={editingTicket}
         onSave={handleSaveTicket}
-      />
-
-      {/* Image Position Modal */}
-      <ImagePositionModal
-        isOpen={imagePositionModalOpen}
-        onClose={() => setImagePositionModalOpen(false)}
       />
 
       {/* Success Modal - Create Event */}
