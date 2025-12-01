@@ -78,7 +78,7 @@
       .nav-btn {
         width: 32px;
         height: 33px;
-        background: linear-gradient(135deg, #9333ea 0%, #7c3aed 100%);
+        background: #000000;
         border: none;
         border-radius: 4px;
         color: #FFFFFF;
@@ -93,13 +93,13 @@
         position: relative;
 
             &:hover {
-          background: linear-gradient(135deg, #a855f7 0%, #8b5cf6 100%);
+          background: #1a1a1a;
           box-shadow: 0 2px 8px rgba(147, 51, 234, 0.3);
           color: #FFFFFF;
             }
 
             &:active {
-          background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+          background: #1a1a1a;
         }
 
         &:focus {
@@ -169,7 +169,7 @@
 
       .view-dropdown-btn {
         padding: 0.65rem 1.25rem; // Đồng bộ với filter buttons
-        background: linear-gradient(135deg, #9333ea 0%, #7c3aed 100%);
+        background: #000000;
         border: none;
         border-radius: 10px; // Đồng bộ với filter buttons
         color: #FFFFFF;
@@ -184,7 +184,7 @@
         justify-content: space-between;
 
                   &:hover {
-          background: linear-gradient(135deg, #a855f7 0%, #8b5cf6 100%);
+          background: #1a1a1a;
           box-shadow: 0 2px 8px rgba(147, 51, 234, 0.3);
         }
 
@@ -222,7 +222,7 @@
 
                 &.active {
             background: rgba(147, 51, 234, 0.2);
-            color: #9333ea;
+            color: #000000;
             font-weight: 500;
           }
         }
@@ -254,8 +254,8 @@
         }
 
         &.active {
-        background: rgba(147, 51, 234, 0.2);
-        color: #9333ea;
+        background: rgba(0, 0, 0, 0.2);
+        color: #000000;
 
         &:hover {
           background: rgba(147, 51, 234, 0.3);
@@ -327,7 +327,7 @@
         z-index: 1; // Ensure it's above any potential overlay
 
         &.weekend {
-          color: #9333ea; // Light mode: accent tím
+          color: #000000; // Light mode: accent đen
         }
         }
       }
@@ -351,9 +351,10 @@
           display: flex;
           flex-direction: column;
           min-height: 120px;
+          height: 100%; // Đảm bảo chiều cao đầy đủ
           position: relative;
           z-index: 0; // Ensure it's below header
-          overflow: hidden; // Prevent content overflow
+          overflow: hidden; // Prevent content overflow from day cell
           contain: layout style; // Isolate layout
 
             &:hover {
@@ -365,7 +366,7 @@
             background: rgba(147, 51, 234, 0.1);
 
               .day-number {
-              background: #9333ea;
+              background: #000000;
               color: #FFFFFF;
               border-radius: 50%;
               width: 28px;
@@ -404,7 +405,28 @@
               flex-direction: column;
             gap: 2px;
               flex: 1;
-            overflow: hidden;
+              overflow-y: auto;
+              overflow-x: hidden;
+              max-height: calc(100% - 32px); // Trừ đi chiều cao của day-number
+              min-height: 0; // Cho phép flex item shrink
+              
+              // Custom scrollbar styling
+              &::-webkit-scrollbar {
+                width: 4px;
+              }
+              
+              &::-webkit-scrollbar-track {
+                background: transparent;
+              }
+              
+              &::-webkit-scrollbar-thumb {
+                background: rgba(0, 0, 0, 0.2);
+                border-radius: 2px;
+                
+                &:hover {
+                  background: rgba(0, 0, 0, 0.3);
+                }
+              }
 
             .event-pill {
               padding: 4px 8px;
@@ -439,6 +461,46 @@
                   white-space: nowrap;
                 flex: 1;
               }
+
+              // Event continuation - chỉ hiển thị thanh màu, không có text
+              &.event-continuation {
+                padding: 0;
+                min-height: 3px;
+                height: 3px;
+                border-radius: 2px;
+                display: block;
+                
+                // Ẩn tất cả text
+                .event-time,
+                .event-title {
+                  display: none;
+                }
+              }
+
+              // Multi-day event styling - make it look like a continuous bar
+              &.event-multi-day {
+                // Event in the middle of a multi-day span - no rounded corners
+                &.event-middle {
+                  border-radius: 0; // No border radius for seamless connection
+                }
+
+                // Event at the start of a multi-day span - only left corners rounded
+                &.event-start:not(.event-end) {
+                  border-top-right-radius: 0;
+                  border-bottom-right-radius: 0;
+                }
+
+                // Event at the end of a multi-day span - only right corners rounded
+                &.event-end:not(.event-start) {
+                  border-top-left-radius: 0;
+                  border-bottom-left-radius: 0;
+                }
+
+                // Event that spans multiple days but is both start and end (single day)
+                &.event-start.event-end {
+                  border-radius: 10px; // Full border radius for single day
+                }
+              }
             }
 
             .more-events {
@@ -449,7 +511,7 @@
               transition: color 0.2s ease;
 
                 &:hover {
-                color: #9333ea; // Light mode: accent tím
+                color: #000000; // Light mode: accent tím
                 }
               }
             }
@@ -514,7 +576,7 @@
             color: #000000; // Light mode: text đen đậm
 
               &.today {
-              color: #9333ea;
+              color: #000000;
               font-weight: 500;
               }
             }
@@ -612,7 +674,7 @@
         .day-event-block {
           position: absolute;
           padding: 8px 12px;
-          background: #9333ea;
+          background: #000000;
           border-radius: 4px;
           color: #FFFFFF;
           cursor: pointer;
@@ -697,7 +759,7 @@
             color: #FFFFFF;
 
             &.today {
-              color: #9333ea;
+              color: #000000;
               font-weight: 500;
             }
           }
@@ -757,7 +819,7 @@
         border-radius: 8px;
         cursor: pointer;
         transition: all 0.2s ease;
-        border-left: 3px solid #9333ea;
+        border-left: 3px solid #000000;
 
       &:hover {
           background: rgba(255, 255, 255, 0.05);
@@ -943,7 +1005,7 @@
         color: #FFFFFF;
         
         &.today {
-          color: #9333ea; // Accent tím
+          color: #000000; // Accent đen
         }
       }
     }
@@ -1000,7 +1062,7 @@
             color: #FFFFFF !important;
             
             &:hover {
-              color: #9333ea !important; // Accent tím
+              color: #000000 !important; // Accent đen
             }
           }
         }
@@ -1017,7 +1079,7 @@
         color: #FFFFFF !important;
         
         &.weekend {
-          color: #9333ea !important; // Accent tím
+          color: #000000 !important; // Accent đen
         }
       }
     }

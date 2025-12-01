@@ -13,6 +13,10 @@ export function cloudinaryUpload(
         return res.status(400).json({ status: false, message: err.message });
 
       try {
+        // Debug: Log files và body
+        console.log('📁 [cloudinaryUpload] req.files:', req.files);
+        console.log('📁 [cloudinaryUpload] req.body before upload:', Object.keys(req.body));
+        
         if (req.files) {
           const files = req.files as { [key: string]: Express.Multer.File[] };
 
@@ -23,9 +27,12 @@ export function cloudinaryUpload(
                 folder
               );
               req.body[field.name] = url;
+              console.log(`✅ [cloudinaryUpload] Uploaded ${field.name}:`, url);
             }
           }
         }
+        
+        console.log('📁 [cloudinaryUpload] req.body after upload:', Object.keys(req.body));
 
         next();
       } catch (error: any) {

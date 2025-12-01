@@ -68,6 +68,10 @@ export const EventController = {
         return res.status(403).json({ status: false, message: "Only admin or organizer can create events" });
       }
 
+      // Debug: Log request body để kiểm tra dữ liệu
+      console.log('📥 [EventController] Received request body:', JSON.stringify(req.body, null, 2));
+      console.log('📥 [EventController] Request files:', req.files);
+
       const { data } = await validateInput(CreateEventDto, req.body);
 
       if (data.ticketSaleStartDate && data.ticketSaleEndDate && new Date(data.ticketSaleEndDate) <= new Date(data.ticketSaleStartDate)) {
@@ -97,6 +101,10 @@ export const EventController = {
       const newEvent = await EventService.create(data as any);
       return res.status(201).json({ status: true, message: "Event created successfully", data: newEvent });
     } catch (err: any) {
+      console.error('❌ [EventController] Create event error:', err);
+      console.error('❌ [EventController] Error details:', err.details);
+      console.error('❌ [EventController] Request body was:', JSON.stringify(req.body, null, 2));
+      
       return res.status(400).json({
         status: false,
         message: "Validation failed or creation error",

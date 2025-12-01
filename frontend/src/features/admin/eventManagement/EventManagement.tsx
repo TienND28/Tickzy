@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
-import EventCategoryManager from '../../../components/admin/EventCategoryManager';
 import adminService, { AdminEvent, approveEvent, rejectEvent } from '../../../services/adminService';
-import { createAdminEvent, updateAdminEvent, deleteAdminEvent } from '../../../services/eventService';
+import { createAdminEvent, deleteAdminEvent } from '../../../services/eventService';
 import { getAllEventTypes } from '../../../services/adminService';
 import './EventManagement.scss';
 
@@ -46,16 +45,30 @@ const EventManagement: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [timelineStatusFilter, setTimelineStatusFilter] = useState<'all' | 'active' | 'upcoming' | 'ended'>('all');
   const [showAddModal, setShowAddModal] = useState(false);
-  const [showCategoryManager, setShowCategoryManager] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
-  const [editingEvent, setEditingEvent] = useState<Event | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [rejectingEventId, setRejectingEventId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
   const [processingApproval, setProcessingApproval] = useState<string | null>(null);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [confirmConfig, setConfirmConfig] = useState<{
+    title: string;
+    message: string;
+    onConfirm: () => void | Promise<void>;
+    onCancel?: () => void;
+    type?: 'danger' | 'warning' | 'info' | 'success';
+  } | null>(null);
+  const [showNotification, setShowNotification] = useState(false);
+  const [notificationConfig, setNotificationConfig] = useState<{
+    message: string;
+    type: 'success' | 'error' | 'warning' | 'info';
+    autoClose?: boolean;
+    duration?: number;
+  } | null>(null);
 
   const [form, setForm] = useState({
     title: '',
@@ -303,7 +316,7 @@ const EventManagement: React.FC = () => {
           errorMessage = error.message || errorMessage;
         }
         
-        alert(errorMessage);
+        showNotificationModal(errorMessage, 'error', false);
       } finally {
         setLoading(false);
       }
@@ -351,17 +364,79 @@ const EventManagement: React.FC = () => {
     ]);
   }, []);
 
+  const getEventStatus = (event: Event) => {
+    // Nếu status là cancelled (từ chối), trả về ended
+    if (event.status === 'cancelled') return 'ended';
+    
+    // Tính toán trạng thái dựa trên ngày (bỏ qua status từ database)
+    // Logic:
+    // - Ngày kết thúc đã qua → "Đã kết thúc"
+    // - Đang trong khoảng thời gian sự kiện (từ ngày bắt đầu đến ngày kết thúc) → "Đang diễn ra"
+    // - Chưa tới ngày bắt đầu → "Sắp diễn ra"
+    const startDate = new Date(event.startDate);
+    const endDate = new Date(event.endDate);
+    const now = new Date();
+    
+    // Chuyển về đầu ngày (00:00:00) để so sánh chính xác
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const start = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+    const end = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
+    
+    // Ngày kết thúc đã qua → "Đã kết thúc"
+    if (end < today) return 'ended';
+    
+    // Hôm nay nằm trong khoảng từ ngày bắt đầu đến ngày kết thúc (bao gồm cả hai ngày) → "Đang diễn ra"
+    if (start <= today && end >= today) return 'active';
+    
+    // Ngày bắt đầu chưa tới → "Sắp diễn ra"
+    if (start > today) return 'upcoming';
+    
+    // Mặc định là "Sắp diễn ra"
+    return 'upcoming';
+  };
+
+  const getEventStatusText = (event: Event) => {
+    // If status is explicitly set to cancelled, return translated text
+    if (event.status === 'cancelled') return 'Đã hủy';
+    
+    // Calculate based on dates only
+    const status = getEventStatus(event);
+    switch (status) {
+      case 'ended': return 'Đã kết thúc';
+      case 'active': return 'Đang diễn ra';
+      case 'upcoming': return 'Sắp diễn ra';
+      default: return 'Sắp diễn ra';
+    }
+  };
+
+  const getEventStatusMessage = (event: Event) => {
+    const status = getEventStatus(event);
+    switch (status) {
+      case 'ended': return 'Sự kiện này đã kết thúc';
+      case 'active': return 'Sự kiện đang diễn ra';
+      case 'upcoming': return 'Sự kiện sắp diễn ra';
+      default: return 'Sự kiện đang diễn ra';
+    }
+  };
+
   const filteredEvents = events.filter(event => {
     const matchesSearch = event.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          event.description.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesCategory = categoryFilter === 'all' || event.category === categoryFilter;
     const matchesStatus = statusFilter === 'all' || event.status === statusFilter;
-    return matchesSearch && matchesCategory && matchesStatus;
+    
+    // Nếu đang ở mục "Đã duyệt" (active), lọc thêm theo timeline status
+    let matchesTimeline = true;
+    if (statusFilter === 'active' && timelineStatusFilter !== 'all') {
+      const eventTimelineStatus = getEventStatus(event);
+      matchesTimeline = eventTimelineStatus === timelineStatusFilter;
+    }
+    
+    return matchesSearch && matchesCategory && matchesStatus && matchesTimeline;
   });
 
 
   const openCreate = () => {
-    setEditingEvent(null);
     setForm({
       title: '',
       description: '',
@@ -395,13 +470,13 @@ const EventManagement: React.FC = () => {
       
       // Validate required fields
       if (!form.title || !form.startDate || !form.startTime || !form.endDate || !form.endTime) {
-        alert('Vui lòng điền đầy đủ thông tin bắt buộc (Tên sự kiện, Ngày và giờ bắt đầu, Ngày và giờ kết thúc)');
+        showNotificationModal('Vui lòng điền đầy đủ thông tin bắt buộc (Tên sự kiện, Ngày và giờ bắt đầu, Ngày và giờ kết thúc)', 'warning');
         setSaving(false);
         return;
       }
 
       if (!form.ticketSaleStartDate || !form.ticketSaleStartTime || !form.ticketSaleEndDate || !form.ticketSaleEndTime) {
-        alert('Vui lòng điền đầy đủ thông tin bán vé (Ngày và giờ bắt đầu bán, Ngày và giờ kết thúc bán)');
+        showNotificationModal('Vui lòng điền đầy đủ thông tin bán vé (Ngày và giờ bắt đầu bán, Ngày và giờ kết thúc bán)', 'warning');
         setSaving(false);
         return;
       }
@@ -413,19 +488,19 @@ const EventManagement: React.FC = () => {
       );
       
       if (!eventType && !form.category) {
-        alert('Vui lòng chọn loại sự kiện');
+        showNotificationModal('Vui lòng chọn loại sự kiện', 'warning');
         setSaving(false);
         return;
       }
 
-      if (!form.coverImage && !editingEvent) {
-        alert('Vui lòng chọn ảnh bìa (coverImage)');
+      if (!form.coverImage) {
+        showNotificationModal('Vui lòng chọn ảnh bìa (coverImage)', 'warning');
         setSaving(false);
         return;
       }
 
       if (!form.organizerName) {
-        alert('Vui lòng nhập tên người tổ chức');
+        showNotificationModal('Vui lòng nhập tên người tổ chức', 'warning');
         setSaving(false);
         return;
       }
@@ -439,19 +514,19 @@ const EventManagement: React.FC = () => {
       // Validate dates
       if (isNaN(startDateTime.getTime()) || isNaN(endDateTime.getTime()) || 
           isNaN(ticketSaleStartDateTime.getTime()) || isNaN(ticketSaleEndDateTime.getTime())) {
-        alert('Ngày tháng không hợp lệ. Vui lòng kiểm tra lại.');
+        showNotificationModal('Ngày tháng không hợp lệ. Vui lòng kiểm tra lại.', 'warning');
         setSaving(false);
         return;
       }
       
       if (endDateTime <= startDateTime) {
-        alert('Ngày kết thúc phải sau ngày bắt đầu.');
+        showNotificationModal('Ngày kết thúc phải sau ngày bắt đầu.', 'warning');
         setSaving(false);
         return;
       }
 
       if (ticketSaleEndDateTime <= ticketSaleStartDateTime) {
-        alert('Ngày kết thúc bán vé phải sau ngày bắt đầu bán vé.');
+        showNotificationModal('Ngày kết thúc bán vé phải sau ngày bắt đầu bán vé.', 'warning');
         setSaving(false);
         return;
       }
@@ -529,37 +604,19 @@ const EventManagement: React.FC = () => {
         formData.append('organizerLogo', form.organizerLogo);
       }
 
+      // Create new event
+      console.log('📤 [EventManagement] Creating event:', {
+        formData: Object.fromEntries(formData.entries())
+      });
+      
       let result;
-      if (editingEvent) {
-        // Update existing event
-        const eventId = editingEvent.id;
-        console.log('📤 [EventManagement] Updating event:', {
-          eventId,
-          formData: Object.fromEntries(formData.entries())
-        });
-        
-        try {
-          result = await updateAdminEvent(eventId, formData);
-          console.log('✅ [EventManagement] Event updated:', result);
-          alert('Cập nhật sự kiện thành công!');
-        } catch (updateError: any) {
-          console.error('❌ [EventManagement] Update error:', updateError);
-          throw updateError;
-        }
-      } else {
-        // Create new event
-        console.log('📤 [EventManagement] Creating event:', {
-          formData: Object.fromEntries(formData.entries())
-        });
-        
-        try {
-          result = await createAdminEvent(formData);
-          console.log('✅ [EventManagement] Event created:', result);
-          alert('Tạo sự kiện thành công!');
-        } catch (createError: any) {
-          console.error('❌ [EventManagement] Create error:', createError);
-          throw createError;
-        }
+      try {
+        result = await createAdminEvent(formData);
+        console.log('✅ [EventManagement] Event created:', result);
+        showNotificationModal('Tạo sự kiện thành công!', 'success');
+      } catch (createError: any) {
+        console.error('❌ [EventManagement] Create error:', createError);
+        throw createError;
       }
 
       // Reload events list
@@ -613,10 +670,10 @@ const EventManagement: React.FC = () => {
       });
       
       setEvents(mappedEvents);
-    setShowAddModal(false);
+      setShowAddModal(false);
     } catch (error: any) {
       console.error('❌ [EventManagement] Error saving event:', error);
-      alert(error.message || 'Không thể lưu sự kiện. Vui lòng thử lại.');
+      showNotificationModal(error.message || 'Không thể lưu sự kiện. Vui lòng thử lại.', 'error');
     } finally {
       setSaving(false);
     }
@@ -627,52 +684,57 @@ const EventManagement: React.FC = () => {
     setShowDetailModal(true);
   };
 
-  const openEditEvent = (event: Event) => {
-    setEditingEvent(event);
+
+  const showConfirmation = (config: {
+    title: string;
+    message: string;
+    onConfirm: () => void | Promise<void>;
+    onCancel?: () => void;
+    type?: 'danger' | 'warning' | 'info' | 'success';
+  }) => {
+    setConfirmConfig(config);
+    setShowConfirmModal(true);
+  };
+
+  const hideConfirmation = () => {
+    setShowConfirmModal(false);
+    setConfirmConfig(null);
+  };
+
+  const handleConfirm = async () => {
+    if (confirmConfig?.onConfirm) {
+      try {
+        await confirmConfig.onConfirm();
+      } catch (error) {
+        console.error('Confirmation action failed:', error);
+      }
+    }
+    hideConfirmation();
+  };
+
+  const showNotificationModal = (message: string, type: 'success' | 'error' | 'warning' | 'info' = 'info', autoClose: boolean = true, duration: number = 3000) => {
+    setNotificationConfig({ message, type, autoClose, duration });
+    setShowNotification(true);
     
-    // Find event type ID from category name
-    const eventType = eventTypes.find(et => 
-      et.name === event.category || 
-      et.id === event.category
-    );
-    
-    // Parse dates from event (assuming they come as ISO strings or date strings)
-    const startDate = event.startDate ? new Date(event.startDate) : new Date();
-    const endDate = event.endDate ? new Date(event.endDate) : new Date();
-    
-    setForm({
-      title: event.title,
-      description: event.description,
-      price: event.price,
-      ticketsAvailable: event.ticketsAvailable,
-      startDate: startDate.toISOString().split('T')[0],
-      startTime: startDate.toTimeString().slice(0, 5),
-      endDate: endDate.toISOString().split('T')[0],
-      endTime: endDate.toTimeString().slice(0, 5),
-      ticketSaleStartDate: startDate.toISOString().split('T')[0],
-      ticketSaleStartTime: startDate.toTimeString().slice(0, 5),
-      ticketSaleEndDate: endDate.toISOString().split('T')[0],
-      ticketSaleEndTime: endDate.toTimeString().slice(0, 5),
-      location: event.location,
-      category: eventType?._id || eventType?.id || event.category || '',
-      organizerName: event.organizer || '',
-      organizerDescription: '',
-      coverImage: null,
-      eventImage: null,
-      organizerLogo: null,
-      coverImagePreview: event.image || '',
-      eventImagePreview: event.image || '',
-      organizerLogoPreview: ''
-    });
-    setShowAddModal(true);
+    if (autoClose) {
+      setTimeout(() => {
+        hideNotification();
+      }, duration);
+    }
+  };
+
+  const hideNotification = () => {
+    setShowNotification(false);
+    setNotificationConfig(null);
   };
 
   const deleteEvent = async (id: string) => {
-    if (!window.confirm('Bạn có chắc chắn muốn xóa sự kiện này?')) {
-      return;
-    }
-
-    try {
+    showConfirmation({
+      title: 'Xác nhận xóa sự kiện',
+      message: 'Bạn có chắc chắn muốn xóa sự kiện này? Hành động này không thể hoàn tác.',
+      type: 'danger',
+      onConfirm: async () => {
+        try {
       console.log('📤 [EventManagement] Deleting event:', id);
       await deleteAdminEvent(id);
       console.log('✅ [EventManagement] Event deleted successfully');
@@ -728,72 +790,18 @@ const EventManagement: React.FC = () => {
       });
       
       setEvents(mappedEvents);
-      alert('Xóa sự kiện thành công!');
-    } catch (error: any) {
-      console.error('❌ [EventManagement] Error deleting event:', error);
-      const errorMessage = error.response?.data?.message || 
-                          error.response?.data?.error?.details?.[0] ||
-                          error.message || 
-                          'Không thể xóa sự kiện. Vui lòng thử lại.';
-      alert(errorMessage);
-    }
+      showNotificationModal('Xóa sự kiện thành công!', 'success');
+        } catch (error: any) {
+          console.error('❌ [EventManagement] Error deleting event:', error);
+          const errorMessage = error.response?.data?.message || 
+                              error.response?.data?.error?.details?.[0] ||
+                              error.message || 
+                              'Không thể xóa sự kiện. Vui lòng thử lại.';
+          showNotificationModal(errorMessage, 'error');
+        }
+      }
+    });
   };
-
-  const getEventStatus = (event: Event) => {
-    // Nếu status là cancelled (từ chối), trả về ended
-    if (event.status === 'cancelled') return 'ended';
-    
-    // Tính toán trạng thái dựa trên ngày (bỏ qua status từ database)
-    // Logic:
-    // - Ngày kết thúc đã qua → "Đã kết thúc"
-    // - Đang trong khoảng thời gian sự kiện (từ ngày bắt đầu đến ngày kết thúc) → "Đang diễn ra"
-    // - Chưa tới ngày bắt đầu → "Sắp diễn ra"
-    const startDate = new Date(event.startDate);
-    const endDate = new Date(event.endDate);
-    const now = new Date();
-    
-    // Chuyển về đầu ngày (00:00:00) để so sánh chính xác
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const start = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
-    const end = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
-    
-    // Ngày kết thúc đã qua → "Đã kết thúc"
-    if (end < today) return 'ended';
-    
-    // Hôm nay nằm trong khoảng từ ngày bắt đầu đến ngày kết thúc (bao gồm cả hai ngày) → "Đang diễn ra"
-    if (start <= today && end >= today) return 'active';
-    
-    // Ngày bắt đầu chưa tới → "Sắp diễn ra"
-    if (start > today) return 'upcoming';
-    
-    // Mặc định là "Sắp diễn ra"
-    return 'upcoming';
-  };
-
-  const getEventStatusText = (event: Event) => {
-    // If status is explicitly set to cancelled, return translated text
-    if (event.status === 'cancelled') return 'Đã hủy';
-    
-    // Calculate based on dates only
-    const status = getEventStatus(event);
-    switch (status) {
-      case 'ended': return 'Đã kết thúc';
-      case 'active': return 'Đang diễn ra';
-      case 'upcoming': return 'Sắp diễn ra';
-      default: return 'Sắp diễn ra';
-    }
-  };
-
-  const getEventStatusMessage = (event: Event) => {
-    const status = getEventStatus(event);
-    switch (status) {
-      case 'ended': return 'Sự kiện này đã kết thúc';
-      case 'active': return 'Sự kiện đang diễn ra';
-      case 'upcoming': return 'Sự kiện sắp diễn ra';
-      default: return 'Sự kiện đang diễn ra';
-    }
-  };
-
 
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('vi-VN', {
@@ -828,14 +836,15 @@ const EventManagement: React.FC = () => {
   };
 
   const handleApproveEvent = async (eventId: string) => {
-    if (!window.confirm('Bạn có chắc chắn muốn duyệt sự kiện này?')) {
-      return;
-    }
-
-    try {
+    showConfirmation({
+      title: 'Xác nhận duyệt sự kiện',
+      message: 'Bạn có chắc chắn muốn duyệt sự kiện này? Sự kiện sẽ được hiển thị công khai sau khi được duyệt.',
+      type: 'success',
+      onConfirm: async () => {
+        try {
       setProcessingApproval(eventId);
       await approveEvent(eventId);
-      alert('Sự kiện đã được duyệt thành công!');
+      showNotificationModal('Sự kiện đã được duyệt thành công!', 'success');
       
       // Reload events
       const apiEvents = await adminService.getAllEvents({
@@ -891,12 +900,14 @@ const EventManagement: React.FC = () => {
       });
       
       setEvents(mappedEvents);
-    } catch (error: any) {
-      console.error('Error approving event:', error);
-      alert(error.message || 'Không thể duyệt sự kiện. Vui lòng thử lại.');
-    } finally {
-      setProcessingApproval(null);
-    }
+        } catch (error: any) {
+          console.error('Error approving event:', error);
+          showNotificationModal(error.message || 'Không thể duyệt sự kiện. Vui lòng thử lại.', 'error');
+        } finally {
+          setProcessingApproval(null);
+        }
+      }
+    });
   };
 
   const handleRejectEvent = (eventId: string) => {
@@ -907,7 +918,7 @@ const EventManagement: React.FC = () => {
 
   const confirmRejectEvent = async () => {
     if (!rejectReason.trim()) {
-      alert('Vui lòng nhập lý do từ chối');
+      showNotificationModal('Vui lòng nhập lý do từ chối', 'warning');
       return;
     }
 
@@ -916,7 +927,7 @@ const EventManagement: React.FC = () => {
     try {
       setProcessingApproval(rejectingEventId);
       await rejectEvent(rejectingEventId, rejectReason.trim());
-      alert('Sự kiện đã bị từ chối thành công!');
+      showNotificationModal('Sự kiện đã bị từ chối thành công!', 'success');
       setShowRejectModal(false);
       setRejectingEventId(null);
       setRejectReason('');
@@ -977,7 +988,7 @@ const EventManagement: React.FC = () => {
       setEvents(mappedEvents);
     } catch (error: any) {
       console.error('Error rejecting event:', error);
-      alert(error.message || 'Không thể từ chối sự kiện. Vui lòng thử lại.');
+      showNotificationModal(error.message || 'Không thể từ chối sự kiện. Vui lòng thử lại.', 'error');
     } finally {
       setProcessingApproval(null);
     }
@@ -1001,57 +1012,94 @@ const EventManagement: React.FC = () => {
       />
 
       <div className="filters-section">
-        <div className="search-box">
-          <input
-            type="text"
-            placeholder="Tìm kiếm sự kiện..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="search-input"
-          />
-          <span className="search-icon">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <circle cx="7" cy="7" r="4" stroke="currentColor" strokeWidth="1.5"/>
-              <path d="M10 10L13 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-            </svg>
-          </span>
-        </div>
-        
-        <div className="filter-group">
-          <select 
-            value={categoryFilter} 
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            className="filter-select"
-          >
-            <option value="all">Tất cả danh mục</option>
-            {categories.filter(cat => cat.isActive).map(category => (
-              <option key={category.id} value={category.id}>
-                {category.icon} {category.name}
-              </option>
-            ))}
-          </select>
+        <div className="filters-row">
+          <div className="search-box">
+            <input
+              type="text"
+              placeholder="Tìm kiếm sự kiện..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="search-input"
+            />
+            <span className="search-icon">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="7" cy="7" r="4" stroke="currentColor" strokeWidth="1.5"/>
+                <path d="M10 10L13 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+              </svg>
+            </span>
+          </div>
           
-          <div className="status-filter-buttons">
-            <button
-              className={`status-btn ${statusFilter === 'inactive' ? 'active' : ''}`}
-              onClick={() => setStatusFilter(statusFilter === 'inactive' ? 'all' : 'inactive')}
+          <div className="filter-group">
+            <select 
+              value={categoryFilter} 
+              onChange={(e) => setCategoryFilter(e.target.value)}
+              className="filter-select"
             >
-              Chờ duyệt
-            </button>
-            <button
-              className={`status-btn ${statusFilter === 'active' ? 'active' : ''}`}
-              onClick={() => setStatusFilter(statusFilter === 'active' ? 'all' : 'active')}
-            >
-              Đã duyệt
-            </button>
-            <button
-              className={`status-btn ${statusFilter === 'cancelled' ? 'active' : ''}`}
-              onClick={() => setStatusFilter(statusFilter === 'cancelled' ? 'all' : 'cancelled')}
-            >
-              Đã hủy
-            </button>
+              <option value="all">Tất cả danh mục</option>
+              {categories.filter(cat => cat.isActive).map(category => (
+                <option key={category.id} value={category.id}>
+                  {category.icon} {category.name}
+                </option>
+              ))}
+            </select>
+            
+            <div className="status-filter-buttons">
+              <button
+                className={`status-btn ${statusFilter === 'inactive' ? 'active' : ''}`}
+                onClick={() => {
+                  setStatusFilter(statusFilter === 'inactive' ? 'all' : 'inactive');
+                  setTimelineStatusFilter('all');
+                }}
+              >
+                Chờ duyệt
+              </button>
+              <button
+                className={`status-btn ${statusFilter === 'active' ? 'active' : ''}`}
+                onClick={() => {
+                  const newStatus = statusFilter === 'active' ? 'all' : 'active';
+                  setStatusFilter(newStatus);
+                  setTimelineStatusFilter('all');
+                }}
+              >
+                Đã duyệt
+              </button>
+              <button
+                className={`status-btn ${statusFilter === 'cancelled' ? 'active' : ''}`}
+                onClick={() => {
+                  setStatusFilter(statusFilter === 'cancelled' ? 'all' : 'cancelled');
+                  setTimelineStatusFilter('all');
+                }}
+              >
+                Đã hủy
+              </button>
+            </div>
           </div>
         </div>
+        
+        {statusFilter === 'active' && (
+          <div className="timeline-status-filter-row">
+            <div className="timeline-status-filter-buttons">
+              <button
+                className={`timeline-status-btn ${timelineStatusFilter === 'upcoming' ? 'active' : ''}`}
+                onClick={() => setTimelineStatusFilter(timelineStatusFilter === 'upcoming' ? 'all' : 'upcoming')}
+              >
+                Sắp diễn ra
+              </button>
+              <button
+                className={`timeline-status-btn ${timelineStatusFilter === 'active' ? 'active' : ''}`}
+                onClick={() => setTimelineStatusFilter(timelineStatusFilter === 'active' ? 'all' : 'active')}
+              >
+                Đang diễn ra
+              </button>
+              <button
+                className={`timeline-status-btn ${timelineStatusFilter === 'ended' ? 'active' : ''}`}
+                onClick={() => setTimelineStatusFilter(timelineStatusFilter === 'ended' ? 'all' : 'ended')}
+              >
+                Đã kết thúc
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Events List */}
@@ -1140,46 +1188,58 @@ const EventManagement: React.FC = () => {
                         onClick={() => handleApproveEvent(event.id)}
                         disabled={processingApproval === event.id}
                       >
-                        {processingApproval === event.id ? 'Đang xử lý...' : '✓ Duyệt'}
+                        {processingApproval === event.id ? (
+                          <>
+                            <span className="btn-loader"></span>
+                            <span>Đang xử lý...</span>
+                          </>
+                        ) : (
+                          <>
+                            <svg className="btn-icon" width="18" height="18" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                              <path d="M16.7071 5.29289C17.0976 5.68342 17.0976 6.31658 16.7071 6.70711L8.70711 14.7071C8.31658 15.0976 7.68342 15.0976 7.29289 14.7071L3.29289 10.7071C2.90237 10.3166 2.90237 9.68342 3.29289 9.29289C3.68342 8.90237 4.31658 8.90237 4.70711 9.29289L8 12.5858L15.2929 5.29289C15.6834 4.90237 16.3166 4.90237 16.7071 5.29289Z" fill="currentColor"/>
+                            </svg>
+                            <span>Duyệt</span>
+                          </>
+                        )}
                       </button>
                       <button
                         className="btn btn-reject"
                         onClick={() => handleRejectEvent(event.id)}
                         disabled={processingApproval === event.id}
                       >
-                        ✗ Từ chối
+                        {processingApproval === event.id ? (
+                          <>
+                            <span className="btn-loader"></span>
+                            <span>Đang xử lý...</span>
+                          </>
+                        ) : (
+                          <>
+                            <svg className="btn-icon" width="18" height="18" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                              <path d="M5.70711 5.29289C5.31658 4.90237 4.68342 4.90237 4.29289 5.29289C3.90237 5.68342 3.90237 6.31658 4.29289 6.70711L8.58579 11L4.29289 15.2929C3.90237 15.6834 3.90237 16.3166 4.29289 16.7071C4.68342 17.0976 5.31658 17.0976 5.70711 16.7071L10 12.4142L14.2929 16.7071C14.6834 17.0976 15.3166 17.0976 15.7071 16.7071C16.0976 16.3166 16.0976 15.6834 15.7071 15.2929L11.4142 11L15.7071 6.70711C16.0976 6.31658 16.0976 5.68342 15.7071 5.29289C15.3166 4.90237 14.6834 4.90237 14.2929 5.29289L10 9.58579L5.70711 5.29289Z" fill="currentColor"/>
+                            </svg>
+                            <span>Từ chối</span>
+                          </>
+                        )}
                       </button>
                     </div>
                   )}
-                  <div className="card-actions">
-                    <button
-                      className="btn btn-secondary"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openEditEvent(event);
-                      }}
-                    >
-                      <span className="icon-edit">
-                        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <path d="M11 2L14 5L6 13H3V10L11 2Z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
-                          <path d="M9 4L12 7" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+                  {event.status !== 'inactive' && (
+                    <div className="card-actions">
+                      <button
+                        className="btn btn-danger"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          deleteEvent(event.id);
+                        }}
+                      >
+                        <svg className="icon-delete" width="16" height="16" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                          <path d="M3 6H17M6 6V5C6 4.44772 6.44772 4 7 4H13C13.5523 4 14 4.44772 14 5V6M6 6H14M6 6V16C6 16.5523 6.44772 17 7 17H13C13.5523 17 14 16.5523 14 16V6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                          <path d="M9 9V14M11 9V14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                         </svg>
-                      </span> Chỉnh sửa
-                    </button>
-                    <button
-                      className="btn btn-danger"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        deleteEvent(event.id);
-                      }}
-                    >
-                      <span className="icon-delete">
-                        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <path d="M3 4H13M5 4V3C5 2.5 5.5 2 6 2H10C10.5 2 11 2.5 11 3V4M6 7V11M10 7V11M4 4V13C4 13.5 4.5 14 5 14H11C11.5 14 12 13.5 12 13V4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
-                        </svg>
-                      </span> Xóa
-                    </button>
-                  </div>
+                        <span>Xóa</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
@@ -1242,8 +1302,8 @@ const EventManagement: React.FC = () => {
             <div className="modal-header event-modal-header">
               <div className="modal-title-section">
                 <div className="modal-title-content">
-                  <h3>{editingEvent ? 'Cập nhật sự kiện' : 'Tạo sự kiện mới'}</h3>
-                  <p>{editingEvent ? 'Cập nhật thông tin sự kiện' : 'Tạo sự kiện mới vào hệ thống'}</p>
+                  <h3>Tạo sự kiện mới</h3>
+                  <p>Tạo sự kiện mới vào hệ thống</p>
                 </div>
               </div>
               <button className="close-btn" onClick={() => setShowAddModal(false)}>
@@ -1516,30 +1576,6 @@ const EventManagement: React.FC = () => {
                   </div>
                 </div>
                 
-                {editingEvent && (
-                  <div className="form-group">
-                    <label className="form-label">
-                      Trạng thái sự kiện
-                    </label>
-                    <div className="select-wrapper">
-                      <select 
-                        className="form-select" 
-                        value={editingEvent.status} 
-                        onChange={e => {
-                          const updatedEvent = { ...editingEvent, status: e.target.value as 'active' | 'inactive' | 'cancelled' };
-                          setEditingEvent(updatedEvent);
-                          setEvents(prev => prev.map(event => 
-                            event.id === editingEvent.id ? updatedEvent : event
-                          ));
-                        }}
-                      >
-                        <option value="active">Hoạt động</option>
-                        <option value="cancelled">Đã hủy</option>
-                      </select>
-                      <div className="select-arrow">▼</div>
-                    </div>
-                  </div>
-                )}
                 
                 <div className="form-group">
                   <label className="form-label">
@@ -1629,7 +1665,7 @@ const EventManagement: React.FC = () => {
                   onClick={saveEvent}
                   disabled={saving}
                 >
-                  {saving ? 'Đang lưu...' : (editingEvent ? 'Lưu' : 'Tạo')}
+                  {saving ? 'Đang lưu...' : 'Tạo'}
                 </button>
               </div>
             </div>
@@ -1689,7 +1725,39 @@ const EventManagement: React.FC = () => {
                         className="info-value"
                         style={{ color: isDarkMode ? '#ffffff' : undefined }}
                       >
-                        {new Date(selectedEvent.startDate).toLocaleDateString('vi-VN')}
+                        {(() => {
+                          try {
+                            const dateStr = selectedEvent.startDate;
+                            if (!dateStr) return '';
+                            
+                            // Parse ISO string directly: "2025-12-02T00:00:00.000Z" or "2025-12-02T07:00:00.000Z"
+                            // Extract date part before 'T' or space
+                            const datePart = String(dateStr).split('T')[0].split(' ')[0];
+                            const dateMatch = datePart.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+                            
+                            if (dateMatch) {
+                              const year = parseInt(dateMatch[1], 10);
+                              const month = parseInt(dateMatch[2], 10);
+                              const day = parseInt(dateMatch[3], 10);
+                              // Return in DD/MM/YYYY format
+                              return `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
+                            }
+                            
+                            // Fallback: try to parse as Date and extract UTC components
+                            const date = new Date(dateStr);
+                            if (!isNaN(date.getTime())) {
+                              // Use UTC methods to avoid timezone conversion
+                              const day = String(date.getUTCDate()).padStart(2, '0');
+                              const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+                              const year = date.getUTCFullYear();
+                              return `${day}/${month}/${year}`;
+                            }
+                            
+                            return '';
+                          } catch {
+                            return '';
+                          }
+                        })()}
                       </span>
                     </div>
                     
@@ -1704,7 +1772,39 @@ const EventManagement: React.FC = () => {
                         className="info-value"
                         style={{ color: isDarkMode ? '#ffffff' : undefined }}
                       >
-                        {new Date(selectedEvent.endDate).toLocaleDateString('vi-VN')}
+                        {(() => {
+                          try {
+                            const dateStr = selectedEvent.endDate;
+                            if (!dateStr) return '';
+                            
+                            // Parse ISO string directly: "2025-12-02T00:00:00.000Z" or "2025-12-02T07:00:00.000Z"
+                            // Extract date part before 'T' or space
+                            const datePart = String(dateStr).split('T')[0].split(' ')[0];
+                            const dateMatch = datePart.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+                            
+                            if (dateMatch) {
+                              const year = parseInt(dateMatch[1], 10);
+                              const month = parseInt(dateMatch[2], 10);
+                              const day = parseInt(dateMatch[3], 10);
+                              // Return in DD/MM/YYYY format
+                              return `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
+                            }
+                            
+                            // Fallback: try to parse as Date and extract UTC components
+                            const date = new Date(dateStr);
+                            if (!isNaN(date.getTime())) {
+                              // Use UTC methods to avoid timezone conversion
+                              const day = String(date.getUTCDate()).padStart(2, '0');
+                              const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+                              const year = date.getUTCFullYear();
+                              return `${day}/${month}/${year}`;
+                            }
+                            
+                            return '';
+                          } catch {
+                            return '';
+                          }
+                        })()}
                       </span>
                     </div>
                     
@@ -1821,14 +1921,46 @@ const EventManagement: React.FC = () => {
                   </span>
                   Đóng
                 </button>
-                <button className="btn btn-primary" onClick={() => { setShowDetailModal(false); openEditEvent(selectedEvent); }}>
-                  <span className="btn-icon">
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M11 2L14 5L6 13H3V10L11 2Z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
-                      <path d="M9 4L12 7" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
-                  </span>
-                  Chỉnh sửa
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Custom Confirmation Modal */}
+      {showConfirmModal && confirmConfig && (
+        <div className="confirmation-modal-overlay" onClick={hideConfirmation}>
+          <div className="confirmation-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="confirmation-modal-content">
+              <div className={`confirmation-icon ${confirmConfig.type || 'info'}`}>
+                {confirmConfig.type === 'danger' && '🗑️'}
+                {confirmConfig.type === 'warning' && '⚠️'}
+                {confirmConfig.type === 'success' && '✓'}
+                {(!confirmConfig.type || confirmConfig.type === 'info') && 'ℹ️'}
+              </div>
+              <h3 className="confirmation-title">
+                {confirmConfig.title}
+              </h3>
+              <p className="confirmation-message">
+                {confirmConfig.message}
+              </p>
+              <div className="confirmation-actions">
+                <button 
+                  className="confirmation-btn btn-cancel"
+                  onClick={() => {
+                    if (confirmConfig.onCancel) {
+                      confirmConfig.onCancel();
+                    }
+                    hideConfirmation();
+                  }}
+                >
+                  Hủy bỏ
+                </button>
+                <button 
+                  className={`confirmation-btn btn-confirm ${confirmConfig.type || 'info'}`}
+                  onClick={handleConfirm}
+                >
+                  Xác nhận
                 </button>
               </div>
             </div>
@@ -1836,36 +1968,42 @@ const EventManagement: React.FC = () => {
         </div>
       )}
 
-      {/* Floating Action Button - Manage Event Types */}
-      <div className="floating-action-button">
-        <button 
-          className="btn btn-secondary manage-types-btn"
-          onClick={() => setShowCategoryManager(true)}
-          title="Quản lý loại sự kiện"
-        >
-          <span className="btn-icon">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <rect x="2" y="3" width="12" height="10" rx="1" stroke="currentColor" strokeWidth="1.2"/>
-              <path d="M6 3V6M10 3V6M6 10H10" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
-            </svg>
-          </span>
-          <span className="btn-text">Quản lý loại sự kiện</span>
-        </button>
-      </div>
-
-      {showCategoryManager && (
-        <div className="modal-overlay">
-          <div className="category-modal">
-            <div className="modal-header">
-              <h3>Quản lý loại sự kiện</h3>
-              <button className="close" onClick={() => setShowCategoryManager(false)}>
-                <svg width="18" height="18" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M12 4L4 12M4 4L12 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-                </svg>
-              </button>
-            </div>
-            <div className="modal-body">
-              <EventCategoryManager onCategoryChange={setCategories} />
+      {/* Notification Modal */}
+      {showNotification && notificationConfig && (
+        <div className="notification-modal-overlay" onClick={hideNotification}>
+          <div className="notification-modal" onClick={(e) => e.stopPropagation()}>
+            <div className={`notification-content ${notificationConfig.type}`}>
+              <div className="notification-icon">
+                {notificationConfig.type === 'success' && (
+                  <svg width="48" height="48" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2"/>
+                    <path d="M8 12L11 15L16 9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                )}
+                {notificationConfig.type === 'error' && (
+                  <svg width="48" height="48" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2"/>
+                    <path d="M12 8V12M12 16H12.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+                  </svg>
+                )}
+                {notificationConfig.type === 'warning' && (
+                  <svg width="48" height="48" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 9V13M12 17H12.01M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                )}
+                {notificationConfig.type === 'info' && (
+                  <svg width="48" height="48" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2"/>
+                    <path d="M12 16V12M12 8H12.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+                  </svg>
+                )}
+              </div>
+              <p className="notification-message">{notificationConfig.message}</p>
+              {!notificationConfig.autoClose && (
+                <button className="notification-close-btn" onClick={hideNotification}>
+                  Đóng
+                </button>
+              )}
             </div>
           </div>
         </div>

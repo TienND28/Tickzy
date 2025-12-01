@@ -46,6 +46,8 @@ app.use("/api/payos", payosWebhookRoutes);
 
 // === MIDDLEWARE TOÀN CỤC ===
 app.use(express.json());
+// Parse FormData với nested objects (cần đặt trước express.json để parse multipart/form-data)
+app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 // === RATE LIMITER ===
 const authLimiter = rateLimit({

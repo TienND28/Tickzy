@@ -166,21 +166,21 @@ const AdminSettings: React.FC = () => {
             
             <div className="profile-stats">
               <div className="stat-item">
-                <Calendar className="stat-icon" size={24} />
+                <Calendar className="stat-icon" size={32} />
                 <div className="stat-content">
                   <span className="stat-value">{stats.events}</span>
                   <span className="stat-label">Sự kiện</span>
                 </div>
               </div>
               <div className="stat-item">
-                <Users className="stat-icon" size={24} />
+                <Users className="stat-icon" size={32} />
                 <div className="stat-content">
                   <span className="stat-value">{stats.users.toLocaleString()}</span>
                   <span className="stat-label">Người dùng</span>
                 </div>
               </div>
               <div className="stat-item">
-                <Bell className="stat-icon" size={24} />
+                <Bell className="stat-icon" size={32} />
                 <div className="stat-content">
                   <span className="stat-value">{stats.notifications}</span>
                   <span className="stat-label">Thông báo</span>
