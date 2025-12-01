@@ -14,6 +14,7 @@ import {
   PlusCircle,
   Star,
   Home,
+  MessageSquare, // <--- 1. Thêm icon MessageSquare ở đây
 } from "lucide-react";
 import "./Sidebar.scss";
 
@@ -33,6 +34,13 @@ const Sidebar: React.FC = () => {
       { label: "Vé của tôi", icon: <Ticket size={24} />, path: "/dashboard/tickets" },
       { label: "Đánh giá sự kiện", icon: <Star size={24} />, path: "/dashboard/review" },
       { label: "Sự kiện của tôi", icon: <Calendar size={24} />, path: "/dashboard/events", hideForUser: true },
+      // <--- 2. Thêm mục Phản hồi ở đây
+      { 
+        label: "Phản hồi", 
+        icon: <MessageSquare size={24} />, 
+        path: "/dashboard/feedback", // Bạn nhớ tạo route này trong App.tsx nhé
+        hideForUser: true // Thuộc tính này đảm bảo User thường sẽ không thấy
+      },
     ];
 
     const userRole = (user as any)?.role;
@@ -48,16 +56,16 @@ const Sidebar: React.FC = () => {
     });
     
     return allMenuItems.filter(item => {
-      // QUAN TRỌNG: Ẩn "Sự kiện của tôi" CHỈ cho User role
-      // Organizer PHẢI thấy "Sự kiện của tôi"
+      // QUAN TRỌNG: Ẩn "Sự kiện của tôi" và các mục hideForUser CHỈ cho User role
+      // Organizer PHẢI thấy "Sự kiện của tôi" và "Phản hồi"
       if (item.hideForUser) {
         // Chỉ ẩn nếu là User role (không phải Organizer)
         if (isUser) {
-          console.log('🚫 [Sidebar] Hiding "Sự kiện của tôi" for User role');
+          console.log(`🚫 [Sidebar] Hiding "${item.label}" for User role`);
           return false;
         }
         // Organizer và Admin thấy "Sự kiện của tôi"
-        console.log('✅ [Sidebar] Showing "Sự kiện của tôi" for Organizer/Admin');
+        console.log(`✅ [Sidebar] Showing "${item.label}" for Organizer/Admin`);
         return true;
       }
       
@@ -261,4 +269,3 @@ const Sidebar: React.FC = () => {
 };
 
 export default Sidebar;
-

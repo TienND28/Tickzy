@@ -8,7 +8,7 @@ $border-color: #e5e7eb;
 $yellow-star: #FBBF24;
 $danger: #EF4444;
 
-.admin-feedback-container { // Đã đổi tên class wrapper
+.admin-feedback-container {
   padding: 24px 32px;
   background-color: $bg-color;
   min-height: 100vh;
@@ -226,55 +226,7 @@ $danger: #EF4444;
             color: $text-primary;
             margin-bottom: 16px;
           }
-
-          .action-row {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-
-            .reply-btn {
-              padding: 6px 16px;
-              background-color: $white;
-              border: 1px solid $border-color;
-              border-radius: 6px;
-              font-size: 13px;
-              font-weight: 500;
-              color: $text-primary;
-              cursor: pointer;
-              display: flex;
-              align-items: center;
-              gap: 6px;
-              transition: all 0.2s;
-
-              &:hover {
-                background-color: $primary-black;
-                color: $white;
-                border-color: $primary-black;
-              }
-            }
-
-            .status-badge {
-                font-size: 12px;
-                font-weight: 600;
-                padding: 4px 10px;
-                border-radius: 20px;
-                &.replied {
-                    background-color: #ECFDF5;
-                    color: #059669;
-                }
-            }
-
-            .icon-btn {
-              background: none;
-              border: none;
-              color: #9ca3af;
-              cursor: pointer;
-              font-size: 14px;
-              padding: 6px;
-              border-radius: 4px;
-              &:hover { color: $danger; background-color: #FEF2F2; }
-            }
-          }
+          // Đã xóa .action-row ở đây
         }
       }
     }

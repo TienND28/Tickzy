@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { FaStar, FaSearch, FaFilter, FaReply, FaFlag } from 'react-icons/fa';
-import './AdminFeedback.scss'; // Đã đổi import file scss
+import { FaStar, FaSearch, FaFilter } from 'react-icons/fa';
+import './AdminFeedback.scss';
 
 interface Review {
   id: number;
@@ -10,7 +10,6 @@ interface Review {
   rating: number;
   date: string;
   content: string;
-  replyStatus: 'replied' | 'pending';
 }
 
 const AdminFeedback: React.FC = () => {
@@ -23,8 +22,7 @@ const AdminFeedback: React.FC = () => {
       event_name: "Đêm Nhạc Acoustic: Mùa Thu Hà Nội",
       rating: 5,
       date: "20/11/2025",
-      content: "Chương trình tổ chức rất chuyên nghiệp, âm thanh ánh sáng tuyệt vời. Check-in nhanh gọn, không phải chờ đợi lâu.",
-      replyStatus: 'pending'
+      content: "Chương trình tổ chức rất chuyên nghiệp, âm thanh ánh sáng tuyệt vời. Check-in nhanh gọn, không phải chờ đợi lâu."
     },
     {
       id: 2,
@@ -33,8 +31,7 @@ const AdminFeedback: React.FC = () => {
       event_name: "Tech Summit 2025",
       rating: 4,
       date: "18/11/2025",
-      content: "Nội dung diễn giả chia sẻ rất hay. Tuy nhiên phần tea-break hơi ít món, mong BTC cải thiện lần sau.",
-      replyStatus: 'replied'
+      content: "Nội dung diễn giả chia sẻ rất hay. Tuy nhiên phần tea-break hơi ít món, mong BTC cải thiện lần sau."
     },
     {
       id: 3,
@@ -43,18 +40,17 @@ const AdminFeedback: React.FC = () => {
       event_name: "Triển lãm Nghệ thuật Đương đại",
       rating: 5,
       date: "15/11/2025",
-      content: "Không gian trưng bày đẹp, ánh sáng tốt. Vé vào cửa hợp lý.",
-      replyStatus: 'replied'
+      content: "Không gian trưng bày đẹp, ánh sáng tốt. Vé vào cửa hợp lý."
     }
   ]);
 
   return (
-    <div className="admin-feedback-container"> {/* Đã đổi class name */}
+    <div className="admin-feedback-container">
       <div className="page-header">
         <h2 className="page-title">Đánh giá & Phản hồi</h2>
       </div>
 
-      {/* Stats Cards - Thống kê nhanh */}
+      {/* Stats Cards */}
       <div className="stats-overview">
         <div className="stat-card">
           <div className="stat-info">
@@ -92,7 +88,7 @@ const AdminFeedback: React.FC = () => {
         </div>
       </div>
 
-      {/* Main Content - Danh sách Review */}
+      {/* Main Content */}
       <div className="reviews-panel">
         <div className="panel-header">
           <h3 className="panel-title">Tất cả đánh giá</h3>
@@ -141,20 +137,7 @@ const AdminFeedback: React.FC = () => {
                 </div>
 
                 <p className="comment-text">{review.content}</p>
-
-                <div className="action-row">
-                  {review.replyStatus === 'replied' ? (
-                     <span className="status-badge replied">Đã phản hồi</span>
-                  ) : (
-                    <button className="reply-btn">
-                      <FaReply /> Trả lời
-                    </button>
-                  )}
-                  
-                  <button className="icon-btn" title="Báo cáo vi phạm">
-                    <FaFlag />
-                  </button>
-                </div>
+                {/* Đã xóa phần Action Row ở đây */}
               </div>
             </div>
           ))}
