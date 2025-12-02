@@ -149,13 +149,37 @@ const ConversationView: React.FC<ConversationViewProps> = ({
         ) : (
           <>
             {conversation.messages
-              .filter((message, index, self) => 
-                // Loại bỏ duplicate dựa trên message.id
-                index === self.findIndex((m) => m.id === message.id)
-              )
+              .filter((message, index, self) => {
+                // Loại bỏ duplicate dựa trên message.id - tìm index đầu tiên của message có cùng ID
+                const firstIndexById = self.findIndex((m) => m.id === message.id);
+                
+                // Nếu không phải message đầu tiên với ID này, bỏ qua
+                if (index !== firstIndexById) {
+                  return false;
+                }
+                
+                // Kiểm tra duplicate theo content + sender + timestamp (trong vòng 1 giây)
+                // Tìm message đầu tiên có cùng content, sender và timestamp gần
+                const firstIndexByContent = self.findIndex((m) => {
+                  const sameContent = m.content === message.content;
+                  const sameSender = m.senderId === message.senderId;
+                  const timeDiff = Math.abs(
+                    new Date(m.timestamp).getTime() - new Date(message.timestamp).getTime()
+                  );
+                  return sameContent && sameSender && timeDiff < 1000;
+                });
+                
+                // Chỉ giữ lại message đầu tiên (theo content + sender + timestamp)
+                return index === firstIndexByContent;
+              })
               .map((message, index) => {
                 // Nếu senderId === currentUserId thì là admin message (vì đây là trang admin)
-                const isAdmin = currentUserId ? message.senderId === currentUserId : false;
+                // So sánh string để đảm bảo đúng
+                const isAdmin = currentUserId ? (
+                  message.senderId === currentUserId ||
+                  message.senderId.toString() === currentUserId.toString() ||
+                  message.senderId === String(currentUserId)
+                ) : false;
                 return (
                   <MessageBubble
                     key={`${message.id}-${index}`}

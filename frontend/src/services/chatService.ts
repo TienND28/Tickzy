@@ -50,7 +50,7 @@ export interface GetMessagesResponse {
 }
 
 export const chatService = {
-  // Lấy danh sách conversations (có thể filter theo role)
+  // Lấy danh sách conversations (có thể filter theo role: organizer hoặc attendee)
   getConversations: async (role?: 'organizer' | 'attendee'): Promise<ChatConversation[]> => {
     try {
       const params = role ? { role } : {};
@@ -67,13 +67,26 @@ export const chatService = {
   getMessages: async (
     conversationId: string,
     page: number = 1,
-    limit: number = 50
+    limit: number = 50,
+    forceRefresh: boolean = false
   ): Promise<GetMessagesResponse> => {
     try {
+      // Thêm timestamp để tránh cache khi reload trang
+      const params: any = { page, limit };
+      if (forceRefresh) {
+        params._t = Date.now(); // Thêm timestamp để bypass cache
+      }
+      
       const response = await axiosClient.get(
         `/api/chat/conversations/${conversationId}/messages`,
         {
-          params: { page, limit },
+          params,
+          // Đảm bảo không cache
+          headers: {
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            'Pragma': 'no-cache',
+            'Expires': '0'
+          }
         }
       );
       console.log('[chatService] getMessages response:', response.data);

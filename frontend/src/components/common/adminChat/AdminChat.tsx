@@ -84,7 +84,7 @@ const AdminChat: React.FC<AdminChatProps> = ({
   const mapMessage = useCallback((msg: ChatMessage | SocketMessage): Message => {
     const currentUserId = currentUser?.id;
     const senderId = msg.sender._id;
-    const isFromCurrentUser = currentUserId ? senderId === currentUserId : false;
+    const isFromCurrentUser = currentUserId ? String(senderId) === String(currentUserId) : false;
     const now = mode === "fullPage" 
       ? new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
       : new Date();
@@ -97,6 +97,48 @@ const AdminChat: React.FC<AdminChatProps> = ({
       ...(mode === "fullPage" && { time: typeof now === "string" ? now : now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }),
     };
   }, [currentUser?.id, mode]);
+
+  // Helper function để loại bỏ duplicate messages
+  const deduplicateMessages = useCallback((messages: Message[]): Message[] => {
+    const messagesMap = new Map<string | number, Message>();
+    const seenContent = new Map<string, Message>(); // Để check duplicate theo content + sender + timestamp
+    
+    messages.forEach(msg => {
+      // Kiểm tra duplicate theo ID trước
+      if (messagesMap.has(msg.id)) {
+        console.log('[AdminChat] ⚠️ Duplicate ID detected, skipping:', msg.id);
+        return; // Bỏ qua message có ID trùng
+      }
+      
+      // Kiểm tra duplicate theo content + sender + timestamp (trong vòng 1 giây)
+      const contentKey = `${msg.text}_${msg.sender}`;
+      const existingByContent = seenContent.get(contentKey);
+      
+      if (existingByContent) {
+        const timeDiff = Math.abs(
+          (typeof existingByContent.timestamp === 'string' ? new Date(existingByContent.timestamp).getTime() : existingByContent.timestamp.getTime()) -
+          (typeof msg.timestamp === 'string' ? new Date(msg.timestamp).getTime() : msg.timestamp.getTime())
+        );
+        
+        // Nếu cùng content, cùng sender và timestamp gần nhau (< 1s), coi như duplicate
+        if (timeDiff < 1000) {
+          console.log('[AdminChat] ⚠️ Duplicate content detected (same content + sender + timestamp), keeping first:', msg.id);
+          return; // Bỏ qua message duplicate
+        }
+      }
+      
+      // Message không duplicate, thêm vào map
+      messagesMap.set(msg.id, msg);
+      seenContent.set(contentKey, msg);
+    });
+    
+    // Sort theo timestamp
+    return Array.from(messagesMap.values()).sort((a, b) => {
+      const timeA = typeof a.timestamp === 'string' ? new Date(a.timestamp).getTime() : a.timestamp.getTime();
+      const timeB = typeof b.timestamp === 'string' ? new Date(b.timestamp).getTime() : b.timestamp.getTime();
+      return timeA - timeB;
+    });
+  }, []);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -133,21 +175,54 @@ const AdminChat: React.FC<AdminChatProps> = ({
           console.log('[AdminChat] Conversation ID:', convId);
         }
 
-        // Fetch messages
+        // Fetch messages mới nhất
         if (convId) {
-          console.log('[AdminChat] Fetching messages for conversation:', convId);
-          const response = await chatService.getMessages(convId);
-          console.log('[AdminChat] Received messages:', response.data);
+          console.log('[AdminChat] 🔄 Fetching FRESH messages for conversation:', convId);
           
-          // Map và sort messages theo timestamp tăng dần (cũ nhất ở trên, mới nhất ở dưới)
-          const mappedMessages = response.data
-            .map(mapMessage)
-            .sort((a, b) => {
-              const timeA = typeof a.timestamp === 'string' ? new Date(a.timestamp).getTime() : a.timestamp.getTime();
-              const timeB = typeof b.timestamp === 'string' ? new Date(b.timestamp).getTime() : b.timestamp.getTime();
-              return timeA - timeB;
-            });
-          setMessages(mappedMessages);
+          // Bước 1: Fetch page 1 với limit nhỏ để lấy total count
+          const firstPageResponse = await chatService.getMessages(convId, 1, 1, true);
+          const total = firstPageResponse.pagination?.total || 0;
+          const limit = 50;
+          const totalPages = firstPageResponse.pagination?.totalPages || 1;
+          
+          console.log('[AdminChat] Total messages:', total, 'Total pages:', totalPages);
+          
+          // Bước 2: Fetch messages mới nhất
+          let allMessagesRaw: ChatMessage[] = [];
+          
+          if (total <= 200) {
+            // Nếu tổng số <= 200, fetch tất cả với limit cao
+            const response = await chatService.getMessages(convId, 1, 200, true);
+            allMessagesRaw = response.data || [];
+            console.log('[AdminChat] ✅ Fetched all messages:', allMessagesRaw.length);
+          } else {
+            // Nếu có nhiều hơn 200 messages, fetch page cuối cùng
+            const lastPage = totalPages;
+            console.log('[AdminChat] Fetching last page:', lastPage, 'to get newest messages');
+            const response = await chatService.getMessages(convId, lastPage, limit, true);
+            allMessagesRaw = response.data || [];
+            console.log('[AdminChat] ✅ Fetched last page messages:', allMessagesRaw.length);
+          }
+          
+          // Bước 3: Map, deduplicate và sort messages theo timestamp tăng dần (cũ nhất ở trên, mới nhất ở dưới)
+          let mappedMessages = allMessagesRaw.map(mapMessage);
+          mappedMessages.sort((a, b) => {
+            const timeA = new Date(a.timestamp).getTime();
+            const timeB = new Date(b.timestamp).getTime();
+            return timeA - timeB;
+          });
+          
+          // Lấy 50 messages mới nhất (từ cuối array)
+          mappedMessages = mappedMessages.slice(-limit);
+          const finalMessages = deduplicateMessages(mappedMessages);
+          
+          console.log('[AdminChat] ✅ Final messages count (newest 50):', finalMessages.length);
+          if (finalMessages.length > 0) {
+            console.log('[AdminChat] ✅ Oldest message in view:', new Date(finalMessages[0].timestamp).toLocaleString('vi-VN'));
+            console.log('[AdminChat] ✅ Newest message in view:', new Date(finalMessages[finalMessages.length - 1].timestamp).toLocaleString('vi-VN'));
+          }
+          
+          setMessages(finalMessages);
 
           // Mark conversation as read và reset unread count khi mở widget
           if (mode === "widget" && convId) {
@@ -258,17 +333,40 @@ const AdminChat: React.FC<AdminChatProps> = ({
       
       // Chỉ xử lý message từ conversation này
       if (socketMsg.conversationId === conversationId) {
+        const currentUserId = currentUser?.id;
+        const senderId = socketMsg.sender._id;
+        const isFromCurrentUser = currentUserId ? String(senderId) === String(currentUserId) : false;
+        
         const newMessage = mapMessage(socketMsg);
         setMessages((prev) => {
-          // Tránh duplicate
-          if (prev.some((m) => m.id === socketMsg._id)) return prev;
+          // Kiểm tra duplicate theo ID
+          if (prev.some((m) => m.id === socketMsg._id)) {
+            console.log('[AdminChat] ⚠️ Duplicate message ID detected, skipping:', socketMsg._id);
+            return prev;
+          }
           
-          // Thêm tin nhắn mới và sort lại theo timestamp (mới nhất ở dưới)
-          const updatedMessages = [...prev, newMessage].sort((a, b) => {
-            const timeA = typeof a.timestamp === 'string' ? new Date(a.timestamp).getTime() : a.timestamp.getTime();
-            const timeB = typeof b.timestamp === 'string' ? new Date(b.timestamp).getTime() : b.timestamp.getTime();
-            return timeA - timeB;
-          });
+          // Nếu là message từ chính mình (organizer gửi), có thể đã được thêm từ handleSendMessage.then()
+          // Kiểm tra duplicate theo content + sender + timestamp (trong vòng 1 giây)
+          if (isFromCurrentUser) {
+            const isDuplicateByContent = prev.some((m) => {
+              const sameContent = m.text === socketMsg.text;
+              const sameSender = m.sender === "user"; // Message từ user
+              const timeDiff = Math.abs(
+                (typeof m.timestamp === 'string' ? new Date(m.timestamp).getTime() : m.timestamp.getTime()) - 
+                new Date(socketMsg.createdAt).getTime()
+              );
+              return sameContent && sameSender && timeDiff < 1000;
+            });
+            
+            if (isDuplicateByContent) {
+              console.log('[AdminChat] ⚠️ Duplicate message (content + sender + timestamp) from self, skipping:', socketMsg._id);
+              return prev;
+            }
+          }
+          
+          // Thêm tin nhắn mới, deduplicate và sort lại theo timestamp (mới nhất ở dưới)
+          const updatedMessagesRaw = [...prev, newMessage];
+          const updatedMessages = deduplicateMessages(updatedMessagesRaw);
           return updatedMessages;
         });
 
@@ -386,13 +484,10 @@ const AdminChat: React.FC<AdminChatProps> = ({
       ...(mode === "fullPage" && { time: typeof now === "string" ? now : now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }),
     };
 
-    // Update UI ngay lập tức và sort
+    // Update UI ngay lập tức, deduplicate và sort
     setMessages((prev) => {
-      const updated = [...prev, tempMessage].sort((a, b) => {
-        const timeA = typeof a.timestamp === 'string' ? new Date(a.timestamp).getTime() : a.timestamp.getTime();
-        const timeB = typeof b.timestamp === 'string' ? new Date(b.timestamp).getTime() : b.timestamp.getTime();
-        return timeA - timeB;
-      });
+      const updatedRaw = [...prev, tempMessage];
+      const updated = deduplicateMessages(updatedRaw);
       return updated;
     });
 
@@ -404,13 +499,22 @@ const AdminChat: React.FC<AdminChatProps> = ({
         // Thay thế temp message bằng message thật từ server
         const realMessage = mapMessage(savedMessage);
         setMessages((prev) => {
-          const filtered = prev.filter((m) => m.id !== tempMessage.id);
-          // Sort lại theo timestamp (mới nhất ở dưới)
-          const updatedMessages = [...filtered, realMessage].sort((a, b) => {
-            const timeA = typeof a.timestamp === 'string' ? new Date(a.timestamp).getTime() : a.timestamp.getTime();
-            const timeB = typeof b.timestamp === 'string' ? new Date(b.timestamp).getTime() : b.timestamp.getTime();
-            return timeA - timeB;
-          });
+          // Loại bỏ temp message và đảm bảo không có duplicate
+          const filtered = prev.filter((m) => 
+            m.id !== tempMessage.id && m.id !== savedMessage._id
+          );
+          
+          // Kiểm tra xem đã có message này chưa (có thể đã được thêm từ Socket.IO event)
+          const alreadyHasMessage = prev.some((m) => m.id === savedMessage._id);
+          if (alreadyHasMessage) {
+            console.log('[AdminChat] Message already exists (from Socket.IO), skipping replacement:', savedMessage._id);
+            // Chỉ loại bỏ temp message, giữ nguyên real message đã có
+            return filtered;
+          }
+          
+          // Deduplicate và sort lại theo timestamp (mới nhất ở dưới)
+          const updatedMessagesRaw = [...filtered, realMessage];
+          const updatedMessages = deduplicateMessages(updatedMessagesRaw);
           return updatedMessages;
         });
       })

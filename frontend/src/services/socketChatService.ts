@@ -369,6 +369,33 @@ class SocketChatService {
   isSocketConnected(): boolean {
     return this.isConnected && this.socket?.connected === true;
   }
+
+  /**
+   * Lắng nghe unread count updates
+   */
+  onUnreadUpdate(callback: (data: { conversationId: string; unreadCount: number }) => void): void {
+    if (!this.socket) {
+      console.warn('[SocketChatService] Socket not initialized for unread updates');
+      return;
+    }
+
+    this.socket.on('unread:update', callback);
+    console.log('[SocketChatService] Registered unread:update listener');
+  }
+
+  /**
+   * Bỏ lắng nghe unread count updates
+   */
+  offUnreadUpdate(callback?: (data: { conversationId: string; unreadCount: number }) => void): void {
+    if (!this.socket) return;
+
+    if (callback) {
+      this.socket.off('unread:update', callback);
+    } else {
+      this.socket.off('unread:update');
+    }
+    console.log('[SocketChatService] Removed unread:update listener');
+  }
 }
 
 // Export singleton instance

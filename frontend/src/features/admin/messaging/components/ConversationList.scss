@@ -90,6 +90,7 @@
       background: #f3f4f6;
     }
 
+
     .conversation-avatar {
       flex-shrink: 0;
       width: 48px;
@@ -136,6 +137,11 @@
           overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;
+          
+          &.unread {
+            font-weight: 700;
+            color: #000000;
+          }
         }
 
         .conversation-time {
@@ -159,6 +165,11 @@
           text-overflow: ellipsis;
           white-space: nowrap;
           flex: 1;
+          
+          &.unread {
+            font-weight: 600;
+            color: #111827;
+          }
         }
 
         .unread-badge {
@@ -166,11 +177,16 @@
           background: #ef4444;
           color: #ffffff;
           font-size: 11px;
-          font-weight: 600;
-          padding: 2px 8px;
+          font-weight: 700;
+          padding: 3px 8px;
           border-radius: 12px;
           min-width: 20px;
+          height: 20px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
           text-align: center;
+          line-height: 1;
         }
       }
     }
