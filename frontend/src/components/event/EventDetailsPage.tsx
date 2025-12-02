@@ -441,10 +441,23 @@ const EventDetailsPage: React.FC = () => {
   const [newRating, setNewRating] = useState(0); 
   const [hoverRating, setHoverRating] = useState(0); 
 
-  const selectedTicketType =
-    Array.isArray((eventData as any).ticketTypes) && (eventData as any).ticketTypes.length > 0
-      ? (eventData as any).ticketTypes[0]
-      : null;
+  // ✅ FIXED: Tìm ticket type có giá thấp nhất để hiển thị "Giá từ"
+  const getCheapestTicketType = () => {
+    if (!Array.isArray((eventData as any).ticketTypes) || (eventData as any).ticketTypes.length === 0) {
+      return null;
+    }
+    
+    let cheapest = (eventData as any).ticketTypes[0];
+    (eventData as any).ticketTypes.forEach((t: any) => {
+      if (typeof t.price === "number" && (typeof cheapest.price !== "number" || t.price < cheapest.price)) {
+        cheapest = t;
+      }
+    });
+    
+    return cheapest;
+  };
+
+  const cheapestTicketType = getCheapestTicketType();
 
   const handleSubmitComment = () => {
     // --- BẮT BUỘC ĐĂNG NHẬP MỚI ĐƯỢC COMMENT ---
@@ -502,9 +515,11 @@ const EventDetailsPage: React.FC = () => {
                     <div className="price-label">Giá từ</div>
                     <div className="price-value">
                       {(() => {
-                        if (selectedTicketType && typeof selectedTicketType.price === "number") {
-                          return `${selectedTicketType.price.toLocaleString("vi-VN")} ${eventData.currency}`;
+                        // ✅ FIXED: Hiển thị giá vé thấp nhất
+                        if (cheapestTicketType && typeof cheapestTicketType.price === "number") {
+                          return `${cheapestTicketType.price.toLocaleString("vi-VN")} ${eventData.currency}`;
                         }
+                        // Fallback: dùng eventData.price (đã được tính minPrice từ API)
                         return `${eventData.price} ${eventData.currency}`;
                       })()}
                     </div>
@@ -517,29 +532,44 @@ const EventDetailsPage: React.FC = () => {
                 <button 
                   className="buy-ticket-btn" 
                   onClick={() => {
-                  const baseTicket =
-                    selectedTicketType && typeof selectedTicketType.price === "number"
-                      ? selectedTicketType
-                      : null;
+                  // ✅ FIXED: Chọn ticket type có giá thấp nhất (thay vì ticket đầu tiên)
+                  const ticketTypes = Array.isArray((eventData as any).ticketTypes) 
+                    ? (eventData as any).ticketTypes 
+                    : [];
+                  
+                  let baseTicket = null;
+                  if (ticketTypes.length > 0) {
+                    // Tìm ticket type có giá thấp nhất
+                    baseTicket = ticketTypes.reduce((cheapest: any, current: any) => {
+                      const currentPrice = typeof current.price === "number" ? current.price : Infinity;
+                      const cheapestPrice = typeof cheapest.price === "number" ? cheapest.price : Infinity;
+                      return currentPrice < cheapestPrice ? current : cheapest;
+                    });
+                  }
 
                   const priceNumber =
-                    baseTicket?.price ??
-                    (typeof eventData.price === "string" 
-                      ? parseInt(eventData.price.replace(/\./g, "").replace(/[^\d]/g, "")) || 300000
-                      : eventData.price || 300000);
+                    baseTicket && typeof baseTicket.price === "number"
+                      ? baseTicket.price
+                      : (typeof eventData.price === "string" 
+                          ? parseInt(eventData.price.replace(/\./g, "").replace(/[^\d]/g, "")) || 300000
+                          : eventData.price || 300000);
 
+                  // ✅ FIXED: Lấy index của ticket type có giá thấp nhất
                   const ticketTypeIndex =
                     baseTicket && typeof baseTicket.index === "number" ? baseTicket.index : 0;
 
+                  // ✅ FIXED: Map ticketOptions với backendIndex đúng (dựa trên index trong array)
                   const ticketOptions =
                     Array.isArray((eventData as any).ticketTypes) &&
                     (eventData as any).ticketTypes.length > 0
-                      ? (eventData as any).ticketTypes.map((t: any) => ({
+                      ? (eventData as any).ticketTypes.map((t: any, index: number) => ({
                           name: t.name,
-                          price: t.price,
-                          availableQuantity: t.quantity,
-                          maxPerPerson: 4,
-                          backendIndex: typeof t.index === "number" ? t.index : 0,
+                          price: typeof t.price === "number" ? t.price : 0,
+                          availableQuantity: typeof t.quantity === "number" ? t.quantity : 0,
+                          maxPerPerson: typeof t.maxPerPerson === "number" ? t.maxPerPerson : 4,
+                          // ✅ QUAN TRỌNG: backendIndex phải là index trong array (0, 1, 2...) để khớp với backend
+                          // Nếu t.index đã có (từ ticketTypesWithIndex), dùng nó, nếu không dùng index từ map
+                          backendIndex: typeof t.index === "number" ? t.index : index,
                         }))
                       : undefined;
 
@@ -553,7 +583,8 @@ const EventDetailsPage: React.FC = () => {
                       poster: eventData.poster
                     },
                     ticketInfo: {
-                      type: baseTicket?.name || "VÉ TIÊU CHUẨN",
+                      // ✅ FIXED: Dùng tên của ticket type có giá thấp nhất
+                      type: baseTicket?.name || (ticketTypes.length > 0 ? ticketTypes[0].name : "VÉ TIÊU CHUẨN"),
                       price: priceNumber,
                       quantity: 1
                     },

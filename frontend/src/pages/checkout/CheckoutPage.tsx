@@ -67,11 +67,9 @@ const CheckoutPage: React.FC = () => {
   const [alertMessage, setAlertMessage] = useState<string>("");
   const [showPaymentResultModal, setShowPaymentResultModal] = useState(false);
   const [paymentResultType, setPaymentResultType] = useState<"success" | "insufficient">("success");
-  const [availableTicketTypes, setAvailableTicketTypes] = useState<AvailableTicketType[]>([
-    { name: "VÉ TIÊU CHUẨN", price: 300000, availableQuantity: 100, maxPerPerson: 4, backendIndex: 0 },
-    { name: "VÉ VIP", price: 500000, availableQuantity: 50, maxPerPerson: 4, backendIndex: 1 },
-    { name: "VÉ PREMIUM", price: 800000, availableQuantity: 30, maxPerPerson: 2, backendIndex: 2 }
-  ]);
+  // ✅ FIXED: Không dùng default ticket types hardcoded - phải fetch từ API
+  // Chỉ dùng empty array, sẽ được set từ API hoặc location.state
+  const [availableTicketTypes, setAvailableTicketTypes] = useState<AvailableTicketType[]>([]);
   const [customerInfo, setCustomerInfo] = useState({
     fullName: user?.name || "",
     email: user?.email || "",
@@ -97,16 +95,25 @@ const CheckoutPage: React.FC = () => {
       const eventIdFromParams = id;
       const eventId = eventIdFromState || eventIdFromParams;
 
-      // Nếu đã có eventInfo từ location.state, không cần fetch lại
-      if (location.state?.eventInfo && !eventIdFromParams) {
-        console.log('✅ [CheckoutPage] Using eventInfo from location.state');
+      // ✅ FIXED: Luôn cần fetch ticket types từ API để đảm bảo đúng với backend
+      // Chỉ skip fetch eventInfo nếu đã có từ location.state, nhưng vẫn cần fetch ticket types
+      const hasEventInfoFromState = location.state?.eventInfo && !eventIdFromParams;
+      
+      if (hasEventInfoFromState) {
+        console.log('✅ [CheckoutPage] Using eventInfo from location.state, but will fetch ticket types from API');
         setEventInfo(location.state.eventInfo);
-        return;
+        // KHÔNG return ở đây - tiếp tục fetch ticket types từ API
       }
 
       // Nếu không có eventId, không fetch
       if (!eventId) {
         console.warn('⚠️ [CheckoutPage] No eventId found, cannot fetch event data');
+        
+        // ✅ FIXED: Nếu không có eventId nhưng có ticketOptions từ location.state, sử dụng nó
+        if (location.state?.ticketOptions && Array.isArray(location.state.ticketOptions)) {
+          console.log('🎟️ [CheckoutPage] Using ticketOptions from location.state (no eventId)');
+          setAvailableTicketTypes(location.state.ticketOptions);
+        }
         return;
       }
 
@@ -133,37 +140,66 @@ const CheckoutPage: React.FC = () => {
           poster: (eventData as any).coverImage || (eventData as any).eventImage || eventData.imageUrl,
         };
 
-        setEventInfo(mappedEventInfo);
+        // ✅ FIXED: Chỉ set eventInfo nếu chưa có từ location.state
+        if (!hasEventInfoFromState) {
+          setEventInfo(mappedEventInfo);
+        }
 
-        // Map ticket types từ backend
+        // ✅ FIXED: LUÔN map ticket types từ backend API (đảm bảo đúng với organizer tạo)
+        // QUAN TRỌNG: Không dùng ticketOptions từ location.state, phải fetch từ API
         if ((eventData as any).ticketTypes && Array.isArray((eventData as any).ticketTypes) && (eventData as any).ticketTypes.length > 0) {
-          const mappedTicketTypes: AvailableTicketType[] = (eventData as any).ticketTypes.map((ticketType: any, index: number) => ({
-            name: ticketType.name || `VÉ LOẠI ${index + 1}`,
-            price: ticketType.price || 0,
-            availableQuantity: ticketType.quantity || 0,
-            maxPerPerson: ticketType.maxPerPerson || 4,
-            backendIndex: index,
-          }));
+          const mappedTicketTypes: AvailableTicketType[] = (eventData as any).ticketTypes.map((ticketType: any, index: number) => {
+            // Backend ticketTypes structure: { name, price, quantity, description?, image? }
+            // backendIndex phải là index trong array (0, 1, 2...) để khớp với backend
+            return {
+              name: ticketType.name || `VÉ LOẠI ${index + 1}`,
+              price: typeof ticketType.price === 'number' ? ticketType.price : 0,
+              availableQuantity: typeof ticketType.quantity === 'number' ? ticketType.quantity : 0,
+              maxPerPerson: typeof ticketType.maxPerPerson === 'number' ? ticketType.maxPerPerson : 4,
+              backendIndex: index, // ✅ QUAN TRỌNG: index này phải khớp với backend
+            };
+          });
 
           console.log('🎟️ [CheckoutPage] Mapped ticket types from API:', mappedTicketTypes);
+          console.log('🎟️ [CheckoutPage] Ticket types count:', mappedTicketTypes.length);
+          console.log('🎟️ [CheckoutPage] Raw ticket types from backend:', (eventData as any).ticketTypes);
+          
+          // ✅ FIXED: Luôn set ticket types từ API (đảm bảo đúng với backend)
+          // QUAN TRỌNG: Ghi đè ticketOptions từ location.state bằng dữ liệu từ API
           setAvailableTicketTypes(mappedTicketTypes);
+          
+          console.log('✅ [CheckoutPage] Ticket types set from API - will override location.state if any');
 
-          // Set ticket info mặc định từ ticket type đầu tiên
+          // Set ticket info mặc định từ ticket type đầu tiên nếu chưa có từ location.state
           if (mappedTicketTypes.length > 0 && !location.state?.ticketInfo) {
+            const firstTicketType = mappedTicketTypes[0];
             setTicketInfo({
-              type: mappedTicketTypes[0].name,
-              price: mappedTicketTypes[0].price,
+              type: firstTicketType.name,
+              price: firstTicketType.price,
               quantity: 1,
             });
+            console.log('🎟️ [CheckoutPage] Set default ticket info:', {
+              type: firstTicketType.name,
+              price: firstTicketType.price,
+              backendIndex: firstTicketType.backendIndex
+            });
           }
+        } else {
+          console.warn('⚠️ [CheckoutPage] No ticket types found in event data');
         }
       } catch (error: any) {
         console.error('❌ [CheckoutPage] Error fetching event data:', error);
         setEventError(error.message || 'Không thể tải thông tin sự kiện');
         
         // Fallback: sử dụng location.state nếu có
-        if (location.state?.eventInfo) {
-          setEventInfo(location.state.eventInfo);
+    if (location.state?.eventInfo) {
+      setEventInfo(location.state.eventInfo);
+        }
+        
+        // ✅ FIXED: Fallback ticketOptions từ location.state nếu API fail
+        if (location.state?.ticketOptions && Array.isArray(location.state.ticketOptions) && location.state.ticketOptions.length > 0) {
+          console.log('🎟️ [CheckoutPage] Using ticketOptions from location.state as fallback');
+          setAvailableTicketTypes(location.state.ticketOptions);
         }
       } finally {
         setIsLoadingEvent(false);
@@ -173,29 +209,81 @@ const CheckoutPage: React.FC = () => {
     fetchEventData();
   }, [id, location.state]);
 
-  // Lấy thông tin vé từ location state (nếu có, ưu tiên hơn API)
+  // ✅ FIXED: Sử dụng ticketOptions từ location.state nếu có (tạm thời trong khi chờ API)
   useEffect(() => {
+    // Nếu chưa có ticket types từ API nhưng có từ location.state, dùng tạm thời
+    if (availableTicketTypes.length === 0 && location.state?.ticketOptions && Array.isArray(location.state.ticketOptions)) {
+      console.log('🎟️ [CheckoutPage] Using ticketOptions from location.state (temporary, waiting for API)');
+      setAvailableTicketTypes(location.state.ticketOptions);
+    }
+  }, [location.state]);
+
+  // ✅ FIXED: Lấy thông tin vé từ location state và đảm bảo khớp với ticket types từ API
+  // QUAN TRỌNG: Ưu tiên sử dụng ticketTypeIndex từ location.state (chính xác từ EventDetailsPage)
+  useEffect(() => {
+    // Chỉ xử lý khi đã có availableTicketTypes (từ API hoặc location.state)
+    if (availableTicketTypes.length === 0) {
+      return;
+    }
+
     if (location.state && (location.state as any).ticketInfo) {
       const incomingTicketInfo = (location.state as any).ticketInfo as TicketInfo;
-      console.log("🎟️ [CheckoutPage] Found ticketInfo in location state:", incomingTicketInfo);
+      const incomingTicketTypeIndex = (location.state as any).ticketTypeIndex; // Index từ EventDetailsPage
+      
+      console.log("🎟️ [CheckoutPage] Found ticketInfo in location state:", {
+        ticketInfo: incomingTicketInfo,
+        ticketTypeIndex: incomingTicketTypeIndex
+      });
 
-      const sourceTicketTypes = (location.state as any)?.ticketOptions || availableTicketTypes;
-
-      const ticketTypeExists = sourceTicketTypes.some(
+      // ✅ FIXED: Ưu tiên sử dụng ticketTypeIndex từ location.state (chính xác từ EventDetailsPage)
+      let matchedTicketType: AvailableTicketType | undefined;
+      
+      if (typeof incomingTicketTypeIndex === "number" && incomingTicketTypeIndex >= 0 && incomingTicketTypeIndex < availableTicketTypes.length) {
+        // Sử dụng ticketTypeIndex trực tiếp từ location.state
+        matchedTicketType = availableTicketTypes[incomingTicketTypeIndex];
+        console.log("✅ [CheckoutPage] Using ticketTypeIndex from location.state:", {
+          index: incomingTicketTypeIndex,
+          name: matchedTicketType.name,
+          price: matchedTicketType.price,
+          backendIndex: matchedTicketType.backendIndex
+        });
+      } else {
+        // Fallback: Tìm theo name nếu không có ticketTypeIndex
+        matchedTicketType = availableTicketTypes.find(
         (t: AvailableTicketType) => t.name === incomingTicketInfo.type
       );
+        console.log("⚠️ [CheckoutPage] No ticketTypeIndex, matching by name:", {
+          searchedName: incomingTicketInfo.type,
+          found: !!matchedTicketType
+        });
+      }
 
-      if (ticketTypeExists) {
-        console.log("✅ [CheckoutPage] Ticket type exists, setting ticket info");
-        setTicketInfo(incomingTicketInfo);
-      } else if (sourceTicketTypes.length > 0) {
-        const fallback = sourceTicketTypes[0];
+      if (matchedTicketType) {
+        console.log("✅ [CheckoutPage] Ticket type matched:", {
+          name: matchedTicketType.name,
+          price: matchedTicketType.price,
+          backendIndex: matchedTicketType.backendIndex,
+          incomingPrice: incomingTicketInfo.price
+        });
+        
+        // ✅ FIXED: Sử dụng giá từ API (đảm bảo đúng với backend) thay vì giá từ location.state
+        setTicketInfo({
+          type: matchedTicketType.name,
+          price: matchedTicketType.price, // Dùng giá từ API, không dùng incomingTicketInfo.price
+          quantity: incomingTicketInfo.quantity || 1,
+        });
+      } else {
+        console.warn("⚠️ [CheckoutPage] Ticket type not found, using first available");
+        // Fallback: dùng ticket type đầu tiên từ API
+        if (availableTicketTypes.length > 0) {
+          const fallback = availableTicketTypes[0];
         setTicketInfo({
           type: fallback.name,
           price: fallback.price,
           quantity: incomingTicketInfo.quantity || 1,
         });
       }
+    }
     }
   }, [location.state, availableTicketTypes]);
 
@@ -442,12 +530,50 @@ const CheckoutPage: React.FC = () => {
     // Tính tổng tiền dự kiến (frontend)
     const totalAmount = ticketInfo.price * ticketInfo.quantity;
 
-    // Xác định ticketTypeIndex tương ứng trên backend
-    const selectedType = availableTicketTypes.find((t) => t.name === ticketInfo.type);
-    const ticketTypeIndex =
-      (selectedType && typeof selectedType.backendIndex === "number"
+    // ✅ FIXED: Xác định ticketTypeIndex tương ứng trên backend
+    // QUAN TRỌNG: Tìm ticket type theo name và lấy backendIndex (phải khớp với index trong array ticketTypes của backend)
+    const selectedType = availableTicketTypes.find((t) => {
+      // So sánh name (case-insensitive và trim whitespace)
+      const tName = (t.name || '').trim().toLowerCase();
+      const ticketName = (ticketInfo.type || '').trim().toLowerCase();
+      return tName === ticketName;
+    });
+    
+    if (!selectedType) {
+      console.error('❌ [CheckoutPage] Ticket type not found:', {
+        searchedName: ticketInfo.type,
+        availableTypes: availableTicketTypes.map(t => t.name)
+      });
+      throw new Error(`Loại vé "${ticketInfo.type}" không tồn tại. Vui lòng chọn lại.`);
+    }
+
+    const ticketTypeIndex = typeof selectedType.backendIndex === "number" 
         ? selectedType.backendIndex
-        : 0);
+      : 0;
+
+    // ✅ VALIDATION: Đảm bảo ticketTypeIndex hợp lệ
+    if (ticketTypeIndex < 0 || ticketTypeIndex >= availableTicketTypes.length) {
+      console.error('❌ [CheckoutPage] Invalid ticketTypeIndex:', {
+        ticketTypeIndex,
+        availableTypesCount: availableTicketTypes.length,
+        selectedType
+      });
+      throw new Error(`Chỉ số loại vé không hợp lệ. Vui lòng thử lại.`);
+    }
+
+    console.log('🎫 [CheckoutPage] Payment - Selected ticket type:', {
+      name: selectedType.name,
+      price: selectedType.price,
+      backendIndex: ticketTypeIndex,
+      quantity: ticketInfo.quantity,
+      totalAmount: ticketInfo.price * ticketInfo.quantity,
+      // Debug: Hiển thị tất cả ticket types để verify
+      allTicketTypes: availableTicketTypes.map(t => ({
+        name: t.name,
+        price: t.price,
+        backendIndex: t.backendIndex
+      }))
+    });
 
     setIsPaying(true);
     try {
@@ -810,17 +936,33 @@ const CheckoutPage: React.FC = () => {
                           className="ticket-type-dropdown"
                           value={ticketInfo.type}
                           onChange={(e) => {
-                            const selected = availableTicketTypes.find(t => t.name === e.target.value);
+                            const selected = availableTicketTypes.find(t => {
+                              // So sánh name (case-insensitive và trim)
+                              const tName = (t.name || '').trim().toLowerCase();
+                              const selectedName = (e.target.value || '').trim().toLowerCase();
+                              return tName === selectedName;
+                            });
                             if (selected) {
+                              console.log('🎟️ [CheckoutPage] User selected ticket type:', {
+                                name: selected.name,
+                                price: selected.price,
+                                backendIndex: selected.backendIndex
+                              });
                               handleTicketTypeChange(selected);
+                            } else {
+                              console.error('❌ [CheckoutPage] Selected ticket type not found:', e.target.value);
                             }
                           }}
                         >
-                          {availableTicketTypes.map((ticketType) => (
+                          {availableTicketTypes.length > 0 ? (
+                            availableTicketTypes.map((ticketType) => (
                             <option key={ticketType.name} value={ticketType.name}>
                               {ticketType.name} - {ticketType.price.toLocaleString("vi-VN")} ₫
                             </option>
-                          ))}
+                            ))
+                          ) : (
+                            <option value="">Đang tải loại vé...</option>
+                          )}
                         </select>
                       </div>
                       <div className="type-info-wrapper">
