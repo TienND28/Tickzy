@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus, Eye, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Eye, Pencil, Trash2, Ban, Check } from 'lucide-react';
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
 import venueService, { Venue, CreateVenueData, UpdateVenueData } from '../../../services/venueService';
 import locationService, { Province, District, Ward } from '../../../services/locationService';
 import './VenueManagement.scss';
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 8;
 type FormErrors = Partial<Record<
   'name' | 'province' | 'district' | 'ward' | 'street' | 'mapUrl' | 'lat' | 'lng',
   string
@@ -492,8 +492,20 @@ const VenueManagement: React.FC = () => {
   };
 
   const pageStart = paginationInfo.total === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
-  const pageEnd = Math.min(paginationInfo.total, currentPage * PAGE_SIZE);
+  const pageEnd = paginationInfo.total === 0 ? 0 : Math.min(paginationInfo.total, currentPage * PAGE_SIZE);
   const totalPages = Math.max(1, paginationInfo.totalPages || 1);
+
+  const goToPreviousPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage((prev) => prev - 1);
+    }
+  };
+
+  const goToNextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage((prev) => prev + 1);
+    }
+  };
 
   return (
     <div className={`venue-management ${isDarkMode ? 'dark-theme' : ''}`}>
@@ -678,7 +690,7 @@ const VenueManagement: React.FC = () => {
                             onClick={() => restoreVenue(venue._id || venue.id || '')}
                             title="Khôi phục"
                           >
-                            ♻️
+                            <Check className="btn-icon" size={14} />
                           </button>
                         ) : (
                           <button 
@@ -686,7 +698,7 @@ const VenueManagement: React.FC = () => {
                             onClick={() => deleteVenue(venue._id || venue.id || '')}
                             title="Xóa"
                           >
-                            <Trash2 className="btn-icon" size={14} />
+                            <Ban className="btn-icon" size={14} />
                           </button>
                         )}
                       </div>
@@ -707,24 +719,28 @@ const VenueManagement: React.FC = () => {
         </div>
       )}
 
-      {!loading && paginationInfo.totalPages > 1 && (
-        <div className="pagination">
-          <button 
-            className="btn btn-secondary"
-            onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+      {paginationInfo.total > 0 && (
+        <div className="pagination-controls">
+          <button
+            className="pagination-btn"
+            onClick={goToPreviousPage}
             disabled={currentPage === 1}
           >
-            ‹ Trước
+            ← Trước
           </button>
-          <span className="page-info">
-            Trang {currentPage} / {totalPages} ({paginationInfo.total} địa điểm)
-          </span>
-          <button 
-            className="btn btn-secondary"
-            onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+          <div className="pagination-info">
+            <span>Trang {currentPage} / {totalPages}</span>
+            <span className="divider">•</span>
+            <span>
+              Hiển thị {pageStart}-{pageEnd} / {paginationInfo.total} địa điểm
+            </span>
+          </div>
+          <button
+            className="pagination-btn"
+            onClick={goToNextPage}
             disabled={currentPage === totalPages}
           >
-            Sau ›
+            Tiếp →
           </button>
         </div>
       )}

@@ -22,6 +22,19 @@
   }
 }
 
+@keyframes glow-blue {
+  from {
+    text-shadow: 
+      0 0 1px #3b82f6,
+      0 0 3px #3b82f6;
+  }
+  to {
+    text-shadow: 
+      0 0 2px #3b82f6,
+      0 0 6px #3b82f6;
+  }
+}
+
 .event-management {
   padding: 0; // Đồng bộ với trang quản lý thông báo
   background: #ffffff;
@@ -55,10 +68,7 @@
     left: 0;
     right: 0;
     bottom: 0;
-    background: 
-      radial-gradient(circle at 20% 80%, rgba(139, 92, 246, 0.05) 0%, transparent 50%),
-      radial-gradient(circle at 80% 20%, rgba(236, 72, 153, 0.05) 0%, transparent 50%),
-      radial-gradient(circle at 40% 40%, rgba(59, 130, 246, 0.05) 0%, transparent 50%);
+    background: transparent; /* bỏ gradient màu hồng/tím */
     pointer-events: none;
     z-index: 0;
   }
@@ -70,38 +80,36 @@
 
   .filters-section {
     display: flex;
-    flex-direction: column;
-    gap: 20px;
-    margin-bottom: 20px;
-    padding: 20px;
+    gap: 12px;
+    margin-bottom: 12px;
     background: white;
-    border-radius: 12px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    border: none;
 
     .filters-row {
       display: flex;
-      gap: 20px;
+      gap: 12px;
       align-items: center;
+      width: 100%;
 
       .search-box {
         position: relative;
-        max-width: 300px;
-        flex-shrink: 0;
+        flex: 1; /* kéo dài search box */
+        min-width: 0;
 
         .search-input {
           width: 100%;
           padding: 12px 16px 12px 40px;
           border: 1px solid #d1d5db;
-          border-radius: 8px;
+          border-radius: 999px; /* bo tròn */
           font-size: 14px;
-          background: #f9fafb;
+          background: #ffffff; /* màu trắng */
 
           &:focus {
             outline: none;
             border-color: #000000;
             box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.1);
-            background: white;
+            background: #ffffff; /* giữ màu trắng khi focus */
           }
         }
 
@@ -125,55 +133,68 @@
 
       .filter-group {
         display: flex;
-        gap: 12px;
+        gap: 12px; /* giảm gap để gần nhau hơn */
         align-items: center;
-        flex: 1;
+        flex-shrink: 0;
 
         .filter-select {
-          padding: 12px 16px;
+          padding: 9px 40px 9px 14px; /* thêm padding-right để mũi tên gần chữ hơn */
           border: 1px solid #d1d5db;
-          border-radius: 8px;
-          font-size: 14px;
-          background: #f9fafb;
+          border-radius: 999px; /* bo tròn */
+          font-size: 13px;
+          font-weight: 600; /* bolder text */
+          background: #ffffff; /* màu trắng */
           cursor: pointer;
+          appearance: none; /* bỏ mũi tên mặc định */
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23000000' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+          background-repeat: no-repeat;
+          background-position: right 16px center; /* đặt mũi tên gần chữ hơn */
+          background-size: 12px;
 
           &:focus {
             outline: none;
             border-color: #000000;
             box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.1);
-            background: white;
+            background-color: #ffffff; /* giữ màu trắng khi focus */
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23000000' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+            background-size: 12px;
           }
         }
 
         .status-filter-buttons {
           display: flex;
           gap: 8px;
-          margin-left: auto;
+          flex-shrink: 0; /* không co lại */
 
           .status-btn {
             padding: 10px 20px;
             border: 1px solid #d1d5db;
-            border-radius: 8px;
+            border-radius: 999px; /* bo tròn */
             font-size: 14px;
             font-weight: 500;
-            background: white;
-            color: #6b7280;
+            background: #ffffff; /* màu trắng */
+            color: #000000; /* chữ đen */
             cursor: pointer;
             transition: all 0.2s ease;
+            white-space: nowrap; /* không xuống dòng */
 
             &:hover {
-              background: #f9fafb;
-              border-color: #9ca3af;
+              background: #000000; /* màu đen khi hover */
+              color: #ffffff; /* chữ trắng khi hover */
+              border-color: #000000;
             }
 
             &.active {
-              background: #000000;
-              color: white;
+              background: #000000; /* màu đen khi active */
+              color: #ffffff; /* chữ trắng khi active */
               border-color: #000000;
               box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 
               &:hover {
-                background: #1a1a1a;
+                background: #1a1a1a; /* đen đậm hơn khi hover */
+                color: #ffffff;
               }
             }
           }
@@ -190,35 +211,37 @@
         display: flex;
         gap: 8px;
         padding: 8px 12px;
-        background: #f9fafb;
+        background: #ffffff; /* màu trắng */
         border-radius: 8px;
         border: 1px solid #e5e7eb;
 
         .timeline-status-btn {
           padding: 8px 16px;
           border: 1px solid #d1d5db;
-          border-radius: 6px;
+          border-radius: 999px; /* bo tròn */
           font-size: 13px;
           font-weight: 500;
-          background: white;
-          color: #6b7280;
+          background: #ffffff; /* màu trắng */
+          color: #000000; /* chữ đen */
           cursor: pointer;
           transition: all 0.2s ease;
 
           &:hover {
-            background: #f3f4f6;
-            border-color: #9ca3af;
+            background: #000000; /* màu đen khi hover */
+            color: #ffffff; /* chữ trắng khi hover */
+            border-color: #000000;
           }
 
           &.active {
-            background: #3b82f6;
-            color: white;
-            border-color: #3b82f6;
-            box-shadow: 0 1px 3px rgba(59, 130, 246, 0.3);
+            background: #000000; /* màu đen khi active */
+            color: #ffffff; /* chữ trắng khi active */
+            border-color: #000000;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 
             &:hover {
-              background: #2563eb;
-              border-color: #2563eb;
+              background: #1a1a1a; /* đen đậm hơn khi hover */
+              color: #ffffff;
+              border-color: #1a1a1a;
             }
           }
         }
@@ -232,7 +255,7 @@
     align-items: center;
     margin-bottom: 20px;
     padding: 16px 20px;
-    background: #f3f4f6;
+    background: #ffffff; /* màu trắng */
     border-radius: 8px;
     border: 1px solid #e5e7eb;
 
@@ -293,11 +316,11 @@
   .events-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-    gap: 24px;
+    gap: 11px; /* khoảng cách giống trang quản lý thông báo */
     padding: 0 8px;
 
     .event-card {
-      background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+      background: #ffffff; /* màu trắng */
       border-radius: 20px;
       box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
       border: 1px solid rgba(255, 255, 255, 0.8);
@@ -307,7 +330,7 @@
       position: relative;
       cursor: pointer;
       animation: fadeInUp 0.6s ease-out;
-      max-width: 350px;
+      max-width: 320px; /* giảm từ 350px */
       
       * {
         border-radius: inherit;
@@ -327,18 +350,18 @@
         left: 0;
         right: 0;
         height: 4px;
-        background: linear-gradient(90deg, #8B5CF6 0%, #EC4899 50%, #3B82F6 100%);
+        background: transparent; /* bỏ gradient màu hồng/tím */
         opacity: 0;
         transition: opacity 0.3s ease;
       }
 
       &:hover {
-        box-shadow: 0 16px 48px rgba(139, 92, 246, 0.15);
-        transform: translateY(-8px) scale(1.02);
-        border-color: rgba(139, 92, 246, 0.3);
+        box-shadow: 0 16px 48px rgba(0, 0, 0, 0.1); /* bỏ màu hồng */
+        /* bỏ transform để không có hiệu ứng nhảy */
+        border-color: #e5e7eb; /* bỏ màu hồng */
         
         &::before {
-          opacity: 1;
+          opacity: 0; /* không hiển thị */
         }
       }
 
@@ -347,7 +370,7 @@
         justify-content: space-between;
         align-items: center;
         padding: 16px 20px;
-        background: #f9fafb;
+        background: #ffffff; /* màu trắng */
         border-bottom: 1px solid #e5e7eb;
 
         .card-checkbox {
@@ -401,10 +424,10 @@
       }
 
       .card-image {
-        height: 220px;
+        height: 160px; /* giảm từ 220px để thấy hết thẻ và nút */
         overflow: hidden;
         position: relative;
-        background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+        background: #ffffff; /* màu trắng */
         border-radius: 12px;
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
         transition: all 0.3s ease;
@@ -418,12 +441,9 @@
           width: 100%;
           height: 100%;
           object-fit: cover;
+          object-position: center; /* hiển thị ảnh ở giữa */
           border-radius: 12px;
-          transition: transform 0.3s ease;
-
-          &:hover {
-            transform: scale(1.05);
-          }
+          /* bỏ transition và hover để không có hiệu ứng phóng to */
         }
 
         .image-placeholder {
@@ -480,8 +500,8 @@
       }
 
       .card-content {
-        padding: 28px;
-        background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+        padding: 20px; /* giảm từ 28px để thẻ nhỏ gọn hơn */
+        background: #ffffff; /* màu trắng */
 
         .card-badges {
           display: flex;
@@ -636,7 +656,7 @@
           align-items: center;
           margin-bottom: 16px;
           padding: 16px;
-          background: #f9fafb;
+          background: #ffffff; /* màu trắng */
           border-radius: 8px;
 
           .price-info {
@@ -765,7 +785,7 @@
     justify-content: space-between;
     align-items: center;
     padding: 16px 20px;
-    background: #f9fafb;
+    background: #ffffff; /* màu trắng */
     border-bottom: none;
     h3 { margin: 0; font-size: 18px; }
     .close { 
@@ -816,7 +836,7 @@
     padding: 10px 12px; 
     border: 1px solid #d1d5db; 
     border-radius: 8px; 
-    background: #f9fafb;
+    background: #ffffff; /* màu trắng */
     font-size: 14px;
     transition: all 0.2s ease;
     
@@ -824,7 +844,7 @@
       outline: none;
       border-color: #000000;
       box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-      background: white;
+      background: #ffffff; /* giữ màu trắng khi focus */
     }
   }
   .form-row { 
@@ -2490,7 +2510,7 @@
   .form-group {
     .status-selector {
       .form-select {
-        background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+        background: #ffffff; /* màu trắng */
         border: 2px solid #e2e8f0;
         border-radius: 16px;
         padding: 16px 20px;
@@ -2656,23 +2676,27 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 20px; /* padding để modal không sát mép */
+  overflow: hidden; /* bỏ scroll ở overlay */
   z-index: 1000;
   animation: fadeIn 0.3s ease;
 }
 
 .event-detail-modal {
-  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+  background: #ffffff; /* màu trắng */
   border-radius: 24px;
   box-shadow: 0 32px 64px rgba(0, 0, 0, 0.3);
   max-width: 800px;
   width: 95%;
-  max-height: 90vh;
-  overflow: hidden;
+  max-height: calc(100vh - 40px); /* tính toán với padding overlay */
+  overflow: visible; /* đổi từ hidden để modal có thể hiển thị đầy đủ */
+  display: flex;
+  flex-direction: column; /* để modal có thể flex */
   animation: modalSlideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 
   .event-detail-header {
     background: #000000;
-    padding: 32px;
+    padding: 20px 32px; /* giảm padding top/bottom */
     color: white;
     position: relative;
     overflow: hidden;
@@ -2693,14 +2717,14 @@
       z-index: 2;
 
       h3 {
-        font-size: 28px;
+        font-size: 24px; /* giảm từ 28px */
         font-weight: 700;
-        margin: 0 0 8px 0;
+        margin: 0 0 4px 0; /* giảm margin-bottom */
         text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
       }
 
       p {
-        font-size: 18px;
+        font-size: 16px; /* giảm từ 18px */
         margin: 0;
         opacity: 0.9;
         font-weight: 500;
@@ -2709,24 +2733,29 @@
 
     .close {
       position: absolute;
-      top: 24px;
-      right: 24px;
-      width: 40px;
-      height: 40px;
+      top: 16px; /* giảm từ 24px */
+      right: 16px; /* giảm từ 24px */
+      width: 36px; /* giảm từ 40px */
+      height: 36px; /* giảm từ 40px */
       border: none;
-      background: rgba(255, 255, 255, 0.2);
+      background: #6b7280; /* màu xám */
       border-radius: 12px;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 18px;
-      color: white;
+      color: #ffffff; /* icon màu trắng */
       z-index: 2;
       transition: all 0.3s ease;
 
+      svg {
+        stroke: #ffffff; /* icon màu trắng */
+        color: #ffffff;
+      }
+
       &:hover {
-        background: rgba(255, 255, 255, 0.3);
+        background: #4b5563; /* xám đậm hơn khi hover */
         transform: scale(1.1) rotate(90deg);
       }
     }
@@ -2734,8 +2763,9 @@
 
   .event-detail-body {
     padding: 32px;
-    max-height: 60vh;
-    overflow-y: auto;
+    flex: 1; /* chiếm không gian còn lại */
+    overflow-y: auto; /* scroll bên trong body */
+    min-height: 0; /* cho phép flex shrink */
 
     &::-webkit-scrollbar {
       width: 6px;
@@ -2756,7 +2786,7 @@
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 32px;
-        margin-bottom: 32px;
+        margin-bottom: 0px; /* bỏ margin để mô tả gần ảnh nhất */
 
         .detail-image {
           img {
@@ -2850,9 +2880,17 @@
               }
 
               &.upcoming {
-                background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
-                color: #1e40af;
-                border: 1px solid #3b82f6;
+                background: none;
+                color: #3b82f6; /* màu xanh nước biển */
+                border: none;
+                padding: 0;
+                border-radius: 0;
+                font-size: 14px;
+                font-weight: 900;
+                text-shadow: 
+                  0 0 1px #3b82f6,
+                  0 0 3px #3b82f6;
+                animation: glow-blue 4s ease-in-out infinite alternate;
               }
 
               &.cancelled {
@@ -2866,6 +2904,7 @@
       }
 
       .detail-description {
+        margin-top: -24px; /* di chuyển lên trên xíu nữa */
         margin-bottom: 24px;
 
         h4 {
@@ -3021,6 +3060,51 @@
 
 
 // Events Section
+// Pagination Controls
+.pagination-controls {
+  margin: 12px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+  .pagination-info {
+    font-size: 12px;
+    color: #4b5563;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    .divider {
+      color: #d1d5db;
+      font-size: 18px;
+    }
+  }
+
+  .pagination-btn {
+    border: none;
+    border-radius: 6px;
+    background: linear-gradient(100deg, #242442, #141515d2);
+    color: white;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.25);
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+  }
+}
+
 .events-section {
   margin-top: 24px;
   padding: 0 8px;
@@ -3087,21 +3171,21 @@
   }
 }
 
-// Approval Actions
-.approval-actions {
+// Approval Actions - bỏ div bên ngoài, chỉnh nút trực tiếp trong card-footer
+.event-card .card-footer {
   display: flex;
   gap: 12px;
-  margin-bottom: 16px;
-  padding: 16px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
-  border: 1px solid #e2e8f0;
+  padding: 12px 20px; /* giảm từ 16px để thẻ nhỏ gọn hơn */
+  background: #ffffff; /* màu trắng */
+  border-top: 1px solid #e5e7eb;
+  border-radius: 0 0 20px 20px; /* phần trên không bo góc, phần dưới bo góc */
 
   .btn {
     flex: 1;
+    min-width: 0; /* đảm bảo hai nút bằng size nhau */
     padding: 12px 20px;
     border: none;
-    border-radius: 10px;
+    border-radius: 999px; /* bo tròn */
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
@@ -3157,50 +3241,66 @@
     }
 
     &.btn-approve {
-      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-      color: white;
-      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25),
-                  0 2px 4px rgba(16, 185, 129, 0.15);
+      background: #dcfce7; /* xanh lá cây nhạt */
+      color: #15803d; /* chữ và icon màu xanh lá cây đậm */
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2),
+                  0 2px 4px rgba(16, 185, 129, 0.1); /* bóng bóng */
+
+      .btn-icon {
+        color: #15803d; /* icon màu xanh lá cây đậm */
+      }
+
+      svg {
+        fill: #15803d; /* icon màu xanh lá cây đậm */
+      }
 
       &:hover:not(:disabled) {
-        background: linear-gradient(135deg, #059669 0%, #047857 100%);
-        transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35),
-                    0 4px 8px rgba(16, 185, 129, 0.25);
+        background: #bbf7d0; /* xanh lá cây nhạt hơn khi hover */
+        color: #15803d;
+        box-shadow: 0 6px 20px rgba(16, 185, 129, 0.3),
+                    0 4px 8px rgba(16, 185, 129, 0.2); /* bóng bóng hơn khi hover */
       }
 
       &:active:not(:disabled) {
         transform: translateY(0);
-        box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+        box-shadow: 0 2px 8px rgba(16, 185, 129, 0.2);
       }
 
       &:focus {
-        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.3),
-                    0 4px 12px rgba(16, 185, 129, 0.25);
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2),
+                    0 4px 12px rgba(16, 185, 129, 0.2);
       }
     }
 
     &.btn-reject {
-      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-      color: white;
-      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25),
-                  0 2px 4px rgba(239, 68, 68, 0.15);
+      background: #fee2e2; /* đỏ nhạt */
+      color: #dc2626; /* chữ và icon màu đỏ đậm */
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2),
+                  0 2px 4px rgba(239, 68, 68, 0.1); /* bóng bóng */
+
+      .btn-icon {
+        color: #dc2626; /* icon màu đỏ đậm */
+      }
+
+      svg {
+        fill: #dc2626; /* icon màu đỏ đậm */
+      }
 
       &:hover:not(:disabled) {
-        background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
-        transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(239, 68, 68, 0.35),
-                    0 4px 8px rgba(239, 68, 68, 0.25);
+        background: #fecaca; /* đỏ nhạt hơn khi hover */
+        color: #dc2626;
+        box-shadow: 0 6px 20px rgba(239, 68, 68, 0.3),
+                    0 4px 8px rgba(239, 68, 68, 0.2); /* bóng bóng hơn khi hover */
       }
 
       &:active:not(:disabled) {
         transform: translateY(0);
-        box-shadow: 0 2px 8px rgba(239, 68, 68, 0.3);
+        box-shadow: 0 2px 8px rgba(239, 68, 68, 0.2);
       }
 
       &:focus {
-        box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.3),
-                    0 4px 12px rgba(239, 68, 68, 0.25);
+        box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2),
+                    0 4px 12px rgba(239, 68, 68, 0.2);
       }
     }
   }
@@ -3302,13 +3402,17 @@
 
 // Card Footer Updates
 .event-card .card-footer {
+  display: flex;
+  gap: 12px;
   padding: 16px 20px;
-  background: #f9fafb;
+  background: #ffffff; /* màu trắng */
   border-top: 1px solid #e5e7eb;
+  border-radius: 0 0 20px 20px; /* phần trên không bo góc, phần dưới bo góc */
 
   .card-actions {
     display: flex;
     gap: 8px;
+    margin-left: auto; /* di chuyển nút xóa qua phía bên phải */
 
     .btn {
       flex: 1;
@@ -3336,6 +3440,10 @@
       &.btn-danger {
         background: #fee2e2;
         color: #dc2626;
+        border-radius: 999px; /* bo tròn */
+        padding: 10px 18px; /* tăng kích thước */
+        font-size: 14px; /* tăng font size */
+        flex: 0 0 auto; /* không chiếm toàn bộ không gian */
 
         &:hover {
           background: #fecaca;
@@ -3916,13 +4024,14 @@
 
 // Card Status Updates
 .event-card .card-status {
+  display: none !important; /* ẩn hoàn toàn badge status */
   position: absolute;
   top: 12px;
   right: 12px;
   z-index: 2;
 
   .status-badge {
-    display: inline-flex;
+    display: none !important; /* ẩn badge */
     align-items: center;
     justify-content: center;
     padding: 8px 16px;

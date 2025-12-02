@@ -86,7 +86,7 @@ const EventReviewListPage: React.FC = () => {
             <Star size={24} className="header-icon" />
           </div>
           <div className="header-text">
-            <h1 className="page-title">Đánh giá sự kiện</h1>
+            <h1 className="page-title">Quản lý đánh giá</h1>
             <p className="page-description">
               Chia sẻ ý kiến của bạn với nhà tổ chức để giúp họ cải thiện chất lượng sự kiện
             </p>

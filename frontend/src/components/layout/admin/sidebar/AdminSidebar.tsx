@@ -40,13 +40,6 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
       tooltip: 'Tạo và quản lý sự kiện, vé'
     },
     {
-      id: 'activity-logs',
-      title: 'Quản lý log',
-      icon: FileText,
-      path: '/admin/activity-logs',
-      tooltip: 'Xem hoạt động, đăng ký mới và API đã test'
-    },
-    {
       id: 'event-types',
       title: 'Loại Sự kiện',
       icon: Tag,
@@ -55,10 +48,24 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
     },
     {
       id: 'venues',
-      title: 'Địa điểm',
+      title: 'Quản lý địa điểm',
       icon: MapPin,
       path: '/admin/venues',
       tooltip: 'Quản lý địa điểm'
+    },
+    {
+      id: 'feedback',
+      title: 'Quản lý đánh giá',
+      icon: Star,
+      path: '/admin/feedback',
+      tooltip: 'Xem và quản lý đánh giá từ người dùng'
+    },
+    {
+      id: 'activity-logs',
+      title: 'Quản lý log',
+      icon: FileText,
+      path: '/admin/activity-logs',
+      tooltip: 'Xem hoạt động, đăng ký mới và API đã test'
     },
     {
       id: 'messages',
@@ -66,13 +73,6 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
       icon: MessageSquare,
       path: '/admin/messages',
       tooltip: 'Xem và quản lý tin nhắn'
-    },
-    {
-      id: 'feedback',
-      title: 'Đánh giá',
-      icon: Star,
-      path: '/admin/feedback',
-      tooltip: 'Xem và quản lý đánh giá từ người dùng'
     }
   ];
 
@@ -131,7 +131,6 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
           ) : (
             <ChevronLeft className="collapse-icon" size={16} />
           )}
-          {!collapsed && <span className="collapse-text">Thu gọn thanh bên</span>}
         </button>
       </div>
     </aside>

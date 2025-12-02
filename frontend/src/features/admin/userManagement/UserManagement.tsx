@@ -815,8 +815,8 @@ const UserManagement: React.FC = () => {
                   <span className="icon-user-plus">👤</span>
                 </div>
                 <div className="modal-title-content">
-                  <h3 style={{ color: '#111827' }}>{editingUser ? 'Cập nhật người dùng' : 'Thêm người dùng mới'}</h3>
-                  <p className="modal-subtitle" style={{ color: 'rgba(17,24,39,0.65)' }}>
+                  <h3>{editingUser ? 'Cập nhật người dùng' : 'Thêm người dùng mới'}</h3>
+                  <p className="modal-subtitle">
                     {editingUser ? 'Cập nhật thông tin người dùng' : 'Thêm người dùng mới vào hệ thống'}
                   </p>
                 </div>
@@ -971,9 +971,6 @@ const UserManagement: React.FC = () => {
             </div>
             <div className="modal-footer user-modal-footer">
               <div className="footer-actions">
-                <button className="btn btn-cancel" onClick={() => setShowAddModal(false)}>
-                  Hủy
-                </button>
                 <button className="btn btn-save" onClick={saveUser}>
                   {editingUser ? 'Lưu' : 'Tạo'}
                 </button>
@@ -1041,8 +1038,7 @@ const UserManagement: React.FC = () => {
                         Trạng thái:
                       </span>
                       <span 
-                        className="status-badge"
-                        style={{ backgroundColor: getStatusBadge(detailUser.status).color }}
+                        className={`status-badge ${detailUser.status === 'active' ? 'status-active' : 'status-banned'}`}
                       >
                         {getStatusBadge(detailUser.status).text}
                       </span>
@@ -1082,9 +1078,6 @@ const UserManagement: React.FC = () => {
             
             <div className="modal-footer user-detail-footer">
               <div className="footer-actions">
-                <button className="btn btn-secondary" onClick={() => setDetailUser(null)}>
-                  Đóng
-                </button>
                 <button className="btn btn-primary" onClick={() => { setDetailUser(null); openEdit(detailUser); }}>
                   Chỉnh sửa
                 </button>

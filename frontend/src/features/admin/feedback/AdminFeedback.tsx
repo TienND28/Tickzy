@@ -15,11 +15,8 @@ interface Review {
   replyStatus: 'replied' | 'pending';
 }
 
-const PAGE_SIZE = 10;
-
 const AdminFeedback: React.FC = () => {
   const [enlargedImage, setEnlargedImage] = useState<{ url: string; index: number; allImages: string[] } | null>(null);
-  const [currentPage, setCurrentPage] = useState(1);
   const [totalEvents, setTotalEvents] = useState<number>(0);
   
   const handleImageClick = (imageUrl: string, reviewImages: string[], imageIndex: number) => {
@@ -119,25 +116,6 @@ const AdminFeedback: React.FC = () => {
     }
   ]);
 
-  // Pagination
-  const totalReviews = reviews.length;
-  const totalPages = Math.max(1, Math.ceil(totalReviews / PAGE_SIZE));
-  const pageStart = totalReviews === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
-  const pageEnd = totalReviews === 0 ? 0 : Math.min(totalReviews, currentPage * PAGE_SIZE);
-  const paginatedReviews = reviews.slice(pageStart - 1, pageEnd);
-
-  const goToPreviousPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage((prev) => prev - 1);
-    }
-  };
-
-  const goToNextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage((prev) => prev + 1);
-    }
-  };
-
   return (
     <div className="admin-feedback-container">
       <AdminPageHeader 
@@ -186,7 +164,7 @@ const AdminFeedback: React.FC = () => {
         </div>
 
         <div className="reviews-list">
-          {paginatedReviews.map((review) => (
+          {reviews.map((review) => (
             <div key={review.id} className="review-item">
               <div className="user-avatar">
                 <img src={review.avatar} alt={review.user_name} />
@@ -229,30 +207,6 @@ const AdminFeedback: React.FC = () => {
             </div>
           ))}
         </div>
-
-        {totalReviews > 0 && (
-          <div className="pagination-controls">
-            <div className="pagination-info">
-              <span>Tổng: {totalReviews} — Trang {currentPage} / {totalPages}</span>
-            </div>
-            <div className="pagination-buttons">
-              <button
-                className="pagination-btn"
-                onClick={goToPreviousPage}
-                disabled={currentPage === 1}
-              >
-                Trước
-              </button>
-              <button
-                className="pagination-btn"
-                onClick={goToNextPage}
-                disabled={currentPage === totalPages}
-              >
-                Tiếp
-              </button>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Image Lightbox Modal */}

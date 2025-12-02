@@ -231,21 +231,34 @@ $danger: #EF4444;
           position: relative;
           .icon {
             position: absolute;
-            left: 10px;
+            left: 12px;
             top: 50%;
             transform: translateY(-50%);
-            color: $text-secondary;
-            font-size: 12px;
+            color: #000000;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
           }
           input {
-            padding: 6px 10px 6px 28px;
-            border: 1px solid $border-color;
-            border-radius: 6px;
-            font-size: 12px;
+            padding: 12px 16px 12px 40px; /* padding cho icon */
+            border: 1px solid #d1d5db;
+            border-radius: 999px; /* bo tròn */
+            font-size: 14px;
+            background: #ffffff; /* màu trắng */
             outline: none;
             width: 180px;
-            transition: border-color 0.2s;
-            &:focus { border-color: $primary-black; }
+            transition: all 0.2s;
+            
+            &:focus {
+              border-color: #000000;
+              box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.1);
+              background: #ffffff; /* giữ màu trắng khi focus */
+            }
+            
+            &::placeholder {
+              color: #9ca3af;
+            }
           }
         }
 
