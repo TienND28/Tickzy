@@ -292,6 +292,12 @@
       .menu-items {
         padding: 8px 0;
 
+        .menu-divider {
+          height: 1px;
+          background: #e5e7eb;
+          margin: 6px 0;
+        }
+
         .menu-item {
           display: flex;
           align-items: center;
@@ -319,7 +325,8 @@
           }
 
           .item-icon {
-            font-size: 14px;
+            flex-shrink: 0;
+            color: #000000;
 
             &.flag-icon {
               width: 24px;

@@ -119,15 +119,11 @@
             }
 
             .nav-icon {
-              font-size: 20px;
               display: flex;
               align-items: center;
               justify-content: center;
-              width: 24px;
-              height: 24px;
               flex-shrink: 0;
               color: white !important;
-              filter: brightness(0) invert(1);
             }
 
             .nav-text {
@@ -242,12 +238,11 @@
       }
 
       .collapse-icon {
-        font-size: 12px;
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 16px;
-        height: 16px;
+        flex-shrink: 0;
+        color: white;
       }
 
       .collapse-text {
@@ -293,10 +288,6 @@
         .nav-text { color: inherit; }
         .nav-icon { 
           color: white !important;
-          filter: brightness(0) invert(1);
-          font-size: 20px;
-          width: 24px;
-          height: 24px;
         }
       }
     }
@@ -333,7 +324,6 @@
     // Ensure icons remain white
     .nav-icon {
       color: white !important;
-      filter: brightness(0) invert(1) !important;
     }
   }
 }

@@ -5,7 +5,6 @@ import { Outlet, useLocation } from "react-router-dom";
 import "./Layout.scss";
 
 
-
 const Layout: React.FC = () => {
   const location = useLocation();
 
