@@ -1,11 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
 import adminService, { AdminEventType } from '../../../services/adminService';
 import './EventTypeManagement.scss';
 
 const EventTypeManagement: React.FC = () => {
-  const { t } = useTranslation();
   
   const [eventTypes, setEventTypes] = useState<AdminEventType[]>([]);
   const [loading, setLoading] = useState(true);
@@ -217,22 +215,22 @@ const EventTypeManagement: React.FC = () => {
       const newStatus = !type.isActive;
       
       if (newStatus) {
-        // Activate - Backend không có activate endpoint riêng
-        // UpdateEventTypeDto không hỗ trợ isActive field
-        // Service có thể update isActive trực tiếp nhưng DTO validation sẽ reject
-        console.log('📤 [EventTypeManagement] Attempting to activate event type:', type.id);
-        alert('Chức năng kích hoạt lại loại sự kiện chưa được hỗ trợ đầy đủ bởi backend. Vui lòng tạo loại sự kiện mới hoặc liên hệ admin.');
-        return;
+        // Activate
+        console.log('📤 [EventTypeManagement] Activating event type:', type.id);
+        await adminService.activateEventType(type.id);
+        // Reload event types
+        const types = await adminService.getAllEventTypes({ includeInactive: true });
+        setEventTypes(types);
+        alert(`Kích hoạt loại sự kiện "${type.name}" thành công!`);
       } else {
         // Deactivate
         console.log('📤 [EventTypeManagement] Deactivating event type:', type.id);
         await adminService.deactivateEventType(type.id);
+        // Reload event types
+        const types = await adminService.getAllEventTypes({ includeInactive: true });
+        setEventTypes(types);
+        alert(`Vô hiệu hóa loại sự kiện "${type.name}" thành công!`);
       }
-      
-      // Reload event types
-      const types = await adminService.getAllEventTypes({ includeInactive: true });
-      setEventTypes(types);
-      alert(`Vô hiệu hóa loại sự kiện thành công!`);
     } catch (error: any) {
       console.error('❌ [EventTypeManagement] Error toggling status:', error);
       const errorMessage = error.response?.data?.message || 
