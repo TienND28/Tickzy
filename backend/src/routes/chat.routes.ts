@@ -12,12 +12,12 @@ router.get("/conversations", ChatController.getConversations);
 
 // Messages
 router.post(
-  "/conversations/:conversationId/messages",
+  "/conversations/:id/messages",
   ChatController.sendMessage
 );
 
 router.get(
-  "/conversations/:conversationId/messages",
+  "/conversations/:id/messages",
   ChatController.getMessages
 );
 

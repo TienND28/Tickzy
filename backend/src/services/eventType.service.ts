@@ -27,7 +27,7 @@ export class EventTypeService {
 
   static async update(
     id: string,
-    data: Partial<{ name: string; description?: string }>
+    data: Partial<{ name: string; description?: string; isActive?: boolean }>
   ): Promise<IEventType | null> {
     return EventType.findByIdAndUpdate(id, data, { new: true });
   }
