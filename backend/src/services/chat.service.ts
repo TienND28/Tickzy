@@ -60,7 +60,15 @@ export const ChatService = {
       const otherUser = conv.members.find(
         (m: any) => m._id.toString() !== userId
       );
-      return { ...conv.toObject(), otherUser };
+
+      // Get unread count for current user
+      const unreadCount = conv.unreadCount?.get(userId) || 0;
+
+      return {
+        ...conv.toObject(),
+        otherUser,
+        unreadCount // Add unread count to response
+      };
     });
 
     if (filterByRole) {
@@ -89,6 +97,7 @@ export const ChatService = {
     const [messages, total] = await Promise.all([
       Message.find({ conversationId })
         .populate("sender", "name avatar email")
+        .populate("readBy", "name email") // Include who has read the message
         .sort({ createdAt: 1 })
         .skip(skip)
         .limit(limit),
@@ -123,10 +132,21 @@ export const ChatService = {
     const message = await Message.create({
       conversationId,
       sender: senderId,
-      text: text.trim()
+      text: text.trim(),
+      readBy: [senderId] // Sender has read their own message
     });
 
     conv.lastMessage = message._id as Types.ObjectId;
+
+    // Increment unread count for all members except sender
+    conv.members.forEach((memberId) => {
+      const memberIdStr = memberId.toString();
+      if (memberIdStr !== senderId) {
+        const currentCount = conv.unreadCount?.get(memberIdStr) || 0;
+        conv.unreadCount.set(memberIdStr, currentCount + 1);
+      }
+    });
+
     await conv.save();
 
     return message.populate("sender", "name avatar email");
@@ -139,5 +159,34 @@ export const ChatService = {
         path: "lastMessage",
         populate: { path: "sender", select: "name avatar email" }
       });
+  },
+
+  // ================================
+  // Mark messages as read
+  // ================================
+  async markAsRead(conversationId: string, userId: string) {
+    const conv = await Conversation.findById(conversationId);
+    if (!conv) throw new Error("Conversation not found");
+
+    if (!conv.members.some(m => m.toString() === userId)) {
+      throw new Error("Forbidden");
+    }
+
+    // Reset unread count for this user
+    conv.unreadCount.set(userId, 0);
+    await conv.save();
+
+    // Mark all unread messages as read
+    await Message.updateMany(
+      {
+        conversationId,
+        readBy: { $ne: userId }
+      },
+      {
+        $addToSet: { readBy: userId }
+      }
+    );
+
+    return { success: true, unreadCount: 0 };
   },
 };

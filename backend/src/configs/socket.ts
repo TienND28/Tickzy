@@ -133,6 +133,22 @@ export function initSocketIO(httpServer: HttpServer) {
         io.to(roomName).emit("message:new", messageWithConvId);
         console.log(`[Socket.IO] Emitted message:new to room: ${roomName}`);
 
+        // Get updated conversation to get unread counts
+        const updatedConv = await ChatService.getConversationById(conversationId);
+
+        // Emit unread count update to all members
+        updatedConv?.members.forEach((member: any) => {
+          const memberId = member._id.toString();
+          const unreadCount = updatedConv.unreadCount?.get(memberId) || 0;
+
+          io.to(memberId).emit("unread:update", {
+            conversationId,
+            unreadCount
+          });
+
+          console.log(`[Socket.IO] Emitted unread:update to user ${memberId}: ${unreadCount}`);
+        });
+
         cb?.({ status: "ok", message });
       } catch (err: any) {
         console.error('[Socket.IO] Error sending message:', err.message);
@@ -153,6 +169,45 @@ export function initSocketIO(httpServer: HttpServer) {
         });
       } catch (error: any) {
         console.error('[Socket.IO] Error handling typing:', error.message);
+      }
+    });
+
+    socket.on("mark_as_read", async ({ conversationId }, cb) => {
+      try {
+        if (!conversationId) {
+          return cb?.({ status: "error", message: "conversationId required" });
+        }
+
+        // Mark messages as read
+        const result = await ChatService.markAsRead(conversationId, userId);
+
+        // Get updated conversation
+        const updatedConv = await ChatService.getConversationById(conversationId);
+
+        // Emit unread count update to all members
+        updatedConv?.members.forEach((member: any) => {
+          const memberId = member._id.toString();
+          const unreadCount = updatedConv.unreadCount?.get(memberId) || 0;
+
+          io.to(memberId).emit("unread:update", {
+            conversationId,
+            unreadCount
+          });
+
+          console.log(`[Socket.IO] Emitted unread:update after mark_as_read to user ${memberId}: ${unreadCount}`);
+        });
+
+        // Also emit to conversation room that messages were read
+        const roomName = `conversation:${conversationId}`;
+        io.to(roomName).emit("messages:read", {
+          conversationId,
+          userId
+        });
+
+        cb?.({ status: "ok", ...result });
+      } catch (error: any) {
+        console.error('[Socket.IO] Error marking as read:', error.message);
+        cb?.({ status: "error", message: error.message });
       }
     });
 
