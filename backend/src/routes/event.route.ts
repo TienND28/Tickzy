@@ -2,6 +2,7 @@ import { Router } from "express";
 import { EventController } from "../controllers/event/event.controller";
 import { protectRoute } from "../middlewares/protectRoute";
 import { cloudinaryUpload } from "../middlewares/cloudinaryUpload";
+import { parseFormData } from "../middlewares/parseFormData";
 
 const router = Router();
 
@@ -27,6 +28,7 @@ router.post(
     ],
     "events"
   ),
+  parseFormData, // Parse FormData nested objects sau khi multer xử lý files
   EventController.create
 );
 

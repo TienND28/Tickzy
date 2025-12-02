@@ -1,8 +1,9 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useRole } from "../../hooks/useRole";
 import { useAppSelector } from "../../hooks/reduxHooks";
 import { useAuthModal } from "../../contexts/LoginModalContext";
+import eventService from "../../services/eventService";
 import "./EventDetailsPage.scss";
 
 // --- MOCK DATA (GIỮ NGUYÊN) ---
@@ -302,7 +303,8 @@ const defaultEventData = {
   poster: "https://images.unsplash.com/photo-1501281668745-f7f57e1463d9?w=1200&h=800&fit=crop",
   speakers: [],
   topics: [],
-  sponsors: []
+  sponsors: [],
+  ticketTypes: [],
 };
 
 // Interface cho comment
@@ -320,8 +322,101 @@ const EventDetailsPage: React.FC = () => {
   const navigate = useNavigate();
   const user = useAppSelector((state) => state.auth.user);
   const { openLoginModal } = useAuthModal();
- const { isOrganizer } = useRole();
-  const eventData = eventDetailsData[id || ""] || defaultEventData;
+  const { isOrganizer } = useRole();
+
+  const [apiEventData, setApiEventData] = useState<any | null>(null);
+  const [loadingEvent, setLoadingEvent] = useState<boolean>(false);
+  const [eventError, setEventError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchEvent = async () => {
+      if (!id) return;
+      try {
+        setLoadingEvent(true);
+        setEventError(null);
+        const event = await eventService.getEventById(id);
+
+        // Map dữ liệu backend -> view model hiện tại
+        const ticketTypesWithIndex =
+          Array.isArray((event as any).ticketTypes) && (event as any).ticketTypes.length > 0
+            ? (event as any).ticketTypes.map((t: any, index: number) => ({
+                ...t,
+                index,
+              }))
+            : [];
+
+        let minPrice: number | null = null;
+        if (ticketTypesWithIndex.length > 0) {
+          ticketTypesWithIndex.forEach((t: any) => {
+            if (typeof t.price === "number") {
+              if (minPrice === null || t.price < minPrice) {
+                minPrice = t.price;
+              }
+            }
+          });
+        }
+
+        const startTime = (event as any).startTime ? new Date((event as any).startTime) : null;
+        const endTime = (event as any).endTime ? new Date((event as any).endTime) : null;
+        const formattedDate =
+          startTime && endTime
+            ? `${startTime.toLocaleTimeString("vi-VN", {
+                hour: "2-digit",
+                minute: "2-digit",
+              })} - ${endTime.toLocaleTimeString("vi-VN", {
+                hour: "2-digit",
+                minute: "2-digit",
+              })}, ${startTime.toLocaleDateString("vi-VN")}`
+            : "09:00 - 18:00";
+
+        let locationName = "Địa điểm";
+        let address = "Địa chỉ sự kiện";
+        const evt: any = event as any;
+        if (evt.customVenue) {
+          const custom = evt.customVenue;
+          locationName = custom.street || locationName;
+          address = [
+            custom.street,
+            custom.ward,
+            custom.district,
+            custom.province,
+            custom.country,
+          ]
+            .filter(Boolean)
+            .join(", ");
+        } else if (typeof evt.venue === "object" && evt.venue) {
+          locationName = evt.venue.name || locationName;
+          address = evt.venue.address || address;
+        }
+
+        const mapped = {
+          ...defaultEventData,
+          title: (event as any).name || (event as any).title || defaultEventData.title,
+          date: formattedDate,
+          location: locationName,
+          address,
+          price: minPrice !== null ? String(minPrice) : defaultEventData.price,
+          currency: "₫",
+          poster:
+            (event as any).coverImage ||
+            (event as any).eventImage ||
+            defaultEventData.poster,
+          ticketTypes: ticketTypesWithIndex,
+        };
+
+        setApiEventData(mapped);
+      } catch (error: any) {
+        console.error("[EventDetailsPage] Failed to fetch event", error);
+        setEventError(error.message || "Không thể tải thông tin sự kiện");
+      } finally {
+        setLoadingEvent(false);
+      }
+    };
+
+    fetchEvent();
+  }, [id]);
+
+  const eventData = apiEventData || eventDetailsData[id || ""] || defaultEventData;
 
   // --- HELPER: Lấy avatar an toàn ---
   const getAvatarUrl = (currentUser: any) => {
@@ -345,6 +440,11 @@ const EventDetailsPage: React.FC = () => {
   const [newCommentContent, setNewCommentContent] = useState("");
   const [newRating, setNewRating] = useState(0); 
   const [hoverRating, setHoverRating] = useState(0); 
+
+  const selectedTicketType =
+    Array.isArray((eventData as any).ticketTypes) && (eventData as any).ticketTypes.length > 0
+      ? (eventData as any).ticketTypes[0]
+      : null;
 
   const handleSubmitComment = () => {
     // --- BẮT BUỘC ĐĂNG NHẬP MỚI ĐƯỢC COMMENT ---
@@ -397,10 +497,17 @@ const EventDetailsPage: React.FC = () => {
                     <div className="location-address">{eventData.address}</div>
                   </div>
                 </div>
-                    {!isOrganizer && (
+                {!isOrganizer && (
                   <div className="info-item price-info">
                     <div className="price-label">Giá từ</div>
-                    <div className="price-value">{eventData.price} {eventData.currency}</div>
+                    <div className="price-value">
+                      {(() => {
+                        if (selectedTicketType && typeof selectedTicketType.price === "number") {
+                          return `${selectedTicketType.price.toLocaleString("vi-VN")} ${eventData.currency}`;
+                        }
+                        return `${eventData.price} ${eventData.currency}`;
+                      })()}
+                    </div>
                     <span className="price-arrow">→</span>
                   </div>
                 )}
@@ -410,7 +517,32 @@ const EventDetailsPage: React.FC = () => {
                 <button 
                   className="buy-ticket-btn" 
                   onClick={() => {
-         
+                  const baseTicket =
+                    selectedTicketType && typeof selectedTicketType.price === "number"
+                      ? selectedTicketType
+                      : null;
+
+                  const priceNumber =
+                    baseTicket?.price ??
+                    (typeof eventData.price === "string" 
+                      ? parseInt(eventData.price.replace(/\./g, "").replace(/[^\d]/g, "")) || 300000
+                      : eventData.price || 300000);
+
+                  const ticketTypeIndex =
+                    baseTicket && typeof baseTicket.index === "number" ? baseTicket.index : 0;
+
+                  const ticketOptions =
+                    Array.isArray((eventData as any).ticketTypes) &&
+                    (eventData as any).ticketTypes.length > 0
+                      ? (eventData as any).ticketTypes.map((t: any) => ({
+                          name: t.name,
+                          price: t.price,
+                          availableQuantity: t.quantity,
+                          maxPerPerson: 4,
+                          backendIndex: typeof t.index === "number" ? t.index : 0,
+                        }))
+                      : undefined;
+
                   const ticketInfo = {
                     eventInfo: {
                       id: id || "",
@@ -421,12 +553,12 @@ const EventDetailsPage: React.FC = () => {
                       poster: eventData.poster
                     },
                     ticketInfo: {
-                      type: "VÉ TIÊU CHUẨN",
-                      price: typeof eventData.price === "string" 
-                        ? parseInt(eventData.price.replace(/\./g, "").replace(/[^\d]/g, "")) || 300000
-                        : eventData.price || 300000,
+                      type: baseTicket?.name || "VÉ TIÊU CHUẨN",
+                      price: priceNumber,
                       quantity: 1
-                    }
+                    },
+                    ticketTypeIndex,
+                    ticketOptions,
                   };
 
                   console.log('🎫 [EventDetailsPage] Buy ticket clicked, user:', !!user);

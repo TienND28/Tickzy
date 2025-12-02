@@ -1,13 +1,14 @@
 // Admin Page Header - Consistent styling for all admin pages
+// Đảm bảo tất cả header có cùng size, chiều cao, màu sắc
 .admin-page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.75rem;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid #e5e7eb;
-  min-height: 42px;
-  height: 42px;
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  margin-bottom: 0.75rem !important;
+  padding: 0.5rem 0 !important;
+  border-bottom: 1px solid #e5e7eb !important;
+  min-height: 42px !important;
+  height: 42px !important;
 
   .header-left {
     display: flex;
@@ -19,10 +20,11 @@
       align-items: center;
       gap: 0.375rem;
       padding: 0.5rem 0.875rem;
-      background: rgba(0, 0, 0, 0.05);
-      border: 1px solid rgba(0, 0, 0, 0.1);
+      background: rgba(0, 0, 0, 0.05) !important;
+      background-image: none !important;
+      border: 1px solid rgba(0, 0, 0, 0.1) !important;
       border-radius: 8px;
-      color: #333;
+      color: #333 !important;
       text-decoration: none;
       font-weight: 500;
       font-size: 0.8125rem;
@@ -30,32 +32,59 @@
       backdrop-filter: blur(10px);
       height: 32px;
       white-space: nowrap;
+      position: relative;
+
+      // Loại bỏ mọi gradient và pseudo-element
+      &::before,
+      &::after {
+        display: none !important;
+        background: none !important;
+        background-image: none !important;
+      }
 
       &:hover {
-        background: rgba(0, 0, 0, 0.1);
-        border-color: rgba(0, 0, 0, 0.2);
+        background: rgba(0, 0, 0, 0.1) !important;
+        background-image: none !important;
+        border-color: rgba(0, 0, 0, 0.2) !important;
+        color: #333 !important;
         transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
+      }
+
+      &:active,
+      &:focus,
+      &:focus-visible {
+        background: #000000 !important;
+        background-image: none !important;
+        border-color: #000000 !important;
+        color: #ffffff !important;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2) !important;
+        outline: none !important;
       }
 
       .back-icon {
         font-size: 0.9375rem;
+        color: inherit;
+      }
+
+      span {
+        color: inherit;
       }
     }
 
     .page-title-section {
       .page-title {
-        font-size: 1.75rem;
-        font-weight: 900;
-        background: linear-gradient(135deg, #000000 0%, #666666 50%, #000000 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-        margin: 0;
-        text-shadow: none;
-        letter-spacing: -0.5px;
-        line-height: 1.2;
-        filter: contrast(1.2);
+        font-size: 1.75rem !important;
+        font-weight: 900 !important;
+        background: linear-gradient(135deg, #000000 0%, #666666 50%, #000000 100%) !important;
+        -webkit-background-clip: text !important;
+        -webkit-text-fill-color: transparent !important;
+        background-clip: text !important;
+        margin: 0 !important;
+        text-shadow: none !important;
+        letter-spacing: -0.5px !important;
+        line-height: 1.2 !important;
+        filter: contrast(1.2) !important;
       }
 
       .page-subtitle {
@@ -257,8 +286,9 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 1rem;
-    padding: 1rem 0;
-    min-height: auto;
+    padding: 0.5rem 0 !important;
+    min-height: 42px !important;
+    height: auto !important; // Cho phép mở rộng khi cần
 
     .header-left {
       flex-direction: column;

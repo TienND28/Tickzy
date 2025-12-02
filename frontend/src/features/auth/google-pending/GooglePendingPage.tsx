@@ -269,4 +269,3 @@ const GooglePendingPage: React.FC = () => {
 };
 
 export default GooglePendingPage;
-

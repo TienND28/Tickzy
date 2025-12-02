@@ -137,21 +137,39 @@ const DiscoverPage: React.FC = () => {
         const eventsData = await eventService.getPublicEvents(params);
 
         if (eventsData && eventsData.length > 0) {
-            // Map data từ API
-            const mappedEvents = eventsData.map((e: any) => ({
-                id: e._id,
-                title: e.name || e.title,
-                subtitle: e.description ? e.description.substring(0, 50) + "..." : "",
-                date: e.startTime ? new Date(e.startTime).toLocaleDateString('vi-VN') : e.date || "Sắp tới",
-                time: "",
-                location: typeof e.venue === 'object' ? e.venue?.name : (e.venue || "Chưa cập nhật"),
-                price: "Xem chi tiết",
-                image: e.coverImage || e.imageUrl || "https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=600&q=80",
-                category: typeof e.eventType === 'object' ? e.eventType?.name : "Sự kiện",
-                categoryId: typeof e.eventType === 'object' ? (e.eventType?._id || e.eventType?.id) : "",
-                isHot: Math.random() < 0.2, // Fake
-                type: 'upcoming' // Tạm thời để chung là upcoming
-            }));
+            const mappedEvents = eventsData.map((e: any) => {
+                let minPrice: number | null = null;
+
+                if (Array.isArray(e.ticketTypes) && e.ticketTypes.length > 0) {
+                    e.ticketTypes.forEach((t: any) => {
+                        if (typeof t.price === "number") {
+                            if (minPrice === null || t.price < minPrice) {
+                                minPrice = t.price;
+                            }
+                        }
+                    });
+                }
+
+                const priceText =
+                  typeof minPrice === "number"
+                    ? `${(minPrice as number).toLocaleString("vi-VN")}₫`
+                    : "Xem chi tiết";
+
+                return {
+                    id: e._id,
+                    title: e.name || e.title,
+                    subtitle: e.description ? e.description.substring(0, 50) + "..." : "",
+                    date: e.startTime ? new Date(e.startTime).toLocaleDateString('vi-VN') : e.date || "Sắp tới",
+                    time: "",
+                    location: typeof e.venue === 'object' ? e.venue?.name : (e.venue || "Chưa cập nhật"),
+                    price: priceText,
+                    image: e.coverImage || e.imageUrl || "https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=600&q=80",
+                    category: typeof e.eventType === 'object' ? e.eventType?.name : "Sự kiện",
+                    categoryId: typeof e.eventType === 'object' ? (e.eventType?._id || e.eventType?.id) : "",
+                    isHot: Math.random() < 0.2,
+                    type: 'upcoming',
+                };
+            });
 
              // Filter Location ở Client (do API mẫu chưa filter location)
             let finalEvents = mappedEvents;

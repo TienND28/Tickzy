@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Plus, Eye, Pencil, Trash2 } from 'lucide-react';
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
 import venueService, { Venue, CreateVenueData, UpdateVenueData } from '../../../services/venueService';
 import locationService, { Province, District, Ward } from '../../../services/locationService';
@@ -73,6 +74,13 @@ const VenueManagement: React.FC = () => {
       attributeFilter: ['data-theme', 'class'] 
     });
     return () => observer.disconnect();
+  }, []);
+
+  // Cleanup: unlock body scroll when component unmounts
+  useEffect(() => {
+    return () => {
+      document.body.classList.remove('modal-open');
+    };
   }, []);
 
   // Load provinces
@@ -297,6 +305,8 @@ const VenueManagement: React.FC = () => {
     setEditingVenue(null);
     setPrefillLocation(null);
     setFormErrors({});
+    // Lock body scroll when modal is open
+    document.body.classList.add('modal-open');
     setForm({
       name: '',
       province: '',
@@ -367,9 +377,7 @@ const VenueManagement: React.FC = () => {
       }
 
       await fetchVenueList();
-      setShowAddModal(false);
-      setFormErrors({});
-      setPrefillLocation(null);
+      closeAddModal();
     } catch (error: any) {
       console.error('Error saving venue:', error);
       alert(error.message || 'Không thể lưu địa điểm');
@@ -381,6 +389,23 @@ const VenueManagement: React.FC = () => {
   const openDetail = (venue: Venue) => {
     setSelectedVenue(venue);
     setShowDetailModal(true);
+    // Lock body scroll when modal is open
+    document.body.classList.add('modal-open');
+  };
+
+  const closeAddModal = () => {
+    setShowAddModal(false);
+    setFormErrors({});
+    setPrefillLocation(null);
+    // Unlock body scroll when modal is closed
+    document.body.classList.remove('modal-open');
+  };
+
+  const closeDetailModal = () => {
+    setShowDetailModal(false);
+    setSelectedVenue(null);
+    // Unlock body scroll when modal is closed
+    document.body.classList.remove('modal-open');
   };
 
   const openEditVenue = (venue: Venue) => {
@@ -405,6 +430,8 @@ const VenueManagement: React.FC = () => {
       }
     });
     setShowAddModal(true);
+    // Lock body scroll when modal is open
+    document.body.classList.add('modal-open');
   };
 
   const deleteVenue = async (id: string, force: boolean = false) => {
@@ -475,7 +502,7 @@ const VenueManagement: React.FC = () => {
         showBackButton={false}
         rightContent={
           <button className="btn btn-primary" onClick={openCreate}>
-            <span className="btn-icon">➕</span>
+            <Plus className="btn-icon" size={18} />
             <span>Tạo địa điểm mới</span>
           </button>
         }
@@ -490,7 +517,10 @@ const VenueManagement: React.FC = () => {
             onChange={(e) => setSearchTerm(e.target.value)}
             className="search-input"
           />
-          <span className="search-icon">🔍</span>
+          <svg className="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="11" cy="11" r="8" stroke="#000000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="m21 21-4.35-4.35" stroke="#000000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
         </div>
         
         <div className="filter-group">
@@ -572,7 +602,7 @@ const VenueManagement: React.FC = () => {
               className="btn btn-danger"
               onClick={deleteSelected}
             >
-              <span className="btn-icon">🗑️</span>
+              <Trash2 className="btn-icon" size={14} />
               <span>Xóa đã chọn</span>
             </button>
           </div>
@@ -633,14 +663,14 @@ const VenueManagement: React.FC = () => {
                           onClick={() => openDetail(venue)}
                           title="Xem chi tiết"
                         >
-                          👁️
+                          <Eye className="btn-icon" size={14} />
                         </button>
                         <button 
                           className="btn btn-sm btn-secondary"
                           onClick={() => openEditVenue(venue)}
                           title="Sửa"
                         >
-                          ✏️
+                          <Pencil className="btn-icon" size={14} />
                         </button>
                         {venue.deleted ? (
                           <button 
@@ -656,7 +686,7 @@ const VenueManagement: React.FC = () => {
                             onClick={() => deleteVenue(venue._id || venue.id || '')}
                             title="Xóa"
                           >
-                            🗑️
+                            <Trash2 className="btn-icon" size={14} />
                           </button>
                         )}
                       </div>
@@ -705,7 +735,7 @@ const VenueManagement: React.FC = () => {
           <div className="modal">
             <div className="modal-header">
               <h3>{editingVenue ? 'Sửa địa điểm' : 'Tạo địa điểm mới'}</h3>
-              <button className="close-btn" onClick={() => setShowAddModal(false)}>✖</button>
+              <button className="close-btn" onClick={closeAddModal}>✖</button>
             </div>
             
             <div className="modal-body">
@@ -866,7 +896,7 @@ const VenueManagement: React.FC = () => {
             </div>
             
             <div className="modal-footer">
-              <button className="btn btn-cancel" onClick={() => setShowAddModal(false)}>
+              <button className="btn btn-cancel" onClick={closeAddModal}>
                 Hủy
               </button>
               <button 
@@ -887,7 +917,7 @@ const VenueManagement: React.FC = () => {
           <div className="modal">
             <div className="modal-header">
               <h3>Chi tiết địa điểm</h3>
-              <button className="close-btn" onClick={() => setShowDetailModal(false)}>✖</button>
+              <button className="close-btn" onClick={closeDetailModal}>✖</button>
             </div>
             
             <div className="modal-body">
@@ -924,11 +954,11 @@ const VenueManagement: React.FC = () => {
             </div>
             
             <div className="modal-footer">
-              <button className="btn btn-secondary" onClick={() => setShowDetailModal(false)}>
+              <button className="btn btn-secondary" onClick={closeDetailModal}>
                 Đóng
               </button>
               <button className="btn btn-primary" onClick={() => {
-                setShowDetailModal(false);
+                closeDetailModal();
                 openEditVenue(selectedVenue);
               }}>
                 Sửa
