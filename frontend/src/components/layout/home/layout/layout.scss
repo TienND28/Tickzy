@@ -6,6 +6,20 @@
   max-width: 100%;
   overflow-x: hidden;
   position: relative;
+  border: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  outline: none !important;
+
+  // Đảm bảo không có đường thẳng dọc nào trên mobile
+  @media (max-width: 480px) {
+    border-left: none !important;
+    
+    &::before,
+    &::after {
+      display: none !important;
+    }
+  }
 }
 
 .content {
@@ -15,6 +29,8 @@
   border: none !important;
   border-top: none !important;
   border-bottom: none !important;
+  border-left: none !important;
+  border-right: none !important;
   margin-bottom: 0 !important;
   padding-bottom: 0 !important;
   box-shadow: none !important;
@@ -22,6 +38,16 @@
   
   > * {
     border-bottom: none !important;
+    border-left: none !important;
+  }
+
+  // Đảm bảo không có đường thẳng dọc nào trên mobile
+  @media (max-width: 480px) {
+    border-left: none !important;
+    
+    > * {
+      border-left: none !important;
+    }
   }
 }
 

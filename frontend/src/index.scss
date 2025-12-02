@@ -8,6 +8,20 @@
 html {
   scroll-behavior: smooth;
   overflow-y: scroll;
+  border: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  outline: none !important;
+
+  // Đảm bảo không có đường thẳng dọc nào trên mobile
+  @media (max-width: 480px) {
+    border-left: none !important;
+    
+    &::before,
+    &::after {
+      display: none !important;
+    }
+  }
 }
 
 body {
@@ -19,6 +33,10 @@ body {
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
   position: relative;
+  border: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  outline: none !important;
   
   // Lock scroll when modal is open
   &.modal-open {
@@ -30,10 +48,34 @@ body {
     -webkit-overflow-scrolling: touch !important;
     overscroll-behavior: contain !important;
   }
+
+  // Đảm bảo không có đường thẳng dọc nào trên mobile
+  @media (max-width: 480px) {
+    border-left: none !important;
+    
+    &::before,
+    &::after {
+      display: none !important;
+    }
+  }
 }
 
 #root {
   position: relative;
+  border: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  outline: none !important;
+
+  // Đảm bảo không có đường thẳng dọc nào trên mobile
+  @media (max-width: 480px) {
+    border-left: none !important;
+    
+    &::before,
+    &::after {
+      display: none !important;
+    }
+  }
 }
 
 code {
@@ -165,4 +207,33 @@ body {
 
 .activity-list .pagination .pagination-actions {
   margin-left: auto;
+}
+
+// Loại bỏ tất cả các đường thẳng dọc không mong muốn trên mobile
+@media (max-width: 480px) {
+  body,
+  html,
+  #root {
+    border-left: none !important;
+    outline: none !important;
+
+    &::before,
+    &::after {
+      border-left: none !important;
+      display: none !important;
+    }
+  }
+
+  .layout,
+  .content,
+  .homepage {
+    border-left: none !important;
+    outline: none !important;
+
+    &::before,
+    &::after {
+      border-left: none !important;
+      display: none !important;
+    }
+  }
 }
