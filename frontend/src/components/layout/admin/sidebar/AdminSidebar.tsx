@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { LayoutDashboard, Bell, Users, Calendar, FileText, Tag, MapPin, MessageSquare, Star, ChevronLeft, ChevronRight } from 'lucide-react';
+import { chatService, ChatConversation } from '../../../../services/chatService';
+import { socketChatService, SocketMessage } from '../../../../services/socketChatService';
 import './AdminSidebar.scss';
 
 interface AdminSidebarProps {
@@ -10,6 +12,51 @@ interface AdminSidebarProps {
 }
 
 const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, currentPath }) => {
+  const [unreadConversationsCount, setUnreadConversationsCount] = useState<number>(0);
+
+  // Fetch số lượng conversations có unread messages
+  useEffect(() => {
+    const fetchUnreadConversations = async () => {
+      try {
+        console.log('[AdminSidebar] Fetching unread conversations count...');
+        const conversations = await chatService.getConversations();
+        
+        // Đếm số lượng conversations có unreadCount > 0
+        const count = conversations.filter((conv: ChatConversation) => {
+          const unreadCount = conv.unreadCount || 0;
+          return unreadCount > 0;
+        }).length;
+        
+        console.log('[AdminSidebar] Unread conversations count:', count);
+        setUnreadConversationsCount(count);
+      } catch (error: any) {
+        console.error('[AdminSidebar] Error fetching unread conversations:', error);
+      }
+    };
+
+    // Connect Socket.IO nếu chưa connect
+    socketChatService.connect();
+
+    // Fetch ngay lập tức
+    fetchUnreadConversations();
+
+    // Setup Socket.IO listener để cập nhật khi có tin nhắn mới
+    const handleNewMessage = (socketMsg: SocketMessage) => {
+      console.log('[AdminSidebar] New message received, refreshing unread count');
+      fetchUnreadConversations();
+    };
+
+    socketChatService.onMessageNew(handleNewMessage);
+
+    // Polling mỗi 10 giây để cập nhật (backup)
+    const interval = setInterval(fetchUnreadConversations, 10000);
+
+    return () => {
+      clearInterval(interval);
+      socketChatService.offReceiveMessage(handleNewMessage);
+    };
+  }, []);
+
   const menuItems = [
     {
       id: 'dashboard',
@@ -103,7 +150,12 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
                   className={`nav-link ${isActive(item.path) ? 'active' : ''}`}
                   title={collapsed ? item.tooltip : ''}
                 >
-                  {React.createElement(item.icon, { className: 'nav-icon', size: 20 })}
+                  <div className="nav-icon-wrapper">
+                    {React.createElement(item.icon, { className: 'nav-icon', size: 20 })}
+                    {item.id === 'messages' && unreadConversationsCount > 0 && (
+                      <span className="sidebar-unread-badge">{unreadConversationsCount > 99 ? '99+' : unreadConversationsCount}</span>
+                    )}
+                  </div>
                   {!collapsed && <span className="nav-text">{item.title}</span>}
                   {collapsed && (
                     <div className="nav-tooltip">
