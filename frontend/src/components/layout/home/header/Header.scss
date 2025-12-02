@@ -452,14 +452,14 @@
 
       .notification-dropdown {
       position: fixed;
-      top: calc(70px + 12px); // 70px là chiều cao header + 12px khoảng cách
-      right: 2rem; // Sát cạnh phải với padding giống header
-      width: 380px;
-      max-width: calc(100vw - 2rem);
-      max-height: 600px; // Tăng chiều cao để hiển thị nhiều thông báo hơn
+      top: 70px;
+      right: 8px; // Khoảng cách nhỏ để tránh trùng với scrollbar
+      width: 250px;
+      max-width: calc(100vw - 1rem);
+      max-height: 600px;
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 12px;
+      border-radius: 12px; // Bo cả 4 góc vì không còn sát mép
       box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1),
         0 4px 6px -2px rgba(0, 0, 0, 0.05);
       z-index: 1000;
@@ -467,16 +467,19 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
+      // Ngăn scroll background khi scroll trong dropdown
+      overscroll-behavior: contain;
       
       // Responsive: trên màn hình nhỏ giảm padding
       @media (max-width: 768px) {
-        right: 1rem;
-        width: calc(100vw - 2rem);
+        right: 8px;
+        width: calc(100vw - 1rem);
         max-height: 500px;
+        border-radius: 12px;
       }
 
       .notification-header {
-        padding: 14px 16px;
+        padding: 12px 14px;
         border-bottom: 1px solid #e5e7eb;
         display: flex;
         justify-content: space-between;
@@ -485,31 +488,31 @@
 
         h3 {
           margin: 0;
-          font-size: 1.1rem;
+          font-size: 1rem;
           font-weight: 700;
           color: #111827;
         }
 
         .loading-text {
-          font-size: 0.8rem;
+          font-size: 0.75rem;
           color: #6b7280;
         }
       }
 
       .notification-tabs {
         display: flex;
-        padding: 0 16px;
+        padding: 0;
         border-bottom: 1px solid #e5e7eb;
         background: #ffffff;
         gap: 0;
 
         .notification-tab {
           flex: 1;
-          padding: 10px 16px;
+          padding: 10px 12px;
           background: transparent;
           border: none;
           border-bottom: 2px solid transparent;
-          font-size: 0.875rem;
+          font-size: 0.8rem;
           font-weight: 500;
           color: #6b7280;
           cursor: pointer;
@@ -522,9 +525,9 @@
           }
 
           &.active {
-            color: #2563eb;
-            border-bottom-color: #2563eb;
-            background: #eff6ff;
+            color: #ffffff;
+            border-bottom-color: transparent;
+            background: #2563eb;
             font-weight: 600;
           }
         }
@@ -533,10 +536,19 @@
       .notification-list {
         flex: 1;
         overflow-y: auto;
+        overflow-x: hidden;
         max-height: 500px; // Tăng chiều cao để scroll nhiều hơn
+        overscroll-behavior: contain; // Ngăn scroll background khi scroll đến cuối
+        -webkit-overflow-scrolling: touch; // Smooth scrolling trên mobile
+        scroll-behavior: smooth;
+
+        // Scrollbar luôn có thể scroll được, kể cả khi không hiển thị
+        // Sử dụng overlay scrollbar để không chiếm không gian
+        scrollbar-width: thin; // Firefox
+        scrollbar-color: #cbd5e1 transparent;
 
         &::-webkit-scrollbar {
-          width: 6px;
+          width: 8px; // Tăng width để dễ thấy và scroll hơn
         }
 
         &::-webkit-scrollbar-track {
@@ -545,12 +557,24 @@
 
         &::-webkit-scrollbar-thumb {
           background: #cbd5e1;
-          border-radius: 3px;
+          border-radius: 4px;
+          border: 2px solid transparent;
+          background-clip: padding-box; // Tạo khoảng trống xung quanh thumb
 
           &:hover {
             background: #94a3b8;
+            background-clip: padding-box;
+          }
+
+          &:active {
+            background: #64748b;
+            background-clip: padding-box;
           }
         }
+
+        // Đảm bảo scroll hoạt động với mouse wheel
+        // Thêm padding để có không gian scroll
+        padding-right: 2px;
 
         .no-notifications {
           padding: 48px 24px;
@@ -581,12 +605,12 @@
           margin-bottom: 8px;
 
           .notification-section-header {
-            padding: 10px 16px 8px;
+            padding: 8px 14px 6px;
             background: #ffffff;
 
             h4 {
               margin: 0;
-              font-size: 0.875rem;
+              font-size: 0.8rem;
               font-weight: 600;
               color: #111827;
             }
@@ -594,12 +618,12 @@
         }
 
         .notification-item {
-          padding: 10px 16px;
+          padding: 8px 14px;
           cursor: pointer;
           transition: all 0.15s ease;
           display: flex;
           align-items: flex-start;
-          gap: 10px;
+          gap: 8px;
           position: relative;
 
           &:hover {
@@ -607,8 +631,8 @@
           }
 
           .notification-image {
-            width: 40px;
-            height: 40px;
+            width: 36px;
+            height: 36px;
             border-radius: 50%;
             overflow: hidden;
             flex-shrink: 0;
@@ -639,13 +663,14 @@
 
             .notification-text {
               margin: 0 0 4px 0;
-              font-size: 0.875rem;
+              font-size: 0.8rem;
               color: #111827;
               line-height: 1.4;
               overflow: hidden;
               text-overflow: ellipsis;
               display: -webkit-box;
               -webkit-line-clamp: 2;
+              line-clamp: 2;
               -webkit-box-orient: vertical;
 
               .notification-content-text {
@@ -655,7 +680,7 @@
             }
 
             .notification-time {
-              font-size: 0.75rem;
+              font-size: 0.7rem;
               color: #6b7280;
               font-weight: 400;
             }
@@ -663,7 +688,7 @@
 
           .notification-unread-dot {
             position: absolute;
-            right: 16px;
+            right: 14px;
             top: 50%;
             transform: translateY(-50%);
             width: 8px;
@@ -676,18 +701,18 @@
       }
 
       .notification-footer {
-        padding: 12px 16px;
+        padding: 10px 14px;
         border-top: 1px solid #e5e7eb;
         background: #ffffff;
 
         .view-all-btn {
           width: 100%;
-          padding: 10px;
+          padding: 8px;
           background: #374151;
           color: white;
           border: none;
           border-radius: 8px;
-          font-size: 0.875rem;
+          font-size: 0.8rem;
           font-weight: 500;
           cursor: pointer;
           transition: all 0.2s ease;

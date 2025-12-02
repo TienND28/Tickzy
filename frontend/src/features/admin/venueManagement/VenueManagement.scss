@@ -455,6 +455,13 @@ body.modal-open {
           gap: 12px;
         }
 
+        .venue-map-preview {
+          margin-top: 8px;
+          border-radius: 8px;
+          overflow: hidden;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
         .detail-section {
           .detail-item {
             margin-bottom: 12px;

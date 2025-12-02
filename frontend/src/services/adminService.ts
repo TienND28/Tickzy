@@ -281,10 +281,27 @@ export const getAllEvents = async (params?: {
 
 export const approveEvent = async (eventId: string): Promise<void> => {
   try {
-    await axiosClient.post(`/api/admin/events/${eventId}/approve`);
+    const response = await axiosClient.post(`/api/admin/events/${eventId}/approve`);
+    
+    // Check if response indicates success (status 200-299)
+    if (response.status >= 200 && response.status < 300) {
+      // Even if there's a warning message in the response, if status is success, consider it approved
+      return;
+    }
+    
+    // If status is not in success range, throw error
+    const responseData = response.data as any;
+    throw new Error(responseData?.message || 'Không thể phê duyệt event');
   } catch (error: any) {
+    // If error has status 200-299, it might still be successful
+    if (error.response?.status >= 200 && error.response?.status < 300) {
+      console.log('⚠️ [adminService] Approval succeeded with warning message');
+      return; // Consider it successful
+    }
+    
     console.error('❌ [adminService] Error approving event:', error);
-    throw new Error(error.response?.data?.message || 'Không thể phê duyệt event');
+    const errorData = error.response?.data as any;
+    throw new Error(errorData?.message || error.message || 'Không thể phê duyệt event');
   }
 };
 

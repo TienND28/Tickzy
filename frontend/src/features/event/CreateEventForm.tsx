@@ -17,7 +17,6 @@ import {
   Edit,
   Clock,
   LayoutDashboard,
-  Settings,
   LogOut,
   ChevronDown,
   ChevronUp,
@@ -53,7 +52,7 @@ import {
 import { useAppSelector } from '../../hooks/reduxHooks';
 import { getEventTypes, EventType } from '../../services/eventTypesService';
 import { getAllVenues, Venue } from '../../services/venueService';
-import { createOrganizerEvent } from '../../services/eventService';
+import { createOrganizerEvent, updateOrganizerEvent, getEventById } from '../../services/eventService';
 import locationService, { Province, District, Ward } from '../../services/locationService';
 import GoogleMap from '../../components/common/GoogleMap';
 import './CreateEventForm.scss';
@@ -1583,7 +1582,6 @@ interface EventFormData {
 const STEPS = [
   { id: 1, label: 'Thông tin sự kiện', icon: Calendar },
   { id: 2, label: 'Thời gian & Loại vé', icon: Ticket },
-  { id: 3, label: 'Cài đặt', icon: Settings },
 ];
 
 const CUSTOM_VENUE_OPTION = 'custom';
@@ -1885,17 +1883,221 @@ export default function CreateEventForm() {
   };
 
 
-  // Load pending event from localStorage for editing
-  const loadPendingEvent = (eventId: string) => {
+  // Load event from API for editing
+  const loadEventFromAPI = async (eventId: string) => {
+    try {
+      console.log('📥 [CreateEventForm] Loading event from API with ID:', eventId);
+      const apiEvent = await getEventById(eventId);
+      console.log('✅ [CreateEventForm] Event loaded from API:', apiEvent);
+      
+      // Map API event data to form state
+      const event = apiEvent as any;
+      
+      // Get eventType ID (can be ObjectId string or populated object)
+      let eventTypeId = '';
+      if (event.eventType) {
+        if (typeof event.eventType === 'string') {
+          eventTypeId = event.eventType;
+        } else if (event.eventType._id) {
+          eventTypeId = event.eventType._id;
+        } else if (event.eventType.id) {
+          eventTypeId = event.eventType.id;
+        }
+      }
+      
+      // Get venue ID (can be ObjectId string or populated object)
+      let venueId = '';
+      let useCustomVenue = false;
+      let customVenueData = {
+        country: 'Việt Nam',
+        province: '',
+        district: '',
+        ward: '',
+        street: '',
+      };
+      
+      if (event.customVenue) {
+        // Event uses custom venue
+        useCustomVenue = true;
+        customVenueData = {
+          country: event.customVenue.country || 'Việt Nam',
+          province: typeof event.customVenue.province === 'object' 
+            ? event.customVenue.province._id || event.customVenue.province.id || ''
+            : event.customVenue.province || '',
+          district: typeof event.customVenue.district === 'object'
+            ? event.customVenue.district._id || event.customVenue.district.id || ''
+            : event.customVenue.district || '',
+          ward: typeof event.customVenue.ward === 'object'
+            ? event.customVenue.ward._id || event.customVenue.ward.id || ''
+            : event.customVenue.ward || '',
+          street: event.customVenue.street || '',
+        };
+      } else if (event.venue) {
+        // Event uses existing venue
+        if (typeof event.venue === 'string') {
+          venueId = event.venue;
+        } else if (event.venue._id) {
+          venueId = event.venue._id;
+        } else if (event.venue.id) {
+          venueId = event.venue.id;
+        }
+      }
+      
+      // Map ticket types
+      const mappedTicketTypes = (event.ticketTypes || []).map((ticket: any, index: number) => ({
+        id: ticket._id || ticket.id || `ticket_${index}`,
+        name: ticket.name || '',
+        price: ticket.price || 0,
+        quantity: ticket.quantity || 0,
+        description: ticket.description || '',
+        image: ticket.image || null,
+        minOrderQuantity: ticket.minOrderQuantity || 1,
+        maxOrderQuantity: ticket.maxOrderQuantity || 999,
+        isFree: ticket.price === 0,
+      }));
+      
+      // Map event dates - use startTime/endTime to create eventDates array
+      let eventDatesArray: any[] = [];
+      if (event.startTime && event.endTime) {
+        eventDatesArray = [{
+          id: `date_${Date.now()}`,
+          startTime: new Date(event.startTime).toISOString(),
+          endTime: new Date(event.endTime).toISOString(),
+          ticketTypes: mappedTicketTypes,
+          showtimes: [],
+        }];
+      }
+      
+      // Set form data
+      setFormData({
+        name: event.name || '',
+        description: event.description || '',
+        eventType: eventTypeId,
+        venue: venueId,
+        useCustomVenue: useCustomVenue,
+        customVenue: customVenueData,
+        startTime: event.startTime ? new Date(event.startTime).toISOString() : '',
+        endTime: event.endTime ? new Date(event.endTime).toISOString() : '',
+        saleStartTime: event.ticketSaleStartDate ? new Date(event.ticketSaleStartDate).toISOString() : '',
+        saleEndTime: event.ticketSaleEndDate ? new Date(event.ticketSaleEndDate).toISOString() : '',
+        eventDates: eventDatesArray,
+        coverImage: event.coverImage || null, // URL string from API
+        eventImage: event.eventImage || null, // URL string from API
+        ticketTypes: mappedTicketTypes,
+        organizer: {
+          name: event.nameOrganization || '',
+          logo: event.logoOrganization || null, // URL string from API
+          description: event.descriptionOrganization || '',
+        },
+      });
+      
+      // Set venue name if using existing venue
+      if (!useCustomVenue && event.venue && typeof event.venue === 'object' && event.venue.name) {
+        setVenueName(event.venue.name);
+      } else if (useCustomVenue && customVenueData.street) {
+        // Build venue name from custom venue
+        const parts: string[] = [customVenueData.street];
+        setVenueName(parts.join(', '));
+      }
+      
+      // Set selected venue type
+      if (useCustomVenue) {
+        setSelectedVenueType('custom');
+        // Load districts and wards if custom venue has province/district
+        if (customVenueData.province) {
+          try {
+            const districtsData = await locationService.getDistrictsByProvince(customVenueData.province);
+            setDistricts(districtsData);
+            
+            if (customVenueData.district) {
+              const wardsData = await locationService.getWardsByDistrict(customVenueData.district);
+              setWards(wardsData);
+            }
+          } catch (error) {
+            console.error('Error loading districts/wards:', error);
+          }
+        }
+      } else if (venueId) {
+        setSelectedVenueType(venueId);
+        // Find venue name from venues list
+        const selectedVenue = venues.find(v => (v._id || v.id) === venueId);
+        if (selectedVenue) {
+          setVenueName(selectedVenue.name);
+        }
+      }
+      
+      // Set description HTML (if stored separately, otherwise use description)
+      setDescriptionHtml(event.description || '');
+      
+      // Set confirmation message (if available, otherwise empty)
+      setConfirmationMessage('');
+      
+      // Set payment info (if available, otherwise defaults)
+      setPaymentInfo({
+        accountHolder: '',
+        accountNumber: '0',
+        bankName: '',
+        branch: '',
+      });
+      
+      // Set red invoice (if available, otherwise defaults)
+      setRedInvoice({
+        businessType: 'individual',
+        fullName: '',
+        address: '',
+        taxCode: '0',
+      });
+      
+      // Store event ID for update
+      (window as any).editingEventId = eventId;
+      setIsEditingMode(true);
+      setCurrentStep(1);
+      
+      console.log('✅ [CreateEventForm] Event data mapped to form:', {
+        name: event.name,
+        eventType: eventTypeId,
+        venue: venueId,
+        useCustomVenue,
+        customVenue: customVenueData,
+        startTime: event.startTime,
+        endTime: event.endTime,
+        ticketTypes: mappedTicketTypes.length,
+        coverImage: event.coverImage ? 'Has image' : 'No image',
+        eventImage: event.eventImage ? 'Has image' : 'No image',
+        organizer: {
+          name: event.nameOrganization,
+          hasLogo: !!event.logoOrganization,
+        },
+      });
+      
+      return true;
+    } catch (error: any) {
+      console.error('❌ [CreateEventForm] Error loading event from API:', error);
+      return false;
+    }
+  };
+
+  // Load pending event from localStorage for editing (fallback)
+  const loadPendingEvent = async (eventId: string) => {
     try {
       console.log('loadPendingEvent called with eventId:', eventId);
+      
+      // First, try to load from API
+      const loadedFromAPI = await loadEventFromAPI(eventId);
+      if (loadedFromAPI) {
+        console.log('✅ Event loaded from API successfully');
+        return;
+      }
+      
+      // Fallback to localStorage
+      console.log('⚠️ API load failed, trying localStorage...');
       const stored = localStorage.getItem('myEvents');
       if (stored) {
         const events = JSON.parse(stored);
         console.log('Events in localStorage:', events);
-        // Tìm event theo ID, chỉ cho phép edit pending events
-        const event = events.find((e: any) => e.id === eventId && e.status === 'pending');
-        console.log('Found event:', event);
+        // Tìm event theo ID, không chỉ pending events
+        const event = events.find((e: any) => e.id === eventId || e._id === eventId);
+        console.log('Found event in localStorage:', event);
         if (event) {
           // Check if event has draftData (full form data)
           if (event.draftData) {
@@ -2206,91 +2408,92 @@ export default function CreateEventForm() {
   };
 
   // Save draft to localStorage - chỉ được gọi khi người dùng chọn "Lưu vào nháp"
-  const saveDraft = async () => {
+  const saveDraft = async (): Promise<{ success: boolean; message: string; draftId?: string }> => {
     try {
-      // Don't save draft if editing a pending event
+      // Khi người dùng bấm "Lưu vào nháp", luôn lưu - không cần kiểm tra điều kiện
+      // Đảm bảo luôn có thể lưu ngay cả khi form trống hoặc đang edit pending event
+      
       const editId = new URLSearchParams(window.location.search).get('editId');
       const editingEventId = (window as any).editingEventId;
       
-      // Check if editing a pending event (not a draft)
+      // Nếu đang edit một pending event (không phải draft), vẫn tạo draft mới với data hiện tại
+      // Biến này được giữ lại để có thể sử dụng trong tương lai nếu cần xử lý khác biệt
       if ((editId || editingEventId) && isEditingMode) {
-        // Verify that the event being edited is NOT a draft
         const stored = localStorage.getItem('myEvents');
         if (stored) {
-          const events = JSON.parse(stored);
-          const eventIdToCheck = editId || editingEventId;
-          const event = events.find((e: any) => e.id === eventIdToCheck);
-          // If event exists and is NOT a draft, skip saving as draft
-          if (event && event.status !== 'draft') {
-            console.log('Editing pending event - skipping draft save');
-            return;
-          }
-        } else {
-          // If no events found and we have editId/editingEventId, likely editing non-draft event
-          if (editId || editingEventId) {
-            console.log('Editing event (likely pending) - skipping draft save');
-            return;
+          try {
+            const events = JSON.parse(stored);
+            const eventIdToCheck = editId || editingEventId;
+            const event = events.find((e: any) => e.id === eventIdToCheck);
+            // Nếu đang edit pending event, vẫn cho phép lưu draft mới
+            if (event && event.status !== 'draft') {
+              console.log('Creating draft from pending event edit');
+            }
+          } catch (error) {
+            console.error('Error checking event status:', error);
           }
         }
       }
-      
-      // Check if form has any meaningful data - allow saving if ANY field has data
-      const hasData = formData.name.trim() || 
-                     formData.description.trim() || 
-                     formData.eventType || 
-                     formData.venue ||
-                     venueName.trim() ||
-                     formData.ticketTypes.length > 0 ||
-                     formData.coverImage || // Check for cover image
-                     formData.eventImage || // Check for event image
-                     (formData.organizer?.logo) || // Check for organizer logo
-                     formData.eventDates.length > 0 || // Check for event dates
-                     descriptionHtml.trim() || // Check for HTML description
-                     formData.customVenue?.province || // Check for custom venue
-                     formData.customVenue?.street ||
-                     formData.startTime || // Check for start time
-                     formData.endTime || // Check for end time
-                     formData.organizer?.name || // Check for organizer name
-                     formData.organizer?.description; // Check for organizer description
-      
-      if (!hasData) {
-        return; // Don't save empty drafts
-      }
 
-      // Convert File objects to base64 for storage
+      // Convert File objects to base64 for storage (với timeout để tránh block UI)
       let coverImageBase64 = null;
       let eventImageBase64 = null;
       
-      if (formData.coverImage instanceof File) {
-        try {
-          coverImageBase64 = await fileToBase64(formData.coverImage);
-        } catch (error) {
-          console.error('Error converting cover image:', error);
+      try {
+        if (formData.coverImage instanceof File) {
+          try {
+            const result = await Promise.race([
+              fileToBase64(formData.coverImage),
+              new Promise<string | null>((resolve) => setTimeout(() => resolve(null), 5000)) // Timeout 5s
+            ]);
+            coverImageBase64 = result;
+          } catch (error) {
+            console.error('Error converting cover image:', error);
+            // Tiếp tục với null nếu có lỗi
+          }
+        } else if (typeof formData.coverImage === 'string') {
+          coverImageBase64 = formData.coverImage;
         }
-      } else if (typeof formData.coverImage === 'string') {
-        coverImageBase64 = formData.coverImage;
+      } catch (error) {
+        console.error('Error processing cover image:', error);
       }
 
-      if (formData.eventImage instanceof File) {
-        try {
-          eventImageBase64 = await fileToBase64(formData.eventImage);
-        } catch (error) {
-          console.error('Error converting event image:', error);
+      try {
+        if (formData.eventImage instanceof File) {
+          try {
+            const result = await Promise.race([
+              fileToBase64(formData.eventImage),
+              new Promise<string | null>((resolve) => setTimeout(() => resolve(null), 5000)) // Timeout 5s
+            ]);
+            eventImageBase64 = result;
+          } catch (error) {
+            console.error('Error converting event image:', error);
+          }
+        } else if (typeof formData.eventImage === 'string') {
+          eventImageBase64 = formData.eventImage;
         }
-      } else if (typeof formData.eventImage === 'string') {
-        eventImageBase64 = formData.eventImage;
+      } catch (error) {
+        console.error('Error processing event image:', error);
       }
 
       // Convert organizer logo to base64
       let organizerLogoBase64 = null;
-      if (formData.organizer.logo instanceof File) {
-        try {
-          organizerLogoBase64 = await fileToBase64(formData.organizer.logo);
-        } catch (error) {
-          console.error('Error converting organizer logo:', error);
+      try {
+        if (formData.organizer?.logo instanceof File) {
+          try {
+            const result = await Promise.race([
+              fileToBase64(formData.organizer.logo),
+              new Promise<string | null>((resolve) => setTimeout(() => resolve(null), 5000)) // Timeout 5s
+            ]);
+            organizerLogoBase64 = result;
+          } catch (error) {
+            console.error('Error converting organizer logo:', error);
+          }
+        } else if (typeof formData.organizer?.logo === 'string') {
+          organizerLogoBase64 = formData.organizer.logo;
         }
-      } else if (typeof formData.organizer.logo === 'string') {
-        organizerLogoBase64 = formData.organizer.logo;
+      } catch (error) {
+        console.error('Error processing organizer logo:', error);
       }
 
       // Create serializable form data
@@ -2320,8 +2523,21 @@ export default function CreateEventForm() {
         redInvoice,
       };
 
-      const stored = localStorage.getItem('myEvents');
-      let events = stored ? JSON.parse(stored) : [];
+      // Lấy events từ localStorage với error handling
+      let events: any[] = [];
+      try {
+        const stored = localStorage.getItem('myEvents');
+        if (stored) {
+          events = JSON.parse(stored);
+          // Đảm bảo events là array
+          if (!Array.isArray(events)) {
+            events = [];
+          }
+        }
+      } catch (error) {
+        console.error('Error reading localStorage:', error);
+        events = [];
+      }
       
       // Check if editing a specific draft (from URL query params)
       const urlDraftId = new URLSearchParams(window.location.search).get('draftId');
@@ -2332,29 +2548,29 @@ export default function CreateEventForm() {
       
       // Priority order:
       // 1. urlDraftId from URL (when explicitly editing a draft)
-      // 2. currentDraftIdRef if it exists and draft still exists (for auto-save continuity)
-      // 3. Create new draft (only if truly creating new event)
+      // 2. currentDraftIdRef if it exists and draft still exists
+      // 3. Create new draft ALWAYS (đảm bảo luôn có draftId)
       
       if (urlDraftId) {
         // If editing a specific draft from URL, use it
         existingDraft = events.find((e: any) => e.id === urlDraftId && e.status === 'draft');
         draftId = urlDraftId;
-        setCurrentDraftIdRef(urlDraftId); // Store for future auto-saves
+        setCurrentDraftIdRef(urlDraftId);
       } else if (currentDraftIdRef) {
         // Check if currentDraftIdRef still exists and is a draft
         existingDraft = events.find((e: any) => e.id === currentDraftIdRef && e.status === 'draft');
         if (existingDraft) {
-          // Draft still exists, continue using it (for auto-save)
+          // Draft still exists, continue using it
           draftId = currentDraftIdRef;
         } else {
-          // Draft doesn't exist and we're creating new, create new draft
+          // Draft doesn't exist, create new one
           draftId = `draft-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-          setCurrentDraftIdRef(draftId); // Store for future auto-saves
+          setCurrentDraftIdRef(draftId);
         }
       } else {
-        // Creating new event, create a new draft with unique ID
+        // Always create a new draft with unique ID
         draftId = `draft-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-        setCurrentDraftIdRef(draftId); // Store for future auto-saves
+        setCurrentDraftIdRef(draftId);
       }
       
       // Create preview image URL
@@ -2394,21 +2610,89 @@ export default function CreateEventForm() {
       if (draftIndex !== -1) {
         // Update existing draft (this prevents creating duplicates)
         events[draftIndex] = draftEvent;
-        console.log('Updated existing draft:', draftId);
+        console.log('✅ Updated existing draft:', draftId);
       } else {
-        // If draft not found, add it (this should only happen on first save)
+        // If draft not found, add it
         events.unshift(draftEvent);
-        console.log('Created new draft:', draftId);
+        console.log('✅ Created new draft:', draftId);
       }
       
-      // Ensure currentDraftIdRef is set for future auto-saves
-      if (!currentDraftIdRef || currentDraftIdRef !== draftId) {
-        setCurrentDraftIdRef(draftId);
-      }
+      // Ensure currentDraftIdRef is set
+      setCurrentDraftIdRef(draftId);
 
-      localStorage.setItem('myEvents', JSON.stringify(events));
-    } catch (error) {
-      console.error('Error saving draft:', error);
+      // Lưu vào localStorage với error handling và retry logic
+      try {
+        // Giới hạn số lượng events để tránh vượt quota (chỉ giữ 100 events gần nhất)
+        if (events.length > 100) {
+          // Giữ lại 100 events gần nhất (sắp xếp theo updatedAt nếu có)
+          events = events
+            .sort((a, b) => {
+              const aTime = new Date(a.updatedAt || a.createdAt || 0).getTime();
+              const bTime = new Date(b.updatedAt || b.createdAt || 0).getTime();
+              return bTime - aTime; // Mới nhất trước
+            })
+            .slice(0, 100);
+        }
+
+        localStorage.setItem('myEvents', JSON.stringify(events));
+        console.log('✅ Draft saved successfully to localStorage:', draftId);
+        
+        return {
+          success: true,
+          message: 'Đã lưu vào nháp thành công!',
+          draftId: draftId
+        };
+      } catch (error: any) {
+        // Nếu vẫn vượt quota, thử xóa các events cũ hơn
+        if (error.name === 'QuotaExceededError') {
+          console.warn('⚠️ localStorage quota exceeded, removing older events');
+          
+          // Giữ lại chỉ 50 events gần nhất
+          try {
+            events = events
+              .sort((a, b) => {
+                const aTime = new Date(a.updatedAt || a.createdAt || 0).getTime();
+                const bTime = new Date(b.updatedAt || b.createdAt || 0).getTime();
+                return bTime - aTime;
+              })
+              .slice(0, 50);
+            
+            // Đảm bảo draft hiện tại luôn được giữ lại
+            const currentDraftIndex = events.findIndex((e: any) => e.id === draftId);
+            if (currentDraftIndex === -1) {
+              // Nếu draft hiện tại bị xóa, thêm lại vào đầu
+              events.unshift(draftEvent);
+            }
+            
+            localStorage.setItem('myEvents', JSON.stringify(events));
+            console.log('✅ Draft saved after cleaning old events:', draftId);
+            
+            return {
+              success: true,
+              message: 'Đã lưu vào nháp thành công! (Đã xóa một số nháp cũ để giải phóng dung lượng)',
+              draftId: draftId
+            };
+          } catch (retryError) {
+            console.error('❌ Error saving draft even after cleanup:', retryError);
+            return {
+              success: false,
+              message: 'Không thể lưu vào nháp. Dung lượng localStorage đã đầy. Vui lòng xóa một số nháp cũ.'
+            };
+          }
+        } else {
+          console.error('❌ Error saving draft:', error);
+          return {
+            success: false,
+            message: `Lỗi khi lưu vào nháp: ${error.message || 'Lỗi không xác định'}`
+          };
+        }
+      }
+    } catch (error: any) {
+      console.error('❌ Error in saveDraft function:', error);
+      return {
+        success: false,
+        message: `Lỗi khi lưu vào nháp: ${error.message || 'Lỗi không xác định'}`
+      };
     }
   };
 
@@ -3246,9 +3530,6 @@ export default function CreateEventForm() {
           });
         }
         break;
-      case 3:
-        // Step 3: Settings - No validation needed, settings are optional
-        break;
       case 5:
         if (!formData.organizer.name.trim()) newErrors['organizer.name'] = 'Vui lòng nhập tên ban tổ chức';
         if (!formData.organizer.description.trim()) newErrors['organizer.description'] = 'Vui lòng nhập thông tin ban tổ chức';
@@ -3338,7 +3619,7 @@ export default function CreateEventForm() {
     const validationResult = validateStep(currentStep);
     if (validationResult.isValid) {
       setValidationError('');
-      // Nếu đang ở bước 3 (bước cuối), gọi handleSubmit thay vì chuyển bước
+      // Nếu đang ở bước cuối, gọi handleSubmit thay vì chuyển bước
       if (currentStep === STEPS.length) {
         handleSubmit();
       } else {
@@ -3346,7 +3627,7 @@ export default function CreateEventForm() {
       }
     } else {
       // Hiển thị thông báo lỗi tổng quát
-      const stepNames = ['Thông tin sự kiện', 'Thời gian & Loại vé', 'Cài đặt'];
+      const stepNames = ['Thông tin sự kiện', 'Thời gian & Loại vé'];
       const stepName = stepNames[currentStep - 1] || `Bước ${currentStep}`;
       
       // Log errors để debug
@@ -3408,7 +3689,7 @@ export default function CreateEventForm() {
       if (!validationResult.isValid) {
         // If validation fails, go to the first step with errors
         setCurrentStep(step);
-        const stepNames = ['Thông tin sự kiện', 'Thời gian & Loại vé', 'Cài đặt'];
+        const stepNames = ['Thông tin sự kiện', 'Thời gian & Loại vé'];
         const stepName = stepNames[step - 1] || `Bước ${step}`;
         setValidationError(`Vui lòng nhập đúng thông tin ở phần "${stepName}". Vui lòng kiểm tra và sửa các trường được đánh dấu đỏ.`);
         scrollToFirstError();
@@ -3452,6 +3733,17 @@ export default function CreateEventForm() {
       // Validate: saleStartTime < saleEndTime
       if (saleEndTime <= saleStartTime) {
         throw new Error('Thời gian kết thúc bán vé phải sau thời gian bắt đầu bán vé');
+      }
+
+      // Validate organizer info before submitting
+      if (!formData.organizer.name || !formData.organizer.name.trim()) {
+        throw new Error('Vui lòng nhập tên ban tổ chức');
+      }
+      if (!formData.organizer.description || !formData.organizer.description.trim()) {
+        throw new Error('Vui lòng nhập thông tin ban tổ chức');
+      }
+      if (!formData.organizer.logo) {
+        throw new Error('Vui lòng upload logo ban tổ chức');
       }
 
       const submitData = new FormData();
@@ -3515,19 +3807,23 @@ export default function CreateEventForm() {
       submitData.append('ticketSaleStartDate', saleStartTime.toISOString());
       submitData.append('ticketSaleEndDate', saleEndTime.toISOString());
       
-      // Images - coverImage is required
-      // Handle both File objects and base64 strings
+      // Images - Handle both File objects, base64 strings, and URL strings
+      // When updating, if image is URL string (from API), send it as string
+      // If it's File or base64, send as File
       if (formData.coverImage) {
         if (formData.coverImage instanceof File) {
           submitData.append('coverImage', formData.coverImage);
         } else {
           const coverImageStr = formData.coverImage as string;
-          if (typeof coverImageStr === 'string' && coverImageStr.startsWith('data:')) {
+          if (coverImageStr.startsWith('data:')) {
             // If it's base64, convert to File before submitting
             const file = base64ToFile(coverImageStr, 'cover-image.jpg');
             if (file) {
               submitData.append('coverImage', file);
             }
+          } else if (coverImageStr.startsWith('http://') || coverImageStr.startsWith('https://')) {
+            // If it's a URL string (from API), send as string for update
+            submitData.append('coverImage', coverImageStr);
           }
         }
       }
@@ -3536,12 +3832,15 @@ export default function CreateEventForm() {
           submitData.append('eventImage', formData.eventImage);
         } else {
           const eventImageStr = formData.eventImage as string;
-          if (typeof eventImageStr === 'string' && eventImageStr.startsWith('data:')) {
+          if (eventImageStr.startsWith('data:')) {
             // If it's base64, convert to File before submitting
             const file = base64ToFile(eventImageStr, 'event-image.jpg');
             if (file) {
               submitData.append('eventImage', file);
             }
+          } else if (eventImageStr.startsWith('http://') || eventImageStr.startsWith('https://')) {
+            // If it's a URL string (from API), send as string for update
+            submitData.append('eventImage', eventImageStr);
           }
         }
       }
@@ -3573,14 +3872,23 @@ export default function CreateEventForm() {
       submitData.append('descriptionOrganization', descriptionOrganization.substring(0, maxOrgDescriptionLength));
       
       // Organizer Logo - handle both File and string
-      // Backend expects logoOrganization as a string, but if it's a File, we send empty string
-      // and upload the file separately via organizerLogo field
+      // Backend expects logoOrganization - convert File to base64 if needed
       if (formData.organizer.logo instanceof File) {
-        // Upload file separately - don't send base64 in logoOrganization (too long)
+        // Upload file via organizerLogo field
         submitData.append('organizerLogo', formData.organizer.logo);
-        // Send empty string for logoOrganization when uploading file
-        // Backend will process the file and set the URL
-        submitData.append('logoOrganization', '');
+        // Also convert to base64 and send in logoOrganization for backend validation
+        // Backend might require logoOrganization to be non-empty
+        try {
+          const logoBase64 = await fileToBase64(formData.organizer.logo);
+          // Truncate if too long (but base64 data URLs can be long)
+          const maxUrlLength = 100000; // Allow longer for base64
+          submitData.append('logoOrganization', logoBase64.substring(0, maxUrlLength));
+          submitData.append('organizer[logo]', logoBase64.substring(0, maxUrlLength));
+        } catch (error) {
+          console.error('Error converting organizer logo to base64:', error);
+          // Fallback: send file name
+          submitData.append('logoOrganization', formData.organizer.logo.name || 'logo.jpg');
+        }
       } else if (formData.organizer.logo) {
         // If it's already a URL string, use it directly
         const logoUrl = String(formData.organizer.logo);
@@ -3588,9 +3896,6 @@ export default function CreateEventForm() {
         const maxUrlLength = 500;
         submitData.append('logoOrganization', logoUrl.substring(0, maxUrlLength));
         submitData.append('organizer[logo]', logoUrl.substring(0, maxUrlLength));
-      } else {
-        // If no logo, send empty string
-        submitData.append('logoOrganization', '');
       }
       
       // Keep organizer[name] and organizer[description] for backward compatibility if needed
@@ -3601,14 +3906,109 @@ export default function CreateEventForm() {
       const editingEventId = (window as any).editingEventId;
       
       if (editingEventId) {
-        // If editing, call handleViewEventDetails to update localStorage
-        // Keep loading true while processing
-        await handleViewEventDetails();
-        setLoading(false);
-        return; // handleViewEventDetails will handle navigation and modal
+        // If editing, get the backend event ID (MongoDB _id)
+        // The editingEventId should be the MongoDB _id from the backend
+        // But we also check the event in localStorage to be sure
+        let backendEventId = editingEventId;
+        
+        // Try to get the backend ID from localStorage event
+        const stored = localStorage.getItem('myEvents');
+        if (stored) {
+          try {
+            const events = JSON.parse(stored);
+            const existingEvent = events.find((e: any) => e.id === editingEventId);
+            // If the event has a backendId or _id field, use that
+            if (existingEvent && (existingEvent.backendId || existingEvent._id)) {
+              backendEventId = existingEvent.backendId || existingEvent._id;
+            }
+            // If editingEventId looks like a MongoDB ObjectId (24 hex chars), use it directly
+            else if (/^[0-9a-fA-F]{24}$/.test(editingEventId)) {
+              backendEventId = editingEventId;
+            }
+          } catch (error) {
+            console.error('Error parsing localStorage events:', error);
+          }
+        }
+        
+        console.log('📝 [CreateEventForm] Updating event:', {
+          editingEventId,
+          backendEventId,
+          isFormData: submitData instanceof FormData
+        });
+        
+        // Gọi backend để cập nhật sự kiện
+        try {
+          const response = await updateOrganizerEvent(backendEventId, submitData as any);
+          
+          console.log('✅ [CreateEventForm] Event updated successfully:', response);
+          
+          // Update localStorage with the updated event data
+          await handleViewEventDetails();
+          
+          setLoading(false);
+          setEditSuccessModalOpen(true);
+          setHasUnsavedChanges(false); // Reset unsaved changes flag
+          
+          // Auto close modal after 3 seconds and navigate
+          setTimeout(() => {
+            setEditSuccessModalOpen(false);
+            navigate('/dashboard/events');
+          }, 3000);
+          
+          return;
+        } catch (updateError: any) {
+          console.error('❌ [CreateEventForm] Error updating event:', updateError);
+          console.error('❌ [CreateEventForm] Error response:', updateError.response?.data);
+          console.error('❌ [CreateEventForm] Error details:', updateError.response?.data?.details);
+          
+          let errorMessage = 'Không thể cập nhật sự kiện';
+          
+          // Extract detailed error message
+          if (updateError.response?.data) {
+            const errorData = updateError.response.data;
+            
+            // Check for validation errors
+            if (errorData.details) {
+              if (Array.isArray(errorData.details)) {
+                const firstError = errorData.details[0];
+                if (typeof firstError === 'string') {
+                  errorMessage = firstError;
+                } else if (firstError?.messages && Array.isArray(firstError.messages)) {
+                  errorMessage = firstError.messages[0];
+                } else if (firstError?.field && firstError?.messages) {
+                  errorMessage = `${firstError.field}: ${firstError.messages[0]}`;
+                }
+              } else if (typeof errorData.details === 'string') {
+                errorMessage = errorData.details;
+              }
+            } else if (errorData.message) {
+              errorMessage = errorData.message;
+            }
+          } else if (updateError.message) {
+            errorMessage = updateError.message;
+          }
+          
+          // Translate common error messages
+          if (errorMessage.includes('Organizer name and logo are required')) {
+            errorMessage = 'Vui lòng nhập đầy đủ tên ban tổ chức và logo ban tổ chức';
+          } else if (errorMessage.includes('Organizer name') && errorMessage.includes('required')) {
+            errorMessage = 'Vui lòng nhập tên ban tổ chức';
+          } else if (errorMessage.includes('Organizer logo') && errorMessage.includes('required')) {
+            errorMessage = 'Vui lòng upload logo ban tổ chức';
+          } else if (errorMessage.includes('Event not found')) {
+            errorMessage = 'Không tìm thấy sự kiện. Vui lòng thử lại.';
+          } else if (errorMessage.includes('Validation failed')) {
+            errorMessage = 'Dữ liệu không hợp lệ. Vui lòng kiểm tra lại các trường bắt buộc.';
+          }
+          
+          setValidationError(errorMessage);
+          setLoading(false);
+          alert(errorMessage);
+          return;
+        }
       }
       
-      // Gọi backend để tạo sự kiện (organizer)
+      // Gọi backend để tạo sự kiện mới (organizer)
       const response = await createOrganizerEvent(submitData as any);
 
       // Lấy eventId từ nhiều cấu trúc response khác nhau
@@ -3630,7 +4030,29 @@ export default function CreateEventForm() {
       setHasUnsavedChanges(false); // Reset unsaved changes flag
     } catch (error: any) {
       console.error('Error creating event:', error);
-      const errorMessage = error.response?.data?.message || error.message || 'Không thể tạo sự kiện';
+      let errorMessage = error.response?.data?.message || error.message || 'Không thể tạo sự kiện';
+      
+      // Translate common error messages
+      if (errorMessage.includes('Organizer name and logo are required')) {
+        errorMessage = 'Vui lòng nhập đầy đủ tên ban tổ chức và logo ban tổ chức';
+      } else if (errorMessage.includes('Organizer name') && errorMessage.includes('required')) {
+        errorMessage = 'Vui lòng nhập tên ban tổ chức';
+      } else if (errorMessage.includes('Organizer logo') && errorMessage.includes('required')) {
+        errorMessage = 'Vui lòng upload logo ban tổ chức';
+      }
+      
+      // Show error in a more user-friendly way
+      setValidationError(errorMessage);
+      // Scroll to organizer section if organizer-related error
+      if (errorMessage.includes('ban tổ chức')) {
+        setTimeout(() => {
+          const organizerSection = document.querySelector('.organizer-section');
+          if (organizerSection) {
+            organizerSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }, 100);
+      }
+      
       alert(errorMessage);
       setLoading(false);
     }
@@ -3916,14 +4338,37 @@ export default function CreateEventForm() {
 
   // Handle save draft modal actions (for new event)
   const handleSaveDraftAndLeave = async () => {
-    await saveDraft();
-    setShowSaveDraftModal(false);
-    if (pendingNavigation) {
-      pendingNavigation();
-      setPendingNavigation(null);
+    try {
+      // Hiển thị loading state nếu cần
+      const result = await saveDraft();
+      
+      if (result.success) {
+        // Hiển thị thông báo thành công
+        console.log('✅ Draft saved:', result.message);
+        
+        // Có thể hiển thị toast notification ở đây nếu có
+        // showNotificationModal(result.message, 'success');
+        
+        // Đóng modal và điều hướng
+        setShowSaveDraftModal(false);
+        if (pendingNavigation) {
+          pendingNavigation();
+          setPendingNavigation(null);
+        }
+        setHasUnsavedChanges(false);
+        navigationAttemptRef.current = null;
+      } else {
+        // Hiển thị thông báo lỗi
+        console.error('❌ Draft save failed:', result.message);
+        alert(result.message || 'Không thể lưu vào nháp. Vui lòng thử lại.');
+        
+        // Không đóng modal nếu lưu thất bại, để người dùng có thể thử lại
+        // setShowSaveDraftModal(false);
+      }
+    } catch (error: any) {
+      console.error('❌ Error in handleSaveDraftAndLeave:', error);
+      alert(`Lỗi: ${error.message || 'Không thể lưu vào nháp. Vui lòng thử lại.'}`);
     }
-    setHasUnsavedChanges(false);
-    navigationAttemptRef.current = null;
   };
 
 
@@ -5020,35 +5465,6 @@ export default function CreateEventForm() {
               </div>
             )}
 
-            {/* Step 3: Settings */}
-            {currentStep === 3 && (
-              <div className="form-section settings-section">
-                {/* Confirmation Message Section */}
-                <div className="settings-subsection">
-                  <div className="section-header-with-icon">
-                    <Mail size={20} />
-                    <h3 className="subsection-title">Tin nhắn xác nhận cho người tham gia</h3>
-                  </div>
-                  <p className="confirmation-message-description">
-                    Tin nhắn xác nhận này sẽ được gửi đến cho người tham gia sau khi đặt vé thành công
-                  </p>
-                  <div className="confirmation-message-wrapper">
-                    <textarea
-                      className="confirmation-message-textarea"
-                      value={confirmationMessage}
-                      onChange={(e) => setConfirmationMessage(e.target.value)}
-                      placeholder="Nhập tin nhắn xác nhận..."
-                      maxLength={500}
-                      rows={8}
-                      data-field="confirmationMessage"
-                    />
-                    <span className="confirmation-message-counter">{confirmationMessage.length}/500</span>
-                  </div>
-                </div>
-              </div>
-            )}
-
-
             {/* Step 4: Tickets - OLD - TO BE REMOVED */}
             {false && currentStep === 4 && (
               <div className="form-section ticket-types-section">
@@ -5310,20 +5726,22 @@ export default function CreateEventForm() {
               
               {/* Action Buttons */}
               <div className="save-draft-actions">
-                <button
-                  type="button"
-                  className="save-draft-btn continue-btn"
-                  onClick={handleCancelLeave}
-                >
-                  Tiếp tục
-                </button>
-                <button
-                  type="button"
-                  className="save-draft-btn leave-btn"
-                  onClick={handleLeaveWithoutSaving}
-                >
-                  Không
-                </button>
+                <div className="save-draft-actions-group">
+                  <button
+                    type="button"
+                    className="save-draft-btn continue-btn"
+                    onClick={handleCancelLeave}
+                  >
+                    Tiếp tục
+                  </button>
+                  <button
+                    type="button"
+                    className="save-draft-btn leave-btn"
+                    onClick={handleLeaveWithoutSaving}
+                  >
+                    Không
+                  </button>
+                </div>
                 <button
                   type="button"
                   className="save-draft-btn save-btn"

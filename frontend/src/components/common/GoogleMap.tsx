@@ -19,6 +19,7 @@ const GoogleMap: React.FC<GoogleMapProps> = ({ address, height = '400px', classN
   const [marker, setMarker] = useState<any>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [iframeError, setIframeError] = useState(false);
 
   // Load Google Maps script
   useEffect(() => {
@@ -125,13 +126,11 @@ const GoogleMap: React.FC<GoogleMapProps> = ({ address, height = '400px', classN
     });
   }, [map, address]);
 
-  // Fallback: Use Google Maps iframe (search) if API key is missing
-  const apiKey = process.env.REACT_APP_GOOGLE_MAPS_API_KEY || '';
-  
-  if (!apiKey && address) {
-    // Use Google Maps search URL in iframe - works without API key
+  // Show interactive map preview with link to Google Maps
+  if (address && address.trim()) {
     const encodedAddress = encodeURIComponent(address);
-    const searchUrl = `https://www.google.com/maps?q=${encodedAddress}&output=embed&hl=vi`;
+    const googleMapsLink = `https://www.google.com/maps/search/?api=1&query=${encodedAddress}`;
+    const mapUrl = `https://maps.google.com/maps?q=${encodedAddress}&hl=vi&z=15&output=embed`;
     
     return (
       <div 
@@ -142,19 +141,78 @@ const GoogleMap: React.FC<GoogleMapProps> = ({ address, height = '400px', classN
           borderRadius: '8px',
           overflow: 'hidden',
           border: '1px solid #ddd',
-          position: 'relative'
+          position: 'relative',
+          backgroundColor: '#f5f5f5'
         }}
       >
-        <iframe
-          width="100%"
-          height="100%"
-          style={{ border: 0 }}
-          loading="lazy"
-          allowFullScreen
-          referrerPolicy="no-referrer-when-downgrade"
-          src={searchUrl}
-          title="Bản đồ địa điểm"
-        />
+        {/* Try iframe first */}
+        {!iframeError && (
+          <iframe
+            width="100%"
+            height="100%"
+            style={{ border: 0 }}
+            loading="lazy"
+            allowFullScreen
+            referrerPolicy="no-referrer-when-downgrade"
+            src={mapUrl}
+            title="Bản đồ địa điểm"
+            onError={() => setIframeError(true)}
+          />
+        )}
+        
+        {/* Fallback preview if iframe fails */}
+        {iframeError && (
+          <div
+            style={{
+              width: '100%',
+              height: '100%',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '20px',
+              textAlign: 'center',
+              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+              color: 'white'
+            }}
+          >
+            <div style={{ fontSize: '48px', marginBottom: '16px' }}>📍</div>
+            <div style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '8px' }}>
+              {address}
+            </div>
+            <div style={{ fontSize: '14px', marginBottom: '20px', opacity: 0.9 }}>
+              Nhấn nút bên dưới để xem trên Google Maps
+            </div>
+            <a 
+              href={googleMapsLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ 
+                color: 'white', 
+                textDecoration: 'none', 
+                fontWeight: '600',
+                padding: '12px 24px',
+                backgroundColor: 'rgba(255, 255, 255, 0.2)',
+                borderRadius: '8px',
+                border: '2px solid white',
+                display: 'inline-block',
+                transition: 'all 0.3s'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.3)';
+                e.currentTarget.style.transform = 'scale(1.05)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.2)';
+                e.currentTarget.style.transform = 'scale(1)';
+              }}
+            >
+              Mở trong Google Maps →
+            </a>
+          </div>
+        )}
+        
+        {/* Always show link button overlay */}
         <div style={{
           position: 'absolute',
           bottom: '10px',
@@ -167,7 +225,7 @@ const GoogleMap: React.FC<GoogleMapProps> = ({ address, height = '400px', classN
           zIndex: 10
         }}>
           <a 
-            href={`https://www.google.com/maps/search/?api=1&query=${encodedAddress}`}
+            href={googleMapsLink}
             target="_blank"
             rel="noopener noreferrer"
             style={{ color: '#1976d2', textDecoration: 'none', fontWeight: '500' }}
@@ -179,8 +237,8 @@ const GoogleMap: React.FC<GoogleMapProps> = ({ address, height = '400px', classN
     );
   }
 
-  // Show error message if script failed to load (but API key exists)
-  if (error && !isLoaded && apiKey) {
+  // Show error message if no address provided
+  if (!address || !address.trim()) {
     return (
       <div 
         className={`google-map-error ${className}`}
@@ -198,11 +256,12 @@ const GoogleMap: React.FC<GoogleMapProps> = ({ address, height = '400px', classN
           textAlign: 'center'
         }}
       >
-        <div style={{ marginBottom: '10px', fontSize: '16px', fontWeight: 'bold' }}>⚠️ {error}</div>
+        <div style={{ marginBottom: '10px', fontSize: '14px' }}>📍 Nhập địa chỉ để xem bản đồ</div>
       </div>
     );
   }
 
+  // Fallback: Show loading or error state
   return (
     <div 
       ref={mapRef} 
@@ -212,9 +271,19 @@ const GoogleMap: React.FC<GoogleMapProps> = ({ address, height = '400px', classN
         width: '100%',
         borderRadius: '8px',
         overflow: 'hidden',
-        border: '1px solid #ddd'
+        border: '1px solid #ddd',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: '#f5f5f5'
       }} 
-    />
+    >
+      {error ? (
+        <div style={{ color: '#666', fontSize: '14px' }}>⚠️ {error}</div>
+      ) : (
+        <div style={{ color: '#666', fontSize: '14px' }}>Đang tải bản đồ...</div>
+      )}
+    </div>
   );
 };
 

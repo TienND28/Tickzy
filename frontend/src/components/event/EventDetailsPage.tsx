@@ -1,11 +1,12 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useRole } from "../../hooks/useRole";
 import { useAppSelector } from "../../hooks/reduxHooks";
 import { useAuthModal } from "../../contexts/LoginModalContext";
+import { getEventById, Event } from "../../services/eventService";
 import "./EventDetailsPage.scss";
 
-// --- MOCK DATA (GIỮ NGUYÊN) ---
+// --- MOCK DATA (FALLBACK) ---
 const eventDetailsData: { [key: string]: any } = {
   "1": {
     title: "Hội nghị Khởi nghiệp Quốc gia 2025",
@@ -320,8 +321,72 @@ const EventDetailsPage: React.FC = () => {
   const navigate = useNavigate();
   const user = useAppSelector((state) => state.auth.user);
   const { openLoginModal } = useAuthModal();
- const { isOrganizer } = useRole();
-  const eventData = eventDetailsData[id || ""] || defaultEventData;
+  const { isOrganizer } = useRole();
+  
+  const [eventData, setEventData] = useState<any>(defaultEventData);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchEventData = async () => {
+      if (!id) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        setLoading(true);
+        setError(null);
+        const event = await getEventById(id);
+        
+        // Format time from API
+        const formatTime = (timeStr: string) => {
+          if (!timeStr) return "";
+          try {
+            const date = new Date(timeStr);
+            return date.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+          } catch {
+            return timeStr;
+          }
+        };
+
+        const startTime = event.startTime ? formatTime(event.startTime) : "";
+        const endTime = event.endTime ? formatTime(event.endTime) : "";
+        const timeDisplay = startTime && endTime ? `${startTime} - ${endTime}` : (event.date || "09:00 - 18:00");
+
+        // Transform API data to match component structure
+        const transformedData = {
+          title: event.title || event.name || "Sự kiện",
+          date: timeDisplay,
+          location: event.venue?.name || event.venue || "Địa điểm",
+          address: event.venue?.address || event.venue?.fullAddress || event.venue?.location || "Địa chỉ sự kiện",
+          price: "0",
+          currency: "₫",
+          poster: event.coverImage || event.imageUrl || defaultEventData.poster,
+          speakers: [],
+          topics: [],
+          sponsors: [],
+          _id: event._id,
+          description: event.description,
+          venue: event.venue,
+          organizer: event.organizer
+        };
+        
+        setEventData(transformedData);
+      } catch (err: any) {
+        console.error("Error fetching event:", err);
+        setError(err.message || "Không thể tải thông tin sự kiện");
+        // Fallback to mock data if available
+        if (eventDetailsData[id || ""]) {
+          setEventData(eventDetailsData[id || ""]);
+        }
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchEventData();
+  }, [id]);
 
   // --- HELPER: Lấy avatar an toàn ---
   const getAvatarUrl = (currentUser: any) => {
@@ -376,13 +441,36 @@ const EventDetailsPage: React.FC = () => {
     setHoverRating(0);
   };
 
+  if (loading) {
+    return (
+      <div className="event-details-page">
+        <div className="container" style={{ padding: "4rem 2rem", textAlign: "center" }}>
+          <div>Đang tải thông tin sự kiện...</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error && !eventData._id) {
+    return (
+      <div className="event-details-page">
+        <div className="container" style={{ padding: "4rem 2rem", textAlign: "center" }}>
+          <div style={{ color: "#ff4444" }}>{error}</div>
+          <button onClick={() => navigate("/discover")} style={{ marginTop: "1rem", padding: "0.5rem 1rem" }}>
+            Quay lại trang Khám phá
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="event-details-page">
       <section className="event-header-section">
         <div className="container">
           <div className="event-header-grid">
             <div className="event-details-panel">
-              <h1 className="event-title">{eventData.title}</h1>
+              <h1 className="event-title">Sự kiện</h1>
               
               <div className="event-info">
                 <div className="info-item">
@@ -393,63 +481,11 @@ const EventDetailsPage: React.FC = () => {
                 <div className="info-item">
                   <span className="info-icon">📍</span>
                   <div className="info-location">
-                    <div className="location-name">{eventData.location}</div>
+                    <div className="location-name">Địa điểm</div>
                     <div className="location-address">{eventData.address}</div>
                   </div>
                 </div>
-                    {!isOrganizer && (
-                  <div className="info-item price-info">
-                    <div className="price-label">Giá từ</div>
-                    <div className="price-value">{eventData.price} {eventData.currency}</div>
-                    <span className="price-arrow">→</span>
-                  </div>
-                )}
               </div>
-
-              {!isOrganizer && (
-                <button 
-                  className="buy-ticket-btn" 
-                  onClick={() => {
-         
-                  const ticketInfo = {
-                    eventInfo: {
-                      id: id || "",
-                      title: eventData.title,
-                      date: eventData.date,
-                      location: eventData.location,
-                      address: eventData.address,
-                      poster: eventData.poster
-                    },
-                    ticketInfo: {
-                      type: "VÉ TIÊU CHUẨN",
-                      price: typeof eventData.price === "string" 
-                        ? parseInt(eventData.price.replace(/\./g, "").replace(/[^\d]/g, "")) || 300000
-                        : eventData.price || 300000,
-                      quantity: 1
-                    }
-                  };
-
-                  console.log('🎫 [EventDetailsPage] Buy ticket clicked, user:', !!user);
-                  console.log('🎫 [EventDetailsPage] Ticket info:', ticketInfo);
-                  
-                  if (user) {
-                    console.log('✅ [EventDetailsPage] User logged in, navigating to checkout');
-                    navigate("/checkout", { state: ticketInfo });
-                  } else {
-                    console.log('🔒 [EventDetailsPage] User not logged in, saving ticket and opening modal');
-                    sessionStorage.setItem('pending_ticket_purchase', JSON.stringify(ticketInfo));
-                    sessionStorage.setItem('auth_return_url', '/checkout');
-                    console.log('💾 [EventDetailsPage] Saved to sessionStorage:', {
-                      pendingTicket: sessionStorage.getItem('pending_ticket_purchase'),
-                      returnUrl: sessionStorage.getItem('auth_return_url')
-                    });
-                    openLoginModal();
-                  }
-                    }}
-                >
-                  Mua vé ngay
-                </button>
-              )}
             </div>
 
             <div className="event-poster-panel">
@@ -457,30 +493,9 @@ const EventDetailsPage: React.FC = () => {
               <div className="poster-overlay"></div>
               <div className="poster-content">
                 <div className="poster-title-group">
-                  <h2 className="poster-title">{eventData.title}</h2>
+                  <h2 className="poster-title">SỰ KIỆN</h2>
                   <div className="poster-date">{eventData.date}</div>
                 </div>
-
-                {eventData.speakers && eventData.speakers.length > 0 && (
-                  <div className="poster-artists">
-                    {eventData.speakers.map((speaker: any, idx: number) => (
-                      <div key={idx} className="artist-box">
-                        <div className="artist-name">{speaker.name}</div>
-                        <div className="artist-role">{speaker.role}</div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {eventData.sponsors && eventData.sponsors.length > 0 && (
-                  <div className="poster-sponsors">
-                    <div className="sponsors-list">
-                      {eventData.sponsors.map((sponsor: any, idx: number) => (
-                        <span key={idx} className="sponsor-item">{sponsor}</span>
-                      ))}
-                    </div>
-                  </div>
-                )}
               </div>
             </div>
           </div>
@@ -492,36 +507,45 @@ const EventDetailsPage: React.FC = () => {
           <div className="footer-grid">
             <div className="terms-panel">
               <div className="section-header">
-                <h3 className="section-title">Giới thiệu</h3>
-                <h4 className="section-subtitle">ĐIỀU KHOẢN & ĐIỀU KIỆN MUA VÉ</h4>
-                <p className="section-note">(Áp dụng trên nền tảng Tickzy)</p>
+                <h3 className="section-title">{eventData.title || "Sự kiện"}</h3>
+                <h4 className="section-subtitle">GIỚI THIỆU SỰ KIỆN</h4>
               </div>
 
               <div className="terms-content">
-                <div className="term-item">
-                  <h5 className="term-number">1. Quy định chung</h5>
-                  <ul className="term-list">
-                    <li>Vị trí ghế ngồi sẽ do Ban Tổ Chức phân bổ, mua nhiều vé liền nhau sẽ được sắp xếp chỗ ngồi cạnh nhau</li>
-                    <li>Mỗi tài khoản được phép mua tối đa <strong>04 vé/sự kiện</strong></li>
-                    <li>Khuyến cáo khách hàng chỉ mua vé thông qua các kênh chính thức của Tickzy</li>
-                  </ul>
-                </div>
+                {eventData.description ? (
+                  <div className="term-item">
+                    <p style={{ fontSize: "1rem", lineHeight: "1.6", color: "#333", whiteSpace: "pre-wrap" }}>
+                      {eventData.description}
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="term-item">
+                      <h5 className="term-number">1. Quy định chung</h5>
+                      <ul className="term-list">
+                        <li>Vị trí ghế ngồi sẽ do Ban Tổ Chức phân bổ, mua nhiều vé liền nhau sẽ được sắp xếp chỗ ngồi cạnh nhau</li>
+                        <li>Mỗi tài khoản được phép mua tối đa <strong>04 vé/sự kiện</strong></li>
+                        <li>Khuyến cáo khách hàng chỉ mua vé thông qua các kênh chính thức của Tickzy</li>
+                      </ul>
+                    </div>
 
-                <div className="term-item">
-                  <h5 className="term-number">2. Quy định về độ tuổi</h5>
-                  <ul className="term-list">
-                    <li>Chương trình <strong>không phù hợp</strong> dành cho trẻ em dưới 7 tuổi</li>
-                    <li>Người chưa đủ 16 tuổi cần có người giám hộ đi kèm</li>
-                  </ul>
-                </div>
+                    <div className="term-item">
+                      <h5 className="term-number">2. Quy định về độ tuổi</h5>
+                      <ul className="term-list">
+                        <li>Chương trình <strong>không phù hợp</strong> dành cho trẻ em dưới 7 tuổi</li>
+                        <li>Người chưa đủ 16 tuổi cần có người giám hộ đi kèm</li>
+                      </ul>
+                    </div>
 
-                <div className="term-item">
-                  <h5 className="term-number">3. Quy định về vé và sử dụng vé</h5>
-                  <ul className="term-list">
-                    <li>Vé đã mua <strong>không thể hoàn tiền, đổi vé</strong></li>
-                    <li><strong>Không được phép</strong> bán lại vé</li>
-                  </ul>
-                </div>
+                    <div className="term-item">
+                      <h5 className="term-number">3. Quy định về vé và sử dụng vé</h5>
+                      <ul className="term-list">
+                        <li>Vé đã mua <strong>không thể hoàn tiền, đổi vé</strong></li>
+                        <li><strong>Không được phép</strong> bán lại vé</li>
+                      </ul>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
 
