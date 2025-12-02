@@ -57,6 +57,18 @@ const MessagesPage: React.FC = () => {
       
       // Nếu message thuộc conversation đang được chọn, thêm vào UI
       if (selectedConversationId === message.conversationId) {
+        // Kiểm tra nếu message từ chính user hiện tại (admin) - đã được xử lý trong sendMessage
+        const isFromCurrentUser = currentUser && (
+          message.sender._id === currentUser.id || 
+          message.sender.email === currentUser.email
+        );
+        
+        // Nếu là message từ chính mình, bỏ qua vì đã được xử lý trong sendMessage promise
+        if (isFromCurrentUser) {
+          console.log('[MessagesPage] Ignoring own message from Socket.IO (already handled in sendMessage)');
+          return;
+        }
+        
         const newMessage: Message = {
           id: message._id,
           senderId: message.sender._id,
@@ -69,8 +81,11 @@ const MessagesPage: React.FC = () => {
         setSelectedConversation((prev) => {
           if (!prev || prev.id !== message.conversationId) return prev;
           
-          // Tránh duplicate
-          if (prev.messages.some((m) => m.id === message._id)) return prev;
+          // Tránh duplicate - kiểm tra kỹ hơn
+          if (prev.messages.some((m) => m.id === message._id)) {
+            console.log('[MessagesPage] Message already exists, skipping:', message._id);
+            return prev;
+          }
           
           // Thêm tin nhắn mới và sort lại theo timestamp (mới nhất ở dưới)
           const updatedMessages = [...prev.messages, newMessage].sort(
@@ -142,7 +157,7 @@ const MessagesPage: React.FC = () => {
       console.log('[MessagesPage] Cleaning up Socket.IO listeners');
       socketChatService.offReceiveMessage(handleReceiveMessage);
     };
-  }, [selectedConversationId, activeTab]);
+  }, [selectedConversationId, activeTab, currentUser]);
 
   // Join conversation room khi select conversation
   useEffect(() => {
@@ -339,11 +354,17 @@ const MessagesPage: React.FC = () => {
 
           setSelectedConversation((prev) => {
             if (!prev) return prev;
-            const filtered = prev.messages.filter((m) => m.id !== tempMessage.id);
-            // Sort lại theo timestamp (mới nhất ở dưới)
+            
+            // Loại bỏ temp message và đảm bảo không có duplicate
+            const filtered = prev.messages.filter((m) => 
+              m.id !== tempMessage.id && m.id !== realMessage.id
+            );
+            
+            // Thêm real message và sort lại theo timestamp (mới nhất ở dưới)
             const updatedMessages = [...filtered, realMessage].sort(
               (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
             );
+            
             return {
               ...prev,
               messages: updatedMessages,
@@ -383,6 +404,13 @@ const MessagesPage: React.FC = () => {
               
               setSelectedConversation((prev) => {
                 if (!prev) return prev;
+                
+                // Kiểm tra duplicate trước khi thêm
+                if (prev.messages.some((m) => m.id === newMessage.id)) {
+                  console.log('[MessagesPage] Message already exists in fallback, skipping:', newMessage.id);
+                  return prev;
+                }
+                
                 // Sort lại theo timestamp (mới nhất ở dưới)
                 const updatedMessages = [...prev.messages, newMessage].sort(
                   (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()

@@ -148,18 +148,23 @@ const ConversationView: React.FC<ConversationViewProps> = ({
           </div>
         ) : (
           <>
-            {conversation.messages.map((message, index) => {
-              // Nếu senderId === currentUserId thì là admin message (vì đây là trang admin)
-              const isAdmin = currentUserId ? message.senderId === currentUserId : false;
-              return (
-                <MessageBubble
-                  key={message.id}
-                  message={message}
-                  isAdmin={isAdmin}
-                  formatTime={formatTime}
-                />
-              );
-            })}
+            {conversation.messages
+              .filter((message, index, self) => 
+                // Loại bỏ duplicate dựa trên message.id
+                index === self.findIndex((m) => m.id === message.id)
+              )
+              .map((message, index) => {
+                // Nếu senderId === currentUserId thì là admin message (vì đây là trang admin)
+                const isAdmin = currentUserId ? message.senderId === currentUserId : false;
+                return (
+                  <MessageBubble
+                    key={`${message.id}-${index}`}
+                    message={message}
+                    isAdmin={isAdmin}
+                    formatTime={formatTime}
+                  />
+                );
+              })}
             {/* Marker để scroll đến đây (dưới cùng) */}
             <div ref={messagesEndRef} style={{ height: '1px' }} />
           </>
