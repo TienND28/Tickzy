@@ -8,7 +8,7 @@ import { ENV } from "./env";
 export function initSocketIO(httpServer: HttpServer) {
   const io = new Server(httpServer, {
     cors: {
-      origin: ENV.API_URL,
+      origin: ENV.CLIENT_URL,
       credentials: true,
     },
   });
@@ -106,10 +106,10 @@ export function initSocketIO(httpServer: HttpServer) {
             io.to(mid).emit("typing", { conversationId, userId });
           }
         });
-      } catch {}
+      } catch { }
     });
 
-    socket.on("disconnect", () => {});
+    socket.on("disconnect", () => { });
   });
 
   return io;
