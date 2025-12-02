@@ -102,11 +102,16 @@ const GoogleCallbackPage: React.FC = () => {
            setErrorMessage(`Lỗi: ${error}`);
            return;
         }
-
         // 2. Case: Verify Email Thành Công
         if (verified === 'true' && email) {
            setStatus('success');
-           setTimeout(() => { window.location.href = '/api/auth/google/start'; }, 1000);
+           
+           // --- SỬA LẠI: Đợi 3s rồi gọi hàm forceClose để đóng tab ---
+           setTimeout(() => { 
+               forceClose(); 
+           }, 3000);
+           // ---------------------------------------------------------
+           
            return;
         }
 
@@ -236,20 +241,27 @@ const GoogleCallbackPage: React.FC = () => {
               <button onClick={() => isPopup ? window.close() : navigate('/')} style={{ background: '#2196f3', color: 'white', border: 'none', padding: '10px 20px', borderRadius: '5px', cursor: 'pointer' }}>{isPopup ? 'Đóng' : 'Về trang chủ'}</button>
             </>
           )}
-
-          {status === 'success' && (
+            {status === 'success' && (
             <>
               <div style={{ fontSize: '48px', color: '#4caf50', marginBottom: '20px' }}>✅</div>
-              <p style={{ color: '#4caf50', fontSize: '18px', fontWeight: 'bold' }}>Thành công!</p>
-            </>
-          )}
-
-          {status === 'error' && (
-            <>
-              <div style={{ fontSize: '48px', color: '#f44336', marginBottom: '20px' }}>✗</div>
-              <p style={{ color: '#f44336', fontSize: '18px', fontWeight: 'bold' }}>Đăng nhập thất bại</p>
-              <p style={{ color: '#666', fontSize: '14px', marginBottom: '20px' }}>{errorMessage}</p>
-              <button onClick={() => { if(window.opener) window.close(); navigate('/'); }} style={{ background: '#2196f3', color: 'white', border: 'none', padding: '10px 20px', borderRadius: '5px', cursor: 'pointer' }}>Về trang chủ</button>
+              <p style={{ color: '#4caf50', fontSize: '18px', fontWeight: 'bold' }}>Xác thực thành công!</p>
+              
+              {/* --- THÊM: Hướng dẫn user và nút đóng thủ công --- */}
+              <p style={{ color: '#888', fontSize: '14px', marginTop: '10px' }}>
+                 Tab sẽ tự đóng trong 3 giây...
+              </p>
+              <button 
+                  onClick={forceClose} 
+                  style={{ 
+                      marginTop: '15px', 
+                      background: '#333', color: 'white', 
+                      border: 'none', padding: '8px 16px', 
+                      borderRadius: '4px', cursor: 'pointer' 
+                  }}
+              >
+                  Đóng ngay
+              </button>
+              {/* ----------------------------------------------- */}
             </>
           )}
         </div>
