@@ -73,6 +73,7 @@ const AdminChat: React.FC<AdminChatProps> = ({
   const [showGifPicker, setShowGifPicker] = useState(false);
   const [gifSearch, setGifSearch] = useState("");
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [unreadCount, setUnreadCount] = useState<number>(0);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const emojiPickerRef = useRef<HTMLDivElement>(null);
@@ -147,6 +148,17 @@ const AdminChat: React.FC<AdminChatProps> = ({
               return timeA - timeB;
             });
           setMessages(mappedMessages);
+
+          // Mark conversation as read và reset unread count khi mở widget
+          if (mode === "widget" && convId) {
+            try {
+              await chatService.markAsRead(convId);
+              setUnreadCount(0);
+              console.log('[AdminChat] Marked conversation as read');
+            } catch (error: any) {
+              console.error('[AdminChat] Error marking as read:', error);
+            }
+          }
         }
       } catch (error: any) {
         console.error('[AdminChat] Error initializing chat:', error);
@@ -174,6 +186,65 @@ const AdminChat: React.FC<AdminChatProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, currentUser?.id]);
 
+  // Reset unread count khi mở widget
+  const handleOpenWidget = () => {
+    setIsOpen(true);
+    setUnreadCount(0);
+  };
+
+  // Fetch unread count từ conversations và setup Socket.IO listener cho unread count (widget mode)
+  useEffect(() => {
+    if (mode !== "widget" || !currentUser) return;
+
+    // Connect Socket.IO nếu chưa connect
+    socketChatService.connect();
+
+    const fetchUnreadCount = async () => {
+      try {
+        console.log('[AdminChat] Fetching unread count...');
+        const conversations = await chatService.getConversations();
+        
+        // Tính tổng unread count từ tất cả conversations
+        const totalUnread = conversations.reduce((sum: number, conv: any) => {
+          const count = conv.unreadCount || 0;
+          return sum + count;
+        }, 0);
+        
+        console.log('[AdminChat] Total unread count:', totalUnread);
+        setUnreadCount(totalUnread);
+      } catch (error: any) {
+        console.error('[AdminChat] Error fetching unread count:', error);
+      }
+    };
+
+    // Fetch ngay lập tức
+    fetchUnreadCount();
+    
+    // Listener cho tin nhắn mới (khi widget đóng)
+    const handleNewMessage = (socketMsg: SocketMessage) => {
+      if (!isOpen && mode === "widget") {
+        const currentUserId = currentUser?.id;
+        const senderId = socketMsg.sender._id;
+        // Chỉ tăng nếu không phải tin nhắn từ user hiện tại
+        if (currentUserId && senderId !== currentUserId) {
+          console.log('[AdminChat] New message received, updating unread count');
+          setUnreadCount((prev) => prev + 1);
+        }
+      }
+    };
+
+    // Setup listener cho message:new
+    socketChatService.onMessageNew(handleNewMessage);
+    
+    // Polling mỗi 10 giây để cập nhật unread count (backup)
+    const interval = setInterval(fetchUnreadCount, 10000);
+    
+    return () => {
+      clearInterval(interval);
+      socketChatService.offReceiveMessage(handleNewMessage);
+    };
+  }, [mode, isOpen, currentUser]);
+
   // Join conversation room và setup Socket.IO listener
   useEffect(() => {
     if (!isOpen || !conversationId) return;
@@ -200,6 +271,7 @@ const AdminChat: React.FC<AdminChatProps> = ({
           });
           return updatedMessages;
         });
+
       }
     };
 
@@ -210,7 +282,7 @@ const AdminChat: React.FC<AdminChatProps> = ({
       console.log('[AdminChat] Cleaning up Socket.IO listeners');
       socketChatService.offReceiveMessage(handleReceiveMessage);
     };
-  }, [isOpen, conversationId, mapMessage]);
+  }, [isOpen, conversationId, mapMessage, mode, currentUser]);
 
   useEffect(() => {
     setCurrentTime(new Date());
@@ -521,15 +593,20 @@ const AdminChat: React.FC<AdminChatProps> = ({
   return (
     <>
       {!isOpen && (
-        <button
-          className="admin-chat-widget-button"
-          onClick={() => setIsOpen(true)}
-          aria-label="Open chat with admin"
-        >
-          <div className="chat-button-avatar">
-            <MessageCircle size={28} />
-          </div>
-        </button>
+        <div className="admin-chat-widget-button-wrapper">
+          <button
+            className="admin-chat-widget-button"
+            onClick={handleOpenWidget}
+            aria-label="Open chat with admin"
+          >
+            <div className="chat-button-avatar">
+              <MessageCircle size={28} />
+            </div>
+          </button>
+          {unreadCount > 0 && (
+            <span className="unread-badge-widget">{unreadCount > 99 ? '99+' : unreadCount}</span>
+          )}
+        </div>
       )}
 
       {isOpen && (
@@ -554,6 +631,9 @@ const AdminChat: React.FC<AdminChatProps> = ({
                 <div className="chat-header-subtitle">
                   <span className="chat-status-dot"></span>
                   Online
+                  {unreadCount > 0 && (
+                    <span className="unread-badge-header">{unreadCount > 99 ? '99+' : unreadCount}</span>
+                  )}
                 </div>
               </div>
             </div>

@@ -34,6 +34,7 @@ export interface ChatConversation {
     role: 'admin' | 'organizer' | 'attendee';
   };
   lastMessage?: ChatMessage;
+  unreadCount?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -114,6 +115,17 @@ export const chatService = {
       return response.data;
     } catch (error: any) {
       console.error('[chatService] Error creating support conversation:', error);
+      throw error;
+    }
+  },
+
+  // Đánh dấu conversation đã đọc
+  markAsRead: async (conversationId: string): Promise<void> => {
+    try {
+      await axiosClient.put(`/api/chat/conversations/${conversationId}/read`);
+      console.log('[chatService] Marked conversation as read:', conversationId);
+    } catch (error: any) {
+      console.error('[chatService] Error marking conversation as read:', error);
       throw error;
     }
   },
