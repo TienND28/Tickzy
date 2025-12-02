@@ -112,9 +112,72 @@ export async function getMyTickets(): Promise<BackendTicket[]> {
   }
 }
 
+/**
+ * Lấy chi tiết một vé theo ticketId
+ * GET /api/order/ticket/:ticketId
+ */
+export async function getTicketDetail(ticketId: string): Promise<BackendTicket> {
+  try {
+    const response = await axiosClient.get(`/api/order/ticket/${ticketId}`);
+    const body = response.data;
+
+    if (!body?.success || !body?.data) {
+      throw new Error(body?.message || "Không nhận được dữ liệu vé");
+    }
+
+    return body.data as BackendTicket;
+  } catch (error: any) {
+    throw normalizeError(error);
+  }
+}
+
+/**
+ * Lọc orders theo trạng thái sự kiện
+ * GET /api/order/filter/:filterType
+ * filterType: 'upcoming' | 'past' | 'can-review'
+ */
+export async function getOrdersByEventStatus(
+  filterType: 'upcoming' | 'past' | 'can-review'
+): Promise<BackendTicket[]> {
+  try {
+    const response = await axiosClient.get(`/api/order/filter/${filterType}`);
+    const body = response.data;
+
+    if (!body?.success || !Array.isArray(body?.data)) {
+      throw new Error(body?.message || "Không nhận được danh sách orders");
+    }
+
+    return body.data as BackendTicket[];
+  } catch (error: any) {
+    throw normalizeError(error);
+  }
+}
+
+/**
+ * Lấy danh sách orders của user hiện tại
+ * GET /api/order
+ */
+export async function getMyOrders(): Promise<any[]> {
+  try {
+    const response = await axiosClient.get("/api/order");
+    const body = response.data;
+
+    if (!body?.success || !Array.isArray(body?.data)) {
+      throw new Error(body?.message || "Không nhận được danh sách orders");
+    }
+
+    return body.data;
+  } catch (error: any) {
+    throw normalizeError(error);
+  }
+}
+
 const orderService = {
   createOrderWithWallet,
   getMyTickets,
+  getTicketDetail,
+  getOrdersByEventStatus,
+  getMyOrders,
 };
 
 export default orderService;

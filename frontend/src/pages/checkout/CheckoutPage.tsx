@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
-import { Calendar, MapPin, Clock, Plus, Minus } from "lucide-react";
+import { MapPin, Clock, Plus, Minus } from "lucide-react";
 import { useAppSelector } from "../../hooks/reduxHooks";
 import PaymentResultModal from "../../components/payment/PaymentResultModal";
 import "./CheckoutPage.scss";
 import walletService from "../../services/walletService";
 import orderService from "../../services/orderService";
+import eventService from "../../services/eventService";
 
 interface TicketInfo {
   type: string;
@@ -85,57 +86,100 @@ const CheckoutPage: React.FC = () => {
   const [isWalletLoading, setIsWalletLoading] = useState<boolean>(true);
   const [walletError, setWalletError] = useState<string | null>(null);
   const [isPaying, setIsPaying] = useState<boolean>(false);
+  const [isLoadingEvent, setIsLoadingEvent] = useState<boolean>(false);
+  const [eventError, setEventError] = useState<string | null>(null);
 
-  // Mock event data - trong thực tế sẽ lấy từ API
-  const mockEventData: { [key: string]: EventInfo } = {
-    "101": {
-      id: "101",
-      title: "SÂN KHÂU MỚI - VỞ DIÊN BÓNG MA RẠP HÁT LỆ HOA",
-      date: "19:30 - 22:30, 22 Tháng 11, 2025",
-      location: "5B PHẠM NGŨ LÃO",
-      address: "PHƯỜNG HẠNH THÔNG, THÀNH PHỐ HỒ CHÍ MINH",
-      poster: "https://images.unsplash.com/photo-1505373877841-8d25f7d46678?w=1200&h=800&fit=crop"
-    }
-  };
-
+  // ✅ FIXED: Fetch event data from API
   useEffect(() => {
-    console.log('🎫 [CheckoutPage] useEffect triggered, location state:', location.state);
-    
-    // Lấy thông tin sự kiện từ location state hoặc params
-    if (location.state?.eventInfo) {
-      console.log('✅ [CheckoutPage] Found eventInfo in location state:', location.state.eventInfo);
-      setEventInfo(location.state.eventInfo);
-    } else if (id && mockEventData[id]) {
-      setEventInfo(mockEventData[id]);
-    } else if (!eventInfo && !location.state?.eventInfo && !id) {
-      // Fallback nếu không có thông tin
-      setEventInfo({
-        id: "",
-        title: "Sự kiện",
-        date: "Chưa có thông tin",
-        location: "Địa điểm",
-        address: "Địa chỉ"
-      });
-    }
+    const fetchEventData = async () => {
+      // Xác định eventId từ location.state hoặc params
+      const eventIdFromState = (location.state as any)?.eventInfo?.id;
+      const eventIdFromParams = id;
+      const eventId = eventIdFromState || eventIdFromParams;
 
-    // Lấy danh sách loại vé từ location state (nếu có)
-    const incomingTicketOptions = (location.state as any)?.ticketOptions as
-      | AvailableTicketType[]
-      | undefined;
+      // Nếu đã có eventInfo từ location.state, không cần fetch lại
+      if (location.state?.eventInfo && !eventIdFromParams) {
+        console.log('✅ [CheckoutPage] Using eventInfo from location.state');
+        setEventInfo(location.state.eventInfo);
+        return;
+      }
 
-    if (incomingTicketOptions && incomingTicketOptions.length > 0) {
-      console.log("🎟️ [CheckoutPage] Found ticketOptions in location state:", incomingTicketOptions);
-      setAvailableTicketTypes(incomingTicketOptions);
-    }
+      // Nếu không có eventId, không fetch
+      if (!eventId) {
+        console.warn('⚠️ [CheckoutPage] No eventId found, cannot fetch event data');
+        return;
+      }
 
-    // Lấy thông tin vé từ location state
+      setIsLoadingEvent(true);
+      setEventError(null);
+
+      try {
+        console.log('📡 [CheckoutPage] Fetching event data from API, eventId:', eventId);
+        const eventData = await eventService.getEventById(eventId);
+        
+        console.log('✅ [CheckoutPage] Event data received:', eventData);
+
+        // Map event data từ backend sang EventInfo
+        const mappedEventInfo: EventInfo = {
+          id: (eventData as any)._id || (eventData as any).id || eventId,
+          title: (eventData as any).name || eventData.title || 'Sự kiện',
+          date: (eventData as any).startTime && (eventData as any).endTime
+            ? `${new Date((eventData as any).startTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} - ${new Date((eventData as any).endTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}, ${new Date((eventData as any).startTime).toLocaleDateString('vi-VN', { day: 'numeric', month: 'long', year: 'numeric' })}`
+            : eventData.date || 'Chưa có thông tin',
+          location: (eventData as any).venue?.name || (eventData as any).venue?.street || 'Địa điểm',
+          address: (eventData as any).venue?.street 
+            ? `${(eventData as any).venue.street}, ${(eventData as any).venue.ward?.name || ''}, ${(eventData as any).venue.district?.name || ''}, ${(eventData as any).venue.province?.name || ''}`
+            : 'Địa chỉ',
+          poster: (eventData as any).coverImage || (eventData as any).eventImage || eventData.imageUrl,
+        };
+
+        setEventInfo(mappedEventInfo);
+
+        // Map ticket types từ backend
+        if ((eventData as any).ticketTypes && Array.isArray((eventData as any).ticketTypes) && (eventData as any).ticketTypes.length > 0) {
+          const mappedTicketTypes: AvailableTicketType[] = (eventData as any).ticketTypes.map((ticketType: any, index: number) => ({
+            name: ticketType.name || `VÉ LOẠI ${index + 1}`,
+            price: ticketType.price || 0,
+            availableQuantity: ticketType.quantity || 0,
+            maxPerPerson: ticketType.maxPerPerson || 4,
+            backendIndex: index,
+          }));
+
+          console.log('🎟️ [CheckoutPage] Mapped ticket types from API:', mappedTicketTypes);
+          setAvailableTicketTypes(mappedTicketTypes);
+
+          // Set ticket info mặc định từ ticket type đầu tiên
+          if (mappedTicketTypes.length > 0 && !location.state?.ticketInfo) {
+            setTicketInfo({
+              type: mappedTicketTypes[0].name,
+              price: mappedTicketTypes[0].price,
+              quantity: 1,
+            });
+          }
+        }
+      } catch (error: any) {
+        console.error('❌ [CheckoutPage] Error fetching event data:', error);
+        setEventError(error.message || 'Không thể tải thông tin sự kiện');
+        
+        // Fallback: sử dụng location.state nếu có
+        if (location.state?.eventInfo) {
+          setEventInfo(location.state.eventInfo);
+        }
+      } finally {
+        setIsLoadingEvent(false);
+      }
+    };
+
+    fetchEventData();
+  }, [id, location.state]);
+
+  // Lấy thông tin vé từ location state (nếu có, ưu tiên hơn API)
+  useEffect(() => {
     if (location.state && (location.state as any).ticketInfo) {
       const incomingTicketInfo = (location.state as any).ticketInfo as TicketInfo;
       console.log("🎟️ [CheckoutPage] Found ticketInfo in location state:", incomingTicketInfo);
 
-      const sourceTicketTypes = incomingTicketOptions && incomingTicketOptions.length > 0
-        ? incomingTicketOptions
-        : availableTicketTypes;
+      const sourceTicketTypes = (location.state as any)?.ticketOptions || availableTicketTypes;
 
       const ticketTypeExists = sourceTicketTypes.some(
         (t: AvailableTicketType) => t.name === incomingTicketInfo.type
@@ -144,15 +188,8 @@ const CheckoutPage: React.FC = () => {
       if (ticketTypeExists) {
         console.log("✅ [CheckoutPage] Ticket type exists, setting ticket info");
         setTicketInfo(incomingTicketInfo);
-      } else {
-        const fallback = sourceTicketTypes[0] || {
-          name: "VÉ TIÊU CHUẨN",
-          price: 300000,
-          availableQuantity: 100,
-          maxPerPerson: 4,
-          backendIndex: 0,
-        };
-
+      } else if (sourceTicketTypes.length > 0) {
+        const fallback = sourceTicketTypes[0];
         setTicketInfo({
           type: fallback.name,
           price: fallback.price,
@@ -160,8 +197,7 @@ const CheckoutPage: React.FC = () => {
         });
       }
     }
-
-  }, [location.state, id, availableTicketTypes]);
+  }, [location.state, availableTicketTypes]);
 
   // Cập nhật thông tin khách hàng từ user khi component mount
   useEffect(() => {
@@ -557,10 +593,31 @@ const CheckoutPage: React.FC = () => {
     return Object.keys(errors).length === 0;
   };
 
+  if (isLoadingEvent) {
+    return (
+      <div className="checkout-page">
+        <div className="container">Đang tải thông tin sự kiện...</div>
+      </div>
+    );
+  }
+
+  if (eventError && !eventInfo) {
+    return (
+      <div className="checkout-page">
+        <div className="container">
+          <div style={{ padding: '20px', textAlign: 'center' }}>
+            <p style={{ color: 'red' }}>{eventError}</p>
+            <button onClick={() => navigate(-1)}>Quay lại</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (!eventInfo) {
     return (
       <div className="checkout-page">
-        <div className="container">Đang tải thông tin...</div>
+        <div className="container">Không tìm thấy thông tin sự kiện</div>
       </div>
     );
   }
