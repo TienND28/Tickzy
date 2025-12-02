@@ -1,5 +1,6 @@
 import { createVerificationTemplate } from "../email/templates/verification.template";
 import { createPasswordResetOtpTemplate } from "../email/templates/passwordResetOtp.template";
+import { createWalletDepositSuccessTemplate } from "../email/templates/walletDepositSuccess.template";
 import { generateToken } from "../utils/jwt/jwtUtil";
 import { ENV } from "../configs/env";
 import nodemailer from "nodemailer";
@@ -80,6 +81,31 @@ export const EmailService = {
       email,
       "Your password reset code",
       template
+    );
+  },
+
+  async sendWalletDepositSuccessEmail(params: {
+    to: string;
+    name: string;
+    amount: number;
+    currency?: string;
+    newBalance?: number;
+    orderCode?: string;
+    paidAt?: Date;
+  }) {
+    const html = createWalletDepositSuccessTemplate({
+      name: params.name,
+      amount: params.amount,
+      currency: params.currency,
+      newBalance: params.newBalance,
+      orderCode: params.orderCode,
+      paidAt: params.paidAt,
+    });
+
+    await this.sendEmail(
+      params.to,
+      "Wallet deposit confirmed",
+      html
     );
   },
 };

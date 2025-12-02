@@ -161,6 +161,57 @@ export const NotificationService = {
     notification.isActive = true;
     return notification.save();
   },
+
+  async createEventApprovalNotification(
+    organizerId: string,
+    eventName: string,
+    status: "approved" | "rejected",
+    reason?: string
+  ) {
+    try {
+      let notificationType = await NotificationType.findOne({ key: "event_approval" });
+      if (!notificationType) {
+        notificationType = await NotificationType.create({
+          key: "event_approval",
+          description: "Notifications about event approval status",
+        });
+      }
+
+      let notificationTarget = await NotificationTarget.findOne({ key: "specific_users" });
+      if (!notificationTarget) {
+        notificationTarget = await NotificationTarget.create({
+          key: "specific_users",
+          description: "Notifications sent to specific users",
+        });
+      }
+
+      const title = status === "approved"
+        ? "Sự kiện của bạn đã được phê duyệt!"
+        : "Sự kiện của bạn đã bị từ chối";
+
+      let content = status === "approved"
+        ? `Sự kiện "${eventName}" của bạn đã được admin phê duyệt và hiện đã được công khai. Người dùng có thể xem và đăng ký tham gia sự kiện của bạn.`
+        : `Sự kiện "${eventName}" của bạn đã bị từ chối bởi admin.`;
+
+      if (status === "rejected" && reason) {
+        content += `\n\nLý do: ${reason}`;
+      }
+
+      const notification = await Notification.create({
+        title,
+        content,
+        type: notificationType._id,
+        target: notificationTarget._id,
+        targetUsers: [new Types.ObjectId(organizerId)],
+        isActive: true,
+      });
+
+      return notification;
+    } catch (error: any) {
+      console.error("Error creating event approval notification:", error);
+      throw new Error(`Failed to create notification: ${error.message}`);
+    }
+  },
 };
 
 async function validateIds(typeId: string, targetId: string) {
