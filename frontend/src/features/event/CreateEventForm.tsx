@@ -47,10 +47,7 @@ import {
   Video,
   Code,
   CreditCard,
-  User,
-  Lock,
   Mail,
-  Users,
   MoreVertical
 } from 'lucide-react';
 import { useAppSelector } from '../../hooks/reduxHooks';
@@ -913,49 +910,6 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({ value, onChange }) => {
   );
 };
 
-// Image Position Modal Component
-interface ImagePositionModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-}
-
-const ImagePositionModal: React.FC<ImagePositionModalProps> = ({ isOpen, onClose }) => {
-  if (!isOpen) return null;
-
-  return (
-    <div className="image-position-modal-overlay" onClick={onClose}>
-      <div className="image-position-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header">
-          <h3 className="modal-title">Vị trí hiển thị ảnh</h3>
-          <button type="button" className="modal-close-btn" onClick={onClose}>
-            <X size={20} />
-          </button>
-        </div>
-        <div className="modal-content">
-          <div className="image-position-section">
-            <div className="position-section-title">
-              <ImageIcon size={20} />
-              <span>Ảnh sự kiện (720x958)</span>
-            </div>
-            <p className="position-section-desc">
-              Ảnh này sẽ được hiển thị ở các vị trí khác nhau trên trang chi tiết sự kiện và trang danh sách sự kiện.
-            </p>
-          </div>
-          <div className="image-position-section">
-            <div className="position-section-title">
-              <ImageIcon size={20} />
-              <span>Ảnh nền sự kiện (1280x720)</span>
-            </div>
-            <p className="position-section-desc">
-              Ảnh nền này sẽ được sử dụng làm ảnh bìa chính của sự kiện, hiển thị ở đầu trang chi tiết sự kiện.
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
 // Ticket Modal Component
 interface TicketModalProps {
   isOpen: boolean;
@@ -1126,25 +1080,25 @@ const TicketModal: React.FC<TicketModalProps> = ({ isOpen, onClose, ticket, onSa
         </div>
         <div className="modal-content ticket-modal-compact">
           {/* Tên vé */}
-            <div className="form-field">
-              <label className="form-label">
+          <div className="form-field">
+            <label className="form-label">
               Tên vé <span className="required">*</span>
-              </label>
-              <div className="input-with-counter">
-                <input
-                  type="text"
-                  className={`form-input ${errors.name ? 'error' : ''}`}
-                  value={formData.name}
-                  onChange={(e) => handleChange('name', e.target.value)}
-                placeholder="Tên vé"
-                  maxLength={50}
-                />
-                <span className="char-counter">{formData.name.length}/50</span>
-              </div>
-              {errors.name && <span className="error-message">{errors.name}</span>}
+            </label>
+            <div className="input-with-counter">
+              <input
+                type="text"
+                className={`form-input ${errors.name ? 'error' : ''}`}
+                value={formData.name}
+                onChange={(e) => handleChange('name', e.target.value)}
+                placeholder="Nhập tên vé"
+                maxLength={50}
+              />
+              <span className="char-counter">{formData.name.length}/50</span>
             </div>
+            {errors.name && <span className="error-message">{errors.name}</span>}
+          </div>
 
-          {/* Giá vé và Tổng số lượng vé */}
+          {/* Giá vé và Tổng số lượng */}
           <div className="form-row ticket-row price-quantity-row">
             <div className="form-field price-field">
               <label className="form-label">
@@ -1192,9 +1146,7 @@ const TicketModal: React.FC<TicketModalProps> = ({ isOpen, onClose, ticket, onSa
               {errors.price && <span className="error-message">{errors.price}</span>}
             </div>
             <div className="form-field quantity-field">
-              <label className="form-label">
-                Tổng số lượng vé <span className="required">*</span>
-              </label>
+              <label className="form-label">Số lượng</label>
               <input
                 type="number"
                 className={`form-input ${errors.quantity ? 'error' : ''}`}
@@ -1224,16 +1176,17 @@ const TicketModal: React.FC<TicketModalProps> = ({ isOpen, onClose, ticket, onSa
             </div>
           </div>
 
-          {/* Thông tin vé */}
+          {/* Thông tin vé và Hình ảnh vé - Side by side */}
+          <div className="form-row ticket-row description-image-row">
             <div className="form-field description-field">
-            <label className="form-label">Thông tin vé</label>
+              <label className="form-label">Mô tả</label>
               <div className="textarea-with-counter">
                 <textarea
                   className={`form-input ${errors.description ? 'error' : ''}`}
                   value={formData.description || ''}
                   onChange={(e) => handleChange('description', e.target.value)}
-                placeholder="Description"
-                rows={4}
+                  placeholder="Nhập mô tả vé"
+                  rows={3}
                   maxLength={1000}
                 />
                 <span className="char-counter">{formData.description?.length || 0}/1000</span>
@@ -1241,9 +1194,8 @@ const TicketModal: React.FC<TicketModalProps> = ({ isOpen, onClose, ticket, onSa
               {errors.description && <span className="error-message">{errors.description}</span>}
             </div>
 
-          {/* Hình ảnh vé */}
             <div className="form-field image-field">
-              <label className="form-label">Hình ảnh vé</label>
+              <label className="form-label">Hình ảnh</label>
               <div className="ticket-image-upload">
                 <input
                   type="file"
@@ -1278,13 +1230,13 @@ const TicketModal: React.FC<TicketModalProps> = ({ isOpen, onClose, ticket, onSa
                   </div>
                 ) : (
                   <label htmlFor="ticket-image-input" className="ticket-image-placeholder">
-                  <Upload size={24} />
-                  <span className="upload-text">Thêm</span>
-                  <span className="upload-hint">1MB</span>
+                    <Upload size={20} />
+                    <span className="upload-text">Thêm ảnh</span>
                   </label>
                 )}
               </div>
             </div>
+          </div>
 
           {/* Danh sách vé đã tạo */}
           {createdTickets.length > 0 && (
@@ -1660,7 +1612,6 @@ export default function CreateEventForm() {
   const [editingTicket, setEditingTicket] = useState<TicketType | null>(null);
   const [editingTicketIndex, setEditingTicketIndex] = useState<number | null>(null);
   
-  const [imagePositionModalOpen, setImagePositionModalOpen] = useState(false);
   const [isOnlineEvent] = useState(false); // Always false - only offline events supported
   const [venueName, setVenueName] = useState('');
   const [selectedVenueType, setSelectedVenueType] = useState<string>(''); // 'popular' venue or 'other'
@@ -1670,7 +1621,6 @@ export default function CreateEventForm() {
   const [wards, setWards] = useState<Ward[]>([]);
   const [loadingLocations, setLoadingLocations] = useState(false);
 
-  const [eventPrivacy, setEventPrivacy] = useState<'public' | 'private'>('public');
   const [confirmationMessage, setConfirmationMessage] = useState('');
   const [isEventDateCollapsed, setIsEventDateCollapsed] = useState(false);
   const [showtimeModalOpen, setShowtimeModalOpen] = useState(false);
@@ -2008,7 +1958,6 @@ export default function CreateEventForm() {
             const pendingVenueValue = loadedFormData.venue || event.draftData.selectedVenueType;
             setSelectedVenueType(normalizeSelectedVenueValue(pendingVenueValue));
             setDescriptionHtml(event.draftData.descriptionHtml || '');
-            setEventPrivacy(event.draftData.eventPrivacy || 'public');
             setConfirmationMessage(event.draftData.confirmationMessage || '');
             setPaymentInfo(event.draftData.paymentInfo || {
               accountHolder: '',
@@ -2048,7 +1997,7 @@ export default function CreateEventForm() {
               ...prev,
               name: event.title || '',
               description: event.description || '',
-              eventType: eventTypes.find(t => t.name === event.category)?.id || '',
+              eventType: eventTypes.find(t => t.name === event.category)?._id || eventTypes.find(t => t.name === event.category)?.id || '',
               // Keep existing values for fields that can't be reconstructed
               eventDates: prev.eventDates || [],
               ticketTypes: prev.ticketTypes || [],
@@ -2198,7 +2147,6 @@ export default function CreateEventForm() {
           const draftVenueValue = draft.draftData.formData?.venue || draft.draftData.selectedVenueType;
           setSelectedVenueType(normalizeSelectedVenueValue(draftVenueValue));
           setDescriptionHtml(draft.draftData.descriptionHtml || '');
-          setEventPrivacy(draft.draftData.eventPrivacy || 'public');
           setConfirmationMessage(draft.draftData.confirmationMessage || '');
           setPaymentInfo(draft.draftData.paymentInfo || {
             accountHolder: '',
@@ -2367,7 +2315,6 @@ export default function CreateEventForm() {
         venueName,
         selectedVenueType,
         descriptionHtml,
-        eventPrivacy,
         confirmationMessage,
         paymentInfo,
         redInvoice,
@@ -2430,7 +2377,7 @@ export default function CreateEventForm() {
         location: selectedVenueLabel || 'Chưa có địa điểm',
         image: previewImage,
         status: 'draft' as const,
-        category: eventTypes.find(t => t.id === formData.eventType)?.name || 'Chưa chọn loại',
+        category: eventTypes.find(t => (t._id || t.id) === formData.eventType)?.name || 'Chưa chọn loại',
         description: formData.description || 'Chưa có mô tả',
         price: formData.ticketTypes.length > 0 
           ? typeof formData.ticketTypes[0].price === 'string' 
@@ -2877,7 +2824,7 @@ export default function CreateEventForm() {
     }
   };
 
-  const handleImageUpload = (type: 'coverImage' | 'eventImage', file: File | null) => {
+  const handleImageUpload = async (type: 'coverImage' | 'eventImage', file: File | null) => {
     console.log('handleImageUpload called:', { type, file: file?.name || 'null', fileSize: file?.size });
     if (file) {
       // Validate file type
@@ -2891,19 +2838,20 @@ export default function CreateEventForm() {
         return;
       }
       
-      // Create object URL for preview
-      const objectUrl = URL.createObjectURL(file);
-      console.log('Created object URL:', objectUrl);
-      
-      setFormData(prev => {
-        const updated = { ...prev, [type]: file };
-        console.log('FormData updated:', { type, hasFile: !!file, fileType: file.type });
-        // Force re-render by updating state
-        setTimeout(() => {
-          console.log('Current formData after update:', updated[type]);
-        }, 100);
-        return updated;
-      });
+      try {
+        // Convert File to base64 immediately to ensure it can be saved to localStorage
+        const base64String = await fileToBase64(file);
+        console.log('Converted file to base64, length:', base64String.length);
+        
+        setFormData(prev => {
+          const updated = { ...prev, [type]: base64String };
+          console.log('FormData updated with base64:', { type, hasImage: !!base64String });
+          return updated;
+        });
+      } catch (error) {
+        console.error('Error converting file to base64:', error);
+        alert('Có lỗi xảy ra khi xử lý hình ảnh. Vui lòng thử lại.');
+      }
     } else {
       // Remove image
       setFormData(prev => {
@@ -3478,24 +3426,65 @@ export default function CreateEventForm() {
 
     setLoading(true);
     try {
+      // Validate dates before submitting
+      let eventStartTime: Date;
+      if (formData.eventDates.length > 0) {
+        eventStartTime = new Date(formData.eventDates[0].startTime);
+      } else if (formData.startTime) {
+        eventStartTime = new Date(formData.startTime);
+      } else {
+        throw new Error('Vui lòng nhập thời gian bắt đầu sự kiện');
+      }
+
+      // Validate ticket sale times
+      if (!formData.saleStartTime || !formData.saleEndTime) {
+        throw new Error('Vui lòng nhập đầy đủ thời gian bán vé');
+      }
+
+      const saleStartTime = new Date(formData.saleStartTime);
+      const saleEndTime = new Date(formData.saleEndTime);
+
+      // Validate: saleEndTime <= startTime (bán vé phải kết thúc trước khi sự kiện bắt đầu)
+      if (saleEndTime > eventStartTime) {
+        throw new Error('Thời gian kết thúc bán vé phải trước thời gian bắt đầu sự kiện');
+      }
+
+      // Validate: saleStartTime < saleEndTime
+      if (saleEndTime <= saleStartTime) {
+        throw new Error('Thời gian kết thúc bán vé phải sau thời gian bắt đầu bán vé');
+      }
+
       const submitData = new FormData();
       
-      // Basic info
-      submitData.append('name', formData.name.trim());
+      // Basic info - truncate to reasonable lengths to avoid "Field value too long" error
+      const maxEventNameLength = 200;
+      const maxDescriptionLength = 5000;
+      submitData.append('name', formData.name.trim().substring(0, maxEventNameLength));
       if (formData.description) {
-      submitData.append('description', formData.description);
+        submitData.append('description', formData.description.substring(0, maxDescriptionLength));
       }
-      submitData.append('eventType', formData.eventType);
+      
+      // Validate eventType - phải là MongoDB ObjectId
+      if (!formData.eventType) {
+        throw new Error('Vui lòng chọn loại sự kiện');
+      }
+      // Đảm bảo eventType là MongoDB ObjectId hợp lệ (24 ký tự hex)
+      const eventTypeId = formData.eventType.trim();
+      if (!/^[0-9a-fA-F]{24}$/.test(eventTypeId)) {
+        throw new Error('Loại sự kiện không hợp lệ. Vui lòng chọn lại.');
+      }
+      submitData.append('eventType', eventTypeId);
       
       // Venue - Only offline events supported
       if (isCustomVenue) {
         // Khi chọn "Khác", gửi địa chỉ đầy đủ
+        const maxStreetLength = 200;
         const customVenueData = {
           country: formData.customVenue.country || 'Việt Nam',
           province: formData.customVenue.province,
           district: formData.customVenue.district,
           ward: formData.customVenue.ward,
-          street: formData.customVenue.street.trim(),
+          street: formData.customVenue.street.trim().substring(0, maxStreetLength),
         };
         
         // Append customVenue fields individually for proper parsing
@@ -3521,13 +3510,10 @@ export default function CreateEventForm() {
         submitData.append('endTime', new Date(formData.endTime).toISOString());
       }
       
-      // Sale times
-      if (formData.saleStartTime) {
-        submitData.append('saleStartTime', new Date(formData.saleStartTime).toISOString());
-      }
-      if (formData.saleEndTime) {
-        submitData.append('saleEndTime', new Date(formData.saleEndTime).toISOString());
-      }
+      // Sale times - Backend yêu cầu ticketSaleStartDate và ticketSaleEndDate
+      // Đã validate ở trên, giờ chỉ cần append
+      submitData.append('ticketSaleStartDate', saleStartTime.toISOString());
+      submitData.append('ticketSaleEndDate', saleEndTime.toISOString());
       
       // Images - coverImage is required
       // Handle both File objects and base64 strings
@@ -3561,8 +3547,9 @@ export default function CreateEventForm() {
       }
       
       // Tickets - format properly, ensure price and quantity are numbers
+      const maxTicketNameLength = 100;
       const formattedTickets = formData.ticketTypes.map(ticket => ({
-        name: ticket.name.trim(),
+        name: ticket.name.trim().substring(0, maxTicketNameLength),
         price: typeof ticket.price === 'string' ? parseFloat(ticket.price) || 0 : ticket.price,
         quantity: typeof ticket.quantity === 'string' ? parseInt(String(ticket.quantity), 10) : ticket.quantity,
       }));
@@ -3574,16 +3561,41 @@ export default function CreateEventForm() {
       });
       
       // Organizer - format properly
-      submitData.append('organizer[name]', formData.organizer.name.trim());
-      submitData.append('organizer[description]', formData.organizer.description.trim());
+      // Backend expects nameOrganization, logoOrganization, descriptionOrganization (not organizer[name])
+      const nameOrganization = formData.organizer.name.trim() || '';
+      const descriptionOrganization = formData.organizer.description.trim() || '';
       
-      // Organizer Logo - must be uploaded
+      // Ensure nameOrganization is always a string (required by backend)
+      // Truncate to reasonable length to avoid "Field value too long" error
+      const maxOrgNameLength = 200; // Reasonable limit for organization name
+      const maxOrgDescriptionLength = 1000; // Reasonable limit for organization description
+      submitData.append('nameOrganization', nameOrganization.substring(0, maxOrgNameLength));
+      submitData.append('descriptionOrganization', descriptionOrganization.substring(0, maxOrgDescriptionLength));
+      
+      // Organizer Logo - handle both File and string
+      // Backend expects logoOrganization as a string, but if it's a File, we send empty string
+      // and upload the file separately via organizerLogo field
       if (formData.organizer.logo instanceof File) {
+        // Upload file separately - don't send base64 in logoOrganization (too long)
         submitData.append('organizerLogo', formData.organizer.logo);
+        // Send empty string for logoOrganization when uploading file
+        // Backend will process the file and set the URL
+        submitData.append('logoOrganization', '');
       } else if (formData.organizer.logo) {
-        // If it's already a URL string, we still need to handle it
-        submitData.append('organizer[logo]', formData.organizer.logo);
+        // If it's already a URL string, use it directly
+        const logoUrl = String(formData.organizer.logo);
+        // Truncate URL to reasonable length (max 500 chars for URLs)
+        const maxUrlLength = 500;
+        submitData.append('logoOrganization', logoUrl.substring(0, maxUrlLength));
+        submitData.append('organizer[logo]', logoUrl.substring(0, maxUrlLength));
+      } else {
+        // If no logo, send empty string
+        submitData.append('logoOrganization', '');
       }
+      
+      // Keep organizer[name] and organizer[description] for backward compatibility if needed
+      submitData.append('organizer[name]', nameOrganization.substring(0, maxOrgNameLength));
+      submitData.append('organizer[description]', descriptionOrganization.substring(0, maxOrgDescriptionLength));
 
       // Check if editing existing pending event
       const editingEventId = (window as any).editingEventId;
@@ -3656,52 +3668,43 @@ export default function CreateEventForm() {
     }
 
     // Prepare draft data for storage
-    let coverImageBase64 = null;
-    let eventImageBase64 = null;
+    // KHÔNG lưu images base64 vào localStorage để tránh vượt quota
+    // Chỉ lưu URL nếu đã upload, hoặc null nếu là File (sẽ upload khi submit)
+    let coverImageUrl = null;
+    let eventImageUrl = null;
+    let organizerLogoUrl = null;
     
-    if (formData.coverImage instanceof File) {
-      try {
-        coverImageBase64 = await fileToBase64(formData.coverImage);
-      } catch (error) {
-        console.error('Error converting cover image:', error);
-      }
-    } else if (typeof formData.coverImage === 'string') {
-      coverImageBase64 = formData.coverImage;
+    // Chỉ lưu URL string, không lưu File hoặc base64
+    if (typeof formData.coverImage === 'string') {
+      coverImageUrl = formData.coverImage;
+    } else if (formData.coverImage instanceof File) {
+      // Nếu là File, không lưu vào localStorage (sẽ upload khi submit)
+      coverImageUrl = null;
     }
 
-    if (formData.eventImage instanceof File) {
-      try {
-        eventImageBase64 = await fileToBase64(formData.eventImage);
-      } catch (error) {
-        console.error('Error converting event image:', error);
-      }
-    } else if (typeof formData.eventImage === 'string') {
-      eventImageBase64 = formData.eventImage;
+    if (typeof formData.eventImage === 'string') {
+      eventImageUrl = formData.eventImage;
+    } else if (formData.eventImage instanceof File) {
+      eventImageUrl = null;
     }
 
-    // Convert organizer logo to base64
-    let organizerLogoBase64 = null;
-    if (formData.organizer.logo instanceof File) {
-      try {
-        organizerLogoBase64 = await fileToBase64(formData.organizer.logo);
-      } catch (error) {
-        console.error('Error converting organizer logo:', error);
-      }
-    } else if (typeof formData.organizer.logo === 'string') {
-      organizerLogoBase64 = formData.organizer.logo;
+    if (typeof formData.organizer.logo === 'string') {
+      organizerLogoUrl = formData.organizer.logo;
+    } else if (formData.organizer.logo instanceof File) {
+      organizerLogoUrl = null;
     }
 
     const serializableFormData = {
       ...formData,
-      coverImage: coverImageBase64,
-      eventImage: eventImageBase64,
+      coverImage: coverImageUrl, // Chỉ lưu URL, không lưu base64
+      eventImage: eventImageUrl,
       ticketTypes: formData.ticketTypes.map(ticket => ({
         ...ticket,
-        image: ticket.image instanceof File ? null : ticket.image,
+        image: ticket.image instanceof File ? null : (typeof ticket.image === 'string' ? ticket.image : null),
       })),
       organizer: {
         ...formData.organizer,
-        logo: organizerLogoBase64,
+        logo: organizerLogoUrl, // Chỉ lưu URL, không lưu base64
       },
     };
 
@@ -3712,7 +3715,6 @@ export default function CreateEventForm() {
       venueName,
       selectedVenueType,
       descriptionHtml,
-      eventPrivacy,
       confirmationMessage,
       paymentInfo,
       redInvoice,
@@ -3733,6 +3735,52 @@ export default function CreateEventForm() {
         originalStatus = existingEvent.status;
       }
     }
+    
+    // Chỉ lưu URL string, không lưu base64 để tránh vượt quota localStorage
+    // Nếu imageUrl là base64 (bắt đầu với 'data:'), chỉ lưu null hoặc URL nhỏ
+    let imageUrlForStorage: string | null = null;
+    if (imageUrl && typeof imageUrl === 'string') {
+      // Nếu là base64, không lưu (quá lớn)
+      if (imageUrl.startsWith('data:')) {
+        imageUrlForStorage = null; // Không lưu base64 vào localStorage
+      } else {
+        // Nếu là URL thông thường, lưu bình thường
+        imageUrlForStorage = imageUrl;
+      }
+    }
+    
+    // Tối ưu draftData: không lưu base64 images
+    const optimizedDraftData = {
+      ...draftData,
+      formData: {
+        ...draftData.formData,
+        // Đảm bảo không có base64 trong draftData
+        coverImage: (() => {
+          const img: any = draftData.formData.coverImage;
+          if (typeof img === 'string' && img.startsWith('data:')) {
+            return null;
+          }
+          return img;
+        })(),
+        eventImage: (() => {
+          const img: any = draftData.formData.eventImage;
+          if (typeof img === 'string' && img.startsWith('data:')) {
+            return null;
+          }
+          return img;
+        })(),
+        organizer: {
+          ...draftData.formData.organizer,
+          logo: (() => {
+            const logo: any = draftData.formData.organizer.logo;
+            if (typeof logo === 'string' && logo.startsWith('data:')) {
+              return null;
+            }
+            return logo;
+          })(),
+        },
+      },
+    };
     
     const eventData = {
       id: editingEventId || createdEventId || `event_${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
@@ -3765,16 +3813,16 @@ export default function CreateEventForm() {
         }
         return '';
       })(),
-      image: imageUrl,
+      image: imageUrlForStorage, // Chỉ lưu URL, không lưu base64
       status: editingEventId ? originalStatus : ('pending' as const), // Keep original status when editing
-      category: eventTypes.find(t => t.id === formData.eventType)?.name || '',
+      category: eventTypes.find(t => (t._id || t.id) === formData.eventType)?.name || '',
       price: formData.ticketTypes.length > 0 
         ? typeof formData.ticketTypes[0].price === 'string' 
           ? parseFloat(formData.ticketTypes[0].price) || 0
           : formData.ticketTypes[0].price || 0
         : 0,
       attendees: editingEventId ? (events.find((e: any) => e.id === editingEventId)?.attendees || 0) : 0, // Keep original attendees count
-      draftData, // Store full form data for editing
+      draftData: optimizedDraftData, // Store optimized form data (no base64 images)
     };
     
     if (editingEventId) {
@@ -3789,7 +3837,24 @@ export default function CreateEventForm() {
           attendees: originalEvent.attendees || 0, // Keep original attendees
         };
         
-        localStorage.setItem('myEvents', JSON.stringify(events));
+        // Giới hạn số lượng events để tránh vượt quota (chỉ giữ 50 events gần nhất)
+        if (events.length > 50) {
+          events = events.slice(0, 50);
+        }
+        
+        try {
+          localStorage.setItem('myEvents', JSON.stringify(events));
+        } catch (error: any) {
+          // Nếu vẫn vượt quota, xóa các events cũ nhất
+          if (error.name === 'QuotaExceededError') {
+            console.warn('⚠️ localStorage quota exceeded, removing old events');
+            // Giữ lại chỉ 20 events gần nhất
+            events = events.slice(0, 20);
+            localStorage.setItem('myEvents', JSON.stringify(events));
+          } else {
+            throw error;
+          }
+        }
         
         // Clear editing flag
         delete (window as any).editingEventId;
@@ -3817,7 +3882,25 @@ export default function CreateEventForm() {
       
       // Delete draft when event is successfully created (only if created from draft)
       events = events.filter((e: any) => e.status !== 'draft');
-      localStorage.setItem('myEvents', JSON.stringify(events));
+      
+      // Giới hạn số lượng events để tránh vượt quota (chỉ giữ 50 events gần nhất)
+      if (events.length > 50) {
+        events = events.slice(0, 50);
+      }
+      
+      try {
+        localStorage.setItem('myEvents', JSON.stringify(events));
+      } catch (error: any) {
+        // Nếu vẫn vượt quota, xóa các events cũ nhất
+        if (error.name === 'QuotaExceededError') {
+          console.warn('⚠️ localStorage quota exceeded, removing old events');
+          // Giữ lại chỉ 20 events gần nhất
+          events = events.slice(0, 20);
+          localStorage.setItem('myEvents', JSON.stringify(events));
+        } else {
+          throw error;
+        }
+      }
 
       // Navigate to MyEventsPage with status=pending and event data
       // Check if we're in edit modal, close it instead of navigating
@@ -4025,16 +4108,6 @@ export default function CreateEventForm() {
                     <h2 className="section-title">
                       Upload hình ảnh <span className="required">*</span>
                     </h2>
-                    <a 
-                      href="#" 
-                      className="link-text"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        setImagePositionModalOpen(true);
-                      }}
-                    >
-                      Xem vị trí hiển thị các ảnh
-                    </a>
                   </div>
 
                   <div className="image-upload-grid">
@@ -4557,12 +4630,15 @@ export default function CreateEventForm() {
                       data-field="eventType"
                     >
                       <option value="">Vui lòng chọn</option>
-                      <option value="hoi-nghi">Hội nghị</option>
-                      <option value="workshop">Workshop</option>
-                      <option value="am-nhac">Âm nhạc</option>
-                      <option value="the-thao">Thể thao</option>
-                      <option value="nghe-thuat">Nghệ thuật</option>
-                      <option value="cong-nghe">Công nghệ</option>
+                      {eventTypes.map((type) => {
+                        // Sử dụng _id hoặc id (hỗ trợ cả 2)
+                        const typeId = type._id || type.id || '';
+                        return (
+                          <option key={typeId} value={typeId}>
+                            {type.name}
+                          </option>
+                        );
+                      })}
                     </select>
                     {errors.eventType && <span className="error-message">{errors.eventType}</span>}
                   </div>
@@ -4947,67 +5023,6 @@ export default function CreateEventForm() {
             {/* Step 3: Settings */}
             {currentStep === 3 && (
               <div className="form-section settings-section">
-                {/* Event Privacy Section */}
-                <div className="settings-subsection">
-                  <div className="section-header-with-icon">
-                    <Lock size={20} />
-                    <h3 className="subsection-title">Quyền riêng tư sự kiện</h3>
-                  </div>
-                  <div className="privacy-options">
-                    <div className={`privacy-option ${eventPrivacy === 'public' ? 'selected' : ''}`}>
-                      <input
-                        type="radio"
-                        id="privacy-public"
-                        name="event-privacy"
-                        value="public"
-                        checked={eventPrivacy === 'public'}
-                        onChange={(e) => setEventPrivacy(e.target.value as 'public' | 'private')}
-                      />
-                      <label htmlFor="privacy-public" className="privacy-option-label">
-                        <div className="privacy-option-content">
-                          <div className="privacy-option-icon">
-                            <Users size={24} />
-                          </div>
-                          <div className="privacy-option-text">
-                            <div className="privacy-option-title">Sự kiện mở cho mọi người</div>
-                            <div className="privacy-option-description">Tất cả mọi người đều có thể đặt vé</div>
-                          </div>
-                          <div className="privacy-option-radio">
-                            {eventPrivacy === 'public' ? <div className="radio-dot"></div> : null}
-                          </div>
-                        </div>
-                      </label>
-                    </div>
-                    <div className={`privacy-option ${eventPrivacy === 'private' ? 'selected' : ''}`}>
-                      <input
-                        type="radio"
-                        id="privacy-private"
-                        name="event-privacy"
-                        value="private"
-                        checked={eventPrivacy === 'private'}
-                        onChange={(e) => setEventPrivacy(e.target.value as 'public' | 'private')}
-                      />
-                      <label htmlFor="privacy-private" className="privacy-option-label">
-                        <div className="privacy-option-content">
-                          <div className="privacy-option-icon">
-                            <User size={24} />
-                          </div>
-                          <div className="privacy-option-text">
-                            <div className="privacy-option-title">Sự kiện dành riêng cho 1 nhóm</div>
-                            <div className="privacy-option-description">Chỉ người có link truy cập mới đặt được vé</div>
-                          </div>
-                          <div className="privacy-option-radio">
-                            {eventPrivacy === 'private' ? <div className="radio-dot"></div> : null}
-                          </div>
-                        </div>
-                      </label>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Divider */}
-                <div className="settings-divider"></div>
-
                 {/* Confirmation Message Section */}
                 <div className="settings-subsection">
                   <div className="section-header-with-icon">
@@ -5166,12 +5181,6 @@ export default function CreateEventForm() {
         }}
         ticket={editingTicket}
         onSave={handleSaveTicket}
-      />
-
-      {/* Image Position Modal */}
-      <ImagePositionModal
-        isOpen={imagePositionModalOpen}
-        onClose={() => setImagePositionModalOpen(false)}
       />
 
       {/* Success Modal - Create Event */}

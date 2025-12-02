@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Settings, LogOut } from 'lucide-react';
 import { useAdminProfile } from '../../../../contexts/AdminProfileContext';
 import './AdminHeader.scss';
 
@@ -20,10 +22,16 @@ const AdminHeader: React.FC<AdminHeaderProps> = ({
   onLogout
 }) => {
   const { profile } = useAdminProfile();
+  const navigate = useNavigate();
   const [showUserMenu, setShowUserMenu] = useState(false);
 
   const handleUserMenuToggle = () => {
     setShowUserMenu(!showUserMenu);
+  };
+
+  const handleSettings = () => {
+    navigate('/admin/settings');
+    setShowUserMenu(false);
   };
 
   const handleLogout = () => {
@@ -64,8 +72,13 @@ const AdminHeader: React.FC<AdminHeaderProps> = ({
           {showUserMenu && (
             <div className="dropdown-menu user-menu">
               <div className="menu-items">
-                <button className="menu-item" onClick={handleLogout}>
-                  <span className="item-icon">🚪</span>
+                <button className="menu-item" onClick={handleSettings}>
+                  <Settings className="item-icon" size={16} />
+                  <span className="item-text">Cài đặt cá nhân</span>
+                </button>
+                <div className="menu-divider"></div>
+                <button className="menu-item logout" onClick={handleLogout}>
+                  <LogOut className="item-icon" size={16} />
                   <span className="item-text">Đăng xuất</span>
                 </button>
               </div>

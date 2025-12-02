@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { Camera, Trash2, CheckCircle, Crown, Calendar, Users, Bell } from 'lucide-react';
 import { useAdminProfile } from '../../../contexts/AdminProfileContext';
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
 import './AdminSettings.scss';
@@ -120,7 +121,7 @@ const AdminSettings: React.FC = () => {
       {showSuccess && (
         <div className="success-notification">
           <div className="success-content">
-            <span className="success-icon">✅</span>
+            <CheckCircle className="success-icon" size={20} />
             <span>Cập nhật thành công!</span>
           </div>
         </div>
@@ -154,7 +155,7 @@ const AdminSettings: React.FC = () => {
               <div className="profile-info">
                 <h3 className="profile-name">{formData.name}</h3>
                 <p className="profile-role">
-                  <span className="role-icon">👑</span>
+                  <Crown className="role-icon" size={16} />
                   <span>Quản trị viên</span>
                 </p>
                 <div className="profile-badge">
@@ -165,21 +166,21 @@ const AdminSettings: React.FC = () => {
             
             <div className="profile-stats">
               <div className="stat-item">
-                <div className="stat-icon">🎪</div>
+                <Calendar className="stat-icon" size={32} />
                 <div className="stat-content">
                   <span className="stat-value">{stats.events}</span>
                   <span className="stat-label">Sự kiện</span>
                 </div>
               </div>
               <div className="stat-item">
-                <div className="stat-icon">👥</div>
+                <Users className="stat-icon" size={32} />
                 <div className="stat-content">
                   <span className="stat-value">{stats.users.toLocaleString()}</span>
                   <span className="stat-label">Người dùng</span>
                 </div>
               </div>
               <div className="stat-item">
-                <div className="stat-icon">🔔</div>
+                <Bell className="stat-icon" size={32} />
                 <div className="stat-content">
                   <span className="stat-value">{stats.notifications}</span>
                   <span className="stat-label">Thông báo</span>
@@ -208,7 +209,7 @@ const AdminSettings: React.FC = () => {
                     </div>
                   )}
                   <div className="avatar-overlay">
-                    <span className="overlay-icon">📷</span>
+                    <Camera className="overlay-icon" size={24} />
                   </div>
                 </div>
                 <input
@@ -220,12 +221,12 @@ const AdminSettings: React.FC = () => {
                 />
                 <div className="avatar-actions">
                   <button type="button" className="btn btn-primary" onClick={handleAvatarClick}>
-                    <span className="btn-icon">📷</span>
+                    <Camera className="btn-icon" size={16} />
                     Đổi ảnh đại diện
                   </button>
                   {formData.avatar && (
                     <button type="button" className="btn btn-danger" onClick={handleRemoveAvatar}>
-                      <span className="btn-icon">🗑️</span>
+                      <Trash2 className="btn-icon" size={16} />
                       Xóa ảnh
                     </button>
                   )}
