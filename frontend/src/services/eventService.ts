@@ -1,7 +1,6 @@
 import axiosClient from '../api/axiosClient';
 
 // Types
-// [UPDATE 1] Cập nhật Interface để hiển thị đủ thông tin trên Homepage
 export interface Event {
   _id: string;
   // Các field cũ giữ nguyên
@@ -15,6 +14,15 @@ export interface Event {
   endTime?: string;
   coverImage?: string;   // Backend mới trả về coverImage
   eventTypeId?: string;
+
+  // Thông tin loại vé (ghép với schema backend ticketTypes)
+  ticketTypes?: Array<{
+    name: string;
+    price: number;
+    quantity: number;
+    description?: string;
+    image?: string;
+  }>;
   
   // Venue & Organizer đổi thành any để chấp nhận cả ID string hoặc Object populate
   venue: any; 

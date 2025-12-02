@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useRole } from "../../hooks/useRole";
 import { useAppSelector } from "../../hooks/reduxHooks";
 import { useAuthModal } from "../../contexts/LoginModalContext";
-import { getEventById, Event } from "../../services/eventService";
+import eventService from "../../services/eventService";
 import "./EventDetailsPage.scss";
 
 // --- MOCK DATA (FALLBACK) ---
@@ -303,7 +303,8 @@ const defaultEventData = {
   poster: "https://images.unsplash.com/photo-1501281668745-f7f57e1463d9?w=1200&h=800&fit=crop",
   speakers: [],
   topics: [],
-  sponsors: []
+  sponsors: [],
+  ticketTypes: [],
 };
 
 // Interface cho comment
@@ -322,71 +323,100 @@ const EventDetailsPage: React.FC = () => {
   const user = useAppSelector((state) => state.auth.user);
   const { openLoginModal } = useAuthModal();
   const { isOrganizer } = useRole();
-  
-  const [eventData, setEventData] = useState<any>(defaultEventData);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+
+  const [apiEventData, setApiEventData] = useState<any | null>(null);
+  const [loadingEvent, setLoadingEvent] = useState<boolean>(false);
+  const [eventError, setEventError] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchEventData = async () => {
-      if (!id) {
-        setLoading(false);
-        return;
-      }
-
+    const fetchEvent = async () => {
+      if (!id) return;
       try {
-        setLoading(true);
-        setError(null);
-        const event = await getEventById(id);
-        
-        // Format time from API
-        const formatTime = (timeStr: string) => {
-          if (!timeStr) return "";
-          try {
-            const date = new Date(timeStr);
-            return date.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-          } catch {
-            return timeStr;
-          }
-        };
+        setLoadingEvent(true);
+        setEventError(null);
+        const event = await eventService.getEventById(id);
 
-        const startTime = event.startTime ? formatTime(event.startTime) : "";
-        const endTime = event.endTime ? formatTime(event.endTime) : "";
-        const timeDisplay = startTime && endTime ? `${startTime} - ${endTime}` : (event.date || "09:00 - 18:00");
+        // Map dữ liệu backend -> view model hiện tại
+        const ticketTypesWithIndex =
+          Array.isArray((event as any).ticketTypes) && (event as any).ticketTypes.length > 0
+            ? (event as any).ticketTypes.map((t: any, index: number) => ({
+                ...t,
+                index,
+              }))
+            : [];
 
-        // Transform API data to match component structure
-        const transformedData = {
-          title: event.title || event.name || "Sự kiện",
-          date: timeDisplay,
-          location: event.venue?.name || event.venue || "Địa điểm",
-          address: event.venue?.address || event.venue?.fullAddress || event.venue?.location || "Địa chỉ sự kiện",
-          price: "0",
-          currency: "₫",
-          poster: event.coverImage || event.imageUrl || defaultEventData.poster,
-          speakers: [],
-          topics: [],
-          sponsors: [],
-          _id: event._id,
-          description: event.description,
-          venue: event.venue,
-          organizer: event.organizer
-        };
-        
-        setEventData(transformedData);
-      } catch (err: any) {
-        console.error("Error fetching event:", err);
-        setError(err.message || "Không thể tải thông tin sự kiện");
-        // Fallback to mock data if available
-        if (eventDetailsData[id || ""]) {
-          setEventData(eventDetailsData[id || ""]);
+        let minPrice: number | null = null;
+        if (ticketTypesWithIndex.length > 0) {
+          ticketTypesWithIndex.forEach((t: any) => {
+            if (typeof t.price === "number") {
+              if (minPrice === null || t.price < minPrice) {
+                minPrice = t.price;
+              }
+            }
+          });
         }
+
+        const startTime = (event as any).startTime ? new Date((event as any).startTime) : null;
+        const endTime = (event as any).endTime ? new Date((event as any).endTime) : null;
+        const formattedDate =
+          startTime && endTime
+            ? `${startTime.toLocaleTimeString("vi-VN", {
+                hour: "2-digit",
+                minute: "2-digit",
+              })} - ${endTime.toLocaleTimeString("vi-VN", {
+                hour: "2-digit",
+                minute: "2-digit",
+              })}, ${startTime.toLocaleDateString("vi-VN")}`
+            : "09:00 - 18:00";
+
+        let locationName = "Địa điểm";
+        let address = "Địa chỉ sự kiện";
+        const evt: any = event as any;
+        if (evt.customVenue) {
+          const custom = evt.customVenue;
+          locationName = custom.street || locationName;
+          address = [
+            custom.street,
+            custom.ward,
+            custom.district,
+            custom.province,
+            custom.country,
+          ]
+            .filter(Boolean)
+            .join(", ");
+        } else if (typeof evt.venue === "object" && evt.venue) {
+          locationName = evt.venue.name || locationName;
+          address = evt.venue.address || address;
+        }
+
+        const mapped = {
+          ...defaultEventData,
+          title: (event as any).name || (event as any).title || defaultEventData.title,
+          date: formattedDate,
+          location: locationName,
+          address,
+          price: minPrice !== null ? String(minPrice) : defaultEventData.price,
+          currency: "₫",
+          poster:
+            (event as any).coverImage ||
+            (event as any).eventImage ||
+            defaultEventData.poster,
+          ticketTypes: ticketTypesWithIndex,
+        };
+
+        setApiEventData(mapped);
+      } catch (error: any) {
+        console.error("[EventDetailsPage] Failed to fetch event", error);
+        setEventError(error.message || "Không thể tải thông tin sự kiện");
       } finally {
-        setLoading(false);
+        setLoadingEvent(false);
       }
     };
 
-    fetchEventData();
+    fetchEvent();
   }, [id]);
+
+  const eventData = apiEventData || eventDetailsData[id || ""] || defaultEventData;
 
   // --- HELPER: Lấy avatar an toàn ---
   const getAvatarUrl = (currentUser: any) => {
@@ -410,6 +440,11 @@ const EventDetailsPage: React.FC = () => {
   const [newCommentContent, setNewCommentContent] = useState("");
   const [newRating, setNewRating] = useState(0); 
   const [hoverRating, setHoverRating] = useState(0); 
+
+  const selectedTicketType =
+    Array.isArray((eventData as any).ticketTypes) && (eventData as any).ticketTypes.length > 0
+      ? (eventData as any).ticketTypes[0]
+      : null;
 
   const handleSubmitComment = () => {
     // --- BẮT BUỘC ĐĂNG NHẬP MỚI ĐƯỢC COMMENT ---
@@ -441,7 +476,7 @@ const EventDetailsPage: React.FC = () => {
     setHoverRating(0);
   };
 
-  if (loading) {
+  if (loadingEvent) {
     return (
       <div className="event-details-page">
         <div className="container" style={{ padding: "4rem 2rem", textAlign: "center" }}>
@@ -451,11 +486,11 @@ const EventDetailsPage: React.FC = () => {
     );
   }
 
-  if (error && !eventData._id) {
+  if (eventError && !eventData._id) {
     return (
       <div className="event-details-page">
         <div className="container" style={{ padding: "4rem 2rem", textAlign: "center" }}>
-          <div style={{ color: "#ff4444" }}>{error}</div>
+          <div style={{ color: "#ff4444" }}>{eventError}</div>
           <button onClick={() => navigate("/discover")} style={{ marginTop: "1rem", padding: "0.5rem 1rem" }}>
             Quay lại trang Khám phá
           </button>
@@ -485,7 +520,91 @@ const EventDetailsPage: React.FC = () => {
                     <div className="location-address">{eventData.address}</div>
                   </div>
                 </div>
+                {!isOrganizer && (
+                  <div className="info-item price-info">
+                    <div className="price-label">Giá từ</div>
+                    <div className="price-value">
+                      {(() => {
+                        if (selectedTicketType && typeof selectedTicketType.price === "number") {
+                          return `${selectedTicketType.price.toLocaleString("vi-VN")} ${eventData.currency}`;
+                        }
+                        return `${eventData.price} ${eventData.currency}`;
+                      })()}
+                    </div>
+                    <span className="price-arrow">→</span>
+                  </div>
+                )}
               </div>
+
+              {!isOrganizer && (
+                <button 
+                  className="buy-ticket-btn" 
+                  onClick={() => {
+                  const baseTicket =
+                    selectedTicketType && typeof selectedTicketType.price === "number"
+                      ? selectedTicketType
+                      : null;
+
+                  const priceNumber =
+                    baseTicket?.price ??
+                    (typeof eventData.price === "string" 
+                      ? parseInt(eventData.price.replace(/\./g, "").replace(/[^\d]/g, "")) || 300000
+                      : eventData.price || 300000);
+
+                  const ticketTypeIndex =
+                    baseTicket && typeof baseTicket.index === "number" ? baseTicket.index : 0;
+
+                  const ticketOptions =
+                    Array.isArray((eventData as any).ticketTypes) &&
+                    (eventData as any).ticketTypes.length > 0
+                      ? (eventData as any).ticketTypes.map((t: any) => ({
+                          name: t.name,
+                          price: t.price,
+                          availableQuantity: t.quantity,
+                          maxPerPerson: 4,
+                          backendIndex: typeof t.index === "number" ? t.index : 0,
+                        }))
+                      : undefined;
+
+                  const ticketInfo = {
+                    eventInfo: {
+                      id: id || "",
+                      title: eventData.title,
+                      date: eventData.date,
+                      location: eventData.location,
+                      address: eventData.address,
+                      poster: eventData.poster
+                    },
+                    ticketInfo: {
+                      type: baseTicket?.name || "VÉ TIÊU CHUẨN",
+                      price: priceNumber,
+                      quantity: 1
+                    },
+                    ticketTypeIndex,
+                    ticketOptions,
+                  };
+
+                  console.log('🎫 [EventDetailsPage] Buy ticket clicked, user:', !!user);
+                  console.log('🎫 [EventDetailsPage] Ticket info:', ticketInfo);
+                  
+                  if (user) {
+                    console.log('✅ [EventDetailsPage] User logged in, navigating to checkout');
+                    navigate("/checkout", { state: ticketInfo });
+                  } else {
+                    console.log('🔒 [EventDetailsPage] User not logged in, saving ticket and opening modal');
+                    sessionStorage.setItem('pending_ticket_purchase', JSON.stringify(ticketInfo));
+                    sessionStorage.setItem('auth_return_url', '/checkout');
+                    console.log('💾 [EventDetailsPage] Saved to sessionStorage:', {
+                      pendingTicket: sessionStorage.getItem('pending_ticket_purchase'),
+                      returnUrl: sessionStorage.getItem('auth_return_url')
+                    });
+                    openLoginModal();
+                  }
+                    }}
+                >
+                  Mua vé ngay
+                </button>
+              )}
             </div>
 
             <div className="event-poster-panel">

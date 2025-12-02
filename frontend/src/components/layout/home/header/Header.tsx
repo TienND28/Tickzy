@@ -103,10 +103,13 @@ const Header: React.FC = () => {
     const handleClickOutside = (e: MouseEvent) => {
       if (!(e.target as Element).closest('.user-menu-wrapper')) setIsAvatarMenuOpen(false);
       if (!(e.target as Element).closest('.notification-menu-wrapper')) setIsNotificationMenuOpen(false);
+      if (!(e.target as Element).closest('.mobile-menu-toggle') && !(e.target as Element).closest('.mobile-nav')) {
+        setIsMobileMenuOpen(false);
+      }
     };
-    if (isAvatarMenuOpen || isNotificationMenuOpen) document.addEventListener('mousedown', handleClickOutside);
+    if (isAvatarMenuOpen || isNotificationMenuOpen || isMobileMenuOpen) document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isAvatarMenuOpen, isNotificationMenuOpen]);
+  }, [isAvatarMenuOpen, isNotificationMenuOpen, isMobileMenuOpen]);
 
   useEffect(() => {
     const handleClickOutsideSearch = (e: MouseEvent) => {
@@ -765,33 +768,41 @@ const Header: React.FC = () => {
       
       <nav className={`mobile-nav ${isMobileMenuOpen ? "active" : ""}`}>
          <div className="mobile-nav-content">
-            <Link to="/" className={`mobile-nav-link ${location.pathname === "/" ? "active" : ""}`} onClick={() => setIsMobileMenuOpen(false)}><span className="mobile-icon">🏠</span><span>Trang chủ</span></Link>
-            <Link to="/discover" className={`mobile-nav-link ${location.pathname === "/discover" ? "active" : ""}`} onClick={() => setIsMobileMenuOpen(false)}><span className="mobile-icon">🔍</span><span>Khám phá</span></Link>
-            <Link to="/news" className={`mobile-nav-link ${location.pathname === "/news" ? "active" : ""}`} onClick={() => setIsMobileMenuOpen(false)}><span className="mobile-icon">📰</span><span>Tin tức</span></Link>
-            <Link to="/contact" className={`mobile-nav-link ${location.pathname === "/contact" ? "active" : ""}`} onClick={() => setIsMobileMenuOpen(false)}><span className="mobile-icon">📞</span><span>Liên hệ</span></Link>
+            <Link to="/" className={`mobile-nav-link ${location.pathname === "/" ? "active" : ""}`} onClick={() => setIsMobileMenuOpen(false)}>
+              <span>Trang chủ</span>
+            </Link>
+            <Link to="/discover" className={`mobile-nav-link ${location.pathname === "/discover" ? "active" : ""}`} onClick={() => setIsMobileMenuOpen(false)}>
+              <span>Khám phá</span>
+            </Link>
+            <Link to="/news" className={`mobile-nav-link ${location.pathname === "/news" ? "active" : ""}`} onClick={() => setIsMobileMenuOpen(false)}>
+              <span>Tin tức</span>
+            </Link>
+            <Link to="/contact" className={`mobile-nav-link ${location.pathname === "/contact" ? "active" : ""}`} onClick={() => setIsMobileMenuOpen(false)}>
+              <span>Liên hệ</span>
+            </Link>
             {user ? (
               <>
-                <div 
-                  className="mobile-nav-link" 
-                  onClick={() => {
-                    setIsMobileMenuOpen(false);
-                    navigate('/dashboard');
-                  }}
-                >
-                  <span className="mobile-icon">🔔</span>
-                  <span>Thông báo</span>
-                  {unreadCount > 0 && (
-                    <span className="mobile-notification-badge">{unreadCount > 99 ? '99+' : unreadCount}</span>
-                  )}
-                </div>
-                <Link to="/dashboard/events/create" className="mobile-nav-link" onClick={() => setIsMobileMenuOpen(false)}><span className="mobile-icon">➕</span><span>Tạo sự kiện</span></Link>
-                <Link to="/dashboard" className="mobile-nav-link" onClick={() => setIsMobileMenuOpen(false)}><span className="mobile-icon">📊</span><span>Dashboard</span></Link>
-                <button type="button" onClick={handleLogout} className="mobile-nav-link logout"><span className="mobile-icon">🚪</span><span>Đăng xuất</span></button>
+                <Link to="/dashboard/events/create" className="mobile-nav-link create-event-item" onClick={() => setIsMobileMenuOpen(false)}>
+                  <span>Tạo sự kiện</span>
+                </Link>
+                <Link to="/dashboard/subscription" className="mobile-nav-link upgrade-item" onClick={() => setIsMobileMenuOpen(false)}>
+                  <span>Nâng cấp</span>
+                </Link>
+                <button className="mobile-nav-link login-btn" onClick={() => { openLoginModal(); setIsMobileMenuOpen(false); }}>
+                  <span>Đăng nhập</span>
+                </button>
               </>
             ) : (
               <>
-                <button className="mobile-nav-link" onClick={() => { openLoginModal(); setIsMobileMenuOpen(false); }}><span className="mobile-icon">🔐</span><span>Đăng nhập</span></button>
-                <Link to="/register" className="mobile-nav-link primary" onClick={() => setIsMobileMenuOpen(false)}><span className="mobile-icon">✨</span><span>Đăng ký ngay</span></Link>
+                <Link to="/dashboard/events/create" className="mobile-nav-link create-event-item" onClick={() => setIsMobileMenuOpen(false)}>
+                  <span>Tạo sự kiện</span>
+                </Link>
+                <Link to="/dashboard/subscription" className="mobile-nav-link upgrade-item" onClick={() => setIsMobileMenuOpen(false)}>
+                  <span>Nâng cấp</span>
+                </Link>
+                <button className="mobile-nav-link login-btn" onClick={() => { openLoginModal(); setIsMobileMenuOpen(false); }}>
+                  <span>Đăng nhập</span>
+                </button>
               </>
             )}
          </div>

@@ -11,6 +11,7 @@ import eventTypesService from './eventTypesService';
 import eventService from './eventService';
 import venueService from './venueService';
 import emailService from './emailService';
+import walletService from './walletService';
 
 // Authentication Service - HOÀN THÀNH
 export { authService };
@@ -45,6 +46,10 @@ export * from './venueService';
 // Email Service - MỚI TẠO
 export { emailService };
 export * from './emailService';
+
+// Wallet Service - PayOS integration
+export { walletService };
+export * from './walletService';
 
 // ============================= USAGE EXAMPLES =============================
 
@@ -171,6 +176,7 @@ const services = {
   events: eventService,
   venues: venueService,
   email: emailService,
+  wallet: walletService,
 };
 
 export default services;

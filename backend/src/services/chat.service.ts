@@ -24,10 +24,10 @@ export const ChatService = {
       type: "support",
       members: { $all: members, $size: members.length }
     })
-      .populate("members", "fullName profileImage email")
+      .populate("members", "name avatar email")
       .populate({
         path: "lastMessage",
-        populate: { path: "sender", select: "fullName profileImage email" }
+        populate: { path: "sender", select: "name avatar email" }
       });
 
     if (conversation) return conversation;
@@ -37,27 +37,41 @@ export const ChatService = {
       members
     });
 
-    return conversation.populate("members", "fullName profileImage email");
+    return conversation.populate("members", "name avatar email");
   },
 
   // ================================
   // All Conversations (list)
   // ================================
-  async getConversations(userId: string) {
+  async getConversations(userId: string, filterByRole?: "admin" | "organizer" | "attendee") {
     const conversations = await Conversation.find({ members: userId })
-      .populate("members", "fullName profileImage email")
+      .populate({
+        path: "members",
+        select: "name avatar role email",
+        match: { _id: { $ne: userId } }
+      })
       .populate({
         path: "lastMessage",
-        populate: { path: "sender", select: "fullName profileImage email" }
+        populate: { path: "sender", select: "name avatar email" }
       })
       .sort({ updatedAt: -1 });
 
-    return conversations.map((conv: any) => {
+    let filteredConversations = conversations.map((conv: any) => {
       const otherUser = conv.members.find(
         (m: any) => m._id.toString() !== userId
       );
       return { ...conv.toObject(), otherUser };
     });
+
+    if (filterByRole) {
+      filteredConversations = filteredConversations.filter((conv: any) => {
+        return conv.members.some((member: any) =>
+          member._id.toString() !== userId && member.role === filterByRole
+        );
+      });
+    }
+
+    return filteredConversations;
   },
 
   // ================================
@@ -74,7 +88,7 @@ export const ChatService = {
 
     const [messages, total] = await Promise.all([
       Message.find({ conversationId })
-        .populate("sender", "fullName profileImage email")
+        .populate("sender", "name avatar email")
         .sort({ createdAt: 1 })
         .skip(skip)
         .limit(limit),
@@ -115,15 +129,15 @@ export const ChatService = {
     conv.lastMessage = message._id as Types.ObjectId;
     await conv.save();
 
-    return message.populate("sender", "fullName profileImage email");
+    return message.populate("sender", "name avatar email");
   },
 
   async getConversationById(conversationId: string) {
     return Conversation.findById(conversationId)
-      .populate("members", "fullName profileImage email")
+      .populate("members", "name avatar email")
       .populate({
         path: "lastMessage",
-        populate: { path: "sender", select: "fullName profileImage email" }
+        populate: { path: "sender", select: "name avatar email" }
       });
   },
 };

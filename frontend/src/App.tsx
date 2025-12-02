@@ -21,12 +21,13 @@ const AppContent: React.FC = () => {
   const user = useAppSelector(state => state.auth.user);
   const token = useAppSelector(state => state.auth.token);
   const location = useLocation();
-  const { isUser, isAdmin } = useRole();
+  const { isUser, isAdmin, isOrganizer } = useRole();
   
-  // Ẩn Header khi attendee ở dashboard hoặc admin ở khu vực admin
+  // Ẩn Header khi attendee hoặc organizer ở dashboard, hoặc admin ở khu vực admin
   const isAdminRoute = location.pathname.startsWith('/admin');
+  const isDashboardRoute = location.pathname.startsWith('/dashboard');
   const shouldHideHeader =
-    (isUser && location.pathname.startsWith('/dashboard')) ||
+    ((isUser || isOrganizer) && isDashboardRoute) ||
     (isAdmin && isAdminRoute);
   
   useEffect(() => {

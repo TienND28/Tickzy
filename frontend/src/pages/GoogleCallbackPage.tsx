@@ -278,7 +278,7 @@ const GoogleCallbackPage: React.FC = () => {
     };
 
     handleGoogleCallback();
-  }, [searchParams, navigate, dispatch, openLoginModal, handleSuccessfulLogin]);
+  }, [searchParams, navigate, dispatch, handleSuccessfulLogin]);
 
   // Block render UI for popup success or user cancelled
   const token = searchParams.get('token');

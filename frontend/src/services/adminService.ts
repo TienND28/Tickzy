@@ -516,7 +516,7 @@ export const deactivateEventType = async (typeId: string): Promise<void> => {
 
 export const activateEventType = async (typeId: string): Promise<AdminEventType> => {
   try {
-    const response = await axiosClient.put(`/api/admin/event-types/${typeId}`, {} as any);
+    const response = await axiosClient.put(`/api/admin/event-types/${typeId}`, { isActive: true });
     const data = response.data as any;
     const updated = data.data || data;
     return {
