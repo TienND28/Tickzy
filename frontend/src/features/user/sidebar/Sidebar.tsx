@@ -61,13 +61,13 @@ const Sidebar: React.FC = () => {
         return true;
       }
       
-      // QUAN TRỌNG: Chỉ hiển thị "Trang chủ" cho User role
+      // Hiển thị "Trang chủ" cho cả User và Organizer
       if (item.showForUser) {
-        if (isUser) {
-          console.log('✅ [Sidebar] Showing "Trang chủ" for User role');
+        if (isUser || isOrganizer) {
+          console.log('✅ [Sidebar] Showing "Trang chủ" for User/Organizer role');
           return true;
         }
-        console.log('🚫 [Sidebar] Hiding "Trang chủ" for Organizer/Admin');
+        console.log('🚫 [Sidebar] Hiding "Trang chủ" for Admin');
         return false;
       }
       

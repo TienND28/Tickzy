@@ -1,15 +1,9 @@
 .sidebar {
   position: fixed;
   left: 0;
-  top: 80px; // Below header
+  top: 0; // Full dọc lên trên
   width: 200px;
-  height: calc(100vh - 80px); // Full height minus header
-  
-  // When no header (attendee role), adjust position
-  &.no-header {
-    top: 0;
-    height: 100vh;
-  }
+  height: 100vh; // Full height
   background: #121212;
   color: #E0E0E0;
   display: flex !important;

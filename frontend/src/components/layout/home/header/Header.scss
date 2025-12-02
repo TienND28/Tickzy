@@ -4,7 +4,7 @@
   left: 0 !important;
   right: 0 !important;
   width: 100% !important;
-  z-index: 9999 !important;
+  z-index: 10001 !important; // Cao hơn mobile menu để luôn hiển thị
   background: #ffffff !important;
   border-bottom: 1px solid rgba(0, 0, 0, 0.1);
   animation: none !important;
@@ -14,11 +14,18 @@
   font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  isolation: isolate; // Tạo stacking context riêng để đảm bảo header luôn ở trên
 
   // Thêm class khi scroll để có thể thay đổi style
   &.scrolled {
     box-shadow: 0 2px 20px rgba(0, 0, 0, 0.1);
     backdrop-filter: blur(10px);
+  }
+  
+  // Đảm bảo header không bị ảnh hưởng khi mobile menu mở
+  &:has(.mobile-nav.active) {
+    background: #ffffff !important;
+    z-index: 10001 !important;
   }
 
   .header-container {
@@ -30,6 +37,12 @@
     justify-content: space-between;
     height: 70px;
     gap: 1.75rem; // ✅ giữ khoảng cách đồng đều giữa logo, nav, action
+    
+    // Đảm bảo tất cả các phần tử con đều được căn chỉnh đúng
+    > * {
+      display: flex;
+      align-items: center;
+    }
 
     .logo {
       display: flex;
@@ -77,6 +90,35 @@
         color: #6b7280;
         margin-top: 0.2rem;
         margin-bottom: 0;
+      }
+    }
+
+    // Mobile responsive cho header container
+    @media (max-width: 480px) {
+      padding: 0.4rem 0.75rem;
+      height: 48px;
+      gap: 0.4rem;
+      min-height: 48px;
+
+      .logo {
+        gap: 0.3rem;
+
+        .footer-logo {
+          width: 36px;
+          height: 36px;
+        }
+
+        .logo-text-container {
+          display: none; // Ẩn hoàn toàn text "Tickzy" trên mobile, chỉ giữ logo icon
+        }
+
+        .logo-text {
+          display: none; // Ẩn text trên mobile
+        }
+
+        .footer-slogan {
+          display: none; // Ẩn slogan trên mobile để tiết kiệm không gian
+        }
       }
     }
   }
@@ -138,21 +180,25 @@
       }
     }
 
-    // Search Container giống Google
+    // Search Container giống Google - Đồng bộ cho cả attendee và organizer
     .search-container {
       display: flex;
       align-items: center;
+      justify-content: flex-start;
       background: #f9fafb;
       border: 1.5px solid #000000;
       border-radius: 999px;
-      padding: 0 0.45rem;
+      padding: 0 0.5rem;
       margin-left: 2rem;
       transition: all 0.2s ease;
       min-width: 230px;
       height: 36px;
       max-width: 360px;
-      gap: 0.35rem;
+      gap: 0.5rem;
       box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
+      position: relative;
+      box-sizing: border-box;
+      flex-shrink: 0;
 
       &:focus-within {
         border-color: #6366f1;
@@ -165,20 +211,31 @@
         background: transparent;
         border: none;
         cursor: pointer;
-        width: 32px;
-        height: 32px;
+        width: 28px;
+        height: 28px;
+        min-width: 28px;
+        min-height: 28px;
+        max-width: 28px;
+        max-height: 28px;
         color: #6b7280;
-        display: inline-flex;
+        display: flex;
         align-items: center;
         justify-content: center;
         border-radius: 50%;
         transition: all 0.2s ease;
         flex-shrink: 0;
-        line-height: 0;
+        padding: 0;
+        margin: 0;
+        line-height: 1;
+        position: relative;
+        align-self: center;
 
         svg {
           width: 16px;
           height: 16px;
+          display: block;
+          margin: 0 auto;
+          padding: 0;
         }
 
         &:hover {
@@ -196,11 +253,17 @@
         border: none;
         outline: none;
         background: transparent;
-        padding: 0.15rem 0.25rem;
+        padding: 0;
         flex: 1;
         font-size: 0.9rem;
         color: #374151;
         min-width: 120px;
+        height: 100%;
+        line-height: 36px;
+        margin: 0;
+        align-self: center;
+        vertical-align: middle;
+        box-sizing: border-box;
 
         &::placeholder {
           color: #9ca3af;
@@ -208,10 +271,6 @@
       }
 
       .mic-button {
-        width: 32px;
-        height: 32px;
-        font-size: 1rem;
-
         &:active {
           background: rgba(99, 102, 241, 0.2);
           transform: scale(0.95);
@@ -259,6 +318,18 @@
       white-space: nowrap;
     }
 
+    // Mobile responsive
+    @media (max-width: 480px) {
+      gap: 0.3rem;
+      margin-left: 0.25rem;
+      
+      // Ẩn một số buttons để header gọn hơn
+      .create-event-btn,
+      .upgrade-btn {
+        display: none; // Ẩn trên mobile, chỉ giữ notification và user menu
+      }
+    }
+
     .create-event-btn {
       background: #6366f1;
       color: #fff;
@@ -277,6 +348,20 @@
       .btn-icon {
         width: 15px;
         height: 15px;
+      }
+
+      // Mobile: chỉ hiển thị icon, ẩn text
+      @media (max-width: 480px) {
+        padding: 0 0.6rem;
+        width: 36px;
+        height: 36px;
+        font-size: 0;
+
+        .btn-icon {
+          width: 18px;
+          height: 18px;
+          margin: 0;
+        }
       }
     }
 
@@ -361,6 +446,25 @@
         height: 18px;
         margin-right: 8px;
       }
+
+      // Mobile: chỉ hiển thị icon, ẩn text
+      @media (max-width: 480px) {
+        padding: 0 0.6rem;
+        width: 36px;
+        height: 36px;
+        font-size: 0;
+        box-shadow: 0 2px 8px rgba(255, 215, 0, 0.3);
+
+        .btn-icon {
+          width: 18px;
+          height: 18px;
+          margin: 0;
+        }
+
+        &::before {
+          padding: 1px;
+        }
+      }
     }
 
     .login-btn {
@@ -433,11 +537,24 @@
           height: 18px;
         }
       }
+    }
 
-      .notification-dropdown {
-        width: calc(100vw - 1rem);
-        right: -1rem;
-        max-height: 400px;
+    @media (max-width: 480px) {
+      .notification-btn {
+        width: 28px;
+        height: 28px;
+
+        svg {
+          width: 14px;
+          height: 14px;
+        }
+
+        .notification-badge {
+          min-width: 14px;
+          height: 14px;
+          font-size: 0.6rem;
+          padding: 0 3px;
+        }
       }
     }
   }
@@ -794,6 +911,23 @@
         overflow: hidden;
         text-overflow: ellipsis;
       }
+
+      // Mobile: ẩn text, chỉ hiển thị avatar
+      @media (max-width: 480px) {
+        max-width: 32px;
+        padding: 0;
+        min-width: 32px;
+        height: 32px;
+
+        .user-name-short {
+          display: none;
+        }
+
+        .user-avatar-small {
+          width: 28px;
+          height: 28px;
+        }
+      }
     }
 
     // Dropdown menu chuyên nghiệp
@@ -872,6 +1006,10 @@
     display: flex;
     align-items: center;
     gap: 0.75rem;
+
+    @media (max-width: 480px) {
+      gap: 0.4rem;
+    }
   }
 
   // Mobile Menu Toggle
@@ -887,9 +1025,18 @@
       display: flex;
     }
 
+    @media (max-width: 480px) {
+      padding: 0.3rem;
+    }
+
     .hamburger-box {
       width: 24px;
       height: 20px;
+
+      @media (max-width: 480px) {
+        width: 20px;
+        height: 16px;
+      }
       position: relative;
       display: flex;
       flex-direction: column;
@@ -942,7 +1089,7 @@
     }
   }
 
-  // Mobile Navigation
+  // Mobile Navigation - Dropdown Menu
   .mobile-nav {
     display: none;
     position: absolute;
@@ -950,58 +1097,167 @@
     left: 0;
     right: 0;
     flex-direction: column;
-    padding: 1rem 2rem;
-    background: white;
-    border-top: 1px solid rgba(0, 0, 0, 0.1);
+    background: #ffffff;
+    border-top: 1px solid rgba(0, 0, 0, 0.08);
+    border-bottom-left-radius: 12px;
+    border-bottom-right-radius: 12px;
+    box-shadow: 
+      0 10px 30px rgba(0, 0, 0, 0.1),
+      0 4px 12px rgba(0, 0, 0, 0.06);
+    z-index: 9999;
     max-height: 0;
     overflow: hidden;
-    transition: max-height 0.3s ease;
+    transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
+    opacity: 0;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
 
     @media (max-width: 768px) {
       display: flex;
     }
 
     &.active {
-      max-height: 500px;
+      max-height: 600px;
+      opacity: 1;
+      overflow-y: auto;
+    }
+
+    // Mobile nav content wrapper
+    .mobile-nav-content {
+      padding: 0.75rem 0;
+      max-width: 100%;
+      width: 100%;
     }
 
     .mobile-nav-link {
-      padding: 1rem 0;
+      padding: 0.875rem 1.5rem;
       color: #1f2937;
       text-decoration: none;
       font-weight: 500;
-      border-bottom: 1px solid #f3f4f6;
-      transition: color 0.3s ease;
+      font-size: 0.95rem;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
       display: flex;
       align-items: center;
-      gap: 0.5rem;
+      justify-content: space-between;
+      border: none;
+      background: transparent;
+      width: 100%;
+      cursor: pointer;
+      position: relative;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+
+      @media (max-width: 480px) {
+        padding: 0.8rem 1.25rem;
+        font-size: 0.9rem;
+      }
+
+      &:last-child {
+        border-bottom: none;
+      }
+
+      &::after {
+        content: '→';
+        opacity: 0;
+        transform: translateX(-8px);
+        transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        color: #6366f1;
+        font-size: 1.1rem;
+      }
 
       &:hover {
         color: #6366f1;
+        background: rgba(99, 102, 241, 0.06);
+        padding-left: 1.75rem;
+
+        &::after {
+          opacity: 1;
+          transform: translateX(0);
+        }
+      }
+
+      &:active {
+        background: rgba(99, 102, 241, 0.1);
       }
 
       // Active state cho mobile
       &.active {
         color: #6366f1;
         font-weight: 600;
-        background: linear-gradient(90deg,
-            rgba(99, 102, 241, 0.1) 0%,
-            transparent 100%);
-        border-left: 3px solid #6366f1;
-        padding-left: 1rem;
+        background: linear-gradient(90deg, rgba(99, 102, 241, 0.12) 0%, rgba(99, 102, 241, 0.05) 100%);
+        position: relative;
+        padding-left: 1.75rem;
+
+        &::before {
+          content: '';
+          position: absolute;
+          left: 0;
+          top: 0;
+          bottom: 0;
+          width: 4px;
+          background: linear-gradient(180deg, #6366f1 0%, #8b5cf6 100%);
+          border-radius: 0 2px 2px 0;
+        }
+
+        &::after {
+          opacity: 1;
+          transform: translateX(0);
+        }
+      }
+
+      // Button Đăng nhập (với border)
+      &.login-btn {
+        border: 1.5px solid #e5e7eb;
+        background: #ffffff;
+        font-weight: 600;
+        margin-top: 0.5rem;
+        justify-content: center;
+        border-radius: 8px;
+        padding: 0.875rem 1.5rem;
+        
+        &::after {
+          display: none;
+        }
+
+        @media (max-width: 480px) {
+          padding: 0.75rem 1.25rem;
+        }
+
+        &:hover {
+          background: #f9fafb;
+          border-color: #6366f1;
+          color: #6366f1;
+          transform: translateY(-1px);
+          box-shadow: 0 2px 8px rgba(99, 102, 241, 0.15);
+        }
       }
 
       &.primary {
-        background: #6366f1;
+        background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
         color: white;
         text-align: center;
-        border-radius: 8px;
+        border-radius: 12px;
         margin-top: 1rem;
         border: none;
         justify-content: center;
+        padding: 1rem;
+        font-weight: 600;
+        box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        width: 100%;
+
+        @media (max-width: 480px) {
+          padding: 0.9rem 1rem;
+          margin-top: 0.75rem;
+          font-size: 0.95rem;
+        }
+
+        .mobile-icon {
+          font-size: 1.1rem;
+        }
 
         &:hover {
-          background: #4f46e5;
+          background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+          transform: translateY(-2px);
+          box-shadow: 0 6px 16px rgba(99, 102, 241, 0.4);
         }
       }
 
@@ -1009,16 +1265,136 @@
         background: #ef4444;
         color: white;
         text-align: center;
-        border-radius: 8px;
-        margin-top: 1rem;
+        border-radius: 12px;
+        margin-top: 0.75rem;
         border: none;
         cursor: pointer;
-        font-size: 1rem;
+        font-size: 0.95rem;
         font-weight: 500;
         justify-content: center;
+        padding: 0.875rem 1rem;
 
         &:hover {
           background: #dc2626;
+          transform: translateY(-2px);
+          box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+        }
+      }
+
+      // Tạo sự kiện - màu xanh giống desktop
+      &.create-event-item {
+        background: #6366f1;
+        color: #ffffff;
+        border-radius: 8px;
+        margin: 0.5rem 1rem;
+        padding: 0.875rem 1.5rem;
+        justify-content: center;
+        font-weight: 600;
+        border-bottom: none;
+        transition: all 0.2s ease;
+        width: calc(100% - 2rem);
+        box-sizing: border-box;
+
+        &::after {
+          display: none;
+        }
+
+        @media (max-width: 480px) {
+          margin: 0.5rem 0.75rem;
+          padding: 0.75rem 1.25rem;
+          width: calc(100% - 1.5rem);
+        }
+
+        &:hover {
+          background: #2719e5;
+          transform: translateY(-1px);
+          box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        &:active {
+          transform: translateY(0);
+        }
+      }
+
+      // Nâng cấp - màu vàng gradient giống desktop
+      &.upgrade-item {
+        position: relative;
+        overflow: hidden;
+        background: linear-gradient(135deg, #ffd700, #ffb700, #fff1a8);
+        background-size: 200% 200%;
+        color: #2b2b2b;
+        border-radius: 8px;
+        margin: 0.5rem 1rem;
+        padding: 0.875rem 1.5rem;
+        justify-content: center;
+        font-weight: 700;
+        letter-spacing: 0.1px;
+        border-bottom: none;
+        box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4);
+        transition: all 0.4s ease;
+        width: calc(100% - 2rem);
+        box-sizing: border-box;
+
+        @media (max-width: 480px) {
+          margin: 0.5rem 0.75rem;
+          padding: 0.75rem 1.25rem;
+          width: calc(100% - 1.5rem);
+        }
+
+        // Ánh sáng viền di chuyển
+        &::before {
+          content: "";
+          position: absolute;
+          inset: 0;
+          border-radius: inherit;
+          padding: 2px;
+          background: linear-gradient(120deg, #fffbe0, #ffe44d, #ffd700, #ffcc00);
+          background-size: 300% 300%;
+          -webkit-mask: linear-gradient(#fff 0 0) content-box,
+            linear-gradient(#fff 0 0);
+          mask: linear-gradient(#fff 0 0) content-box,
+            linear-gradient(#fff 0 0);
+          -webkit-mask-composite: xor;
+          mask-composite: exclude;
+          animation: borderShine 10s linear infinite;
+        }
+
+        // Ánh sáng quét qua khi hover (chỉ khi không có ::after khác)
+        &::after {
+          content: "";
+          position: absolute;
+          top: 0;
+          left: -75%;
+          width: 50%;
+          height: 100%;
+          background: linear-gradient(120deg,
+              rgba(255, 255, 255, 0) 0%,
+              rgba(255, 255, 255, 0.6) 50%,
+              rgba(255, 255, 255, 0) 100%);
+          transform: skewX(-25deg);
+          transition: 0.5s;
+          pointer-events: none;
+          z-index: 1;
+        }
+
+        &:hover::after {
+          left: 125%;
+        }
+        
+        // Đảm bảo text luôn ở trên cùng
+        > span {
+          position: relative;
+          z-index: 2;
+        }
+
+        &:hover {
+          transform: translateY(-3px) scale(1.05);
+          box-shadow: 0 8px 25px rgba(255, 215, 0, 0.7);
+          background-position: right center;
+        }
+
+        &:active {
+          transform: translateY(-1px) scale(1);
         }
       }
     }

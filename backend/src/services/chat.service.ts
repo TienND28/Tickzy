@@ -44,50 +44,32 @@ export const ChatService = {
   // All Conversations (list)
   // ================================
   async getConversations(userId: string, filterByRole?: "admin" | "organizer" | "attendee") {
-    const userIdObj = new Types.ObjectId(userId);
-
-    const conversations = await Conversation.find({ members: userIdObj })
+    const conversations = await Conversation.find({ members: userId })
       .populate({
         path: "members",
-        select: "name avatar role email", // ✅ name, avatar (match User model)
+        select: "name avatar role email",
+        match: { _id: { $ne: userId } }
       })
       .populate({
         path: "lastMessage",
-        populate: { path: "sender", select: "name avatar role email" } // ✅ Thêm email để biết người gửi
+        populate: { path: "sender", select: "name avatar email" }
       })
-      .sort({ updatedAt: -1 })
-      .lean(); // Faster
+      .sort({ updatedAt: -1 });
 
     let filteredConversations = conversations.map((conv: any) => {
-      // Tìm "other user" (người chat với mình)
       const otherUser = conv.members.find(
         (m: any) => m._id.toString() !== userId
       );
-
-      // Chỉ trả về otherUser, không cần full members array
-      return {
-        _id: conv._id,
-        type: conv.type,
-        lastMessage: conv.lastMessage,
-        createdAt: conv.createdAt,
-        updatedAt: conv.updatedAt,
-        otherUser
-      };
+      return { ...conv.toObject(), otherUser };
     });
 
-    // Filter by role if specified
     if (filterByRole) {
-      filteredConversations = filteredConversations.filter((conv: any) =>
-        conv.otherUser?.role === filterByRole
-      );
+      filteredConversations = filteredConversations.filter((conv: any) => {
+        return conv.members.some((member: any) =>
+          member._id.toString() !== userId && member.role === filterByRole
+        );
+      });
     }
-
-    // Sort theo thời gian tin nhắn gần nhất
-    filteredConversations.sort((a: any, b: any) => {
-      const timeA = a.lastMessage?.createdAt || a.updatedAt;
-      const timeB = b.lastMessage?.createdAt || b.updatedAt;
-      return new Date(timeB).getTime() - new Date(timeA).getTime();
-    });
 
     return filteredConversations;
   },

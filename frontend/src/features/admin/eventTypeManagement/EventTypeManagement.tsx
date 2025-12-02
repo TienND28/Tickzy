@@ -1,14 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Plus, Search, Pencil, Trash2 } from 'lucide-react';
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
 import adminService, { AdminEventType } from '../../../services/adminService';
 import './EventTypeManagement.scss';
 
-const PAGE_SIZE = 6;
-
 const EventTypeManagement: React.FC = () => {
-  const { t } = useTranslation();
   
   const [eventTypes, setEventTypes] = useState<AdminEventType[]>([]);
   const [loading, setLoading] = useState(true);
@@ -21,7 +16,6 @@ const EventTypeManagement: React.FC = () => {
   const [editingType, setEditingType] = useState<AdminEventType | null>(null);
   const [selectedType, setSelectedType] = useState<AdminEventType | null>(null);
   const [isDarkMode, setIsDarkMode] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
 
   const [form, setForm] = useState({
     name: '',
@@ -75,30 +69,6 @@ const EventTypeManagement: React.FC = () => {
                          (statusFilter === 'inactive' && !type.isActive);
     return matchesSearch && matchesStatus;
   });
-
-  // Pagination for filtered types
-  const totalFiltered = filteredTypes.length;
-  const totalPages = Math.max(1, Math.ceil(totalFiltered / PAGE_SIZE));
-  const pageStart = totalFiltered === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
-  const pageEnd = totalFiltered === 0 ? 0 : Math.min(totalFiltered, currentPage * PAGE_SIZE);
-  const paginatedTypes = filteredTypes.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
-
-  const goToPreviousPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage((prev) => prev - 1);
-    }
-  };
-
-  const goToNextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage((prev) => prev + 1);
-    }
-  };
-
-  // Reset to page 1 when filters change
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm, statusFilter]);
 
   const handleSelectType = (typeId: string) => {
     setSelectedTypes(prev => 
@@ -245,22 +215,22 @@ const EventTypeManagement: React.FC = () => {
       const newStatus = !type.isActive;
       
       if (newStatus) {
-        // Activate - Backend không có activate endpoint riêng
-        // UpdateEventTypeDto không hỗ trợ isActive field
-        // Service có thể update isActive trực tiếp nhưng DTO validation sẽ reject
-        console.log('📤 [EventTypeManagement] Attempting to activate event type:', type.id);
-        alert('Chức năng kích hoạt lại loại sự kiện chưa được hỗ trợ đầy đủ bởi backend. Vui lòng tạo loại sự kiện mới hoặc liên hệ admin.');
-        return;
+        // Activate
+        console.log('📤 [EventTypeManagement] Activating event type:', type.id);
+        await adminService.activateEventType(type.id);
+        // Reload event types
+        const types = await adminService.getAllEventTypes({ includeInactive: true });
+        setEventTypes(types);
+        alert(`Kích hoạt loại sự kiện "${type.name}" thành công!`);
       } else {
         // Deactivate
         console.log('📤 [EventTypeManagement] Deactivating event type:', type.id);
         await adminService.deactivateEventType(type.id);
+        // Reload event types
+        const types = await adminService.getAllEventTypes({ includeInactive: true });
+        setEventTypes(types);
+        alert(`Vô hiệu hóa loại sự kiện "${type.name}" thành công!`);
       }
-      
-      // Reload event types
-      const types = await adminService.getAllEventTypes({ includeInactive: true });
-      setEventTypes(types);
-      alert(`Vô hiệu hóa loại sự kiện thành công!`);
     } catch (error: any) {
       console.error('❌ [EventTypeManagement] Error toggling status:', error);
       const errorMessage = error.response?.data?.message || 
@@ -277,7 +247,7 @@ const EventTypeManagement: React.FC = () => {
         showBackButton={false}
         rightContent={
           <button className="btn btn-primary" onClick={openCreate}>
-            <Plus className="btn-icon" size={16} />
+            <span className="btn-icon">➕</span>
             <span>Tạo loại sự kiện</span>
           </button>
         }
@@ -285,7 +255,6 @@ const EventTypeManagement: React.FC = () => {
 
       <div className="filters-section">
         <div className="search-box">
-          <Search className="search-icon" size={14} />
           <input
             type="text"
             placeholder="Tìm kiếm loại sự kiện..."
@@ -293,6 +262,7 @@ const EventTypeManagement: React.FC = () => {
             onChange={(e) => setSearchTerm(e.target.value)}
             className="search-input"
           />
+          <span className="search-icon">🔍</span>
         </div>
         
         <div className="filter-group">
@@ -308,6 +278,22 @@ const EventTypeManagement: React.FC = () => {
         </div>
       </div>
 
+      <div className="actions-bar">
+        <div className="selection-info">
+          {selectedTypes.length > 0 && `${selectedTypes.length} loại sự kiện đã chọn`}
+        </div>
+        <div className="bulk-actions">
+          <button 
+            className="btn btn-danger"
+            onClick={deleteSelected}
+            disabled={selectedTypes.length === 0}
+          >
+            <span className="btn-icon">🗑️</span>
+            <span>Vô hiệu hóa đã chọn</span>
+          </button>
+        </div>
+      </div>
+
       <div className="event-types-grid">
         {loading ? (
           <div className="loading-state">
@@ -315,14 +301,16 @@ const EventTypeManagement: React.FC = () => {
             <p>Đang tải danh sách loại sự kiện...</p>
           </div>
         ) : filteredTypes.length > 0 ? (
-          <>
-            {paginatedTypes.map(type => (
+          filteredTypes.map(type => (
             <div key={type.id} className="event-type-card" onClick={() => openDetail(type)}>
               <div className="card-header">
-                <div className="card-badges">
-                  <span className={`status-badge ${type.isActive ? 'active' : 'inactive'}`}>
-                    {type.isActive ? 'Đang hoạt động' : 'Đã vô hiệu hóa'}
-                  </span>
+                <div className="card-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={selectedTypes.includes(type.id)}
+                    onChange={() => handleSelectType(type.id)}
+                    onClick={(e) => e.stopPropagation()}
+                  />
                 </div>
                 <div className="card-actions">
                   <button 
@@ -332,7 +320,7 @@ const EventTypeManagement: React.FC = () => {
                       openEditType(type);
                     }}
                   >
-                    <Pencil className="btn-icon" size={14} />
+                    <span className="btn-icon">✏️</span>
                   </button>
                   <button 
                     className="btn btn-sm btn-danger"
@@ -341,12 +329,17 @@ const EventTypeManagement: React.FC = () => {
                       deleteEventType(type.id);
                     }}
                   >
-                    <Trash2 className="btn-icon" size={14} />
+                    <span className="btn-icon">🗑️</span>
                   </button>
                 </div>
               </div>
               
               <div className="card-content">
+                <div className="card-badges">
+                  <span className={`status-badge ${type.isActive ? 'active' : 'inactive'}`}>
+                    {type.isActive ? '✓ Đang hoạt động' : '✗ Đã vô hiệu hóa'}
+                  </span>
+                </div>
                 
                 <h3 className="type-name">{type.name}</h3>
                 <p className="type-description">{type.description || 'Không có mô tả'}</p>
@@ -379,34 +372,7 @@ const EventTypeManagement: React.FC = () => {
                 </div>
               </div>
             </div>
-            ))}
-            
-            {totalFiltered > 0 && (
-              <div className="pagination-controls">
-                <button
-                  className="pagination-btn"
-                  onClick={goToPreviousPage}
-                  disabled={currentPage === 1}
-                >
-                  ← Trước
-                </button>
-                <div className="pagination-info">
-                  <span>Trang {currentPage} / {totalPages}</span>
-                  <span className="divider">•</span>
-                  <span>
-                    Hiển thị {pageStart}-{pageEnd} / {totalFiltered} loại sự kiện
-                  </span>
-                </div>
-                <button
-                  className="pagination-btn"
-                  onClick={goToNextPage}
-                  disabled={currentPage === totalPages}
-                >
-                  Tiếp →
-                </button>
-              </div>
-            )}
-          </>
+          ))
         ) : (
           <div className="empty-state">
             <div className="empty-icon">🏷️</div>
@@ -450,19 +416,22 @@ const EventTypeManagement: React.FC = () => {
               {editingType && (
                 <div className="form-group">
                   <label className="form-label">Trạng thái</label>
-                  <select
-                    className="form-select"
-                    value={form.isActive ? 'active' : 'inactive'}
-                    onChange={e => setForm({ ...form, isActive: e.target.value === 'active' })}
-                  >
-                    <option value="active">Đang hoạt động</option>
-                    <option value="inactive">Đã vô hiệu hóa</option>
-                  </select>
+                  <div className="checkbox-wrapper">
+                    <input
+                      type="checkbox"
+                      checked={form.isActive}
+                      onChange={e => setForm({ ...form, isActive: e.target.checked })}
+                    />
+                    <span>Đang hoạt động</span>
+                  </div>
                 </div>
               )}
             </div>
             
             <div className="modal-footer">
+              <button className="btn btn-cancel" onClick={() => setShowAddModal(false)}>
+                Hủy
+              </button>
               <button 
                 className="btn btn-save" 
                 onClick={saveEventType}
@@ -516,6 +485,9 @@ const EventTypeManagement: React.FC = () => {
             </div>
             
             <div className="modal-footer">
+              <button className="btn btn-secondary" onClick={() => setShowDetailModal(false)}>
+                Đóng
+              </button>
               <button className="btn btn-primary" onClick={() => { setShowDetailModal(false); openEditType(selectedType); }}>
                 Chỉnh sửa
               </button>

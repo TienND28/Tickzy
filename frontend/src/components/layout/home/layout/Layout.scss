@@ -1,27 +1,11 @@
 .layout {
-  display: block;
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
-  background: #ffffff;
-  width: 100%;
-  max-width: 100%;
-  overflow-x: hidden;
-  position: relative;
 }
 
 .content {
+  flex: 1;
   width: 100%;
-  max-width: 100%;
-  overflow-x: hidden;
-  border: none !important;
-  border-top: none !important;
-  border-bottom: none !important;
-  margin-bottom: 0 !important;
-  padding-bottom: 0 !important;
-  box-shadow: none !important;
-  outline: none !important;
-  
-  > * {
-    border-bottom: none !important;
-  }
 }
 
