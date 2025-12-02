@@ -393,27 +393,53 @@ const HomePage: React.FC = () => {
             // 2. Get Upcoming Events (Public)
 const events = await eventService.getPublicEvents({ limit: 8, sort: 'newest' });
             if (events && events.length > 0) {
-                // 👇 SỬA Ở ĐÂY: Thêm (e: any) để bỏ qua lỗi kiểm tra kiểu
-                const mappedEvents = events.map((e: any) => ({
-                    id: e._id,
-                    title: e.name || e.title,
-                    subtitle: e.description ? e.description.substring(0, 40) + "..." : "Sự kiện hấp dẫn",
-                    date: e.startTime ? new Date(e.startTime).toLocaleDateString('vi-VN') : e.date || "Sắp diễn ra",
-                    time: e.startTime ? new Date(e.startTime).toLocaleTimeString('vi-VN', {hour: '2-digit', minute:'2-digit'}) : "00:00",
-                    
-                    // Vì e là any nên các dòng dưới sẽ không bị báo đỏ nữa
-                    location: typeof e.venue === 'object' ? e.venue?.name : (e.venue || "Chưa cập nhật"),
-                    price: "Liên hệ", 
-                    image: e.coverImage || e.imageUrl || "https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=600&q=80",
-                    
-                    // Dòng này sẽ hết lỗi
-                    category: typeof e.eventType === 'object' ? e.eventType?.name : "Sự kiện",
-                    
-                    ticketsLeft: 100, 
-                    totalTickets: 200, 
-                    isHot: Math.random() < 0.3,
-                    topComment: null 
-                }));
+                const mappedEvents = events.map((e: any) => {
+                    // Tính giá rẻ nhất từ ticketTypes (nếu backend trả về)
+                    let cheapestTicketPrice: number | null = null;
+                    let cheapestTicketTypeName: string | null = null;
+                    let cheapestTicketIndex: number | null = null;
+
+                    if (Array.isArray(e.ticketTypes) && e.ticketTypes.length > 0) {
+                        e.ticketTypes.forEach((t: any, index: number) => {
+                            if (typeof t.price === "number") {
+                                if (cheapestTicketPrice === null || t.price < cheapestTicketPrice) {
+                                    cheapestTicketPrice = t.price;
+                                    cheapestTicketTypeName = t.name || "VÉ TIÊU CHUẨN";
+                                    cheapestTicketIndex = index;
+                                }
+                            }
+                        });
+                    }
+
+                    const priceText =
+                      typeof cheapestTicketPrice === "number"
+                        ? `Từ ${(cheapestTicketPrice as number).toLocaleString("vi-VN")}₫`
+                        : "Liên hệ";
+
+                    return {
+                        id: e._id,
+                        title: e.name || e.title,
+                        subtitle: e.description ? e.description.substring(0, 40) + "..." : "Sự kiện hấp dẫn",
+                        date: e.startTime ? new Date(e.startTime).toLocaleDateString('vi-VN') : e.date || "Sắp diễn ra",
+                        time: e.startTime ? new Date(e.startTime).toLocaleTimeString('vi-VN', {hour: '2-digit', minute:'2-digit'}) : "00:00",
+                        location: typeof e.venue === 'object' ? e.venue?.name : (e.venue || "Chưa cập nhật"),
+                        price: priceText,
+                        image: e.coverImage || e.imageUrl || "https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=600&q=80",
+                        category: typeof e.eventType === 'object' ? e.eventType?.name : "Sự kiện",
+                        ticketsLeft: 100, 
+                        totalTickets: 200, 
+                        isHot: Math.random() < 0.3,
+                        topComment: null,
+
+                        // Lưu toàn bộ ticketTypes để Checkout dùng trực tiếp từ DB
+                        originalTicketTypes: Array.isArray(e.ticketTypes) ? e.ticketTypes : [],
+
+                        // Thông tin phụ trợ để dùng khi điều hướng sang Checkout
+                        cheapestTicketPrice,
+                        cheapestTicketTypeName,
+                        cheapestTicketIndex,
+                    };
+                });
                 setUpcomingEvents(mappedEvents);
             }
 
@@ -737,7 +763,33 @@ const events = await eventService.getPublicEvents({ limit: 8, sort: 'newest' });
                         if (isOrganizer) { e.stopPropagation(); return; }
                   
                         e.stopPropagation(); 
-                        
+                      
+                        const rawTicketTypes: any[] = Array.isArray((event as any).originalTicketTypes)
+                          ? (event as any).originalTicketTypes
+                          : [];
+
+                        const mappedTicketOptions = rawTicketTypes.map((t: any, index: number) => ({
+                          name: t.name || "VÉ TIÊU CHUẨN",
+                          price: typeof t.price === "number" ? t.price : 0,
+                          availableQuantity: typeof t.quantity === "number" ? t.quantity : 0,
+                          maxPerPerson: 4,
+                          backendIndex: index,
+                        }));
+
+                        const defaultTicketIndex =
+                          typeof (event as any).cheapestTicketIndex === "number"
+                            ? (event as any).cheapestTicketIndex
+                            : 0;
+
+                        const defaultTicket =
+                          mappedTicketOptions[defaultTicketIndex] || mappedTicketOptions[0] || {
+                            name: "VÉ TIÊU CHUẨN",
+                            price: 300000,
+                            availableQuantity: 0,
+                            maxPerPerson: 4,
+                            backendIndex: 0,
+                          };
+
                         const ticketInfo = {
                           eventInfo: {
                             id: event.id,
@@ -748,12 +800,12 @@ const events = await eventService.getPublicEvents({ limit: 8, sort: 'newest' });
                             poster: event.image
                           },
                           ticketInfo: {
-                            type: "VÉ TIÊU CHUẨN",
-                            price: typeof event.price === "string" 
-                              ? parseInt(event.price.replace(/\./g, "").replace(/[^\d]/g, "")) || 300000
-                              : 300000,
+                            type: defaultTicket.name,
+                            price: defaultTicket.price || 300000,
                             quantity: 1
-                          }
+                          },
+                          ticketTypeIndex: defaultTicket.backendIndex,
+                          ticketOptions: mappedTicketOptions.length > 0 ? mappedTicketOptions : undefined,
                         };
 
                         if (user) {

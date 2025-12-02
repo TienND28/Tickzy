@@ -5,6 +5,7 @@ import { useAppSelector } from "../../hooks/reduxHooks";
 import PaymentResultModal from "../../components/payment/PaymentResultModal";
 import "./CheckoutPage.scss";
 import walletService from "../../services/walletService";
+import orderService from "../../services/orderService";
 
 interface TicketInfo {
   type: string;
@@ -17,6 +18,7 @@ interface AvailableTicketType {
   price: number;
   availableQuantity: number; // Số lượng vé còn lại
   maxPerPerson: number; // Số lượng tối đa 1 người có thể mua
+  backendIndex?: number; // index tương ứng trong mảng ticketTypes của backend
 }
 
 interface EventInfo {
@@ -65,9 +67,9 @@ const CheckoutPage: React.FC = () => {
   const [showPaymentResultModal, setShowPaymentResultModal] = useState(false);
   const [paymentResultType, setPaymentResultType] = useState<"success" | "insufficient">("success");
   const [availableTicketTypes, setAvailableTicketTypes] = useState<AvailableTicketType[]>([
-    { name: "VÉ TIÊU CHUẨN", price: 300000, availableQuantity: 100, maxPerPerson: 4 },
-    { name: "VÉ VIP", price: 500000, availableQuantity: 50, maxPerPerson: 4 },
-    { name: "VÉ PREMIUM", price: 800000, availableQuantity: 30, maxPerPerson: 2 }
+    { name: "VÉ TIÊU CHUẨN", price: 300000, availableQuantity: 100, maxPerPerson: 4, backendIndex: 0 },
+    { name: "VÉ VIP", price: 500000, availableQuantity: 50, maxPerPerson: 4, backendIndex: 1 },
+    { name: "VÉ PREMIUM", price: 800000, availableQuantity: 30, maxPerPerson: 2, backendIndex: 2 }
   ]);
   const [customerInfo, setCustomerInfo] = useState({
     fullName: user?.name || "",
@@ -116,21 +118,45 @@ const CheckoutPage: React.FC = () => {
       });
     }
 
+    // Lấy danh sách loại vé từ location state (nếu có)
+    const incomingTicketOptions = (location.state as any)?.ticketOptions as
+      | AvailableTicketType[]
+      | undefined;
+
+    if (incomingTicketOptions && incomingTicketOptions.length > 0) {
+      console.log("🎟️ [CheckoutPage] Found ticketOptions in location state:", incomingTicketOptions);
+      setAvailableTicketTypes(incomingTicketOptions);
+    }
+
     // Lấy thông tin vé từ location state
-    if (location.state?.ticketInfo) {
-      console.log('🎟️ [CheckoutPage] Found ticketInfo in location state:', location.state.ticketInfo);
-      const incomingTicketInfo = location.state.ticketInfo;
-      // Kiểm tra xem loại vé có trong danh sách có sẵn không
-      const ticketTypeExists = availableTicketTypes.some(t => t.name === incomingTicketInfo.type);
+    if (location.state && (location.state as any).ticketInfo) {
+      const incomingTicketInfo = (location.state as any).ticketInfo as TicketInfo;
+      console.log("🎟️ [CheckoutPage] Found ticketInfo in location state:", incomingTicketInfo);
+
+      const sourceTicketTypes = incomingTicketOptions && incomingTicketOptions.length > 0
+        ? incomingTicketOptions
+        : availableTicketTypes;
+
+      const ticketTypeExists = sourceTicketTypes.some(
+        (t: AvailableTicketType) => t.name === incomingTicketInfo.type
+      );
+
       if (ticketTypeExists) {
-        console.log('✅ [CheckoutPage] Ticket type exists, setting ticket info');
+        console.log("✅ [CheckoutPage] Ticket type exists, setting ticket info");
         setTicketInfo(incomingTicketInfo);
       } else {
-        // Nếu không có, sử dụng loại vé đầu tiên trong danh sách
+        const fallback = sourceTicketTypes[0] || {
+          name: "VÉ TIÊU CHUẨN",
+          price: 300000,
+          availableQuantity: 100,
+          maxPerPerson: 4,
+          backendIndex: 0,
+        };
+
         setTicketInfo({
-          type: availableTicketTypes[0]?.name || "VÉ TIÊU CHUẨN",
-          price: availableTicketTypes[0]?.price || 300000,
-          quantity: incomingTicketInfo.quantity || 1
+          type: fallback.name,
+          price: fallback.price,
+          quantity: incomingTicketInfo.quantity || 1,
         });
       }
     }
@@ -377,20 +403,29 @@ const CheckoutPage: React.FC = () => {
       return;
     }
     
-    // Tính tổng tiền
+    // Tính tổng tiền dự kiến (frontend)
     const totalAmount = ticketInfo.price * ticketInfo.quantity;
+
+    // Xác định ticketTypeIndex tương ứng trên backend
+    const selectedType = availableTicketTypes.find((t) => t.name === ticketInfo.type);
+    const ticketTypeIndex =
+      (selectedType && typeof selectedType.backendIndex === "number"
+        ? selectedType.backendIndex
+        : 0);
 
     setIsPaying(true);
     try {
-      const description = `Thanh toán ${ticketInfo.quantity} vé cho ${eventInfo?.title || "sự kiện"}`;
-    const paymentResponse = await walletService.payWithWallet({
-      amount: totalAmount,
-      description,
-      eventId: eventInfo?.id,
-    });
+      const orderResult = await orderService.createOrderWithWallet({
+        eventId: eventInfo?.id || "",
+        quantity: ticketInfo.quantity,
+        ticketTypeIndex,
+        buyerName: customerInfo.fullName,
+        buyerEmail: customerInfo.email,
+        buyerPhone: customerInfo.phone,
+      });
 
-      if (typeof paymentResponse.wallet?.balance === "number") {
-        setWalletBalance(paymentResponse.wallet.balance);
+      if (typeof orderResult.remainingBalance === "number") {
+        setWalletBalance(orderResult.remainingBalance);
       } else {
         setWalletBalance((prev) => Math.max(0, prev - totalAmount));
       }
