@@ -1,7 +1,6 @@
 import axiosClient from '../api/axiosClient';
 
 // Types
-// [UPDATE 1] Cập nhật Interface để hiển thị đủ thông tin trên Homepage
 export interface Event {
   _id: string;
   // Các field cũ giữ nguyên
@@ -15,6 +14,15 @@ export interface Event {
   endTime?: string;
   coverImage?: string;   // Backend mới trả về coverImage
   eventTypeId?: string;
+
+  // Thông tin loại vé (ghép với schema backend ticketTypes)
+  ticketTypes?: Array<{
+    name: string;
+    price: number;
+    quantity: number;
+    description?: string;
+    image?: string;
+  }>;
   
   // Venue & Organizer đổi thành any để chấp nhận cả ID string hoặc Object populate
   venue: any; 
@@ -175,11 +183,18 @@ export const createEvent = async (eventData: CreateEventData | FormData): Promis
  */
 export const getOrganizerEvents = async (): Promise<Event[]> => {
   try {
-    // Backend sẽ filter events theo organizer hiện tại dựa trên token
-    const response = await axiosClient.get('/api/events');
+    // Backend route /api/events/mine trả về events với approval status
+    const response = await axiosClient.get('/api/events/mine');
     const data = response.data as any;
     
-    // Backend có thể trả về { status: true, data: [...] } hoặc { success: true, data: [...] }
+    console.log('📥 [getOrganizerEvents] API response:', {
+      hasData: !!data.data,
+      dataLength: data.data?.length,
+      firstEvent: data.data?.[0],
+      structure: Object.keys(data)
+    });
+    
+    // Backend trả về { status: true, data: [...] } với structure { event, approval }
     if (data.data && Array.isArray(data.data)) {
       return data.data;
     } else if (data.events && Array.isArray(data.events)) {
@@ -203,18 +218,51 @@ export const getOrganizerEvents = async (): Promise<Event[]> => {
  * POST /api/events (với protectRoute, chỉ organizer/admin mới tạo được)
  * * Lưu ý: Backend sẽ tự động gán organizerId từ token
  */
-export const createOrganizerEvent = async (eventData: CreateEventData): Promise<Event> => {
+export const createOrganizerEvent = async (eventData: CreateEventData | FormData): Promise<Event> => {
   try {
-    const response = await axiosClient.post('/api/events', eventData);
+    // Xử lý FormData: set Content-Type đúng và để axios tự động set boundary
+    const isFormData = eventData instanceof FormData;
+    const config = isFormData ? {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    } : {};
+    
+    const response = await axiosClient.post('/api/events', eventData, config);
     const data = response.data as any;
     
     // Backend có thể trả về { status: true, data: {...} } hoặc { success: true, data: {...} }
     return data.data || data.event || data;
   } catch (error: any) {
-    console.error('Create organizer event error:', error);
-    const errorMessage = error.response?.data?.message || 
-                        error.response?.data?.error?.details?.[0] || 
-                        'Không thể tạo sự kiện';
+    console.error('❌ [eventService] Create organizer event error:', error);
+    console.error('❌ [eventService] Error response:', error.response?.data);
+    console.error('❌ [eventService] Error details:', error.response?.data?.details);
+    
+    // Hiển thị lỗi chi tiết hơn
+    let errorMessage = 'Không thể tạo sự kiện';
+    if (error.response?.data) {
+      const errorData = error.response.data;
+      if (errorData.details) {
+        // Nếu có details là array, lấy message từ array
+        if (Array.isArray(errorData.details)) {
+          const firstError = errorData.details[0];
+          if (typeof firstError === 'string') {
+            errorMessage = firstError;
+          } else if (firstError?.messages && Array.isArray(firstError.messages)) {
+            errorMessage = firstError.messages[0];
+          } else if (firstError?.field && firstError?.messages) {
+            errorMessage = `${firstError.field}: ${firstError.messages[0]}`;
+          }
+        } else if (typeof errorData.details === 'string') {
+          errorMessage = errorData.details;
+        }
+      } else if (errorData.message) {
+        errorMessage = errorData.message;
+      }
+    } else if (error.message) {
+      errorMessage = error.message;
+    }
+    
     throw new Error(errorMessage);
   }
 };

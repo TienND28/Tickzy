@@ -790,6 +790,15 @@
         }
       }
 
+      .wallet-error-text {
+        font-size: 12px;
+        color: #c2410c;
+        background: #fff7ed;
+        border: 1px solid rgba(251, 146, 60, 0.4);
+        border-radius: 6px;
+        padding: 10px;
+      }
+
       .terms-text {
         font-size: 11px;
         color: #666666;

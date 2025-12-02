@@ -1,9 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAppSelector } from "../../hooks/reduxHooks";
-import { Wallet, ArrowDownCircle, ArrowUpCircle, History, Plus, TrendingUp, CreditCard, Eye, EyeOff } from "lucide-react";
-import PaymentLogos from "../../components/payment/PaymentLogos";
-import PaymentModal from "../../components/payment/PaymentModal";
-import VNPayModal from "../../components/payment/VNPayModal";
+import { Wallet, ArrowDownCircle, ArrowUpCircle, History, Plus, TrendingUp, CreditCard, Eye, EyeOff, RefreshCw } from "lucide-react";
+import walletService, { WalletInfo } from "../../services/walletService";
 import "./WalletPage.scss";
 
 interface Transaction {
@@ -15,8 +14,22 @@ interface Transaction {
   status: "completed" | "pending" | "failed";
 }
 
+const MIN_DEPOSIT = 10000;
+const MAX_DEPOSIT = 100000000;
+const PENDING_ORDER_CODE_KEY = "wallet_pending_order_code";
+
+const normalizeTransactionStatus = (raw?: string): Transaction["status"] => {
+  const status = raw?.toLowerCase();
+  if (!status) return "pending";
+  if (["paid", "completed", "success"].includes(status)) return "completed";
+  if (["failed", "error", "cancelled", "canceled"].includes(status)) return "failed";
+  return "pending";
+};
+
 const WalletPage: React.FC = () => {
-  const user = useAppSelector((state) => state.auth.user);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
   const [activeTab, setActiveTab] = useState<"deposit" | "withdraw" | "history">("deposit");
   const [depositAmount, setDepositAmount] = useState<string>("");
   const [withdrawAmount, setWithdrawAmount] = useState<string>("");
@@ -24,122 +37,284 @@ const WalletPage: React.FC = () => {
   const [accountNumber, setAccountNumber] = useState<string>("");
   const [accountHolderName, setAccountHolderName] = useState<string>("");
   const [withdrawNote, setWithdrawNote] = useState<string>("");
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string>("");
-  const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const [showVNPayModal, setShowVNPayModal] = useState(false);
   const [isBalanceVisible, setIsBalanceVisible] = useState<boolean>(true);
   const [imageError, setImageError] = useState<boolean>(false);
-  
-  // Reset image error khi component mount để thử load lại hình ảnh
+  const [walletInfo, setWalletInfo] = useState<WalletInfo | null>(null);
+  const [balance, setBalance] = useState<number>(0);
+  const [isWalletLoading, setIsWalletLoading] = useState<boolean>(true);
+  const [walletError, setWalletError] = useState<string | null>(null);
+  const [isCreatingDeposit, setIsCreatingDeposit] = useState<boolean>(false);
+  const [depositFeedback, setDepositFeedback] = useState<{ type: "success" | "error" | "info"; message: string } | null>(null);
+  const [pendingOrderCode, setPendingOrderCode] = useState<string>("");
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [isRefreshingBalance, setIsRefreshingBalance] = useState(false);
+  const [autoRefreshSeconds, setAutoRefreshSeconds] = useState(0);
+  const [isAutoPolling, setIsAutoPolling] = useState(false);
+  const [isCheckingStatus, setIsCheckingStatus] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  useEffect(() => {
+    const savedOrderCode = localStorage.getItem(PENDING_ORDER_CODE_KEY);
+    if (savedOrderCode) {
+      setPendingOrderCode(savedOrderCode);
+      setDepositFeedback({
+        type: "info",
+        message: "Đang tiếp tục theo dõi giao dịch PayOS trước đó. Vui lòng chờ trong giây lát.",
+      });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (pendingOrderCode) {
+      localStorage.setItem(PENDING_ORDER_CODE_KEY, pendingOrderCode);
+    } else {
+      localStorage.removeItem(PENDING_ORDER_CODE_KEY);
+    }
+  }, [pendingOrderCode]);
+
+
   useEffect(() => {
     setImageError(false);
   }, []);
 
-  // Lấy số dư từ localStorage hoặc cập nhật lên 100 triệu một lần
-  const getBalance = (): number => {
-    const balanceStr = localStorage.getItem("wallet_balance");
-    const defaultBalance = 100000000; // 100 triệu
-    
-    if (balanceStr) {
-      const currentBalance = parseFloat(balanceStr);
-      // Nếu số dư hiện tại < 100 triệu, cập nhật lên 100 triệu một lần
-      if (currentBalance < defaultBalance) {
-        localStorage.setItem("wallet_balance", defaultBalance.toString());
-        return defaultBalance;
-      }
-      // Nếu đã >= 100 triệu, giữ nguyên số dư
-      return currentBalance;
+  const refreshWalletInfo = useCallback(async () => {
+    if (!isAuthenticated) {
+      setWalletInfo(null);
+      setBalance(0);
+      setWalletError("Bạn cần đăng nhập để sử dụng ví.");
+      setIsWalletLoading(false);
+      return;
     }
-    
-    // Nếu chưa có số dư, set mặc định 100 triệu
-    localStorage.setItem("wallet_balance", defaultBalance.toString());
-    return defaultBalance;
-  };
-  
-  const [balance, setBalance] = useState<number>(getBalance());
-  
-  // Cập nhật số dư khi component mount hoặc khi có thay đổi
-  useEffect(() => {
-    const updateBalance = () => {
-      setBalance(getBalance());
-    };
-    
-    // Lắng nghe sự kiện storage để cập nhật số dư khi có thay đổi từ tab khác
-    window.addEventListener("storage", updateBalance);
-    
-    // Kiểm tra lại số dư mỗi giây (để đồng bộ với các tab khác)
-    const interval = setInterval(updateBalance, 1000);
-    
-    return () => {
-      window.removeEventListener("storage", updateBalance);
-      clearInterval(interval);
-    };
-  }, []);
-  const transactions: Transaction[] = [
-    {
-      id: "1",
-      type: "deposit",
-      amount: 2000000,
-      description: "Nạp tiền qua VNPay",
-      date: "15/12/2025 14:30",
-      status: "completed"
-    },
-    {
-      id: "2",
-      type: "transfer",
-      amount: -500000,
-      description: "Chuyển tiền cho Nguyễn Văn A",
-      date: "14/12/2025 10:15",
-      status: "completed"
-    },
-    {
-      id: "3",
-      type: "receive",
-      amount: 1000000,
-      description: "Nhận tiền từ Trần Thị B",
-      date: "13/12/2025 16:45",
-      status: "completed"
-    },
-    {
-      id: "4",
-      type: "deposit",
-      amount: 3000000,
-      description: "Nạp tiền qua VietQR",
-      date: "12/12/2025 09:20",
-      status: "completed"
-    },
-    {
-      id: "5",
-      type: "withdraw",
-      amount: -1500000,
-      description: "Rút tiền về tài khoản ngân hàng",
-      date: "11/12/2025 11:30",
-      status: "pending"
-    }
-  ];
 
-  const handleDeposit = () => {
-    if (!depositAmount || parseFloat(depositAmount) <= 0) {
-      alert("Vui lòng nhập số tiền hợp lệ");
+    setIsWalletLoading(true);
+    setIsRefreshingBalance(true);
+    setWalletError(null);
+    try {
+      const data = await walletService.getWalletInfo();
+      setWalletInfo(data);
+      setBalance(data.balance ?? 0);
+      setAutoRefreshSeconds(30);
+    } catch (error: any) {
+      setWalletError(error.message);
+    } finally {
+      setIsWalletLoading(false);
+      setIsRefreshingBalance(false);
+    }
+  }, [isAuthenticated]);
+
+  const handleNormalizedStatus = useCallback(
+    async (normalizedStatus: Transaction["status"]) => {
+      if (normalizedStatus === "completed") {
+        setDepositFeedback({
+          type: "success",
+          message: "PayOS đã xác nhận giao dịch. Số dư đang được cập nhật...",
+        });
+        await refreshWalletInfo();
+        setPendingOrderCode("");
+        setIsAutoPolling(false);
+        setStatusMessage(null);
+        return true;
+      }
+      if (normalizedStatus === "failed") {
+        setDepositFeedback({
+          type: "error",
+          message: "PayOS báo giao dịch thất bại hoặc đã hủy. Vui lòng thử lại.",
+        });
+        setPendingOrderCode("");
+        setIsAutoPolling(false);
+        setStatusMessage(null);
+        return true;
+      }
+      return false;
+    },
+    [refreshWalletInfo]
+  );
+
+  const checkStatusForOrderCode = useCallback(
+    async (orderCode: string) => {
+      const result = await walletService.checkDepositStatus(orderCode);
+      if (!result.found) {
+        return { found: false } as const;
+      }
+      const normalizedStatus = normalizeTransactionStatus(result.status || result.transaction?.status);
+      const handled = await handleNormalizedStatus(normalizedStatus);
+      return { found: true, normalizedStatus, handled } as const;
+    },
+    [handleNormalizedStatus]
+  );
+
+  useEffect(() => {
+    refreshWalletInfo();
+  }, [refreshWalletInfo]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    setAutoRefreshSeconds(30);
+    const interval = setInterval(() => {
+      setAutoRefreshSeconds((prev) => {
+        if (prev <= 1) {
+          refreshWalletInfo();
+          return 30;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [isAuthenticated, refreshWalletInfo]);
+
+  useEffect(() => {
+    if (!pendingOrderCode) {
+      setIsAutoPolling(false);
       return;
     }
-    if (!selectedPaymentMethod) {
-      alert("Vui lòng chọn phương thức thanh toán");
+    setIsAutoPolling(true);
+    let attempts = 0;
+    let stopped = false;
+
+    const checkStatus = async () => {
+      if (stopped || !pendingOrderCode) return;
+      try {
+        const result = await checkStatusForOrderCode(pendingOrderCode);
+        if (result?.found) {
+          if (result.handled) {
+            stopped = true;
+            return;
+          }
+          setStatusMessage("PayOS vẫn đang xử lý giao dịch của bạn, chúng tôi sẽ tiếp tục kiểm tra...");
+        }
+      } catch (error) {
+        console.warn("[WalletPage] Failed to check PayOS status:", error);
+      }
+      attempts += 1;
+      if (attempts >= 12) {
+        setIsAutoPolling(false);
+        setStatusMessage("Không thể xác minh giao dịch sau nhiều lần thử. Vui lòng bấm 'Làm mới' hoặc liên hệ hỗ trợ nếu số dư chưa cập nhật.");
+        stopped = true;
+      }
+    };
+
+    const poll = setInterval(checkStatus, 10000);
+    checkStatus();
+    return () => {
+      stopped = true;
+      clearInterval(poll);
+      setIsAutoPolling(false);
+    };
+  }, [pendingOrderCode, checkStatusForOrderCode]);
+
+  useEffect(() => {
+    if (!location.search) return;
+    const params = new URLSearchParams(location.search);
+    const returnOrderCode = params.get("orderCode") || params.get("order");
+    if (!returnOrderCode) return;
+
+    const rawStatus = params.get("status") || params.get("code");
+    const loweredStatus = rawStatus?.toLowerCase();
+
+    const cleanPayOSParams = () => {
+      const nextParams = new URLSearchParams(location.search);
+      ["orderCode", "order", "status", "code", "id", "message"].forEach((key) => nextParams.delete(key));
+      const search = nextParams.toString();
+      navigate({ pathname: location.pathname, search: search ? `?${search}` : "" }, { replace: true });
+    };
+
+    setPendingOrderCode(returnOrderCode);
+    setStatusMessage(null);
+
+    if (loweredStatus === "cancelled" || loweredStatus === "canceled") {
+      setDepositFeedback({
+        type: "error",
+        message: "Bạn đã hủy thanh toán trên PayOS. Số dư ví không thay đổi.",
+      });
+      cleanPayOSParams();
       return;
     }
-    
-    // Nếu chọn VNPay thì hiển thị VNPayModal
-    if (selectedPaymentMethod === "vnpay") {
-      setShowVNPayModal(true);
+
+    setDepositFeedback({
+      type: "info",
+      message: "PayOS đã chuyển bạn về ví. Đang xác minh trạng thái giao dịch...",
+    });
+
+    checkStatusForOrderCode(returnOrderCode)
+      .catch((error: any) => {
+        console.warn("[WalletPage] Failed to verify PayOS return:", error);
+        setStatusMessage(error?.message || "Không thể xác minh giao dịch ngay lúc này. Vui lòng thử lại sau.");
+      })
+      .finally(() => {
+        cleanPayOSParams();
+      });
+  }, [location.pathname, location.search, navigate, checkStatusForOrderCode]);
+
+  const handleDeposit = async () => {
+    setDepositFeedback(null);
+
+    if (!isAuthenticated) {
+      setDepositFeedback({ type: "error", message: "Vui lòng đăng nhập để nạp tiền." });
       return;
     }
-    
-    // Nếu chọn VietQR, ShopeePay, hoặc Zalopay thì hiển thị PaymentModal
-    if (selectedPaymentMethod === "vietqr" || selectedPaymentMethod === "shopeepay" || selectedPaymentMethod === "zalopay") {
-      setShowPaymentModal(true);
+
+    const amountNumber = parseFloat(depositAmount);
+    if (!amountNumber || amountNumber <= 0) {
+      setDepositFeedback({ type: "error", message: "Vui lòng nhập số tiền hợp lệ." });
       return;
+    }
+    if (amountNumber < MIN_DEPOSIT) {
+      setDepositFeedback({ type: "error", message: `Số tiền tối thiểu là ${MIN_DEPOSIT.toLocaleString("vi-VN")} ₫.` });
+      return;
+    }
+    if (amountNumber > MAX_DEPOSIT) {
+      setDepositFeedback({ type: "error", message: `Số tiền tối đa là ${MAX_DEPOSIT.toLocaleString("vi-VN")} ₫.` });
+      return;
+    }
+
+    setIsCreatingDeposit(true);
+    try {
+      const description = `Nạp tiền vào ví Tickzy`;
+      const intent = await walletService.createDepositIntent({ amount: amountNumber, description });
+      const orderCode = String(intent.orderCode);
+      setPendingOrderCode(orderCode);
+      setTransactions((prev) => [
+        {
+          id: orderCode,
+          type: "deposit",
+          amount: amountNumber,
+          description,
+          date: new Date().toLocaleString("vi-VN"),
+          status: "pending",
+        },
+        ...prev,
+      ]);
+      setDepositFeedback({
+        type: "success",
+        message: "Đã mở trang PayOS trong tab mới. Hãy thanh toán và chờ PayOS xác nhận (số dư sẽ tự cập nhật sau vài phút).",
+      });
+      window.open(intent.checkoutUrl, "_blank", "noopener,noreferrer");
+    } catch (error: any) {
+      setDepositFeedback({
+        type: "error",
+        message: error?.message || "Không thể tạo yêu cầu nạp tiền, vui lòng thử lại.",
+      });
+    } finally {
+      setIsCreatingDeposit(false);
     }
   };
+
+  const handleManualStatusCheck = useCallback(async () => {
+    if (!pendingOrderCode) return;
+    setIsCheckingStatus(true);
+    setStatusMessage(null);
+    try {
+      const result = await checkStatusForOrderCode(pendingOrderCode);
+      if (!result?.found) {
+        setStatusMessage("Không tìm thấy giao dịch với mã PayOS hiện tại. Vui lòng chờ thêm hoặc tạo lại yêu cầu.");
+      } else if (!result.handled) {
+        setStatusMessage("PayOS vẫn đang xử lý. Hãy thử lại sau ít phút.");
+      }
+    } catch (error: any) {
+      setStatusMessage(error?.message || "Không thể kiểm tra trạng thái lúc này.");
+    } finally {
+      setIsCheckingStatus(false);
+    }
+  }, [pendingOrderCode, checkStatusForOrderCode]);
 
   const handleWithdraw = () => {
     if (!withdrawAmount || parseFloat(withdrawAmount) <= 0) {
@@ -235,25 +410,53 @@ const WalletPage: React.FC = () => {
         <div className="balance-card">
           <div className="balance-header">
             <span className="balance-label">Số dư hiện tại</span>
-            <button 
-              className="eye-toggle" 
-              title={isBalanceVisible ? "Ẩn số dư" : "Hiện số dư"}
-              onClick={() => setIsBalanceVisible(!isBalanceVisible)}
-            >
-              {isBalanceVisible ? <Eye size={20} /> : <EyeOff size={20} />}
-            </button>
+            <div className="balance-actions">
+              <button
+                className="refresh-balance-btn"
+                onClick={refreshWalletInfo}
+                disabled={isWalletLoading || isRefreshingBalance}
+              >
+                {isRefreshingBalance ? (
+                  <>
+                    <RefreshCw className="spin" size={16} />
+                    <span>Đang cập nhật</span>
+                  </>
+                ) : (
+                  <>
+                    <RefreshCw size={16} />
+                    <span>{autoRefreshSeconds > 0 ? `Làm mới (${autoRefreshSeconds}s)` : "Làm mới"}</span>
+                  </>
+                )}
+              </button>
+              <button 
+                className="eye-toggle" 
+                title={isBalanceVisible ? "Ẩn số dư" : "Hiện số dư"}
+                onClick={() => setIsBalanceVisible(!isBalanceVisible)}
+              >
+                {isBalanceVisible ? <Eye size={20} /> : <EyeOff size={20} />}
+              </button>
+            </div>
           </div>
           <div className="balance-amount">
-            {isBalanceVisible ? `${balance.toLocaleString("vi-VN")} ₫` : "**** ₫"}
+            {isWalletLoading
+              ? "Đang tải..."
+              : (isBalanceVisible ? `${balance.toLocaleString("vi-VN")} ₫` : "**** ₫")}
           </div>
+          {walletError && <div className="balance-error">{walletError}</div>}
           <div className="balance-footer">
             <div className="balance-stat">
-              <span className="stat-label">Tổng nạp</span>
-              <span className="stat-value">10.000.000 ₫</span>
+              <span className="stat-label">Mã ví</span>
+              <span className="stat-value">{walletInfo?.walletId || "—"}</span>
             </div>
             <div className="balance-stat">
-              <span className="stat-label">Tổng chi</span>
-              <span className="stat-value">5.000.000 ₫</span>
+              <span className="stat-label">Tiền tệ</span>
+              <span className="stat-value">{walletInfo?.currency || "VND"}</span>
+            </div>
+            <div className="balance-stat">
+              <span className="stat-label">Cập nhật</span>
+              <span className="stat-value">
+                {walletInfo?.updatedAt ? new Date(walletInfo.updatedAt).toLocaleString("vi-VN") : "—"}
+              </span>
             </div>
           </div>
         </div>
@@ -294,6 +497,12 @@ const WalletPage: React.FC = () => {
               </div>
 
               <div className="deposit-form">
+                {depositFeedback && (
+                  <div className={`status-banner ${depositFeedback.type}`}>
+                    {depositFeedback.message}
+                  </div>
+                )}
+
                 <div className="form-group">
                   <label>Số tiền nạp (₫)</label>
                   <input
@@ -311,63 +520,43 @@ const WalletPage: React.FC = () => {
                   <button onClick={() => setDepositAmount("2000000")}>2.000.000 ₫</button>
                 </div>
 
-                <div className="payment-methods">
-                  <h3>Phương thức thanh toán</h3>
-                  <div className="method-list">
-                    <div 
-                      className={`method-item ${selectedPaymentMethod === "vnpay" ? "selected" : ""}`}
-                      onClick={() => setSelectedPaymentMethod("vnpay")}
-                    >
-                      <div className="method-radio">
-                        {selectedPaymentMethod === "vnpay" && <div className="radio-dot" />}
-                      </div>
-                      <div className="method-logo">
-                        <PaymentLogos methodId="vnpay" />
-                      </div>
-                      <span className="method-name">VNPAY/Ứng dụng ngân hàng</span>
-                    </div>
-                    <div 
-                      className={`method-item ${selectedPaymentMethod === "vietqr" ? "selected" : ""}`}
-                      onClick={() => setSelectedPaymentMethod("vietqr")}
-                    >
-                      <div className="method-radio">
-                        {selectedPaymentMethod === "vietqr" && <div className="radio-dot" />}
-                      </div>
-                      <div className="method-logo">
-                        <PaymentLogos methodId="vietqr" />
-                      </div>
-                      <span className="method-name">VietQR</span>
-                    </div>
-                    <div 
-                      className={`method-item ${selectedPaymentMethod === "shopeepay" ? "selected" : ""}`}
-                      onClick={() => setSelectedPaymentMethod("shopeepay")}
-                    >
-                      <div className="method-radio">
-                        {selectedPaymentMethod === "shopeepay" && <div className="radio-dot" />}
-                      </div>
-                      <div className="method-logo">
-                        <PaymentLogos methodId="shopeepay" />
-                      </div>
-                      <span className="method-name">ShopeePay</span>
-                    </div>
-                    <div 
-                      className={`method-item ${selectedPaymentMethod === "zalopay" ? "selected" : ""}`}
-                      onClick={() => setSelectedPaymentMethod("zalopay")}
-                    >
-                      <div className="method-radio">
-                        {selectedPaymentMethod === "zalopay" && <div className="radio-dot" />}
-                      </div>
-                      <div className="method-logo">
-                        <PaymentLogos methodId="zalopay" />
-                      </div>
-                      <span className="method-name">Zalopay</span>
+                <p className="payment-hint">
+                  Bấm nút bên dưới để tạo link PayOS (mở tab mới). Sau khi thanh toán thành công, hệ thống sẽ tự cộng tiền vào ví.
+                </p>
+
+                <button 
+                  className="submit-btn primary" 
+                  onClick={handleDeposit}
+                  disabled={isCreatingDeposit}
+                >
+                  {isCreatingDeposit ? "Đang tạo liên kết..." : "Tạo link thanh toán PayOS"}
+                </button>
+
+                {pendingOrderCode && (
+                  <div className="pending-order-banner">
+                    <p>
+                      Link PayOS đã được mở trong tab mới. Vui lòng hoàn tất thanh toán và kiểm tra email PayOS.
+                    </p>
+                    <p>
+                      Mã giao dịch PayOS: <strong>{pendingOrderCode}</strong>
+                    </p>
+                    <div className="pending-actions">
+                      <button
+                        className="secondary-btn"
+                        onClick={handleManualStatusCheck}
+                        disabled={isCheckingStatus}
+                      >
+                        {isCheckingStatus ? "Đang kiểm tra..." : "Tôi đã thanh toán – kiểm tra ngay"}
+                      </button>
+                      <span>
+                        {isAutoPolling
+                          ? "Hệ thống đang tự kiểm tra mỗi 10 giây trong 2 phút."
+                          : "Nhấn 'Làm mới' nếu số dư chưa cập nhật sau khi PayOS gửi email thành công."}
+                      </span>
+                      {statusMessage && <div className="status-hint">{statusMessage}</div>}
                     </div>
                   </div>
-                </div>
-
-                <button className="submit-btn primary" onClick={handleDeposit}>
-                  Nạp tiền ngay
-                </button>
+                )}
               </div>
             </div>
           )}
@@ -520,33 +709,6 @@ const WalletPage: React.FC = () => {
           )}
         </div>
       </div>
-
-      {/* Payment Modal */}
-      {showPaymentModal && (
-        <PaymentModal
-          isOpen={showPaymentModal}
-          onClose={() => {
-            setShowPaymentModal(false);
-            // Có thể reset form hoặc giữ lại thông tin
-          }}
-          paymentMethod={selectedPaymentMethod as "vietqr" | "shopeepay" | "zalopay"}
-          totalAmount={parseFloat(depositAmount) || 0}
-          orderCode={`DEPOSIT-${Date.now()}`}
-        />
-      )}
-
-      {/* VNPay Modal */}
-      {showVNPayModal && (
-        <VNPayModal
-          isOpen={showVNPayModal}
-          onClose={() => {
-            setShowVNPayModal(false);
-            // Có thể reset form hoặc giữ lại thông tin
-          }}
-          totalAmount={parseFloat(depositAmount) || 0}
-          orderCode={`DEPOSIT-${Date.now()}`}
-        />
-      )}
     </div>
   );
 };

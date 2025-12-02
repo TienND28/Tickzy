@@ -87,6 +87,45 @@
     align-items: center;
     margin-bottom: 16px;
 
+    .balance-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .refresh-balance-btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid #e5e7eb;
+      background: #f9fafb;
+      font-size: 0.8rem;
+      color: #4b5563;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+
+      &:hover:not(:disabled) {
+        background: #eef2ff;
+        color: #4338ca;
+      }
+
+      &:disabled {
+        cursor: not-allowed;
+        opacity: 0.7;
+      }
+
+      svg {
+        width: 16px;
+        height: 16px;
+      }
+
+      .spin {
+        animation: spin 1s linear infinite;
+      }
+    }
+
     .balance-label {
       font-size: 0.9rem;
       color: #6b7280;
@@ -153,6 +192,16 @@
         color: #1f2937;
       }
     }
+  }
+
+  .balance-error {
+    margin-bottom: 16px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: #fef3c7;
+    color: #92400e;
+    font-size: 0.9rem;
+    border: 1px solid rgba(250, 204, 21, 0.4);
   }
 }
 
@@ -235,6 +284,32 @@
 .withdraw-form {
   max-width: 550px;
   margin: 0 auto;
+
+  .status-banner {
+    padding: 12px 16px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    font-size: 0.9rem;
+    font-weight: 500;
+
+    &.success {
+      background: #d1fae5;
+      color: #065f46;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    &.error {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    &.info {
+      background: #e0f2fe;
+      color: #075985;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+    }
+  }
 
   .form-group {
     margin-bottom: 20px;
@@ -322,97 +397,10 @@
     }
   }
 
-  .payment-methods {
-    margin-bottom: 24px;
-
-    h3 {
-      font-size: 1rem;
-      font-weight: 600;
-      color: #1f2937;
-      margin-bottom: 14px;
-    }
-
-    .method-list {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-
-      .method-item {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        background-color: #f5f5f5;
-        padding: 12px;
-        border-radius: 8px;
-        cursor: pointer;
-        transition: all 0.3s;
-        border: 2px solid transparent;
-
-        &:hover {
-          background-color: #e8e8e8;
-        }
-
-        &.selected {
-          border-color: #00d084;
-          background-color: #e8f5e9;
-        }
-
-        .method-radio {
-          width: 20px;
-          height: 20px;
-          border: 2px solid #999999;
-          border-radius: 50%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          transition: all 0.3s;
-          flex-shrink: 0;
-
-          .radio-dot {
-            width: 10px;
-            height: 10px;
-            background-color: #00d084;
-            border-radius: 50%;
-            transition: all 0.3s;
-          }
-        }
-
-        &.selected .method-radio {
-          border-color: #00d084;
-        }
-
-        .method-logo {
-          width: 40px;
-          height: 40px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          background-color: #ffffff;
-          border-radius: 6px;
-          padding: 3px;
-          flex-shrink: 0;
-
-          .payment-logo-wrapper {
-            width: 100%;
-            height: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-
-            svg {
-              width: 100%;
-              height: 100%;
-            }
-          }
-        }
-
-        .method-name {
-          flex: 1;
-          font-size: 0.875rem;
-          color: #333333;
-        }
-      }
-    }
+  .payment-hint {
+    font-size: 0.9rem;
+    color: #4b5563;
+    margin-bottom: 16px;
   }
 
   .withdraw-info {
@@ -476,6 +464,70 @@
 
     &.primary {
       background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    &:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+  }
+}
+
+.pending-order-banner {
+  margin-top: 20px;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 0.9rem;
+  line-height: 1.5;
+
+  p {
+    margin: 0 0 6px 0;
+  }
+
+  .pending-actions {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    .secondary-btn {
+      width: 100%;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid #bfdbfe;
+      background: #dbeafe;
+      color: #1d4ed8;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s;
+
+      &:hover:not(:disabled) {
+        background: #c7d2fe;
+      }
+
+      &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+    }
+
+    span {
+      font-size: 0.85rem;
+      color: #3b82f6;
+    }
+
+    .status-hint {
+      font-size: 0.85rem;
+      color: #1f2937;
+      background: #fef3c7;
+      border: 1px solid rgba(251, 191, 36, 0.6);
+      padding: 8px 10px;
+      border-radius: 8px;
     }
   }
 }
@@ -620,6 +672,11 @@
 }
 
 @keyframes fadeIn {
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
   from {
     opacity: 0;
     transform: translateY(10px);

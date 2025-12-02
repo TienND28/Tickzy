@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../../../hooks/reduxHooks";
 import { logout } from "../../../../features/auth/authSlice";
 import { useLoginModal } from "../../../../contexts/LoginModalContext";
+import { getAllNotifications, Notification } from "../../../../services/notificationService";
 import "./Header.scss";
 
 // --- 1. DỮ LIỆU MOCK (GIỮ NGUYÊN) ---
@@ -43,6 +44,7 @@ const Header: React.FC = () => {
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isAvatarMenuOpen, setIsAvatarMenuOpen] = useState(false);
+  const [isNotificationMenuOpen, setIsNotificationMenuOpen] = useState(false);
   
   // --- STATE SEARCH ---
   const [searchQuery, setSearchQuery] = useState("");
@@ -52,6 +54,18 @@ const Header: React.FC = () => {
   const [isListening, setIsListening] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
   const [isScrolled, setIsScrolled] = useState(false);
+
+  // --- STATE NOTIFICATIONS ---
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const [showAllNotifications, setShowAllNotifications] = useState(false);
+  const [notificationPage, setNotificationPage] = useState(1);
+  const [notificationTotal, setNotificationTotal] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [viewedNotificationIds, setViewedNotificationIds] = useState<Set<string>>(new Set());
+  const [notificationTab, setNotificationTab] = useState<'all' | 'unread'>('all');
+  const [showPreviousNotifications, setShowPreviousNotifications] = useState(false);
+  const notificationRef = useRef<HTMLDivElement>(null);
 
   // --- [NEW] Ref để lưu trữ instance của SpeechRecognition ---
   const recognitionRef = useRef<any>(null);
@@ -84,10 +98,11 @@ const Header: React.FC = () => {
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (!(e.target as Element).closest('.user-menu-wrapper')) setIsAvatarMenuOpen(false);
+      if (!(e.target as Element).closest('.notification-menu-wrapper')) setIsNotificationMenuOpen(false);
     };
-    if (isAvatarMenuOpen) document.addEventListener('mousedown', handleClickOutside);
+    if (isAvatarMenuOpen || isNotificationMenuOpen) document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isAvatarMenuOpen]);
+  }, [isAvatarMenuOpen, isNotificationMenuOpen]);
 
   useEffect(() => {
     const handleClickOutsideSearch = (e: MouseEvent) => {
@@ -98,6 +113,213 @@ const Header: React.FC = () => {
     document.addEventListener("mousedown", handleClickOutsideSearch);
     return () => document.removeEventListener("mousedown", handleClickOutsideSearch);
   }, []);
+
+  // Load viewed notification IDs from localStorage
+  useEffect(() => {
+    if (user && user.id) {
+      const stored = localStorage.getItem(`viewed_notifications_${user.id}`);
+      if (stored) {
+        try {
+          const ids = JSON.parse(stored);
+          setViewedNotificationIds(new Set(ids));
+        } catch (error) {
+          console.error('Error parsing viewed notifications:', error);
+        }
+      }
+    } else {
+      setViewedNotificationIds(new Set());
+    }
+  }, [user]);
+
+  // Fetch notifications when user is logged in
+  useEffect(() => {
+    if (user) {
+      fetchNotifications(1, 10, false);
+      // Refresh notifications every 30 seconds
+      const interval = setInterval(() => {
+        if (!showAllNotifications) {
+          fetchNotifications(1, 10, false);
+        }
+      }, 30000);
+      return () => clearInterval(interval);
+    } else {
+      setNotifications([]);
+      setShowAllNotifications(false);
+      setNotificationPage(1);
+      setNotificationTotal(0);
+      setViewedNotificationIds(new Set());
+    }
+  }, [user]);
+
+  const markNotificationsAsViewed = (notificationList: Notification[]) => {
+    if (user && notificationList.length > 0 && isNotificationMenuOpen) {
+      const newViewedIds = new Set(viewedNotificationIds);
+      notificationList.forEach(notification => {
+        newViewedIds.add(notification._id);
+      });
+      setViewedNotificationIds(newViewedIds);
+      
+      // Lưu vào localStorage
+      if (user.id) {
+        localStorage.setItem(
+          `viewed_notifications_${user.id}`,
+          JSON.stringify(Array.from(newViewedIds))
+        );
+      }
+    }
+  };
+
+  const fetchNotifications = async (page: number = 1, limit: number = 10, append: boolean = false) => {
+    if (!user) return;
+    try {
+      if (append) {
+        setLoadingMore(true);
+      } else {
+        setNotificationsLoading(true);
+      }
+      const response = await getAllNotifications({
+        page,
+        limit,
+        status: 'active',
+        sortField: 'createdAt',
+        sortOrder: 'desc'
+      });
+      const newNotifications = response.data || [];
+      
+      if (append) {
+        setNotifications(prev => [...prev, ...newNotifications]);
+      } else {
+        setNotifications(newNotifications);
+      }
+      setNotificationTotal(response.total || 0);
+      setNotificationPage(page);
+      
+      // Đánh dấu thông báo đã xem nếu dropdown đang mở
+      if (isNotificationMenuOpen && newNotifications.length > 0) {
+        markNotificationsAsViewed(newNotifications);
+      }
+    } catch (error) {
+      console.error('Error fetching notifications:', error);
+      if (!append) {
+        setNotifications([]);
+      }
+    } finally {
+      setNotificationsLoading(false);
+      setLoadingMore(false);
+    }
+  };
+
+  const handleLoadMoreNotifications = async () => {
+    if (!showPreviousNotifications) {
+      // Lần đầu click - hiển thị thông báo trước đó
+      setShowPreviousNotifications(true);
+      // Load thêm thông báo để có đủ dữ liệu
+      if (!showAllNotifications) {
+        setShowAllNotifications(true);
+        await fetchNotifications(1, 50, false);
+      }
+    } else if (!showAllNotifications) {
+      // Đã hiển thị "Trước đó", giờ load tất cả
+      setShowAllNotifications(true);
+      await fetchNotifications(1, 50, false);
+    } else {
+      // Đã hiển thị tất cả, load thêm nếu còn
+      const nextPage = notificationPage + 1;
+      const totalPages = Math.ceil(notificationTotal / 50);
+      if (nextPage <= totalPages) {
+        await fetchNotifications(nextPage, 50, true);
+      }
+    }
+  };
+
+  // Hàm tính thời gian đã trôi qua
+  const getTimeAgo = (date: Date): string => {
+    const now = new Date();
+    const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+    
+    if (diffInSeconds < 60) {
+      return 'Vừa xong';
+    }
+    
+    const diffInMinutes = Math.floor(diffInSeconds / 60);
+    if (diffInMinutes < 60) {
+      return `${diffInMinutes} phút`;
+    }
+    
+    const diffInHours = Math.floor(diffInMinutes / 60);
+    if (diffInHours < 24) {
+      return `${diffInHours} giờ`;
+    }
+    
+    const diffInDays = Math.floor(diffInHours / 24);
+    if (diffInDays < 7) {
+      return `${diffInDays} ngày`;
+    }
+    
+    return date.toLocaleDateString('vi-VN', {
+      day: 'numeric',
+      month: 'short'
+    });
+  };
+
+  const handleNotificationDropdownOpen = () => {
+    const wasOpen = isNotificationMenuOpen;
+    const willBeOpen = !isNotificationMenuOpen;
+    setIsNotificationMenuOpen(willBeOpen);
+    
+    if (!wasOpen && willBeOpen) {
+      // Khi mở dropdown, đánh dấu tất cả thông báo hiện tại là đã xem
+      if (user && notifications.length > 0) {
+        const newViewedIds = new Set(viewedNotificationIds);
+        notifications.forEach(notification => {
+          newViewedIds.add(notification._id);
+        });
+        setViewedNotificationIds(newViewedIds);
+        
+        // Lưu vào localStorage
+        if (user.id) {
+          localStorage.setItem(
+            `viewed_notifications_${user.id}`,
+            JSON.stringify(Array.from(newViewedIds))
+          );
+        }
+      }
+      
+      // Reset về 10 thông báo đầu tiên và ẩn phần "Trước đó"
+      setShowAllNotifications(false);
+      setShowPreviousNotifications(false);
+      fetchNotifications(1, 10, false);
+    }
+  };
+
+  // Tính số thông báo chưa đọc (chưa được xem)
+  const unreadNotifications = notifications.filter(
+    notification => !viewedNotificationIds.has(notification._id)
+  );
+  const unreadCount = unreadNotifications.length;
+
+  // Phân loại thông báo
+  const getFilteredNotifications = () => {
+    const filtered = notificationTab === 'unread' ? unreadNotifications : notifications;
+    
+    // Phân loại theo thời gian
+    const now = new Date();
+    const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    
+    const newNotifications = filtered.filter(n => {
+      const createdAt = new Date(n.createdAt);
+      return createdAt >= oneDayAgo;
+    });
+    
+    const previousNotifications = filtered.filter(n => {
+      const createdAt = new Date(n.createdAt);
+      return createdAt < oneDayAgo;
+    });
+    
+    return { newNotifications, previousNotifications };
+  };
+
+  const { newNotifications, previousNotifications } = getFilteredNotifications();
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -258,6 +480,7 @@ const Header: React.FC = () => {
                             </span>
                             <div>
                               <div className="suggestion-name">{item.name}</div>
+                              <div className="suggestion-date">{item.date}</div>
                             </div>
                           </div>
                         </li>
@@ -313,6 +536,174 @@ const Header: React.FC = () => {
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="btn-icon"><polygon points="13,2 3,14 12,14 11,22 21,10 12,10"/></svg> Nâng cấp
               </button>
 
+              {user && (
+                <div className="notification-menu-wrapper" ref={notificationRef}>
+                  <button 
+                    className="notification-btn" 
+                    onClick={handleNotificationDropdownOpen}
+                    title="Thông báo"
+                  >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                      <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                    </svg>
+                    {unreadCount > 0 && (
+                      <span className="notification-badge">{unreadCount > 99 ? '99+' : unreadCount}</span>
+                    )}
+                  </button>
+                  {isNotificationMenuOpen && (
+                    <div className="notification-dropdown">
+                      <div className="notification-header">
+                        <h3>Thông báo</h3>
+                        {notificationsLoading && <span className="loading-text">Đang tải...</span>}
+                      </div>
+                      
+                      {/* Tabs */}
+                      <div className="notification-tabs">
+                        <button 
+                          className={`notification-tab ${notificationTab === 'all' ? 'active' : ''}`}
+                          onClick={() => setNotificationTab('all')}
+                        >
+                          Tất cả
+                        </button>
+                        <button 
+                          className={`notification-tab ${notificationTab === 'unread' ? 'active' : ''}`}
+                          onClick={() => setNotificationTab('unread')}
+                        >
+                          Chưa đọc
+                        </button>
+                      </div>
+
+                      <div className="notification-list">
+                        {newNotifications.length === 0 && (!showPreviousNotifications || previousNotifications.length === 0) && !notificationsLoading ? (
+                          <div className="no-notifications">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                            </svg>
+                            <p>Không có thông báo mới</p>
+                          </div>
+                        ) : (
+                          <>
+                            {/* Section Mới */}
+                            {newNotifications.length > 0 && (
+                              <div className="notification-section">
+                                <div className="notification-section-header">
+                                  <h4>Mới</h4>
+                                </div>
+                                {newNotifications.map((notification) => {
+                                  const isUnread = !viewedNotificationIds.has(notification._id);
+                                  return (
+                                    <div 
+                                      key={notification._id} 
+                                      className="notification-item"
+                                      onClick={() => {
+                                        setIsNotificationMenuOpen(false);
+                                      }}
+                                    >
+                                      <div className="notification-image">
+                                        {notification.image ? (
+                                          <img src={notification.image} alt={notification.title} />
+                                        ) : (
+                                          <div className="notification-image-placeholder">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                                            </svg>
+                                          </div>
+                                        )}
+                                      </div>
+                                      <div className="notification-content">
+                                        <p className="notification-text">
+                                          {notification.title}
+                                          {notification.content && notification.content !== notification.title && (
+                                            <span className="notification-content-text"> {notification.content}</span>
+                                          )}
+                                        </p>
+                                        <span className="notification-time">
+                                          {getTimeAgo(new Date(notification.createdAt))}
+                                        </span>
+                                      </div>
+                                      {isUnread && <div className="notification-unread-dot"></div>}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+
+                            {/* Section Trước đó - chỉ hiển thị khi bấm "Xem các thông báo trước đó" */}
+                            {showPreviousNotifications && previousNotifications.length > 0 && (
+                              <div className="notification-section">
+                                <div className="notification-section-header">
+                                  <h4>Trước đó</h4>
+                                </div>
+                                {previousNotifications.map((notification) => {
+                                  const isUnread = !viewedNotificationIds.has(notification._id);
+                                  return (
+                                    <div 
+                                      key={notification._id} 
+                                      className="notification-item"
+                                      onClick={() => {
+                                        setIsNotificationMenuOpen(false);
+                                      }}
+                                    >
+                                      <div className="notification-image">
+                                        {notification.image ? (
+                                          <img src={notification.image} alt={notification.title} />
+                                        ) : (
+                                          <div className="notification-image-placeholder">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                                            </svg>
+                                          </div>
+                                        )}
+                                      </div>
+                                      <div className="notification-content">
+                                        <p className="notification-text">
+                                          {notification.title}
+                                          {notification.content && notification.content !== notification.title && (
+                                            <span className="notification-content-text"> {notification.content}</span>
+                                          )}
+                                        </p>
+                                        <span className="notification-time">
+                                          {getTimeAgo(new Date(notification.createdAt))}
+                                        </span>
+                                      </div>
+                                      {isUnread && <div className="notification-unread-dot"></div>}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+
+                            {loadingMore && (
+                              <div className="loading-more">
+                                <span>Đang tải thêm...</span>
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </div>
+                      {(newNotifications.length > 0 || showPreviousNotifications) && (
+                        <div className="notification-footer">
+                          <button 
+                            className="view-all-btn"
+                            onClick={handleLoadMoreNotifications}
+                            disabled={loadingMore || (showAllNotifications && notificationPage * 50 >= notificationTotal)}
+                          >
+                            {!showPreviousNotifications
+                              ? 'Xem các thông báo trước đó'
+                              : showAllNotifications 
+                                ? (notificationPage * 50 >= notificationTotal ? 'Đã xem tất cả' : 'Xem thêm')
+                                : 'Xem tất cả'
+                            }
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {user ? (
                 <div className="user-menu-wrapper">
                   <button 
@@ -329,8 +720,8 @@ const Header: React.FC = () => {
                     <div className="user-dropdown">
                       <div className="dropdown-menu">
                         <div className="dropdown-item" onClick={() => { navigate("/dashboard"); setIsAvatarMenuOpen(false); }}><span>Tài khoản của tôi</span></div>
+                        <div className="dropdown-item" onClick={() => { navigate("/wallet"); setIsAvatarMenuOpen(false); }}><span>Ví của tôi</span></div>
                         <div className="dropdown-item" onClick={() => { navigate("/setting"); setIsAvatarMenuOpen(false); }}><span>Cài đặt</span></div>
-                        <div className="dropdown-item" onClick={() => { navigate("/wallet"); setIsAvatarMenuOpen(false); }}><span>Ví</span></div>
                         <div className="dropdown-divider"></div>
                         <div className="dropdown-item logout-item" onClick={handleLogout}><span>Đăng xuất</span></div>
                       </div>
@@ -355,6 +746,19 @@ const Header: React.FC = () => {
             <Link to="/contact" className={`mobile-nav-link ${location.pathname === "/contact" ? "active" : ""}`} onClick={() => setIsMobileMenuOpen(false)}><span className="mobile-icon">📞</span><span>Liên hệ</span></Link>
             {user ? (
               <>
+                <div 
+                  className="mobile-nav-link" 
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    navigate('/dashboard');
+                  }}
+                >
+                  <span className="mobile-icon">🔔</span>
+                  <span>Thông báo</span>
+                  {unreadCount > 0 && (
+                    <span className="mobile-notification-badge">{unreadCount > 99 ? '99+' : unreadCount}</span>
+                  )}
+                </div>
                 <Link to="/dashboard/events/create" className="mobile-nav-link" onClick={() => setIsMobileMenuOpen(false)}><span className="mobile-icon">➕</span><span>Tạo sự kiện</span></Link>
                 <Link to="/dashboard" className="mobile-nav-link" onClick={() => setIsMobileMenuOpen(false)}><span className="mobile-icon">📊</span><span>Dashboard</span></Link>
                 <button type="button" onClick={handleLogout} className="mobile-nav-link logout"><span className="mobile-icon">🚪</span><span>Đăng xuất</span></button>

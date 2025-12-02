@@ -2,9 +2,10 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { Calendar, MapPin, Clock, Plus, Minus } from "lucide-react";
 import { useAppSelector } from "../../hooks/reduxHooks";
-import PaymentModal from "../../components/payment/PaymentModal";
 import PaymentResultModal from "../../components/payment/PaymentResultModal";
 import "./CheckoutPage.scss";
+import walletService from "../../services/walletService";
+import orderService from "../../services/orderService";
 
 interface TicketInfo {
   type: string;
@@ -17,6 +18,7 @@ interface AvailableTicketType {
   price: number;
   availableQuantity: number; // Số lượng vé còn lại
   maxPerPerson: number; // Số lượng tối đa 1 người có thể mua
+  backendIndex?: number; // index tương ứng trong mảng ticketTypes của backend
 }
 
 interface EventInfo {
@@ -33,6 +35,7 @@ const CheckoutPage: React.FC = () => {
   const location = useLocation();
   const { id } = useParams<{ id: string }>();
   const user = useAppSelector((state) => state.auth.user);
+  const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
 
   // Debug: Log khi CheckoutPage được mount
   useEffect(() => {
@@ -59,15 +62,14 @@ const CheckoutPage: React.FC = () => {
   const [appliedVoucher, setAppliedVoucher] = useState<string>("");
   const [timeLeft, setTimeLeft] = useState({ minutes: 15, seconds: 0 });
   const [isExpired, setIsExpired] = useState(false);
-  const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [showAlertModal, setShowAlertModal] = useState(false);
   const [alertMessage, setAlertMessage] = useState<string>("");
   const [showPaymentResultModal, setShowPaymentResultModal] = useState(false);
   const [paymentResultType, setPaymentResultType] = useState<"success" | "insufficient">("success");
   const [availableTicketTypes, setAvailableTicketTypes] = useState<AvailableTicketType[]>([
-    { name: "VÉ TIÊU CHUẨN", price: 300000, availableQuantity: 100, maxPerPerson: 4 },
-    { name: "VÉ VIP", price: 500000, availableQuantity: 50, maxPerPerson: 4 },
-    { name: "VÉ PREMIUM", price: 800000, availableQuantity: 30, maxPerPerson: 2 }
+    { name: "VÉ TIÊU CHUẨN", price: 300000, availableQuantity: 100, maxPerPerson: 4, backendIndex: 0 },
+    { name: "VÉ VIP", price: 500000, availableQuantity: 50, maxPerPerson: 4, backendIndex: 1 },
+    { name: "VÉ PREMIUM", price: 800000, availableQuantity: 30, maxPerPerson: 2, backendIndex: 2 }
   ]);
   const [customerInfo, setCustomerInfo] = useState({
     fullName: user?.name || "",
@@ -79,6 +81,10 @@ const CheckoutPage: React.FC = () => {
     email?: string;
     phone?: string;
   }>({});
+  const [walletBalance, setWalletBalance] = useState<number>(0);
+  const [isWalletLoading, setIsWalletLoading] = useState<boolean>(true);
+  const [walletError, setWalletError] = useState<string | null>(null);
+  const [isPaying, setIsPaying] = useState<boolean>(false);
 
   // Mock event data - trong thực tế sẽ lấy từ API
   const mockEventData: { [key: string]: EventInfo } = {
@@ -112,21 +118,45 @@ const CheckoutPage: React.FC = () => {
       });
     }
 
+    // Lấy danh sách loại vé từ location state (nếu có)
+    const incomingTicketOptions = (location.state as any)?.ticketOptions as
+      | AvailableTicketType[]
+      | undefined;
+
+    if (incomingTicketOptions && incomingTicketOptions.length > 0) {
+      console.log("🎟️ [CheckoutPage] Found ticketOptions in location state:", incomingTicketOptions);
+      setAvailableTicketTypes(incomingTicketOptions);
+    }
+
     // Lấy thông tin vé từ location state
-    if (location.state?.ticketInfo) {
-      console.log('🎟️ [CheckoutPage] Found ticketInfo in location state:', location.state.ticketInfo);
-      const incomingTicketInfo = location.state.ticketInfo;
-      // Kiểm tra xem loại vé có trong danh sách có sẵn không
-      const ticketTypeExists = availableTicketTypes.some(t => t.name === incomingTicketInfo.type);
+    if (location.state && (location.state as any).ticketInfo) {
+      const incomingTicketInfo = (location.state as any).ticketInfo as TicketInfo;
+      console.log("🎟️ [CheckoutPage] Found ticketInfo in location state:", incomingTicketInfo);
+
+      const sourceTicketTypes = incomingTicketOptions && incomingTicketOptions.length > 0
+        ? incomingTicketOptions
+        : availableTicketTypes;
+
+      const ticketTypeExists = sourceTicketTypes.some(
+        (t: AvailableTicketType) => t.name === incomingTicketInfo.type
+      );
+
       if (ticketTypeExists) {
-        console.log('✅ [CheckoutPage] Ticket type exists, setting ticket info');
+        console.log("✅ [CheckoutPage] Ticket type exists, setting ticket info");
         setTicketInfo(incomingTicketInfo);
       } else {
-        // Nếu không có, sử dụng loại vé đầu tiên trong danh sách
+        const fallback = sourceTicketTypes[0] || {
+          name: "VÉ TIÊU CHUẨN",
+          price: 300000,
+          availableQuantity: 100,
+          maxPerPerson: 4,
+          backendIndex: 0,
+        };
+
         setTicketInfo({
-          type: availableTicketTypes[0]?.name || "VÉ TIÊU CHUẨN",
-          price: availableTicketTypes[0]?.price || 300000,
-          quantity: incomingTicketInfo.quantity || 1
+          type: fallback.name,
+          price: fallback.price,
+          quantity: incomingTicketInfo.quantity || 1,
         });
       }
     }
@@ -143,6 +173,30 @@ const CheckoutPage: React.FC = () => {
       }));
     }
   }, [user]);
+
+  useEffect(() => {
+    const fetchWallet = async () => {
+      if (!isAuthenticated) {
+        setWalletBalance(0);
+        setIsWalletLoading(false);
+        setWalletError("Vui lòng đăng nhập để sử dụng ví.");
+        return;
+      }
+
+      setIsWalletLoading(true);
+      setWalletError(null);
+      try {
+        const data = await walletService.getWalletInfo();
+        setWalletBalance(data.balance ?? 0);
+      } catch (error: any) {
+        setWalletError(error.message);
+      } finally {
+        setIsWalletLoading(false);
+      }
+    };
+
+    fetchWallet();
+  }, [isAuthenticated]);
 
   useEffect(() => {
     // Chỉ chạy timer khi đã có eventInfo
@@ -224,8 +278,6 @@ const CheckoutPage: React.FC = () => {
   const total = subtotal;
 
   // Tạo order code
-  const orderCode = `${Date.now()}_TKBWEB01_${Math.floor(Math.random() * 1000000)}`;
-
   // Hàm xử lý áp dụng voucher
   const handleApplyVoucher = () => {
     // Xóa lỗi trước đó
@@ -259,23 +311,6 @@ const CheckoutPage: React.FC = () => {
     setPromoCode("");
     setVoucherError("");
     setShowPromoInput(false);
-  };
-
-  // Hàm lấy số dư từ localStorage
-  const getWalletBalance = (): number => {
-    const balanceStr = localStorage.getItem("wallet_balance");
-    // Nếu chưa có số dư, lấy từ WalletPage logic (100 triệu)
-    if (!balanceStr) {
-      const defaultBalance = 100000000; // 100 triệu
-      localStorage.setItem("wallet_balance", defaultBalance.toString());
-      return defaultBalance;
-    }
-    return parseFloat(balanceStr);
-  };
-
-  // Hàm cập nhật số dư trong localStorage
-  const updateWalletBalance = (newBalance: number) => {
-    localStorage.setItem("wallet_balance", newBalance.toString());
   };
 
   // Hàm lưu vé vào localStorage
@@ -345,7 +380,7 @@ const CheckoutPage: React.FC = () => {
     localStorage.setItem("user_tickets", JSON.stringify(updatedTickets));
   };
 
-  const handlePayment = () => {
+  const handlePayment = async () => {
     if (isExpired) {
       setAlertMessage("Thời gian đặt vé đã hết. Vui lòng thử lại.");
       setShowAlertModal(true);
@@ -361,36 +396,61 @@ const CheckoutPage: React.FC = () => {
       setShowAlertModal(true);
       return;
     }
-    
-    // Tính tổng tiền
-    const totalAmount = ticketInfo.price * ticketInfo.quantity;
-    
-    // Lấy số dư hiện tại
-    const currentBalance = getWalletBalance();
-    
-    // Kiểm tra số dư
-    if (currentBalance < totalAmount) {
-      // Số dư không đủ
-      setPaymentResultType("insufficient");
-      setShowPaymentResultModal(true);
+
+    if (!isAuthenticated) {
+      setAlertMessage("Vui lòng đăng nhập để thanh toán bằng ví.");
+      setShowAlertModal(true);
       return;
     }
     
-    // Số dư đủ - xử lý thanh toán
-    // Trừ tiền trong ví
-    const newBalance = currentBalance - totalAmount;
-    updateWalletBalance(newBalance);
-    
-    // Lưu vé vào localStorage
-    saveTicketToLocalStorage();
-    
-    // Xóa timer
-    const storageKey = `checkout_start_time_${id || 'default'}`;
-    localStorage.removeItem(storageKey);
-    
-    // Hiển thị modal thành công
-    setPaymentResultType("success");
-    setShowPaymentResultModal(true);
+    // Tính tổng tiền dự kiến (frontend)
+    const totalAmount = ticketInfo.price * ticketInfo.quantity;
+
+    // Xác định ticketTypeIndex tương ứng trên backend
+    const selectedType = availableTicketTypes.find((t) => t.name === ticketInfo.type);
+    const ticketTypeIndex =
+      (selectedType && typeof selectedType.backendIndex === "number"
+        ? selectedType.backendIndex
+        : 0);
+
+    setIsPaying(true);
+    try {
+      const orderResult = await orderService.createOrderWithWallet({
+        eventId: eventInfo?.id || "",
+        quantity: ticketInfo.quantity,
+        ticketTypeIndex,
+        buyerName: customerInfo.fullName,
+        buyerEmail: customerInfo.email,
+        buyerPhone: customerInfo.phone,
+      });
+
+      if (typeof orderResult.remainingBalance === "number") {
+        setWalletBalance(orderResult.remainingBalance);
+      } else {
+        setWalletBalance((prev) => Math.max(0, prev - totalAmount));
+      }
+
+      // Lưu vé vào localStorage (demo)
+      saveTicketToLocalStorage();
+
+      // Xóa timer
+      const storageKey = `checkout_start_time_${id || 'default'}`;
+      localStorage.removeItem(storageKey);
+
+      setPaymentResultType("success");
+      setShowPaymentResultModal(true);
+    } catch (error: any) {
+      const message = (error?.message || "").toLowerCase();
+      if (message.includes("insufficient") || message.includes("không đủ")) {
+        setPaymentResultType("insufficient");
+        setShowPaymentResultModal(true);
+      } else {
+        setAlertMessage(error?.message || "Không thể xử lý thanh toán. Vui lòng thử lại.");
+        setShowAlertModal(true);
+      }
+    } finally {
+      setIsPaying(false);
+    }
   };
 
   const handleNavigateToWallet = () => {
@@ -779,10 +839,17 @@ const CheckoutPage: React.FC = () => {
                     <span>Tạm tính</span>
                     <span>{subtotal.toLocaleString("vi-VN")} ₫</span>
                   </div>
+                  <div className="summary-row">
+                    <span>Số dư ví</span>
+                    <span>{isWalletLoading ? "Đang tải..." : `${walletBalance.toLocaleString("vi-VN")} ₫`}</span>
+                  </div>
                   <div className="summary-row total">
                     <span>Tổng tiền</span>
                     <span className="total-amount">{total.toLocaleString("vi-VN")} ₫</span>
                   </div>
+                  {walletError && (
+                    <div className="wallet-error-text">{walletError}</div>
+                  )}
                   <p className="terms-text">
                     Bằng việc tiến hành đặt mua, bạn đã đồng ý với{" "}
                     <a href="#" className="terms-link">Điều Kiện Giao Dịch Chung</a>
@@ -790,9 +857,9 @@ const CheckoutPage: React.FC = () => {
                   <button 
                     className="pay-button" 
                     onClick={handlePayment}
-                    disabled={isExpired}
+                    disabled={isExpired || isPaying}
                   >
-                    {isExpired ? "Thời gian đã hết" : "Thanh toán"}
+                    {isExpired ? "Thời gian đã hết" : isPaying ? "Đang thanh toán..." : "Thanh toán"}
                   </button>
                 </div>
               </div>
@@ -800,19 +867,6 @@ const CheckoutPage: React.FC = () => {
           </div>
         </div>
       </div>
-
-      {/* Payment Modal */}
-      {showPaymentModal && (
-        <PaymentModal
-          isOpen={showPaymentModal}
-          onClose={() => {
-            setShowPaymentModal(false);
-          }}
-          paymentMethod={"vietqr"}
-          totalAmount={total}
-          orderCode={orderCode}
-        />
-      )}
 
       {/* Alert Modal */}
       {showAlertModal && (

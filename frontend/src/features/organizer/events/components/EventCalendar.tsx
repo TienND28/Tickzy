@@ -15,7 +15,7 @@ interface Event {
   time: string;
   location: string;
   image: string;
-  status: "upcoming" | "past" | "pending" | "draft";
+  status: "upcoming" | "ongoing" | "ended" | "past" | "pending" | "draft";
   category: string;
   description: string;
   price: number;
@@ -82,10 +82,70 @@ const EventCalendar: React.FC<EventCalendarProps> = ({
         const [day, month, year] = dateStr.split("/");
         return new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
       }
-      return new Date(dateStr);
+      // Try parsing ISO string or other formats
+      const parsed = new Date(dateStr);
+      if (isNaN(parsed.getTime())) {
+        return null;
+      }
+      return parsed;
     } catch {
       return null;
     }
+  };
+  
+  // Get event date from event (prefer startTime if available)
+  const getEventDate = (event: Event): Date | null => {
+    // If event has startTime (ISO string), use it
+    if (event.startTime) {
+      try {
+        const date = new Date(event.startTime);
+        if (!isNaN(date.getTime())) {
+          return date;
+        }
+      } catch {
+        // Fall through to date parsing
+      }
+    }
+    // Otherwise parse from date string
+    return parseEventDate(event.date);
+  };
+
+  // Get all dates that an event spans (from startTime to endTime)
+  const getEventDateRange = (event: Event): Date[] => {
+    const dates: Date[] = [];
+    
+    // If event has both startTime and endTime, get all days in between
+    if (event.startTime && event.endTime) {
+      try {
+        const startDate = new Date(event.startTime);
+        const endDate = new Date(event.endTime);
+        
+        if (!isNaN(startDate.getTime()) && !isNaN(endDate.getTime())) {
+          // Normalize to start of day for comparison
+          const start = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+          const end = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
+          
+          // Add all days from start to end (inclusive)
+          const current = new Date(start);
+          while (current <= end) {
+            dates.push(new Date(current));
+            current.setDate(current.getDate() + 1);
+          }
+        }
+      } catch {
+        // Fall through to single date
+      }
+    }
+    
+    // If no date range or parsing failed, fall back to single date
+    if (dates.length === 0) {
+      const eventDate = getEventDate(event);
+      if (eventDate) {
+        dates.push(eventDate);
+      }
+    }
+    
+    return dates;
   };
 
   // Filter events by search query
@@ -102,18 +162,21 @@ const EventCalendar: React.FC<EventCalendarProps> = ({
     });
   }, [events, searchQuery]);
 
-  // Group events by date
+  // Group events by date - now includes all days the event spans
   const eventsByDate = useMemo(() => {
     const grouped: { [key: string]: Event[] } = {};
     filteredEvents.forEach((event) => {
-      const eventDate = parseEventDate(event.date);
-      if (eventDate) {
-        const key = formatDateKey(eventDate);
+      const eventDates = getEventDateRange(event);
+      eventDates.forEach((date) => {
+        const key = formatDateKey(date);
         if (!grouped[key]) {
           grouped[key] = [];
         }
-        grouped[key].push(event);
-      }
+        // Only add if not already present (avoid duplicates)
+        if (!grouped[key].some(e => e.id === event.id)) {
+          grouped[key].push(event);
+        }
+      });
     });
     return grouped;
   }, [filteredEvents]);
@@ -122,6 +185,44 @@ const EventCalendar: React.FC<EventCalendarProps> = ({
   const getEventsForDate = (date: Date): Event[] => {
     const key = formatDateKey(date);
     return eventsByDate[key] || [];
+  };
+
+  // Check if a date is the start date of an event
+  const isEventStartDate = (event: Event, date: Date): boolean => {
+    const eventDates = getEventDateRange(event);
+    if (eventDates.length === 0) return false;
+    // Lấy ngày đầu tiên trong range (ngày bắt đầu)
+    const eventStart = eventDates[0];
+    // Normalize to start of day for comparison
+    const eventStartNormalized = new Date(eventStart.getFullYear(), eventStart.getMonth(), eventStart.getDate());
+    const dateNormalized = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    return formatDateKey(eventStartNormalized) === formatDateKey(dateNormalized);
+  };
+
+  // Check if a date is the end date of an event
+  const isEventEndDate = (event: Event, date: Date): boolean => {
+    if (!event.endTime) return false;
+    try {
+      const endDate = new Date(event.endTime);
+      if (isNaN(endDate.getTime())) return false;
+      // Normalize to start of day for comparison
+      const endDateNormalized = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
+      const dateNormalized = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      return formatDateKey(endDateNormalized) === formatDateKey(dateNormalized);
+    } catch {
+      return false;
+    }
+  };
+
+  // Check if a date is in the middle of an event (not start or end)
+  const isEventMiddleDate = (event: Event, date: Date): boolean => {
+    if (!event.startTime || !event.endTime) return false;
+    const eventDates = getEventDateRange(event);
+    if (eventDates.length <= 2) return false; // Only start and end, no middle
+    const dateKey = formatDateKey(date);
+    const startKey = formatDateKey(eventDates[0]);
+    const endKey = formatDateKey(eventDates[eventDates.length - 1]);
+    return dateKey !== startKey && dateKey !== endKey;
   };
 
   // Navigation
@@ -272,6 +373,41 @@ const EventCalendar: React.FC<EventCalendarProps> = ({
     );
   };
 
+  // Generate unique color for each event based on ID
+  const getEventColor = (eventId: string): string => {
+    // Color palette - diverse and visually distinct colors
+    const colors = [
+      "#9333ea", // Purple
+      "#3b82f6", // Blue
+      "#10b981", // Green
+      "#f59e0b", // Amber
+      "#ef4444", // Red
+      "#8b5cf6", // Violet
+      "#06b6d4", // Cyan
+      "#ec4899", // Pink
+      "#14b8a6", // Teal
+      "#f97316", // Orange
+      "#6366f1", // Indigo
+      "#84cc16", // Lime
+      "#eab308", // Yellow
+      "#a855f7", // Purple variant
+      "#22c55e", // Green variant
+      "#f43f5e", // Rose
+      "#0ea5e9", // Sky
+      "#64748b", // Slate
+    ];
+
+    // Hash the event ID to get a consistent index
+    let hash = 0;
+    for (let i = 0; i < eventId.length; i++) {
+      hash = eventId.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    
+    // Get absolute value and map to color array
+    const index = Math.abs(hash) % colors.length;
+    return colors[index];
+  };
+
   const monthDays = getMonthDays();
   const weekDays = getWeekDays();
   const fourDays = get4Days();
@@ -374,27 +510,54 @@ const EventCalendar: React.FC<EventCalendarProps> = ({
                           onClick={() => setSelectedDate(date)}
                         >
                           <div className="day-number">{date.getDate()}</div>
-                          <div className="day-events">
-                            {dayEvents.slice(0, 3).map((event) => (
-                              <div
-                                key={event.id}
-                                className="event-pill"
-                                style={{ backgroundColor: event.color || "#9333ea" }}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onEventClick(event);
-                                }}
-                                title={`${event.time} - ${event.title}`}
-                              >
-                                <span className="event-time">{event.time}</span>
-                                <span className="event-title">{event.title}</span>
-                              </div>
-                            ))}
-                            {dayEvents.length > 3 && (
-                              <div className="more-events">
-                                +{dayEvents.length - 3} sự kiện khác
-                              </div>
-                            )}
+                          <div 
+                            className="day-events"
+                            onWheel={(e) => {
+                              // Ngăn scroll lan ra calendar body khi scroll trong day-events
+                              e.stopPropagation();
+                            }}
+                          >
+                            {dayEvents.map((event) => {
+                              const isStart = isEventStartDate(event, date);
+                              const isEnd = isEventEndDate(event, date);
+                              const isMiddle = isEventMiddleDate(event, date);
+                              const isMultiDay = event.startTime && event.endTime && 
+                                formatDateKey(new Date(event.startTime)) !== formatDateKey(new Date(event.endTime));
+                              
+                              // Chỉ hiển thị thông tin (time + title) ở ngày bắt đầu
+                              // Các ngày khác chỉ hiển thị thanh màu
+                              if (isStart) {
+                                return (
+                                  <div
+                                    key={event.id}
+                                    className={`event-pill event-start ${isMultiDay ? "event-multi-day" : ""}`}
+                                    style={{ backgroundColor: event.color || getEventColor(event.id) }}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onEventClick(event);
+                                    }}
+                                    title={`${event.time} - ${event.title}`}
+                                  >
+                                    <span className="event-time">{event.time}</span>
+                                    <span className="event-title">{event.title}</span>
+                                  </div>
+                                );
+                              } else {
+                                // Các ngày không phải ngày bắt đầu: chỉ hiển thị thanh màu
+                                return (
+                                  <div
+                                    key={event.id}
+                                    className={`event-pill event-continuation ${isMiddle ? "event-middle" : ""} ${isEnd ? "event-end" : ""} ${isMultiDay ? "event-multi-day" : ""}`}
+                                    style={{ backgroundColor: event.color || getEventColor(event.id) }}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onEventClick(event);
+                                    }}
+                                    title={`${event.time} - ${event.title}`}
+                                  />
+                                );
+                              }
+                            })}
                           </div>
                         </div>
                       );
@@ -433,7 +596,10 @@ const EventCalendar: React.FC<EventCalendarProps> = ({
                           <div
                             key={event.id}
                             className="week-event-item"
-                            style={{ borderLeftColor: event.color || "#9333ea" }}
+                            style={{ 
+                              borderLeftColor: event.color || getEventColor(event.id),
+                              backgroundColor: `${event.color || getEventColor(event.id)}20`
+                            }}
                             onClick={(e) => {
                               e.stopPropagation();
                               onEventClick(event);
@@ -476,7 +642,7 @@ const EventCalendar: React.FC<EventCalendarProps> = ({
                     <div
                       key={event.id}
                       className="day-event-block"
-                      style={{ backgroundColor: event.color || "#1A73E8" }}
+                      style={{ backgroundColor: event.color || getEventColor(event.id) }}
                       onClick={() => onEventClick(event)}
                     >
                       <div className="event-time">{event.time}</div>
@@ -516,7 +682,10 @@ const EventCalendar: React.FC<EventCalendarProps> = ({
                           <div
                             key={event.id}
                             className="week-event-item"
-                            style={{ borderLeftColor: event.color || "#9333ea" }}
+                            style={{ 
+                              borderLeftColor: event.color || getEventColor(event.id),
+                              backgroundColor: `${event.color || getEventColor(event.id)}20`
+                            }}
                             onClick={(e) => {
                               e.stopPropagation();
                               onEventClick(event);
