@@ -1,0 +1,128 @@
+// Register.scss
+
+// Kế thừa các style chung từ LoginPage.scss
+// ⚠️ LƯU Ý: Không cần import LoginPage.scss ở đây, vì các class được tái sử dụng đã được định nghĩa
+// Nếu bạn sử dụng cùng một file SCSS cho cả Login và Register, bạn chỉ cần một file.
+// Nhưng vì bạn có 2 file riêng biệt, tôi sẽ copy/modify các style cần thiết để đảm bảo đồng bộ.
+
+// ----------------------------------------------------
+// --- TÁI SỬ DỤNG VÀ GHI ĐÈ LỚP TỪ LOGINPAGE.SCSS ---
+// ----------------------------------------------------
+
+.login-modal-overlay {
+  // Styles này thường được định nghĩa trong file SCSS dùng chung,
+  // nhưng tôi sẽ giữ lại một số định nghĩa cơ bản để đảm bảo form register
+  // hoạt động đúng khi được hiển thị.
+  position: fixed !important;
+  top: 0 !important; 
+  left: 0 !important; 
+  right: 0 !important; 
+  bottom: 0 !important;
+  background: rgba(0, 0, 0, 0.8) !important; 
+  backdrop-filter: blur(5px);
+  z-index: 99999 !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: fadeIn 0.3s ease-out;
+  pointer-events: all !important;
+}
+
+// ⚠️ Các styles cho .modal-content.transparent-ticket-mode, .ticket-frame-left,
+// .ticket-form-right, .brand-logo, .modal-close, .login-wrapper, .login-form,
+// .form-group, .input-wrapper, .error-message, .action-buttons-group, 
+// .btn-primary, .btn-secondary, .alert-success, .alert-error
+// ĐỀU PHẢI ĐƯỢC KẾ THỪA TỪ LOGINPAGE.SCSS.
+
+// Nếu bạn không thể dùng `@import` hoặc file SCSS chung, bạn cần copy
+// toàn bộ nội dung của LoginPage.scss vào đây. 
+// GIẢ ĐỊNH: Các class chung đã được load (ví dụ: qua file CSS/SCSS chung hoặc LoginPage.scss)
+// và chúng ta chỉ cần ghi đè các style riêng cho Register.
+
+// ------------------------------------
+// --- CÁC GHI ĐÈ RIÊNG CHO REGISTER ---
+// ------------------------------------
+
+// 1. Alert Tùy chỉnh (Đảm bảo style alert-error / alert-success đồng bộ)
+.alert-success, .alert-error { 
+    // Ghi đè để đồng bộ hóa giao diện alert (nếu cần)
+    padding: 8px; 
+    border-radius: 8px; 
+    font-size: 11px; 
+    margin-bottom: 10px; 
+    text-align: center; 
+}
+.alert-success { background: #ecfdf5; color: #047857; }
+.alert-error, .email-conflict-warning { 
+    background: #fef2f2; 
+    color: #dc2626; 
+}
+.email-conflict-warning {
+    // Tái sử dụng style alert-error nhưng làm rõ hơn nếu cần
+    border: none; // Bỏ border
+    margin-top: 5px;
+    padding: 6px 8px;
+    font-size: 10.5px;
+    font-weight: 500;
+}
+
+
+// 2. Realtime Error (Dùng lại .error-message)
+.realtime-error {
+    // Dùng lại style error-message của LoginPage
+    font-size: 11px; 
+    color: #ef4444; 
+    margin-top: 2px;
+    // Có thể thêm padding/background để nổi bật hơn realtime check
+    background: #fef2f2;
+    padding: 3px 6px;
+    border-radius: 4px;
+    font-weight: 600;
+}
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+// ------------------------------------
+// --- MOBILE RESPONSIVE (TÁI SỬ DỤNG) ---
+// ------------------------------------
+
+@media (max-width: 768px) {
+    .login-modal-overlay .modal-content.transparent-ticket-mode {
+        flex-direction: column !important; 
+        width: 90vw !important;
+        min-height: auto !important;
+        
+        .ticket-frame-left {
+            width: 100% !important;
+            flex: 0 0 80px !important; 
+            border-right: none;
+            border-bottom: 2px dashed rgba(255,255,255,0.3);
+            border-radius: 20px 20px 0 0;
+            padding: 15px;
+            flex-direction: row; 
+            align-items: center;
+            
+            .ticket-content {
+                h3 { font-size: 20px; margin: 0; }
+                p, .event-label { display: none; }
+            }
+            .ticket-barcode { display: none; }
+        }
+
+        .ticket-form-right {
+            border-radius: 0 0 20px 20px;
+            padding: 25px 20px;
+            
+            -webkit-mask-image: radial-gradient(circle at top center, transparent 15px, black 16px);
+            mask-image: radial-gradient(circle at top center, transparent 15px, black 16px);
+            
+            .brand-logo { top: 15px; right: 15px; img { width: 40px; } }
+            .modal-close { top: 15px; right: 60px; }
+        }
+        
+        .login-wrapper {
+            .login-header .subtitle { font-size: 20px; }
+        }
+    }
+}

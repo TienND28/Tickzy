@@ -1,0 +1,317 @@
+/* ================================
+   🧾 Ticket Details Main Layout
+================================ */
+.ticket-details-page {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 40px;
+  padding: 40px 80px;
+  background: #f9fafb;
+  min-height: 100vh;
+
+  /* ========== Left Section ========== */
+  .ticket-info-left {
+    flex: 1.2;
+    background: #fff;
+    border-radius: 16px;
+    padding: 30px 40px;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.05);
+
+    h1 {
+      font-size: 1.8rem;
+      margin-bottom: 10px;
+      color: #1e293b;
+    }
+
+    .date-time {
+      color: #555;
+      margin-bottom: 20px;
+    }
+
+    .location-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #4f46e5;
+      font-weight: 500;
+      margin-bottom: 20px;
+    }
+
+    .ticket-extra p {
+      margin: 6px 0;
+      color: #333;
+    }
+
+    .section-title {
+      margin-top: 30px;
+      margin-bottom: 10px;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    .note-list {
+      list-style: disc;
+      padding-left: 20px;
+      color: #444;
+
+      li {
+        margin-bottom: 6px;
+      }
+    }
+
+    .organizer-info {
+      margin-top: 10px;
+      color: #333;
+
+      p {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 4px 0;
+      }
+    }
+  }
+
+  /* ========== Right Section (Ticket Card) ========== */
+  .ticket-info-right {
+    flex: 0.8;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+
+    .ticket-card {
+      width: 100%;
+      max-width: 420px;
+      background: linear-gradient(135deg, #7b61ff, #5b4bdb);
+      color: white;
+      border-radius: 20px;
+      padding: 25px;
+      text-align: left;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+
+      .ticket-header {
+        font-size: 1.1rem;
+        margin-bottom: 10px;
+      }
+
+      h2 {
+        font-size: 1.3rem;
+        margin-bottom: 20px;
+      }
+
+      .ticket-detail p {
+        font-size: 0.95rem;
+        margin: 6px 0;
+      }
+
+      .qr-section {
+        text-align: center;
+        margin-top: 20px;
+
+        img {
+          width: 120px;
+          height: 120px;
+        }
+
+        .ticket-id {
+          font-size: 0.9rem;
+          opacity: 0.9;
+          margin-top: 8px;
+        }
+      }
+    }
+  }
+}
+
+/* ================================
+   🧾 Ticket Details Empty
+================================ */
+.ticket-details-empty {
+  text-align: center;
+  margin-top: 100px;
+
+  button {
+    margin-top: 20px;
+    background: #4f46e5;
+    color: #fff;
+    padding: 10px 18px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+
+    &:hover {
+      background: #4338ca;
+    }
+  }
+}
+
+/* ================================
+   🎟️ Sidebar Danh Sách Vé
+================================ */
+.ticket-details-container {
+  display: flex;
+  height: 100%;
+  background: #f9fafb;
+  color: #222;
+}
+
+.ticket-sidebar {
+  width: 300px;
+  background: #ffffff;
+  border-right: 1px solid #e5e7eb;
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.03);
+
+  h3 {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 20px;
+    color: #111827;
+    padding-bottom: 12px;
+    border-bottom: 2px solid #f3f4f6;
+  }
+
+  .ticket-sidebar-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    .ticket-sidebar-item {
+      border: 2px solid #e5e7eb;
+      border-radius: 12px;
+      background: #fff;
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      position: relative;
+      overflow: hidden;
+
+      &::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 4px;
+        height: 100%;
+        background: #6366f1;
+        transform: scaleY(0);
+        transition: transform 0.25s ease;
+      }
+
+      &:hover {
+        background: #f9fafb;
+        transform: translateX(4px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        border-color: #c7d2fe;
+      }
+
+      &.active {
+        border-color: #6366f1;
+        background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+        box-shadow: 0 4px 16px rgba(99, 102, 241, 0.2);
+
+        &::before {
+          transform: scaleY(1);
+        }
+
+        .ticket-code {
+          background: #6366f1;
+          color: white;
+        }
+      }
+
+      .ticket-code {
+        display: inline-block;
+        background: #f3f4f6;
+        color: #374151;
+        font-weight: 700;
+        font-size: 13px;
+        padding: 4px 10px;
+        border-radius: 6px;
+        margin-bottom: 8px;
+        transition: all 0.25s ease;
+      }
+
+      p {
+        font-weight: 600;
+        color: #1e293b;
+        font-size: 14px;
+        margin: 6px 0;
+        line-height: 1.4;
+      }
+
+      small {
+        font-size: 12px;
+        color: #6b7280;
+        display: block;
+        margin-top: 6px;
+      }
+    }
+  }
+}
+
+/* ================================
+   🧩 Ticket Main Content
+================================ */
+.ticket-main-content {
+  flex: 1;
+  padding: 32px;
+  overflow-y: auto;
+}
+
+.ticket-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.back-dashboard-btn {
+  background: #667eea;
+  color: white;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: 0.2s;
+
+  &:hover {
+    background: #5a67d8;
+  }
+}
+
+.ticket-details p {
+  margin: 8px 0;
+  font-size: 15px;
+}
+
+.map-placeholder {
+  width: 100%;
+  height: 250px;
+  background: #e5e7eb;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 16px;
+  color: #555;
+}
+
+/* ================================
+   ✨ Animation
+================================ */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+

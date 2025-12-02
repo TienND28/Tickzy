@@ -1,0 +1,152 @@
+/**
+ * Review Service
+ * Handles API calls for event reviews
+ */
+
+import axiosClient from '../api/axiosClient';
+import { EventData, ReviewFormData } from '../features/user/review/detail/EventReviewDetailPage';
+
+// Mock data for development - Mapping với tickets trong MyTicketsPage
+const MOCK_EVENTS: Record<string, EventData> = {
+  EVT123: {
+    id: 'EVT123',
+    title: 'Lễ hội âm nhạc Hà Nội 2025',
+    date: '2025-03-15',
+    venue: 'Nhà hát lớn Hà Nội',
+    cover: 'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=1200&h=600&fit=crop',
+    organizer: {
+      name: 'Công ty Tổ chức Sự kiện ABC',
+      logo: 'https://images.unsplash.com/photo-1560179707-f14e90ef3623?w=200&h=200&fit=crop',
+    },
+  },
+  EVT456: {
+    id: 'EVT456',
+    title: 'Workshop Marketing Digital',
+    date: '2025-02-22',
+    venue: 'Trung tâm Hội nghị Quốc gia',
+    cover: 'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?w=1200&h=600&fit=crop',
+    organizer: {
+      name: 'Tech Events Vietnam',
+      logo: 'https://images.unsplash.com/photo-1551434678-e076c223a692?w=200&h=200&fit=crop',
+    },
+  },
+  EVT789: {
+    id: 'EVT789',
+    title: 'Cuộc thi Startup Innovation',
+    date: '2025-04-05',
+    venue: 'Khu công nghệ cao Hòa Lạc',
+    cover: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1200&h=600&fit=crop',
+    organizer: {
+      name: 'Innovation Hub Vietnam',
+      logo: 'https://images.unsplash.com/photo-1551434678-e076c223a692?w=200&h=200&fit=crop',
+    },
+  },
+  EVT999: {
+    id: 'EVT999',
+    title: 'Concert Pop Music Festival 2025',
+    date: '2025-12-20',
+    venue: 'Sân vận động Quốc gia Mỹ Đình',
+    cover: 'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=1200&h=600&fit=crop',
+    organizer: {
+      name: 'Music Festival Organizer',
+      logo: 'https://images.unsplash.com/photo-1560179707-f14e90ef3623?w=200&h=200&fit=crop',
+    },
+  },
+  EVT888: {
+    id: 'EVT888',
+    title: 'Tech Conference 2025',
+    date: '2025-06-25',
+    venue: 'Trung tâm Hội nghị Quốc tế',
+    cover: 'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?w=1200&h=600&fit=crop',
+    organizer: {
+      name: 'Tech Conference Vietnam',
+      logo: 'https://images.unsplash.com/photo-1551434678-e076c223a692?w=200&h=200&fit=crop',
+    },
+  },
+};
+
+/**
+ * Get event by ID
+ * In production, this should call: GET /api/events/:id
+ */
+export const getEventById = async (eventId: string): Promise<EventData> => {
+  // Check if we're using mock data
+  const USE_MOCK = process.env.REACT_APP_USE_MOCK_API === 'true' || !process.env.REACT_APP_API_URL;
+
+  if (USE_MOCK) {
+    // Simulate API delay
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
+    const event = MOCK_EVENTS[eventId];
+    if (!event) {
+      throw new Error('Event not found');
+    }
+    return event;
+  }
+
+  try {
+    const response = await axiosClient.get(`/api/events/${eventId}`);
+    const data = response.data as any;
+    return data.data || data.event || data;
+  } catch (error: any) {
+    console.error('Error fetching event:', error);
+    throw new Error(error.response?.data?.message || 'Failed to fetch event');
+  }
+};
+
+/**
+ * Submit event review
+ * In production, this should call: POST /api/events/:id/reviews (multipart/form-data)
+ */
+export const submitEventReview = async (
+  eventId: string,
+  reviewData: ReviewFormData
+): Promise<any> => {
+  // Check if we're using mock data
+  const USE_MOCK = process.env.REACT_APP_USE_MOCK_API === 'true' || !process.env.REACT_APP_API_URL;
+
+  if (USE_MOCK) {
+    // Simulate API delay
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
+    // Mock response
+    return {
+      id: `R${Date.now()}`,
+      eventId,
+      tags: reviewData.tags || [],
+      text: reviewData.text || '',
+      anonymous: reviewData.anonymous,
+      createdAt: new Date().toISOString(),
+    };
+  }
+
+  try {
+    // Create FormData for multipart upload
+    const formData = new FormData();
+    formData.append('tags', JSON.stringify(reviewData.tags || []));
+    if (reviewData.text) {
+      formData.append('text', reviewData.text);
+    }
+    
+    // Append images if they exist
+    if (reviewData.images && reviewData.images.length > 0) {
+      reviewData.images.forEach((image, index) => {
+        formData.append(`images`, image);
+      });
+    }
+    
+    formData.append('anonymous', reviewData.anonymous.toString());
+
+    const response = await axiosClient.post(`/api/events/${eventId}/reviews`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+
+    return response.data;
+  } catch (error: any) {
+    console.error('Error submitting review:', error);
+    throw new Error(error.response?.data?.message || 'Failed to submit review');
+  }
+};
+

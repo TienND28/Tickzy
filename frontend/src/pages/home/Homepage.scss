@@ -1,0 +1,2003 @@
+// Variables
+$primary-color: #4B6BFB;
+$primary-dark: #3d5ae8;
+$secondary-color: #8b5cf6;
+$text-dark: #1E1E1E;
+$text-light: #666666;
+$bg-light: #F5F5F5;
+$white: #FFFFFF;
+$border-color: #E5E7EB;
+$shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+$shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
+$bg-dark: $text-dark;
+
+// Font
+$font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+
+// Responsive Breakpoints - Device Specific
+$mobile-max: 767px;      // Mobile: 0-767px
+$tablet-min: 768px;      // Tablet: 768px-1023px
+$tablet-max: 1023px;
+$desktop-min: 1024px;    // Desktop: 1024px+
+
+// Homepage Container
+.homepage {
+  font-family: $font-family;
+  color: $text-dark;
+  min-height: 100vh;
+  background: $bg-dark;
+  padding-top: 70px; // Thêm padding-top để tránh bị che bởi header cố định (70px = chiều cao header)
+  border: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  outline: none !important;
+  margin: 0;
+  padding-left: 0;
+  padding-right: 0;
+
+  // Đảm bảo không có đường thẳng dọc nào trên mobile
+  @media (max-width: 480px) {
+    border-left: none !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    
+    &::before,
+    &::after {
+      display: none !important;
+    }
+  }
+}
+
+.container {
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+// Hero Section (Keep existing)
+.hero-section {
+  background: $bg-dark;
+  color: $white;
+  min-height: calc(100vh - 70px); // Trừ đi chiều cao header để tránh bị che
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 2rem 2rem 3rem; // Giảm padding-top vì đã có padding-top ở .homepage
+  position: relative;
+  overflow: hidden;
+
+  .hero-media {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden; // Quan trọng: ẩn phần video tràn ra ngoài
+
+    .hero-video-frame {
+      width: 100%;
+      height: 100%;
+      object-fit: cover; // Đảm bảo video phủ kín container
+      object-position: center center; // Căn giữa video
+      opacity: 1; // Giảm opacity để text dễ đọc hơn
+      
+      // Điều chỉnh kích thước video (scale)
+      // 1.0 = 100% (kích thước gốc)
+      // 1.1 = 110% (phóng to 10%)
+      // Lưu ý: Không nên scale quá lớn (> 1.5) vì sẽ làm video bị vỡ
+      transform: scale(1.3) translateY(-10%);
+      
+      // Quan trọng: transform-origin để video scale từ center
+      transform-origin: center center;
+      
+      // Đảm bảo video không bị vỡ khi scale
+      will-change: transform;
+      backface-visibility: hidden;
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        135deg, 
+        rgba(30, 30, 30, 0.85) 0%, 
+        rgba(30, 30, 30, 0.75) 50%,
+        rgba(75, 107, 251, 0.15) 100%
+      );
+      z-index: 1;
+
+      @media (max-width: 480px) {
+        background: linear-gradient(
+          135deg, 
+          rgba(30, 30, 30, 0.88) 0%, 
+          rgba(30, 30, 30, 0.78) 50%,
+          rgba(75, 107, 251, 0.12) 100%
+        );
+      }
+    }
+  }
+
+  .hero-content {
+    position: relative;
+    z-index: 2;
+    max-width: 1000px;
+    margin: 0 auto;
+    padding-top: 30px;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 50px;
+    padding: 0.75rem 1.5rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-bottom: 2rem;
+    color: $white;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+    animation: fadeInUp 0.6s ease-out;
+    transition: all 0.3s ease;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.2);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    .badge-icon {
+      font-size: 1.2rem;
+      animation: sparkle 2s ease-in-out infinite;
+      display: inline-block;
+    }
+  }
+
+  .hero-title {
+    font-size: 3.5rem;
+    font-weight: 900;
+    line-height: 1.1;
+    margin-bottom: 1.5rem;
+    color: $white;
+    text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    animation: fadeInUp 0.8s ease-out 0.2s both;
+    letter-spacing: -0.02em;
+  }
+
+  .hero-subtitle {
+    font-size: 1.25rem;
+    line-height: 1.6;
+    margin-bottom: 3rem;
+    color: rgba(255, 255, 255, 0.95);
+    max-width: 600px;
+    margin-left: auto;
+    margin-right: auto;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    animation: fadeInUp 0.8s ease-out 0.4s both;
+    font-weight: 400;
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    margin-bottom: 4rem;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 1rem 2rem;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 1rem;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: all 0.3s ease;
+    border: none;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+
+    &.btn-primary {
+      background: linear-gradient(135deg, $primary-color 0%, $secondary-color 100%);
+      color: $white;
+      box-shadow: 0 8px 32px rgba(75, 107, 251, 0.4), 0 0 0 0 rgba(75, 107, 251, 0.4);
+      animation: fadeInUp 0.8s ease-out 0.6s both;
+      position: relative;
+      overflow: hidden;
+
+      &::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+        transition: left 0.5s ease;
+      }
+
+      &:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 48px rgba(75, 107, 251, 0.5), 0 0 0 4px rgba(75, 107, 251, 0.2);
+
+        &::before {
+          left: 100%;
+        }
+      }
+
+      &:active {
+        transform: translateY(0);
+      }
+    }
+
+    &.btn-secondary {
+      background: rgba(255, 255, 255, 0.12);
+      color: $white;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+      animation: fadeInUp 0.8s ease-out 0.7s both;
+      transition: all 0.3s ease;
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.2);
+        border-color: rgba(255, 255, 255, 0.5);
+        transform: translateY(-2px);
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+      }
+
+      &:active {
+        transform: translateY(0);
+      }
+    }
+  }
+
+  .hero-stats {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 2rem;
+    margin-top: 2rem;
+    animation: fadeInUp 0.8s ease-out 0.8s both;
+
+    .stat-item {
+      text-align: center;
+      position: relative;
+      padding: 0.5rem;
+      border-radius: 12px;
+      transition: all 0.3s ease;
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.05);
+        transform: translateY(-3px);
+      }
+
+      .stat-number {
+        font-size: 2rem;
+        font-weight: 900;
+        color: $white;
+        margin-bottom: 0.25rem;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        background: linear-gradient(135deg, rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 0.8) 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+
+      .stat-label {
+        font-size: 0.9rem;
+        color: rgba(255, 255, 255, 0.85);
+        font-weight: 500;
+        text-shadow: 0 1px 5px rgba(0, 0, 0, 0.2);
+        letter-spacing: 0.01em;
+      }
+    }
+
+    .stat-divider {
+      width: 1px;
+      height: 40px;
+      background: rgba(255, 255, 255, 0.3);
+    }
+  }
+}
+
+// Common Section Styles
+.section-header {
+  text-align: center;
+  margin-bottom: 4rem;
+
+  .section-title {
+    font-size: 2.5rem;
+    font-weight: 900;
+    color: $white;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+
+    .title-icon {
+      font-size: 2.5rem;
+      filter: drop-shadow(0 0 20px rgba(255, 255, 255, 0.3));
+    }
+  }
+
+  .section-subtitle {
+    font-size: 1.1rem;
+    color: rgba(255, 255, 255, 0.8);
+    max-width: 600px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+}
+
+// Navigation Buttons - Harmonized with Website Design
+.nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 48px;
+  height: 48px;
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 1.2rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+
+  // Simple clean hover effect
+  &:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: rgba(255, 255, 255, 0.4);
+    color: rgba(255, 255, 255, 1);
+    box-shadow: 0 6px 25px rgba(0, 0, 0, 0.2);
+    // Giữ nguyên transform để không bị lỗi
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(-50%) scale(0.95);
+    transition: all 0.1s ease;
+  }
+
+  // Disabled state styling - HOÀN TOÀN KHÔNG THỂ CLICK
+  &:disabled {
+    cursor: not-allowed !important;
+    pointer-events: none !important; // QUAN TRỌNG: Chặn mọi tương tác
+    opacity: 0.5 !important; // Mờ hơn để rõ ràng là disabled
+    
+    // Màu sắc khác biệt để dễ nhận biết
+    background: rgba(255, 255, 255, 0.05) !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    color: rgba(255, 255, 255, 0.4) !important;
+    transform: translateY(-50%) !important;
+    
+    // Override mọi hover/active effects
+    &:hover,
+    &:active,
+    &:focus {
+      background: rgba(255, 255, 255, 0.05) !important;
+      border-color: rgba(255, 255, 255, 0.1) !important;
+      color: rgba(255, 255, 255, 0.4) !important;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15) !important;
+      transform: translateY(-50%) !important;
+      cursor: not-allowed !important;
+      pointer-events: none !important;
+    }
+  }
+
+  // Previous button
+  &.nav-prev {
+    left: -24px;
+  }
+
+  // Next button   
+  &.nav-next {
+    right: -24px;
+  }
+
+  // Responsive design
+  @media (max-width: 768px) {
+    width: 44px;
+    height: 44px;
+    font-size: 1.1rem;
+    
+    &.nav-prev {
+      left: -22px;
+    }
+    
+    &.nav-next {
+      right: -22px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    width: 40px;
+    height: 40px;
+    font-size: 1rem;
+    
+    &.nav-prev {
+      left: -20px;
+    }
+    
+    &.nav-next {
+      right: -20px;
+    }
+  }
+}
+
+// Upcoming Events Section (GIỮ NGUYÊN TỪ BAN ĐẦU)
+.upcoming-events-section {
+  padding: 5rem 0;
+  background: $bg-dark;
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: 
+      radial-gradient(circle at 20% 50%, rgba(75, 107, 251, 0.1) 0%, transparent 50%),
+      radial-gradient(circle at 80% 20%, rgba(139, 92, 246, 0.1) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  .upcoming-carousel {
+    position: relative;
+    overflow: visible; // Cho phép nút navigation hiển thị
+    margin: 0 3rem; // Tăng margin để có chỗ cho nút
+    padding: 50px 0 30px 0; // Top padding lớn hơn để có chỗ cho card nâng lên
+
+    .upcoming-track {
+      display: flex;
+      transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+      gap: 2rem;
+      overflow: hidden; // Chỉ ẩn overflow cho track
+    }
+
+    .upcoming-card {
+      min-width: calc(33.333% - 1.33rem);
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 20px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      will-change: transform, box-shadow;
+      position: relative;
+      transform: translateZ(0);
+      margin: 15px 0; // Thêm margin để có chỗ cho hover effect
+
+      &:hover {
+        transform: translateY(-12px) translateZ(0);
+        box-shadow: 
+          0 35px 70px rgba(0, 0, 0, 0.2),
+          0 20px 40px rgba(75, 107, 251, 0.25),
+          0 0 0 2px rgba(75, 107, 251, 0.4);
+        border-color: rgba(75, 107, 251, 0.7);
+        backdrop-filter: blur(40px);
+      }
+
+      .upcoming-image {
+        height: 250px;
+        background-size: cover;
+        background-position: center;
+        position: relative;
+
+        .upcoming-overlay {
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(to bottom, rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.6));
+        }
+
+        .hot-badge {
+          position: absolute;
+          top: 1rem;
+          right: 1rem;
+          background: linear-gradient(135deg, #ff6b6b, #ff8e53);
+          color: white;
+          padding: 0.5rem 1rem;
+          border-radius: 20px;
+          font-size: 0.8rem;
+          font-weight: 700;
+          animation: pulse 2s infinite;
+        }
+
+        .ticket-status {
+          position: absolute;
+          bottom: 1rem;
+          left: 1rem;
+          right: 1rem;
+
+          .tickets-left {
+            color: white;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+          }
+
+          .progress-bar {
+            height: 4px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 2px;
+            overflow: hidden;
+
+            .progress-fill {
+              height: 100%;
+              background: linear-gradient(90deg, #4CAF50, #8BC34A);
+              border-radius: 2px;
+              transition: width 0.3s ease;
+            }
+          }
+        }
+      }
+
+      .upcoming-content {
+        padding: 1.5rem;
+
+        .event-category {
+          display: inline-block;
+          background: linear-gradient(135deg, $primary-color, $secondary-color);
+          color: white;
+          padding: 0.3rem 0.8rem;
+          border-radius: 15px;
+          font-size: 0.75rem;
+          font-weight: 600;
+          text-transform: uppercase;
+          margin-bottom: 1rem;
+        }
+
+        .event-title {
+          font-size: 1.3rem;
+          font-weight: 800;
+          color: $white;
+          margin-bottom: 0.5rem;
+          line-height: 1.3;
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+          word-wrap: break-word;
+          overflow-wrap: break-word;
+        }
+
+        .event-subtitle {
+          font-size: 0.9rem;
+          color: rgba(255, 255, 255, 0.7);
+          margin-bottom: 1.5rem;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+          line-height: 1.4;
+        }
+
+        .event-details {
+          margin-bottom: 1.5rem;
+
+          .detail-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.8);
+
+            .detail-icon {
+              font-size: 1rem;
+            }
+
+            &.price {
+              color: #4CAF50;
+              font-weight: 700;
+            }
+          }
+        }
+
+        .buy-ticket-btn {
+          width: 100%;
+          background: linear-gradient(135deg, $primary-color, $secondary-color);
+          color: white;
+          border: none;
+          padding: 1rem;
+          border-radius: 12px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: all 0.3s ease;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 0.5rem;
+
+          &:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 25px rgba(75, 107, 251, 0.4);
+          }
+
+          .btn-arrow {
+            transition: transform 0.3s ease;
+          }
+
+          &:hover .btn-arrow {
+            transform: translateX(5px);
+          }
+        }
+      }
+    }
+  }
+}
+
+// ========= PHƯƠNG ÁN 3: LEADERBOARD =========
+.leaderboard-section {
+  padding: 5rem 0;
+  background: $bg-dark;
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: 
+      radial-gradient(circle at 80% 50%, rgba(255, 107, 157, 0.1) 0%, transparent 50%),
+      radial-gradient(circle at 20% 80%, rgba(255, 165, 0, 0.1) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  .leaderboard-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+
+  .leaderboard-row {
+    display: grid;
+    grid-template-columns: 80px 100px 1fr 1fr 120px;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 1rem 1.5rem;
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 20px;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+
+    &:hover {
+      transform: translateY(-8px) scale(1.03);
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 107, 107, 0.7);
+      box-shadow: 0 16px 40px rgba(255, 107, 107, 0.3);
+      
+      .leaderboard-btn {
+        background: linear-gradient(135deg, #ff6b6b, #ff8e53);
+        color: white;
+        transform: scale(1.05);
+        box-shadow: 0 8px 25px rgba(255, 107, 107, 0.4);
+      }
+    }
+  }
+
+  .leaderboard-rank {
+    font-size: 2rem;
+    font-weight: 900;
+    color: $white;
+    text-align: center;
+    
+    .rank-medal {
+      font-size: 3rem;
+      line-height: 1;
+      filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5));
+    }
+    .rank-number {
+      color: rgba(255, 255, 255, 0.7);
+    }
+  }
+
+  .leaderboard-image {
+    width: 100px;
+    height: 70px;
+    background-size: cover;
+    background-position: center;
+    border-radius: 12px;
+    border: 2px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .leaderboard-details {
+    .leaderboard-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: $white;
+      margin: 0 0 0.5rem 0;
+      line-height: 1.3;
+    }
+    .leaderboard-location {
+      font-size: 0.9rem;
+      color: rgba(255, 255, 255, 0.7);
+      margin: 0;
+    }
+  }
+  
+  .leaderboard-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.9);
+    
+    .stat-sold {
+      color: #ff8e53;
+      font-weight: 700;
+    }
+  }
+
+  .leaderboard-btn {
+    padding: 0.8rem 1.2rem;
+    background: rgba(255, 255, 255, 0.1);
+    color: $white;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    border-radius: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+
+    .btn-arrow {
+      transition: transform 0.3s ease;
+    }
+    
+    &:hover .btn-arrow {
+      transform: translateX(4px);
+    }
+  }
+
+  // Responsive cho Bảng xếp hạng
+  @media (max-width: 768px) {
+    .leaderboard-row {
+      grid-template-columns: 50px 1fr; // Hạng và Chi tiết
+      grid-template-rows: auto auto; // 2 hàng
+      gap: 0.5rem 1rem;
+      
+      .leaderboard-rank {
+        grid-row: 1 / span 2; // Rank chiếm 2 hàng
+        font-size: 1.5rem;
+        .rank-medal { font-size: 2rem; }
+      }
+      .leaderboard-image { display: none; } // Ẩn ảnh
+      .leaderboard-details { grid-column: 2; grid-row: 1; }
+      .leaderboard-stats { display: none; } // Ẩn stats
+      .leaderboard-btn { grid-column: 2; grid-row: 2; }
+    }
+  }
+}
+
+// Venues Section (GIỮ NGUYÊN)
+.venues-section {
+  padding: 5rem 0;
+  background: $bg-dark;
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: 
+      radial-gradient(circle at 30% 20%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
+      radial-gradient(circle at 70% 80%, rgba(75, 107, 251, 0.1) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  .venues-carousel {
+    position: relative;
+    overflow: visible; // Cho phép nút navigation hiển thị
+    margin: 0 3rem; // Tăng margin để có chỗ cho nút
+    padding: 50px 0 30px 0; // Top padding lớn hơn để có chỗ cho card nâng lên
+
+    .venues-track {
+      display: flex;
+      transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+      gap: 2rem;
+      overflow: hidden; // Chỉ ẩn overflow cho track
+    }
+
+    .venue-card {
+      min-width: calc(50% - 1rem);
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 20px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      will-change: transform, box-shadow;
+      position: relative;
+      transform: translateZ(0);
+      margin: 15px 0; // Thêm margin để có chỗ cho hover effect
+
+      &:hover {
+        transform: translateY(-12px) translateZ(0);
+        box-shadow: 
+          0 35px 70px rgba(0, 0, 0, 0.2),
+          0 20px 40px rgba(139, 92, 246, 0.25),
+          0 0 0 2px rgba(139, 92, 246, 0.4);
+        border-color: rgba(139, 92, 246, 0.7);
+        backdrop-filter: blur(40px);
+      }
+
+      .venue-image {
+        height: 200px;
+        background-size: cover;
+        background-position: center;
+        position: relative;
+
+        .venue-overlay {
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(to bottom, rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.6));
+        }
+
+        .venue-stats {
+          position: absolute;
+          top: 1rem;
+          right: 1rem;
+          display: flex;
+          gap: 0.5rem;
+
+          .stat-badge {
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            color: white;
+            padding: 0.3rem 0.6rem;
+            border-radius: 15px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+          }
+        }
+      }
+
+      .venue-content {
+        padding: 1.5rem;
+
+        .venue-name {
+          font-size: 1.3rem;
+          font-weight: 800;
+          color: $white;
+          margin-bottom: 1rem;
+          line-height: 1.3;
+        }
+
+        .venue-location,
+        .venue-capacity {
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+          margin-bottom: 0.5rem;
+          font-size: 0.9rem;
+          color: rgba(255, 255, 255, 0.8);
+
+          .location-icon,
+          .capacity-icon {
+            font-size: 1rem;
+          }
+        }
+
+        .venue-description {
+          font-size: 0.9rem;
+          color: rgba(255, 255, 255, 0.7);
+          line-height: 1.5;
+          margin: 1rem 0 1.5rem;
+        }
+
+        .explore-btn {
+          width: 100%;
+          background: linear-gradient(135deg, $secondary-color, $primary-color);
+          color: white;
+          border: none;
+          padding: 1rem;
+          border-radius: 12px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: all 0.3s ease;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 0.5rem;
+
+          &:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 25px rgba(139, 92, 246, 0.4);
+          }
+
+          .btn-arrow {
+            transition: transform 0.3s ease;
+          }
+
+          &:hover .btn-arrow {
+            transform: translateX(5px);
+          }
+        }
+      }
+    }
+  }
+}
+
+// Category Section (GIỮ NGUYÊN)
+.category-section {
+  padding: 5rem 0;
+  background: $bg-dark;
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: 
+      radial-gradient(circle at 10% 80%, rgba(75, 107, 251, 0.1) 0%, transparent 50%),
+      radial-gradient(circle at 90% 10%, rgba(139, 92, 246, 0.1) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  .category-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2rem;
+    padding: 1rem; // Thêm padding để card không bị dính sát lề khi co lại
+
+    @media (max-width: 1024px) {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    
+    @media (max-width: 768px) {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    @media (max-width: 480px) {
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+    }
+  }
+
+  .category-card {
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 20px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    will-change: transform, box-shadow;
+    position: relative;
+    transform: translateZ(0);
+    
+    &:hover {
+      transform: translateY(-10px) translateZ(0);
+      box-shadow: 
+        0 25px 50px rgba(0, 0, 0, 0.2),
+        0 15px 30px rgba(75, 107, 251, 0.25),
+        0 0 0 2px rgba(75, 107, 251, 0.4);
+      border-color: rgba(75, 107, 251, 0.7);
+      backdrop-filter: blur(40px);
+
+      .btn-arrow {
+        transform: translateX(5px);
+      }
+
+      .category-icon {
+        transform: scale(1.15) rotate(10deg);
+      }
+    }
+
+    .category-image {
+      height: 200px;
+      background-size: cover;
+      background-position: center;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 1rem;
+      text-align: center;
+    }
+
+    .category-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.4) 0%, rgba(0, 0, 0, 0.7) 100%);
+      z-index: 1;
+    }
+
+    .category-icon {
+      font-size: 3rem;
+      position: relative;
+      z-index: 2;
+      transition: transform 0.4s ease;
+      margin-bottom: 0.5rem;
+      filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5));
+    }
+
+    .category-name {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: $white;
+      position: relative;
+      z-index: 2;
+      line-height: 1.2;
+    }
+
+    .category-content {
+      padding: 1.5rem;
+      background: rgba(255, 255, 255, 0.02); // Nền hơi khác 1 chút
+    }
+
+    .category-count {
+      font-size: 0.9rem;
+      color: rgba(255, 255, 255, 0.7);
+      margin-bottom: 1rem;
+    }
+
+    .category-action {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 1rem;
+      font-weight: 700;
+      color: $primary-color;
+
+      .btn-arrow {
+        transition: transform 0.3s ease;
+        font-size: 1.2rem;
+      }
+    }
+  }
+}
+
+// CTA Section (GIỮ NGUYÊN)
+.cta-section {
+  padding: 3rem 0;
+  background: linear-gradient(135deg, $primary-color 0%, $secondary-color 100%);
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: 
+      radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.1) 0%, transparent 50%),
+      radial-gradient(circle at 80% 80%, rgba(255, 255, 255, 0.1) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  .cta-content {
+    position: relative;
+    z-index: 2;
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 0 2rem;
+  }
+
+  .cta-title {
+    font-size: 2rem;
+    font-weight: 900;
+    color: $white;
+    margin-bottom: 0.75rem;
+  }
+
+  .cta-subtitle {
+    font-size: 1rem;
+    color: rgba(255, 255, 255, 0.9);
+    margin-bottom: 1.5rem;
+    line-height: 1.6;
+  }
+
+    .cta-actions {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+    
+    @media (max-width: 480px) {
+      flex-direction: column;
+    }
+  }
+
+  .btn-lg {
+    padding: 1rem 2rem; 
+    font-size: 1rem;
+    background: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 12px;
+    color: $white;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.3);
+      transform: scale(1.02); 
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+    }
+  }
+}
+
+// Animations
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sparkle {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  25% {
+    transform: scale(1.1) rotate(90deg);
+    opacity: 0.8;
+  }
+  50% {
+    transform: scale(1.2) rotate(180deg);
+    opacity: 1;
+  }
+  75% {
+    transform: scale(1.1) rotate(270deg);
+    opacity: 0.8;
+  }
+}
+
+@keyframes pulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+@keyframes bounce {
+  0%, 20%, 50%, 80%, 100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-3px);
+  }
+  60% {
+    transform: translateY(-1px);
+  }
+}
+
+@keyframes rankPulse {
+  0%, 100% {
+    transform: rotate(-15deg) scale(1);
+    box-shadow: 0 8px 25px rgba(255, 107, 107, 0.4);
+  }
+  50% {
+    transform: rotate(-15deg) scale(1.05);
+    box-shadow: 0 12px 35px rgba(255, 107, 107, 0.6);
+  }
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+// ============================================
+// RESPONSIVE DESIGN - DEVICE SPECIFIC UI
+// ============================================
+
+// Tablet & Small Desktop (768px - 1024px)
+@media (min-width: 768px) and (max-width: 1024px) {
+  .homepage {
+    padding-top: 70px;
+  }
+
+  .container {
+    padding-left: 2rem;
+    padding-right: 2rem;
+    max-width: 900px;
+  }
+
+  .hero-section {
+    padding: 3rem 2rem 4rem;
+    min-height: calc(100vh - 70px);
+
+    .hero-title {
+      font-size: 3rem;
+    }
+
+    .hero-subtitle {
+      font-size: 1.15rem;
+    }
+
+    .hero-actions {
+      flex-direction: row;
+      justify-content: center;
+      gap: 1rem;
+
+      .btn {
+        max-width: 280px;
+      }
+    }
+  }
+
+  .upcoming-card,
+  .venue-card {
+    min-width: calc(50% - 1rem);
+  }
+
+  .section-title {
+    font-size: 2rem;
+  }
+}
+
+// Mobile Devices (< 768px)
+@media (max-width: 767px) {
+  .homepage {
+    padding-top: 70px;
+  }
+
+  .container {
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+
+  .hero-section {
+    padding: 2rem 1.5rem 2.5rem;
+    min-height: calc(100vh - 70px);
+  }
+
+  .hero-title {
+    font-size: 2.5rem;
+    line-height: 1.2;
+  }
+
+  .hero-subtitle {
+    font-size: 1.1rem;
+  }
+
+  .hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+
+    .btn {
+      width: 100%;
+      max-width: 350px;
+      margin: 0 auto;
+    }
+  }
+
+  .hero-stats {
+    flex-direction: row;
+    justify-content: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+
+    .stat-divider {
+      width: 1px;
+      height: 35px;
+    }
+  }
+
+  .upcoming-card,
+  .venue-card {
+    min-width: calc(100% - 1rem);
+  }
+
+  .nav-btn {
+    display: flex;
+    width: 42px;
+    height: 42px;
+    font-size: 1rem;
+
+    &.nav-prev {
+      left: -21px;
+    }
+
+    &.nav-next {
+      right: -21px;
+    }
+  }
+
+  .section-header {
+    margin-bottom: 2rem;
+  }
+
+  .section-title {
+    font-size: 2rem;
+  }
+
+  .section-subtitle {
+    font-size: 1rem;
+  }
+
+  .upcoming-events-section,
+  .venues-section,
+  .category-section,
+  .leaderboard-section {
+    padding: 3rem 0;
+  }
+
+  .upcoming-carousel,
+  .venues-carousel {
+    margin: 0 2rem;
+    padding: 40px 0 25px 0;
+  }
+
+  // Category grid trên tablet
+  .category-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem;
+  }
+}
+
+// iPhone 14 Pro Max và các thiết bị mobile lớn (430px width)
+@media (max-width: 480px) {
+  .homepage {
+    padding-top: 48px;
+    // Safe area insets cho iPhone với notch/dynamic island
+    padding-top: calc(48px + env(safe-area-inset-top));
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+
+  .container {
+    padding-left: 1rem;
+    padding-right: 1rem;
+    padding-left: calc(1rem + env(safe-area-inset-left));
+    padding-right: calc(1rem + env(safe-area-inset-right));
+  }
+
+  .hero-section {
+    padding: 2rem 1rem 2.5rem;
+    min-height: calc(100vh - 48px);
+    min-height: calc(100vh - 48px - env(safe-area-inset-top));
+    // Đảm bảo nội dung không bị che bởi notch
+    padding-top: max(2rem, calc(env(safe-area-inset-top) + 1rem));
+    padding-bottom: calc(2.5rem + env(safe-area-inset-bottom));
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    .hero-media {
+      .hero-video-frame {
+        // Điều chỉnh scale video trên mobile để không bị zoom quá mức
+        transform: scale(1.15) translateY(-5%);
+        filter: brightness(0.7) contrast(1.1);
+      }
+    }
+  }
+
+  .hero-content {
+    padding-top: 0;
+    width: 100%;
+    max-width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .hero-badge {
+    padding: 0.65rem 1.25rem;
+    font-size: 0.8rem;
+    margin-bottom: 1.75rem;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    backdrop-filter: blur(25px) saturate(180%);
+    -webkit-backdrop-filter: blur(25px) saturate(180%);
+    
+    .badge-icon {
+      font-size: 1.1rem;
+    }
+  }
+
+  .hero-title {
+    font-size: 2.25rem;
+    line-height: 1.15;
+    margin-bottom: 1.25rem;
+    padding: 0 0.75rem;
+    letter-spacing: -0.03em;
+    text-shadow: 0 3px 15px rgba(0, 0, 0, 0.4);
+  }
+
+  .hero-subtitle {
+    font-size: 1.05rem;
+    line-height: 1.6;
+    margin-bottom: 2.5rem;
+    padding: 0 0.75rem;
+    max-width: 100%;
+    font-weight: 400;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  }
+
+  .hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.875rem;
+    margin-bottom: 3rem;
+    padding: 0 0.75rem;
+    width: 100%;
+    max-width: 100%;
+
+    .btn {
+      width: 100%;
+      padding: 1.125rem 1.75rem;
+      font-size: 1rem;
+      justify-content: center;
+      min-height: 52px;
+      border-radius: 14px;
+      font-weight: 700;
+
+      &.btn-primary {
+        box-shadow: 0 6px 24px rgba(75, 107, 251, 0.45);
+
+        &:active {
+          transform: scale(0.98);
+        }
+      }
+
+      &.btn-secondary {
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.15);
+
+        &:active {
+          transform: scale(0.98);
+        }
+      }
+    }
+  }
+
+  .hero-stats {
+    flex-direction: row;
+    justify-content: space-around;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+    padding: 1rem 0.75rem;
+    flex-wrap: wrap;
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    margin-left: 0.75rem;
+    margin-right: 0.75rem;
+
+    .stat-item {
+      flex: 1;
+      min-width: 85px;
+      padding: 0.5rem 0.25rem;
+
+      .stat-number {
+        font-size: 1.75rem;
+        margin-bottom: 0.25rem;
+        font-weight: 900;
+      }
+
+      .stat-label {
+        font-size: 0.75rem;
+        white-space: nowrap;
+        color: rgba(255, 255, 255, 0.9);
+        font-weight: 500;
+      }
+    }
+
+    .stat-divider {
+      width: 1px;
+      height: 35px;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.2);
+    }
+  }
+
+  .section-title {
+    font-size: 1.5rem;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0 0.5rem;
+
+    .title-icon {
+      font-size: 1.8rem;
+    }
+  }
+
+  .section-subtitle {
+    font-size: 0.9rem;
+    padding: 0 0.5rem;
+  }
+
+  .section-header {
+    margin-bottom: 2rem;
+    padding: 0 0.5rem;
+  }
+
+  .upcoming-carousel,
+  .venues-carousel {
+    margin: 0 0.75rem;
+    padding: 25px 0 20px 0;
+  }
+
+  .upcoming-card,
+  .venue-card {
+    min-width: calc(100% - 0.5rem);
+    margin: 0;
+    margin-bottom: 0.5rem;
+
+    .upcoming-content,
+    .venue-content {
+      padding: 1.25rem 1rem;
+
+      .event-title,
+      .venue-name {
+        font-size: 1.15rem;
+        line-height: 1.4;
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        margin-bottom: 0.5rem;
+        min-height: 2.8em;
+      }
+
+      .event-subtitle {
+        font-size: 0.875rem;
+        line-height: 1.5;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        margin-bottom: 1rem;
+        text-transform: none;
+        letter-spacing: 0;
+      }
+
+      .event-details {
+        margin-bottom: 1.25rem;
+
+        .detail-item {
+          font-size: 0.875rem;
+          flex-wrap: wrap;
+          margin-bottom: 0.5rem;
+          line-height: 1.4;
+
+          span {
+            word-break: break-word;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            flex: 1;
+            min-width: 0;
+          }
+
+          .detail-icon {
+            flex-shrink: 0;
+            margin-right: 0.5rem;
+          }
+        }
+      }
+
+      .buy-ticket-btn,
+      .explore-btn {
+        padding: 0.9rem;
+        font-size: 0.9rem;
+        min-height: 44px; // Đảm bảo touch target đủ lớn
+      }
+
+      .venue-review-snippet {
+        margin-top: 12px;
+        margin-bottom: 12px;
+        padding: 10px;
+
+        .review-content {
+          font-size: 0.85rem;
+          line-height: 1.4;
+        }
+      }
+    }
+
+    .upcoming-image,
+    .venue-image {
+      height: 240px;
+    }
+  }
+
+  // Cải thiện carousel spacing trên mobile
+  .upcoming-carousel,
+  .venues-carousel {
+    margin: 0 0.5rem;
+    padding: 20px 0 15px 0;
+
+    .upcoming-track,
+    .venues-track {
+      gap: 1rem;
+    }
+  }
+
+  .nav-btn {
+    width: 36px;
+    height: 36px;
+    font-size: 0.9rem;
+
+    &.nav-prev {
+      left: -18px;
+    }
+
+    &.nav-next {
+      right: -18px;
+    }
+  }
+
+  // Leaderboard section mobile optimization
+  .leaderboard-section {
+    padding: 3rem 0;
+
+    .leaderboard-row {
+      grid-template-columns: 50px 1fr;
+      grid-template-rows: auto auto;
+      gap: 0.75rem 1rem;
+      padding: 1rem;
+
+      .leaderboard-rank {
+        grid-row: 1 / span 2;
+        font-size: 1.2rem;
+        
+        .rank-medal {
+          font-size: 1.8rem;
+        }
+      }
+
+      .leaderboard-image {
+        display: none;
+      }
+
+      .leaderboard-details {
+        grid-column: 2;
+        grid-row: 1;
+
+        .leaderboard-title {
+          font-size: 1rem;
+          margin-bottom: 0.25rem;
+        }
+
+        .leaderboard-location {
+          font-size: 0.8rem;
+        }
+      }
+
+      .leaderboard-stats {
+        display: none;
+      }
+
+      .leaderboard-btn {
+        grid-column: 2;
+        grid-row: 2;
+        padding: 0.6rem 1rem;
+        font-size: 0.85rem;
+      }
+    }
+  }
+
+  // Category section mobile
+  .category-grid {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+    padding: 0.5rem;
+  }
+
+  .category-card {
+    .category-image {
+      height: 180px;
+    }
+
+    .category-icon {
+      font-size: 2.5rem;
+    }
+
+    .category-name {
+      font-size: 1.3rem;
+      padding: 0 1rem;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+
+    .category-content {
+      padding: 1.25rem;
+    }
+
+    .category-count {
+      font-size: 0.85rem;
+    }
+  }
+
+  // CTA section mobile
+  .cta-section {
+    padding: 2.5rem 1rem;
+    padding-bottom: calc(2.5rem + env(safe-area-inset-bottom));
+
+    .cta-title {
+      font-size: 1.75rem;
+    }
+
+    .cta-subtitle {
+      font-size: 0.95rem;
+    }
+  }
+}
+
+// Tối ưu riêng cho iPhone 14 Pro Max (430px)
+@media (max-width: 430px) {
+  .hero-title {
+    font-size: 1.75rem;
+  }
+
+  .hero-subtitle {
+    font-size: 0.95rem;
+  }
+
+  .hero-stats {
+    .stat-item {
+      min-width: 80px;
+
+      .stat-number {
+        font-size: 1.4rem;
+      }
+
+      .stat-label {
+        font-size: 0.7rem;
+      }
+    }
+  }
+}
+
+// Performance optimizations
+.homepage * {
+  transform: translateZ(0);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+// Accessibility
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (prefers-contrast: high) {
+  .upcoming-card,
+  .venue-card,
+  .category-card,
+  .leaderboard-row { // Thêm accessibility
+    border-color: rgba(255, 255, 255, 0.5);
+  }
+}
+/* =========================================
+   1. Style cho Comment trong Upcoming Events
+   (Hiệu ứng kính mờ trên nền ảnh tối)
+   ========================================= */
+.upcoming-card {
+  // ... các code cũ của bạn ...
+
+  .upcoming-content {
+    // ... các code cũ ...
+
+    // --- BẮT ĐẦU CODE MỚI ---
+    .event-social-proof {
+      margin-top: 12px;
+      margin-bottom: 16px;
+      animation: fadeInUp 0.5s ease-out;
+
+      .comment-bubble {
+        // Hiệu ứng kính mờ (Glassmorphism)
+        background: rgba(255, 255, 255, 0.1); 
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 12px;
+        padding: 10px 12px;
+        backdrop-filter: blur(8px); // Làm mờ hậu cảnh
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        transition: transform 0.2s ease, background 0.2s ease;
+
+        &:hover {
+          transform: translateY(-2px);
+          background: rgba(255, 255, 255, 0.15);
+          border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .comment-header {
+          display: flex;
+          align-items: center;
+          margin-bottom: 6px;
+
+          .user-avatar {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            margin-right: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            object-fit: cover;
+            flex-shrink: 0;
+          }
+
+          .user-info {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+            flex: 1;
+
+            .user-name {
+              font-size: 0.85rem;
+              font-weight: 600;
+              color: #ffffff;
+              text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+              overflow: hidden;
+              text-overflow: ellipsis;
+              white-space: nowrap;
+            }
+
+            .rating {
+              font-size: 0.7rem;
+              color: #ffd700; // Màu vàng gold
+              letter-spacing: 1px;
+              flex-shrink: 0;
+            }
+          }
+        }
+
+        .comment-text {
+          font-size: 0.85rem;
+          color: #f0f0f0; // Màu chữ trắng ngà cho dễ đọc
+          font-style: italic;
+          line-height: 1.4;
+          margin: 0;
+          word-wrap: break-word;
+          overflow-wrap: break-word;
+          
+          // Giới hạn 2 dòng, nếu dài quá hiện dấu ...
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+        }
+      }
+    }
+    // --- KẾT THÚC CODE MỚI ---
+  }
+}
+
+/* =========================================
+   2. Style cho Review trong Experience Venues
+   (Style sạch, nổi bật trên nền trắng)
+   ========================================= */
+.venue-card {
+  // ... các code cũ của bạn ...
+
+  .venue-content {
+    // ... các code cũ ...
+
+    // --- BẮT ĐẦU CODE MỚI ---
+    .venue-review-snippet {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-top: 16px;
+      margin-bottom: 16px;
+      padding: 12px;
+      background-color: #f8f9fa; // Màu xám rất nhạt
+      border-radius: 8px;
+      border-left: 4px solid #6c5ce7; // Viền trái màu tím thương hiệu tạo điểm nhấn
+      transition: background-color 0.2s ease;
+
+      &:hover {
+        background-color: #f1f3f5; // Đậm hơn chút khi hover
+      }
+
+      .review-icon {
+        font-size: 1.2rem;
+        line-height: 1;
+        margin-top: 2px; // Căn chỉnh icon thẳng hàng với dòng đầu
+        flex-shrink: 0;
+      }
+
+      .review-content {
+        font-size: 0.9rem;
+        line-height: 1.5;
+        color: #495057;
+        min-width: 0;
+        flex: 1;
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+
+        .review-user {
+          color: #2d3436;
+          font-weight: 700;
+          margin-right: 4px;
+        }
+
+        .review-text {
+          color: #636e72;
+          // Không để italic ở đây để trông hiện đại hơn, hoặc tùy bạn
+        }
+      }
+    }
+    // --- KẾT THÚC CODE MỚI ---
+  }
+}
+
+/* Animation xuất hiện nhẹ nhàng */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
