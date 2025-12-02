@@ -84,7 +84,7 @@ export const ChatController = {
       if (err.message.includes("Validation failed")) {
         return res.status(400).json({
           message: err.message,
-          details: err.details || [] // ✅ Thêm chi tiết lỗi validation
+          details: err.details || []
         });
       }
 

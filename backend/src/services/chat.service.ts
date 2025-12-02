@@ -47,7 +47,7 @@ export const ChatService = {
     const conversations = await Conversation.find({ members: userId })
       .populate({
         path: "members",
-        select: "name avatar role email", // ✅ MUST have role for filtering
+        select: "name avatar role email",
         match: { _id: { $ne: userId } }
       })
       .populate({
