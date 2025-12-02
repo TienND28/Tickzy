@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Search } from 'lucide-react';
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
 import './AdminFeedback.scss';
 
@@ -18,6 +19,7 @@ const PAGE_SIZE = 10;
 const AdminFeedbackOverview: React.FC = () => {
   const navigate = useNavigate();
   const [currentPage, setCurrentPage] = useState(1);
+  const [searchTerm, setSearchTerm] = useState<string>('');
 
   // Mock data - không kết nối API
   // Lưu ý: Một nhà tổ chức có thể tổ chức nhiều sự kiện
@@ -132,10 +134,25 @@ const AdminFeedbackOverview: React.FC = () => {
     }
   ]);
 
-  const totalPages = Math.ceil(events.length / PAGE_SIZE);
+  // Filter events based on search term
+  const filteredEvents = events.filter((event) => {
+    if (searchTerm === '') return true;
+    const searchLower = searchTerm.toLowerCase();
+    return (
+      event.name.toLowerCase().includes(searchLower) ||
+      event.organizer.toLowerCase().includes(searchLower)
+    );
+  });
+
+  const totalPages = Math.ceil(filteredEvents.length / PAGE_SIZE);
   const pageStart = (currentPage - 1) * PAGE_SIZE;
   const pageEnd = pageStart + PAGE_SIZE;
-  const paginatedEvents = events.slice(pageStart, pageEnd);
+  const paginatedEvents = filteredEvents.slice(pageStart, pageEnd);
+
+  // Reset to page 1 when search term changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm]);
 
   const handleEventClick = (eventId: string) => {
     navigate(`/admin/feedback/${eventId}`);
@@ -156,6 +173,22 @@ const AdminFeedbackOverview: React.FC = () => {
         title="Đánh giá"
         showBackButton={false}
       />
+
+      {/* Search Bar */}
+      <div className="search-filter-wrapper">
+        <div className="search-box">
+          <span className="search-icon">
+            <Search size={16} />
+          </span>
+          <input
+            type="text"
+            placeholder="Tìm kiếm sự kiện..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="search-input"
+          />
+        </div>
+      </div>
 
       <div className="feedback-content">
         <div className="reviews-panel">
@@ -188,10 +221,10 @@ const AdminFeedbackOverview: React.FC = () => {
             ))}
           </div>
 
-          {events.length > 0 && (
+          {filteredEvents.length > 0 && (
             <div className="pagination-controls">
               <div className="pagination-info">
-                <span>Tổng: {events.length} — Trang {currentPage} / {totalPages}</span>
+                <span>Tổng: {filteredEvents.length} — Trang {currentPage} / {totalPages}</span>
               </div>
               <div className="pagination-buttons">
                 <button

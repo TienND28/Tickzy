@@ -189,6 +189,60 @@
           }
         }
 
+        &.delete-pill {
+          background: #fee2e2; /* light red background */
+          color: #dc2626; /* red text */
+          border: 1px solid #fecaca; /* red border */
+          padding: 3px 10px;
+          min-height: 22px;
+          height: 22px;
+          font-size: 10px;
+          font-weight: 600;
+          border-radius: 999px;
+          gap: 4px;
+          box-shadow: 0 2px 4px rgba(239,68,68,0.1);
+          opacity: 0.9;
+
+          &:hover:not(:disabled) {
+            background: #fecaca;
+            transform: translateY(-1px);
+            opacity: 1;
+          }
+
+          &:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            transform: none;
+          }
+
+          .btn-icon {
+            font-size: 10px;
+            width: 11px;
+            height: 11px;
+            color: #dc2626;
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            border-radius: 2px;
+            
+            svg {
+              stroke: #dc2626;
+              fill: none;
+              width: 11px;
+              height: 11px;
+            }
+          }
+
+          .btn-text {
+            color: #dc2626;
+            font-weight: 600;
+            font-size: 10px;
+            display: inline-block;
+          }
+        }
+
         .btn-icon {
           font-size: 8px;
           display: inline-flex;
@@ -271,6 +325,7 @@
 
           &.checkbox {
             justify-content: center;
+            cursor: default; /* không phải pointer ở checkbox cell */
 
             input[type="checkbox"] {
               width: 12px;
@@ -1323,6 +1378,92 @@
       transform: scale(1) translateY(0);
     }
   }
+
+  /* Alert Modal */
+  .alert-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 3001;
+    animation: fadeInBackdrop 0.3s ease-out;
+    backdrop-filter: blur(4px);
+  }
+
+  .alert-modal {
+    width: 400px;
+    max-width: 90vw;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 
+      0 20px 40px rgba(0, 0, 0, 0.15),
+      0 8px 32px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+    animation: alertModalSlideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+  }
+
+  .alert-modal-content {
+    padding: 24px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .alert-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+    line-height: 1;
+  }
+
+  .alert-modal-message {
+    font-size: 14px;
+    color: #374151;
+    line-height: 1.5;
+    margin: 0 0 24px 0;
+    font-weight: 400;
+    text-align: center;
+  }
+
+  .alert-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+  }
+
+  .alert-btn {
+    padding: 10px 24px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    min-width: 80px;
+
+    &.btn-ok {
+      background: #dc2626;
+      color: white;
+
+      &:hover {
+        background: #b91c1c;
+      }
+    }
+  }
+
+  @keyframes alertModalSlideIn {
+    from { 
+      opacity: 0;
+      transform: scale(0.95) translateY(-10px);
+    }
+    to { 
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
 }
 
 /* Align the modal close X vertically with the header title.
@@ -2255,14 +2396,13 @@
             }
 
             .status-badge.status-banned {
-              /* Light red background with darker red text */
-              background: rgba(15, 13, 13, 0.804); /* pale red backdrop */
-              color: rgba(190, 18, 60, 1); /* darker red text */
-              border: 1px solid rgba(202, 44, 44, 0.18);
-              box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+              background: #fee2e2; /* light red background */
+              color: #dc2626; /* dark red text */
+              border: none;
+              box-shadow: 0 2px 4px rgba(239, 68, 68, 0.1);
               text-shadow: none;
-              font-weight: 800;
-              letter-spacing: 0.6px;
+              font-weight: 600;
+              letter-spacing: 0.3px;
               -webkit-font-smoothing: antialiased;
             }
           }
