@@ -5,6 +5,7 @@ import {
   createEventType,
   updateEventType,
   deactivateEventType,
+  activateEventType,
 } from '../../services/adminService';
 import './EventCategoryManager.scss';
 
@@ -192,7 +193,7 @@ const EventCategoryManager: React.FC<EventCategoryManagerProps> = ({ onCategoryC
         if (!form.isActive && editingCategory.isActive) {
           await deactivateEventType(editingCategory.id);
         } else if (form.isActive && !editingCategory.isActive) {
-          alert('Backend hiện chưa hỗ trợ kích hoạt lại loại sự kiện đã vô hiệu hóa. Vui lòng tạo loại mới.');
+          await activateEventType(editingCategory.id);
         }
       } else {
         const created = await createEventType(payload);
