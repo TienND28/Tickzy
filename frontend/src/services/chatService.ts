@@ -1,0 +1,121 @@
+import axiosClient from '../api/axiosClient';
+
+export interface ChatMessage {
+  _id: string;
+  conversationId: string;
+  sender: {
+    _id: string;
+    name: string;
+    avatar?: string;
+    email: string;
+    role: 'admin' | 'organizer' | 'attendee';
+  };
+  text: string;
+  readBy: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ChatConversation {
+  _id: string;
+  type: 'default' | 'support';
+  members?: Array<{
+    _id: string;
+    name: string;
+    avatar?: string;
+    email: string;
+    role: 'admin' | 'organizer' | 'attendee';
+  }>;
+  otherUser?: {
+    _id: string;
+    name: string;
+    avatar?: string;
+    email: string;
+    role: 'admin' | 'organizer' | 'attendee';
+  };
+  lastMessage?: ChatMessage;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GetMessagesResponse {
+  data: ChatMessage[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
+export const chatService = {
+  // Lấy danh sách conversations (có thể filter theo role)
+  getConversations: async (role?: 'organizer' | 'attendee'): Promise<ChatConversation[]> => {
+    try {
+      const params = role ? { role } : {};
+      const response = await axiosClient.get('/api/chat/conversations', { params });
+      console.log('[chatService] getConversations response:', response.data);
+      return response.data;
+    } catch (error: any) {
+      console.error('[chatService] Error fetching conversations:', error);
+      throw error;
+    }
+  },
+
+  // Lấy messages của 1 conversation
+  getMessages: async (
+    conversationId: string,
+    page: number = 1,
+    limit: number = 50
+  ): Promise<GetMessagesResponse> => {
+    try {
+      const response = await axiosClient.get(
+        `/api/chat/conversations/${conversationId}/messages`,
+        {
+          params: { page, limit },
+        }
+      );
+      console.log('[chatService] getMessages response:', response.data);
+      return response.data;
+    } catch (error: any) {
+      console.error('[chatService] Error fetching messages:', {
+        conversationId,
+        status: error.response?.status,
+        message: error.response?.data?.message || error.message,
+      });
+      throw error;
+    }
+  },
+
+  // Gửi tin nhắn (lưu vào DB)
+  sendMessage: async (conversationId: string, text: string): Promise<ChatMessage> => {
+    try {
+      const response = await axiosClient.post(
+        `/api/chat/conversations/${conversationId}/messages`,
+        { text }
+      );
+      console.log('[chatService] sendMessage response:', response.data);
+      return response.data;
+    } catch (error: any) {
+      console.error('[chatService] Error sending message:', {
+        conversationId,
+        status: error.response?.status,
+        message: error.response?.data?.message || error.message,
+      });
+      throw error;
+    }
+  },
+
+  // Tạo support conversation (nếu cần)
+  createSupportConversation: async (): Promise<ChatConversation> => {
+    try {
+      const response = await axiosClient.post('/api/chat/conversations/support');
+      console.log('[chatService] createSupportConversation response:', response.data);
+      return response.data;
+    } catch (error: any) {
+      console.error('[chatService] Error creating support conversation:', error);
+      throw error;
+    }
+  },
+};
+

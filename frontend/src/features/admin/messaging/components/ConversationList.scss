@@ -1,7 +1,29 @@
 .conversation-list {
   flex: 1;
-  overflow-y: auto;
+  overflow-y: auto !important; // Đảm bảo có thể scroll
+  overflow-x: hidden;
   background: #ffffff;
+  min-height: 0; // Quan trọng: cho phép flex item shrink
+  scroll-behavior: smooth; // Smooth scroll
+  -webkit-overflow-scrolling: touch; // Smooth scroll trên mobile
+  
+  // Ẩn scrollbar nhưng vẫn có thể scroll
+  &::-webkit-scrollbar {
+    width: 0px;
+    display: none;
+  }
+  
+  &::-webkit-scrollbar-track {
+    display: none;
+  }
+  
+  &::-webkit-scrollbar-thumb {
+    display: none;
+  }
+  
+  // Firefox scrollbar - ẩn
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 
   .empty-list {
     display: flex;
