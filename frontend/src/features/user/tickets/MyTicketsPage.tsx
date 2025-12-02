@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Ticket as TicketIcon, Calendar, Clock, MapPin, CheckCircle2, Loader2, Star, Eye, XCircle } from "lucide-react";
 import { TicketDetailModals } from "./TicketDetailPage";
+import orderService, { BackendTicket } from "../../../services/orderService";
 import "./MyTicketsPage.scss";
 
 // Try to import QRCode from react-qrcode-logo
@@ -41,6 +42,8 @@ const MyTicketsPage: React.FC = () => {
   const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [ticketToCancel, setTicketToCancel] = useState<Ticket | null>(null);
+  const [isLoadingTickets, setIsLoadingTickets] = useState<boolean>(true);
+  const [ticketError, setTicketError] = useState<string | null>(null);
 
   // Nhận filter từ navigation state
   useEffect(() => {
@@ -144,30 +147,110 @@ const MyTicketsPage: React.FC = () => {
     },
   ];
 
-  // Initialize tickets state
-  useEffect(() => {
-    const storageTickets = getTicketsFromStorage();
-    let initialTickets;
+  // Map backend ticket format to frontend ticket format
+  const mapBackendTicketToFrontend = (backendTicket: BackendTicket): Ticket => {
+    const event = backendTicket.event;
+    const startTime = event.startTime ? new Date(event.startTime) : null;
+    const endTime = event.endTime ? new Date(event.endTime) : null;
     
-    if (storageTickets.length > 0) {
-      const hasTK005 = storageTickets.some(ticket => ticket.id === "TK005");
-      if (!hasTK005) {
-        const tk005 = defaultMockTickets.find(ticket => ticket.id === "TK005");
-        if (tk005) {
-          initialTickets = [...storageTickets, tk005];
-          localStorage.setItem("user_tickets", JSON.stringify(initialTickets));
-        } else {
-          initialTickets = storageTickets;
-        }
-      } else {
-        initialTickets = storageTickets;
+    // Format date
+    const eventDate = startTime 
+      ? startTime.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })
+      : "Chưa có thông tin";
+    
+    // Format time
+    const eventTime = startTime 
+      ? startTime.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
+      : "00:00";
+    
+    // Format location
+    let location = "Chưa có địa điểm";
+    if (event.customVenue) {
+      const { street, ward, district, province } = event.customVenue;
+      const parts = [street, ward, district, province].filter(Boolean);
+      if (parts.length > 0) {
+        location = parts.join(", ");
       }
-    } else {
-      initialTickets = defaultMockTickets;
+    } else if (event.venue && typeof event.venue === "object" && event.venue.name) {
+      location = event.venue.name;
+    } else if (typeof event.venue === "string") {
+      location = event.venue;
     }
     
-    setTickets(initialTickets);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Map status: backend "valid" | "expired" | "used" → frontend "success" (vì đã thanh toán thành công)
+    const frontendStatus: "processing" | "success" | "cancelled" = "success";
+    
+    // Format order date
+    const orderDate = backendTicket.purchasedAt 
+      ? new Date(backendTicket.purchasedAt).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })
+      : new Date().toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+    
+    // Format endDate for filter
+    const endDate = endTime ? endTime.toISOString().split("T")[0] : undefined;
+    
+    return {
+      id: backendTicket.ticketCode || backendTicket.ticketId,
+      eventName: event.name || "Sự kiện",
+      eventDate,
+      eventTime,
+      location,
+      quantity: backendTicket.quantity,
+      totalPrice: backendTicket.totalAmount,
+      status: frontendStatus,
+      orderDate,
+      ticketType: backendTicket.ticketTypeName,
+      endDate,
+      hasReviewed: false, // TODO: Check from feedback API if needed
+      eventId: event.id,
+    };
+  };
+
+  // Load tickets from backend API
+  useEffect(() => {
+    const loadTicketsFromAPI = async () => {
+      setIsLoadingTickets(true);
+      setTicketError(null);
+      
+      try {
+        const backendTickets = await orderService.getMyTickets();
+        
+        if (backendTickets && backendTickets.length > 0) {
+          // Group tickets by orderId (vì mỗi order có thể có nhiều tickets nếu quantity > 1)
+          // Nhưng backend đã tách ra từng ticket rồi, nên ta chỉ cần map
+          const mappedTickets = backendTickets.map(mapBackendTicketToFrontend);
+          
+          // Remove duplicates (nếu có cùng ticketCode)
+          const uniqueTickets = Array.from(
+            new Map(mappedTickets.map(t => [t.id, t])).values()
+          );
+          
+          setTickets(uniqueTickets);
+        } else {
+          // Nếu không có vé từ API, fallback về localStorage hoặc mock data
+          const storageTickets = getTicketsFromStorage();
+          if (storageTickets.length > 0) {
+            setTickets(storageTickets);
+          } else {
+            setTickets([]);
+          }
+        }
+      } catch (error: any) {
+        console.error("[MyTicketsPage] Failed to load tickets from API:", error);
+        setTicketError(error.message || "Không thể tải danh sách vé");
+        
+        // Fallback về localStorage nếu API fail
+        const storageTickets = getTicketsFromStorage();
+        if (storageTickets.length > 0) {
+          setTickets(storageTickets);
+        } else {
+          setTickets([]);
+        }
+      } finally {
+        setIsLoadingTickets(false);
+      }
+    };
+    
+    loadTicketsFromAPI();
   }, []);
 
 
@@ -374,8 +457,24 @@ const MyTicketsPage: React.FC = () => {
         </div>
       )}
 
+      {/* Loading State */}
+      {isLoadingTickets && (
+        <div className="loading-state">
+          <Loader2 className="loading-spinner" size={48} />
+          <p>Đang tải danh sách vé...</p>
+        </div>
+      )}
+
+      {/* Error State */}
+      {!isLoadingTickets && ticketError && (
+        <div className="error-state">
+          <p className="error-message">⚠️ {ticketError}</p>
+          <p className="error-hint">Đang sử dụng dữ liệu từ bộ nhớ cục bộ (nếu có).</p>
+        </div>
+      )}
+
       {/* Tickets List - Sử dụng sortedTickets để render */}
-      {hasTickets && (
+      {!isLoadingTickets && hasTickets && (
         <div className="tickets-list">
           {sortedTickets.map((ticket) => {
             const displayStatus = (statusFilter === "success" && ticket.status === "cancelled") 

@@ -49,8 +49,64 @@ export async function createOrderWithWallet(
   }
 }
 
+export interface BackendTicket {
+  ticketId: string;
+  ticketCode: string;
+  orderId: string;
+  qrCode: string;
+  qrData: string;
+  status: "valid" | "expired" | "used";
+  isUsed: boolean;
+  usedAt?: string;
+  quantity: number;
+  ticketIndex: number;
+  ticketTypeName: string;
+  ticketTypeIndex: number;
+  ticketPrice: number;
+  totalAmount: number;
+  event: {
+    id: string;
+    name: string;
+    description?: string;
+    startTime?: string;
+    endTime?: string;
+    eventImage?: string;
+    coverImage?: string;
+    venue?: any;
+    customVenue?: {
+      country?: string;
+      province?: string;
+      district?: string;
+      ward?: string;
+      street?: string;
+    };
+  };
+  buyer: {
+    name: string;
+    email: string;
+    phone: string;
+  };
+  purchasedAt: string;
+}
+
+export async function getMyTickets(): Promise<BackendTicket[]> {
+  try {
+    const response = await axiosClient.get("/api/order/my-tickets");
+    const body = response.data;
+
+    if (!body?.success || !Array.isArray(body?.data)) {
+      throw new Error(body?.message || "Không nhận được danh sách vé");
+    }
+
+    return body.data as BackendTicket[];
+  } catch (error: any) {
+    throw normalizeError(error);
+  }
+}
+
 const orderService = {
   createOrderWithWallet,
+  getMyTickets,
 };
 
 export default orderService;

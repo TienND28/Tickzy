@@ -3565,6 +3565,16 @@ export default function CreateEventForm() {
       const nameOrganization = formData.organizer.name.trim() || '';
       const descriptionOrganization = formData.organizer.description.trim() || '';
       
+      // Validate organizer name (required by backend)
+      if (!nameOrganization || nameOrganization.length === 0) {
+        throw new Error('Vui lòng nhập tên ban tổ chức');
+      }
+      
+      // Validate organizer logo (required by backend)
+      if (!formData.organizer.logo) {
+        throw new Error('Vui lòng upload logo ban tổ chức');
+      }
+      
       // Ensure nameOrganization is always a string (required by backend)
       // Truncate to reasonable length to avoid "Field value too long" error
       const maxOrgNameLength = 200; // Reasonable limit for organization name
@@ -3573,15 +3583,18 @@ export default function CreateEventForm() {
       submitData.append('descriptionOrganization', descriptionOrganization.substring(0, maxOrgDescriptionLength));
       
       // Organizer Logo - handle both File and string
-      // Backend expects logoOrganization as a string, but if it's a File, we send empty string
-      // and upload the file separately via organizerLogo field
+      // Backend middleware cloudinaryUpload processes files from req.files and sets req.body[fieldName] = url
+      // Route has both "organizerLogo" and "logoOrganization" in cloudinaryUpload fields
+      // Validation requires logoOrganization to be a non-empty string
+      // Solution: Send file via logoOrganization field so middleware processes it and sets req.body.logoOrganization = url
       if (formData.organizer.logo instanceof File) {
-        // Upload file separately - don't send base64 in logoOrganization (too long)
+        // Send file via logoOrganization field (not organizerLogo)
+        // Middleware will: 1) Upload file to Cloudinary, 2) Set req.body.logoOrganization = url
+        // This ensures validation passes because middleware sets the URL before validation runs
+        submitData.append('logoOrganization', formData.organizer.logo);
+        // Also send via organizerLogo for backward compatibility (if backend uses this field)
         submitData.append('organizerLogo', formData.organizer.logo);
-        // Send empty string for logoOrganization when uploading file
-        // Backend will process the file and set the URL
-        submitData.append('logoOrganization', '');
-      } else if (formData.organizer.logo) {
+      } else if (formData.organizer.logo && typeof formData.organizer.logo === 'string') {
         // If it's already a URL string, use it directly
         const logoUrl = String(formData.organizer.logo);
         // Truncate URL to reasonable length (max 500 chars for URLs)
@@ -3589,7 +3602,9 @@ export default function CreateEventForm() {
         submitData.append('logoOrganization', logoUrl.substring(0, maxUrlLength));
         submitData.append('organizer[logo]', logoUrl.substring(0, maxUrlLength));
       } else {
-        // If no logo, send empty string
+        // This should not happen if frontend validation works correctly
+        // But if it does, send a placeholder to help debug
+        console.warn('[CreateEventForm] No organizer logo provided, but validation requires it');
         submitData.append('logoOrganization', '');
       }
       
