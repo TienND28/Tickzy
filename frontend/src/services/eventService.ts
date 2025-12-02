@@ -496,6 +496,26 @@ export const rejectEvent = async (eventId: string, reason?: string, violationTyp
   }
 };
 
+/**
+ * Organizer: Gửi event để phê duyệt
+ * POST /api/events/:id/submit-approval
+ */
+export const submitForApproval = async (eventId: string): Promise<Event> => {
+  try {
+    const response = await axiosClient.post(`/api/events/${eventId}/submit-approval`);
+    const data = response.data as any;
+    
+    // Backend có thể trả về { status: true, data: {...} } hoặc { success: true, data: {...} }
+    return data.data || data.event || data;
+  } catch (error: any) {
+    console.error('Submit for approval error:', error);
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể gửi yêu cầu phê duyệt';
+    throw new Error(errorMessage);
+  }
+};
+
 const eventService = {
   // Public
   getPublicEvents,
@@ -509,6 +529,7 @@ const eventService = {
   updateOrganizerEvent,
   deleteOrganizerEvent,
   getOrganizerEventById,
+  submitForApproval, // [NEW]
   
   // Admin
   getAdminEvents,

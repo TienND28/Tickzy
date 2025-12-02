@@ -125,34 +125,50 @@ export const updateUserProfile = async (profileData: UpdateUserProfileData): Pro
 };
 
 /**
- * Upload ảnh profile - ✅ BACKEND CÓ SẴN (nếu có endpoint riêng)
- * POST /api/user/profile/avatar hoặc dùng updateUserProfile với base64
+ * Upload ảnh profile - ✅ FIXED: Sử dụng đúng endpoint backend
+ * PUT /api/user/profile với FormData (backend hỗ trợ upload avatar qua cloudinaryUpload)
  */
 export const uploadProfileImage = async (imageFile: File): Promise<string> => {
   try {
+    // Backend route PUT /api/user/profile hỗ trợ upload avatar qua FormData
+    // Field name phải là 'avatar' theo cloudinaryUpload config
     const formData = new FormData();
     formData.append('avatar', imageFile);
     
-    const response = await axiosClient.post('/api/user/profile/avatar', formData, {
+    const response = await axiosClient.put('/api/user/profile', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
     });
     
     const data = response.data as any;
-    const imageUrl = data.data?.imageUrl || data.imageUrl || data.url;
+    const updatedUser = data.data || data.user || data;
     
-    return imageUrl;
+    // Backend trả về user object với avatar đã được cập nhật
+    const imageUrl = updatedUser.avatar || updatedUser.profileImage || updatedUser.imageUrl;
+    
+    if (imageUrl) {
+      // Cập nhật user info trong localStorage
+      const normalizedRole = normalizeRole(updatedUser.role);
+      const userToCache = { ...updatedUser, role: normalizedRole };
+      localStorage.setItem('auth_user', JSON.stringify(userToCache));
+      return imageUrl;
+    }
+    
+    throw new Error('Không nhận được URL ảnh từ server');
   } catch (error: any) {
     console.error('Upload profile image error:', error);
     
-    // Fallback: nếu không có endpoint riêng, convert to base64 và dùng updateUserProfile
+    // Fallback: nếu upload thất bại, convert to base64 và dùng updateUserProfile
     try {
       const base64 = await fileToBase64(imageFile);
       const updatedUser = await updateUserProfile({ profileImage: base64 });
       return updatedUser.profileImage || '';
     } catch (fallbackError) {
-      throw new Error(error.response?.data?.message || 'Không thể upload ảnh profile');
+      const errorMessage = error.response?.data?.message || 
+                         error.response?.data?.error?.details?.[0] || 
+                         'Không thể upload ảnh profile';
+      throw new Error(errorMessage);
     }
   }
 };
