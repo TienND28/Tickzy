@@ -2,7 +2,6 @@ import type { Request, Response } from "express";
 import { EventService } from "../../services/event.service";
 import { EventApproval } from "../../models/eventApproval.model";
 import { Types } from "mongoose";
-import { UserService } from "../../services/user.service";
 import { NotificationService } from "../../services/notification.service";
 
 export const AdminApprovalController = {
@@ -34,8 +33,6 @@ export const AdminApprovalController = {
           message: "Event not found or already deleted",
         });
       }
-
-      await UserService.updateRole(event.organizerId.toString(), "organizer");
 
       try {
         await NotificationService.createEventApprovalNotification(

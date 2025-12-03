@@ -8,7 +8,7 @@ import { findOrCreateGoogleUser } from "../services/user.service";
 export async function googleStart(_req: Request, res: Response) {
   // Generate CSRF protection state
   const state = crypto.randomBytes(32).toString('hex');
-  
+
   // Store state in httpOnly cookie
   res.cookie('oauth_state', state, {
     httpOnly: true,
@@ -69,7 +69,7 @@ export async function googleCallback(req: Request, res: Response) {
     // Clear state cookie after successful use
     res.clearCookie('oauth_state');
     console.log("Verified Google user:", verified);
-    
+
     // Save or update user in database
     const user = await findOrCreateGoogleUser({
       sub: verified.sub,
@@ -78,11 +78,13 @@ export async function googleCallback(req: Request, res: Response) {
       picture: verified.picture,
     });
     console.log("User after findOrCreateGoogleUser:", user);
-    
+
     // Generate JWT token with actual database user ID
     const token = generateToken({
       userId: (user._id as string).toString(),
+      _id: (user._id as string).toString(),
       email: user.email,
+      role: user.role,
     });
 
     // Prepare user data for frontend
@@ -97,10 +99,10 @@ export async function googleCallback(req: Request, res: Response) {
     // Encode user data for URL
     const encodedUserData = encodeURIComponent(JSON.stringify(userData));
 
-  // Redirect to frontend callback with token and user data
-  const redirectUrl = `${ENV.CLIENT_URL}/auth/google/callback?token=${token}&user=${encodedUserData}`;
-  console.log('Redirecting to frontend callback URL:', redirectUrl, 'ENV.CLIENT_URL=', ENV.CLIENT_URL);
-  res.redirect(redirectUrl);
+    // Redirect to frontend callback with token and user data
+    const redirectUrl = `${ENV.CLIENT_URL}/auth/google/callback?token=${token}&user=${encodedUserData}`;
+    console.log('Redirecting to frontend callback URL:', redirectUrl, 'ENV.CLIENT_URL=', ENV.CLIENT_URL);
+    res.redirect(redirectUrl);
   } catch (err: any) {
     console.error("Google OAuth Error:", err);
     res.status(500).json({

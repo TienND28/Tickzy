@@ -3,7 +3,9 @@ import { ENV } from "../configs/env";
 
 export interface JWTPayload {
   userId: string;
+  _id: string; // Alias for userId for convenience
   email: string;
+  role: "admin" | "organizer" | "attendee";
   iat?: number;
   exp?: number;
 }

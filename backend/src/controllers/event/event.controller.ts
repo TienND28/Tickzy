@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { Types } from "mongoose";
 import { EventService } from "../../services/event.service";
+import { UserService } from "../../services/user.service";
 import { validateInput } from "../../utils/validation/validateInput";
 import { CreateEventDto, UpdateEventDto } from "../../dtos/event.dto";
 
@@ -70,6 +71,12 @@ export const EventController = {
         });
       }
 
+      // Auto-upgrade attendee to organizer when creating event
+      if (user.role === "attendee") {
+        await UserService.updateRole(user._id, "organizer");
+        user.role = "organizer"; // Update in-memory user object
+      }
+
       if (typeof req.body.ticketTypes === "string") {
         try {
           const parsed = JSON.parse(req.body.ticketTypes);
@@ -128,7 +135,7 @@ export const EventController = {
       console.error('❌ [EventController] Create event error:', err);
       console.error('❌ [EventController] Error details:', err.details);
       console.error('❌ [EventController] Request body was:', JSON.stringify(req.body, null, 2));
-      
+
       return res.status(400).json({
         status: false,
         message: "Validation failed or creation error",
@@ -176,7 +183,7 @@ export const EventController = {
         (data as any).organizerId = new Types.ObjectId(data.organizerId);
       }
 
-  const updated = await EventService.update(req.params.id, data as any);
+      const updated = await EventService.update(req.params.id, data as any);
       if (!updated) return res.status(404).json({ status: false, message: "Event not found" });
 
       return res.status(200).json({ status: true, message: "Event updated successfully", data: updated });
