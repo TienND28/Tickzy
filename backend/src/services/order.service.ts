@@ -238,7 +238,19 @@ export const OrderService = {
       userId: new Types.ObjectId(userId),
       status: "PAID",
     })
-      .populate("eventId", "name description startTime endTime eventImage coverImage customVenue venue")
+      .populate({
+        path: "eventId",
+        select: "name description startTime endTime eventImage coverImage customVenue venue",
+        populate: {
+          path: "venue",
+          select: "name street mapUrl coordinates",
+          populate: [
+            { path: "province", select: "name" },
+            { path: "district", select: "name" },
+            { path: "ward", select: "name" }
+          ]
+        }
+      })
       .sort({ createdAt: -1 });
 
     const now = new Date();
