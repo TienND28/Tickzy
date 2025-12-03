@@ -244,5 +244,49 @@ export const OrderController = {
       });
     }
   },
+
+  /**
+   * GET /api/order/reviewed
+   * Lấy danh sách orders của user đã được đánh giá thành công
+   */
+  async getReviewedOrders(req: Request, res: Response) {
+    try {
+      const userId = (req as any).user?._id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const { limit, skip } = req.query;
+
+      const options: any = {};
+      if (limit) {
+        options.limit = parseInt(limit as string, 10);
+      }
+      if (skip) {
+        options.skip = parseInt(skip as string, 10);
+      }
+
+      const result = await OrderService.getReviewedOrders(
+        userId.toString(),
+        options
+      );
+
+      return res.status(200).json({
+        success: true,
+        message: "Reviewed orders retrieved successfully",
+        data: result.orders,
+        pagination: {
+          total: result.total,
+          limit: options.limit || 50,
+          skip: options.skip || 0,
+        },
+      });
+    } catch (err: any) {
+      console.error("[OrderController] getReviewedOrders error:", err);
+      return res.status(500).json({
+        message: err.message || "Internal server error",
+      });
+    }
+  },
 };
 

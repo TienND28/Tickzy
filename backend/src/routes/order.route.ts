@@ -21,6 +21,9 @@ router.get("/ticket/:ticketId", OrderController.getTicketDetail);
 // GET /api/order/filter/:filterType - Lọc orders theo trạng thái sự kiện (upcoming, past, can-review)
 router.get("/filter/:filterType", OrderController.getOrdersByEventStatus);
 
+// GET /api/order/reviewed - Lấy danh sách orders đã được đánh giá thành công
+router.get("/reviewed", OrderController.getReviewedOrders);
+
 // GET /api/order - Lấy danh sách orders của user hiện tại
 router.get("/", OrderController.getMyOrders);
 
