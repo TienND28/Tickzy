@@ -114,6 +114,7 @@ const MessagesPage: React.FC = () => {
               messages: updatedMessages,
               lastMessage: message.text,
               lastMessageTime: new Date(message.createdAt).toLocaleString('vi-VN'),
+              updatedAt: message.createdAt, // Cập nhật updatedAt để sort đúng
             };
           }
           
@@ -152,6 +153,7 @@ const MessagesPage: React.FC = () => {
             messages: updatedMessages,
             lastMessage: message.text,
             lastMessageTime: new Date(message.createdAt).toLocaleString('vi-VN'),
+            updatedAt: message.createdAt, // Cập nhật updatedAt để sort đúng
           };
         });
       }
@@ -181,7 +183,9 @@ const MessagesPage: React.FC = () => {
           });
           
           // Sắp xếp lại để conversation mới nhất lên trên
-          return sortConversationsByLastMessage(updated);
+          const sorted = sortConversationsByLastMessage(updated);
+          console.log('[MessagesPage] ✅ Sorted conversations after new message. First conversation:', sorted[0]?.userName, 'updatedAt:', sorted[0]?.updatedAt);
+          return sorted;
         } else {
           // Conversation chưa có trong list - fetch lại từ API để đảm bảo có đầy đủ thông tin
           console.log('[MessagesPage] Conversation not in list, fetching from API:', message.conversationId);
@@ -217,11 +221,13 @@ const MessagesPage: React.FC = () => {
     // Setup listener cho unread count updates
     const handleUnreadUpdate = (data: { conversationId: string; unreadCount: number }) => {
       console.log('[MessagesPage] Unread count updated:', data);
-      setConversations((prev) =>
-        prev.map((conv) =>
+      setConversations((prev) => {
+        const updated = prev.map((conv) =>
           conv.id === data.conversationId ? { ...conv, unreadCount: data.unreadCount } : conv
-        )
-      );
+        );
+        // Sắp xếp lại để đảm bảo thứ tự đúng
+        return sortConversationsByLastMessage(updated);
+      });
     };
 
     // Listen for unread updates từ Socket.IO
@@ -308,62 +314,63 @@ const MessagesPage: React.FC = () => {
   // Helper function để sắp xếp conversations theo lastMessageTime (mới nhất lên trên)
   const sortConversationsByLastMessage = (convs: Conversation[]): Conversation[] => {
     return [...convs].sort((a, b) => {
-      // Ưu tiên sử dụng updatedAt (ISO string) để sort - nhanh và chính xác hơn
-      if (a.updatedAt && b.updatedAt) {
-        const timeA = new Date(a.updatedAt).getTime();
-        const timeB = new Date(b.updatedAt).getTime();
-        // Sort giảm dần (mới nhất lên trên)
-        return timeB - timeA;
-      }
-      
-      // Fallback: nếu không có updatedAt, dùng lastMessageTime
-      if (!a.lastMessageTime && !b.lastMessageTime) return 0;
-      if (!a.lastMessageTime) return 1;
-      if (!b.lastMessageTime) return -1;
-      
-      // Parse lastMessageTime từ format "HH:mm:ss DD/MM/YYYY"
-      const parseTime = (timeStr: string): number => {
-        try {
-          // Thử parse trực tiếp với Date constructor
-          const date = new Date(timeStr);
-          if (!isNaN(date.getTime())) {
-            return date.getTime();
-          }
-          
-          // Parse format "HH:mm:ss DD/MM/YYYY"
-          const cleaned = timeStr.replace(',', '').trim();
-          const parts = cleaned.split(' ');
-          
-          if (parts.length >= 2) {
-            const timePart = parts[0]; // HH:mm:ss
-            const datePart = parts.slice(1).join(' '); // DD/MM/YYYY
-            
-            const dateMatch = datePart.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-            if (dateMatch) {
-              const [, day, month, year] = dateMatch;
-              const date = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
-              
-              const timeMatch = timePart.match(/(\d{1,2}):(\d{1,2}):(\d{1,2})/);
-              if (timeMatch) {
-                const [, hours, minutes, seconds] = timeMatch;
-                date.setHours(parseInt(hours), parseInt(minutes), parseInt(seconds));
-              }
-              
+      // Lấy timestamp để so sánh - ưu tiên updatedAt, sau đó dùng messages mới nhất, cuối cùng là lastMessageTime
+      const getTimestamp = (conv: Conversation): number => {
+        // 1. Ưu tiên updatedAt (ISO string) - chính xác nhất
+        if (conv.updatedAt) {
+          const time = new Date(conv.updatedAt).getTime();
+          if (!isNaN(time)) return time;
+        }
+        
+        // 2. Dùng timestamp từ message mới nhất (nếu có)
+        if (conv.messages && conv.messages.length > 0) {
+          const latestMessage = conv.messages[conv.messages.length - 1];
+          const time = new Date(latestMessage.timestamp).getTime();
+          if (!isNaN(time)) return time;
+        }
+        
+        // 3. Parse từ lastMessageTime
+        if (conv.lastMessageTime) {
+          try {
+            const date = new Date(conv.lastMessageTime);
+            if (!isNaN(date.getTime())) {
               return date.getTime();
             }
+            
+            // Parse format "HH:mm:ss DD/MM/YYYY"
+            const cleaned = conv.lastMessageTime.replace(',', '').trim();
+            const parts = cleaned.split(' ');
+            
+            if (parts.length >= 2) {
+              const timePart = parts[0]; // HH:mm:ss
+              const datePart = parts.slice(1).join(' '); // DD/MM/YYYY
+              
+              const dateMatch = datePart.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+              if (dateMatch) {
+                const [, day, month, year] = dateMatch;
+                const date = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
+                
+                const timeMatch = timePart.match(/(\d{1,2}):(\d{1,2}):(\d{1,2})/);
+                if (timeMatch) {
+                  const [, hours, minutes, seconds] = timeMatch;
+                  date.setHours(parseInt(hours), parseInt(minutes), parseInt(seconds));
+                }
+                
+                return date.getTime();
+              }
+            }
+          } catch (e) {
+            console.warn('[MessagesPage] Error parsing timestamp:', conv.lastMessageTime, e);
           }
-          
-          return 0;
-        } catch (e) {
-          console.warn('[MessagesPage] Error parsing lastMessageTime:', timeStr, e);
-          return 0;
         }
+        
+        return 0; // Không có timestamp hợp lệ
       };
       
-      const timeA = parseTime(a.lastMessageTime);
-      const timeB = parseTime(b.lastMessageTime);
+      const timeA = getTimestamp(a);
+      const timeB = getTimestamp(b);
       
-      // Sort giảm dần (mới nhất lên trên)
+      // Sort giảm dần (mới nhất lên trên) - conversation có timestamp lớn hơn (mới hơn) sẽ lên đầu
       return timeB - timeA;
     });
   };
@@ -557,10 +564,11 @@ const MessagesPage: React.FC = () => {
         // Mark conversation as read khi đã load messages
         try {
           await chatService.markAsRead(selectedConversationId);
-          // Update unread count trong conversations list
-          setConversations((prev) =>
-            prev.map((c) => (c.id === selectedConversationId ? { ...c, unreadCount: 0 } : c))
-          );
+          // Update unread count trong conversations list và sắp xếp lại
+          setConversations((prev) => {
+            const updated = prev.map((c) => (c.id === selectedConversationId ? { ...c, unreadCount: 0 } : c));
+            return sortConversationsByLastMessage(updated);
+          });
         } catch (error) {
           console.error('[MessagesPage] Error marking as read:', error);
         }
@@ -590,14 +598,15 @@ const MessagesPage: React.FC = () => {
       console.warn('[MessagesPage] Conversation not found in list when selecting:', conversationId);
     }
     
-    // Reset unreadCount khi chọn conversation
+    // Reset unreadCount khi chọn conversation và sắp xếp lại
     setConversations((prev) => {
-      return prev.map((conv) => {
+      const updated = prev.map((conv) => {
         if (conv.id === conversationId) {
           return { ...conv, unreadCount: 0 };
         }
         return conv;
       });
+      return sortConversationsByLastMessage(updated);
     });
   };
 
@@ -724,18 +733,20 @@ const MessagesPage: React.FC = () => {
           };
         });
 
-        // Update conversation list với lastMessage mới từ server
-        setConversations((prev) =>
-          prev.map((conv) =>
+        // Update conversation list với lastMessage mới từ server và sắp xếp lại
+        setConversations((prev) => {
+          const updated = prev.map((conv) =>
             conv.id === selectedConversationId
               ? {
                   ...conv,
                   lastMessage: realMessage.content,
                   lastMessageTime: new Date(realMessage.timestamp).toLocaleString('vi-VN'),
+                  updatedAt: realMessage.timestamp, // Cập nhật updatedAt để sort đúng
                 }
               : conv
-          )
-        );
+          );
+          return sortConversationsByLastMessage(updated);
+        });
       })
       .catch((error: any) => {
         console.error('[MessagesPage] Error sending message:', error);

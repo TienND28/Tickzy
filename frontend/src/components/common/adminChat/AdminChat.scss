@@ -277,6 +277,7 @@
 
         .message-text {
           font-size: 14px;
+          font-weight: 400; // Không in đậm tin nhắn
           line-height: 1.5;
           margin-bottom: 6px;
           word-break: break-word;
@@ -289,6 +290,7 @@
 
         .message-meta {
           font-size: 11px;
+          font-weight: 400; // Không in đậm timestamp
           opacity: 0.6;
           margin-top: 4px;
         }
@@ -792,6 +794,7 @@
         }
 
         .message-text {
+          font-weight: 400; // Không in đậm tin nhắn
           white-space: pre-wrap;
           word-wrap: break-word;
           margin-bottom: 8px;
@@ -799,6 +802,7 @@
 
         .message-meta {
           font-size: 12px;
+          font-weight: 400; // Không in đậm timestamp
           color: rgba(0, 0, 0, 0.45);
           margin-top: 8px;
           text-align: right;
