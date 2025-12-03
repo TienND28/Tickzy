@@ -1,13 +1,14 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Plus, Pencil, Trash2, Ban, Check } from 'lucide-react';
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
 import venueService, { Venue, CreateVenueData, UpdateVenueData } from '../../../services/venueService';
 import locationService, { Province, District, Ward } from '../../../services/locationService';
+import GoogleMap from '../../../components/common/GoogleMap';
 import './VenueManagement.scss';
 
 const PAGE_SIZE = 8;
 type FormErrors = Partial<Record<
-  'name' | 'province' | 'district' | 'ward' | 'street' | 'mapUrl' | 'lat' | 'lng',
+  'name' | 'province' | 'district' | 'ward' | 'street' | 'mapUrl',
   string
 >>;
 
@@ -57,14 +58,27 @@ const VenueManagement: React.FC = () => {
     district: '',
     ward: '',
     street: '',
-    mapUrl: '',
-    coordinates: {
-      lat: '',
-      lng: ''
-    }
+    mapUrl: ''
   });
   const [formErrors, setFormErrors] = useState<FormErrors>({});
   const [prefillLocation, setPrefillLocation] = useState<{ district?: string; ward?: string } | null>(null);
+
+  // Tạo formAddress từ các field trong form để hiển thị trên GoogleMap
+  const formAddress = useMemo(() => {
+    const addressParts: string[] = [];
+    if (form.street) addressParts.push(form.street);
+    
+    const selectedWard = wards.find(w => w._id === form.ward);
+    if (selectedWard) addressParts.push(selectedWard.name);
+    
+    const selectedDistrict = districts.find(d => d._id === form.district);
+    if (selectedDistrict) addressParts.push(selectedDistrict.name);
+    
+    const selectedProvince = provinces.find(p => p._id === form.province);
+    if (selectedProvince) addressParts.push(selectedProvince.name);
+    
+    return addressParts.length > 0 ? addressParts.join(', ') : '';
+  }, [form.street, form.ward, form.district, form.province, wards, districts, provinces]);
 
   useEffect(() => {
     const checkDarkMode = () => {
@@ -275,25 +289,6 @@ const VenueManagement: React.FC = () => {
       }
     }
 
-    const hasLat = form.coordinates.lat.trim() !== '';
-    const hasLng = form.coordinates.lng.trim() !== '';
-    if (hasLat || hasLng) {
-      if (!hasLat) errors.lat = 'Vui lòng nhập vĩ độ';
-      if (!hasLng) errors.lng = 'Vui lòng nhập kinh độ';
-      if (hasLat) {
-        const lat = parseFloat(form.coordinates.lat);
-        if (Number.isNaN(lat) || lat < -90 || lat > 90) {
-          errors.lat = 'Vĩ độ phải nằm trong khoảng -90 đến 90';
-        }
-      }
-      if (hasLng) {
-        const lng = parseFloat(form.coordinates.lng);
-        if (Number.isNaN(lng) || lng < -180 || lng > 180) {
-          errors.lng = 'Kinh độ phải nằm trong khoảng -180 đến 180';
-        }
-      }
-    }
-
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -318,8 +313,7 @@ const VenueManagement: React.FC = () => {
       district: '',
       ward: '',
       street: '',
-      mapUrl: '',
-      coordinates: { lat: '', lng: '' }
+      mapUrl: ''
     });
     setDistricts([]);
     setWards([]);
@@ -364,11 +358,7 @@ const VenueManagement: React.FC = () => {
         district: districtId,
         ward: form.ward,
         street: form.street.trim(),
-        mapUrl: form.mapUrl.trim() || undefined,
-        coordinates: (form.coordinates.lat && form.coordinates.lng) ? {
-          lat: parseFloat(form.coordinates.lat),
-          lng: parseFloat(form.coordinates.lng)
-        } : undefined
+        mapUrl: form.mapUrl.trim() || undefined
       };
 
       console.log('[VenueManagement] Saving venue with payload:', venueData);
@@ -428,11 +418,7 @@ const VenueManagement: React.FC = () => {
       district: districtId,
       ward: wardId,
       street: venue.street,
-      mapUrl: venue.mapUrl || '',
-      coordinates: {
-        lat: venue.coordinates?.lat?.toString() || '',
-        lng: venue.coordinates?.lng?.toString() || ''
-      }
+      mapUrl: venue.mapUrl || ''
     });
     setShowAddModal(true);
     // Lock body scroll when modal is open
@@ -909,44 +895,16 @@ const VenueManagement: React.FC = () => {
                 {formErrors.mapUrl && <p className="error-text">{formErrors.mapUrl}</p>}
               </div>
 
-              <div className="form-row">
+              {formAddress && (
                 <div className="form-group">
-                  <label>Vĩ độ (tùy chọn)</label>
-                  <input 
-                    type="number"
-                    step="any"
-                    className={formErrors.lat ? 'error' : ''}
-                    value={form.coordinates.lat}
-                    onChange={e => {
-                      setForm({ 
-                        ...form, 
-                        coordinates: { ...form.coordinates, lat: e.target.value }
-                      });
-                      clearFieldError('lat');
-                    }}
-                    placeholder="10.762622"
+                  <label>Bản đồ địa điểm</label>
+                  <GoogleMap 
+                    address={formAddress} 
+                    height="350px"
+                    className="venue-map-preview"
                   />
-                  {formErrors.lat && <p className="error-text">{formErrors.lat}</p>}
                 </div>
-                <div className="form-group">
-                  <label>Kinh độ (tùy chọn)</label>
-                  <input 
-                    type="number"
-                    step="any"
-                    className={formErrors.lng ? 'error' : ''}
-                    value={form.coordinates.lng}
-                    onChange={e => {
-                      setForm({ 
-                        ...form, 
-                        coordinates: { ...form.coordinates, lng: e.target.value }
-                      });
-                      clearFieldError('lng');
-                    }}
-                    placeholder="106.660172"
-                  />
-                  {formErrors.lng && <p className="error-text">{formErrors.lng}</p>}
-                </div>
-              </div>
+              )}
             </div>
             
             <div className="modal-footer">

@@ -235,4 +235,23 @@ export const EventController = {
       });
     }
   },
+
+  async getTicketTypes(req: Request, res: Response) {
+    try {
+      const eventId = req.params.id;
+      const result = await EventService.getTicketTypes(eventId);
+
+      return res.status(200).json({
+        status: true,
+        message: "Ticket types retrieved successfully",
+        data: result,
+      });
+    } catch (err: any) {
+      return res.status(404).json({
+        status: false,
+        message: "Failed to get ticket types",
+        details: err.message,
+      });
+    }
+  },
 };

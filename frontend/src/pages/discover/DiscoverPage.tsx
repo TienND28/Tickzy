@@ -5,6 +5,7 @@ import './DiscoverPage.scss';
 // --- [NEW IMPORT] Service API ---
 import eventService from '../../services/eventService';
 import eventTypesService from '../../services/eventTypesService';
+import locationService from '../../services/locationService';
 
 const DiscoverPage: React.FC = () => {
   const navigate = useNavigate();
@@ -111,6 +112,8 @@ const DiscoverPage: React.FC = () => {
 
   // --- [NEW LOGIC] STATE CHO API ---
   const [categories, setCategories] = useState<any[]>(mockCategories);
+  const [provinces, setProvinces] = useState<any[]>([]);
+  const [allEvents, setAllEvents] = useState<any[]>([]); // Tất cả events từ API
   const [displayEvents, setDisplayEvents] = useState<any[]>([]); // Dùng để hiển thị
   const [loading, setLoading] = useState(false);
 
@@ -124,19 +127,45 @@ const DiscoverPage: React.FC = () => {
     }).catch(err => console.error(err));
   }, []);
 
+  // 1.5. Fetch Provinces từ API
+  useEffect(() => {
+    locationService.getAllProvinces().then((data: any) => {
+      if (data) {
+        // Backend có thể trả về { data: [...], pagination: {...} } hoặc array trực tiếp
+        let provincesList: any[] = [];
+        if (Array.isArray(data)) {
+          provincesList = data;
+        } else if (data.data && Array.isArray(data.data)) {
+          provincesList = data.data;
+        } else if (data.provinces && Array.isArray(data.provinces)) {
+          provincesList = data.provinces;
+        }
+        
+        if (provincesList.length > 0) {
+          setProvinces(provincesList);
+        }
+      }
+    }).catch(err => {
+      console.error('Error fetching provinces:', err);
+      // Fallback: giữ danh sách cũ
+      setProvinces([
+        { _id: 'hcm', name: 'Hồ Chí Minh' },
+        { _id: 'hn', name: 'Hà Nội' },
+        { _id: 'dn', name: 'Đà Nẵng' }
+      ]);
+    });
+  }, []);
+
   // 2. Fetch Events từ API khi filter thay đổi
   useEffect(() => {
     const fetchEvents = async () => {
       setLoading(true);
       try {
-        // Chuẩn bị params
-        const params: any = { limit: 20, sort: 'newest' };
-        if (selectedCategory !== 'all') params.type = selectedCategory;
-
-        // Gọi API
-        const eventsData = await eventService.getPublicEvents(params);
+        // Gọi API lấy tất cả events (không filter ở backend vì backend chưa hỗ trợ)
+        const eventsData = await eventService.getPublicEvents({ limit: 100 });
 
         if (eventsData && eventsData.length > 0) {
+            const now = new Date();
             const mappedEvents = eventsData.map((e: any) => {
                 let minPrice: number | null = null;
 
@@ -152,79 +181,147 @@ const DiscoverPage: React.FC = () => {
 
                 const priceText =
                   typeof minPrice === "number"
-                    ? `${(minPrice as number).toLocaleString("vi-VN")}₫`
+                    ? minPrice === 0 
+                      ? "Miễn phí"
+                      : `Từ ${(minPrice as number).toLocaleString("vi-VN")}₫`
                     : "Xem chi tiết";
+
+                // Xác định event type dựa trên startTime và endTime
+                let eventType: 'ongoing' | 'upcoming' | 'past' = 'upcoming';
+                let isHot = false;
+                
+                if (e.startTime && e.endTime) {
+                  const startTime = new Date(e.startTime);
+                  const endTime = new Date(e.endTime);
+                  
+                  if (now >= startTime && now <= endTime) {
+                    eventType = 'ongoing';
+                  } else if (now < startTime) {
+                    eventType = 'upcoming';
+                    // Trending: sự kiện sắp diễn ra trong 7 ngày tới và có nhiều ticket types
+                    const daysUntilStart = Math.floor((startTime.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+                    if (daysUntilStart <= 7 && daysUntilStart >= 0) {
+                      isHot = true;
+                    }
+                  } else {
+                    eventType = 'past';
+                  }
+                }
+
+                // Lấy thông tin location từ venue
+                let locationName = "Chưa cập nhật";
+                let provinceName = "";
+                
+                if (e.venue && typeof e.venue === 'object') {
+                  locationName = e.venue.name || locationName;
+                  if (e.venue.province) {
+                    provinceName = typeof e.venue.province === 'object' 
+                      ? e.venue.province.name 
+                      : e.venue.province;
+                  }
+                } else if (typeof e.venue === 'string') {
+                  locationName = e.venue;
+                }
+
+                // Format date
+                const startTime = e.startTime ? new Date(e.startTime) : null;
+                const dateText = startTime 
+                  ? startTime.toLocaleDateString('vi-VN', { 
+                      day: '2-digit', 
+                      month: '2-digit', 
+                      year: 'numeric' 
+                    })
+                  : (e.date || "Sắp tới");
 
                 return {
                     id: e._id,
                     title: e.name || e.title,
                     subtitle: e.description ? e.description.substring(0, 50) + "..." : "",
-                    date: e.startTime ? new Date(e.startTime).toLocaleDateString('vi-VN') : e.date || "Sắp tới",
-                    time: "",
-                    location: typeof e.venue === 'object' ? e.venue?.name : (e.venue || "Chưa cập nhật"),
+                    date: dateText,
+                    time: startTime ? startTime.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : "",
+                    location: locationName,
+                    province: provinceName,
                     price: priceText,
                     image: e.coverImage || e.imageUrl || "https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=600&q=80",
                     category: typeof e.eventType === 'object' ? e.eventType?.name : "Sự kiện",
                     categoryId: typeof e.eventType === 'object' ? (e.eventType?._id || e.eventType?.id) : "",
-                    isHot: Math.random() < 0.2,
-                    type: 'upcoming',
+                    isHot: isHot,
+                    type: eventType,
+                    startTime: e.startTime,
+                    endTime: e.endTime,
                 };
             });
 
-             // Filter Location ở Client (do API mẫu chưa filter location)
-            let finalEvents = mappedEvents;
-            if (selectedLocation !== 'all') {
-                const searchLoc = selectedLocation === 'Hồ Chí Minh' ? 'TP.HCM' : selectedLocation;
-                finalEvents = finalEvents.filter((ev: any) => 
-                    ev.location && ev.location.includes(searchLoc)
-                );
-            }
-            setDisplayEvents(finalEvents);
+            // Lưu tất cả events để filter sau
+            setAllEvents(mappedEvents);
         } else {
-            // Nếu API không trả về gì, dùng lại logic lọc trên Mock Data
-            // Để user không thấy màn hình trống trơn
-            setDisplayEvents(getFilteredMockEvents());
+            setAllEvents([]);
         }
       } catch (err) {
-        // Lỗi thì fallback về mock data
-        setDisplayEvents(getFilteredMockEvents());
+        console.error('Error fetching events:', err);
+        setAllEvents([]);
       } finally {
         setLoading(false);
       }
     };
 
     fetchEvents();
-  }, [selectedCategory, selectedLocation]); // Re-run khi filter đổi
+  }, []); // Chỉ fetch 1 lần khi mount
 
-  // Logic lọc cũ (dùng làm fallback)
-  const getFilteredMockEvents = () => {
-    let events: any[] = allMockEvents;
-    
-    // 1. Lọc theo Tab (Mock logic)
-    if (activeTab === 'ongoing') {
-        events = ongoingEvents.map(e => ({ ...e, type: 'ongoing' as const }));
-    } else if (activeTab === 'upcoming') {
-        events = upcomingEvents.map(e => ({ ...e, type: 'upcoming' as const }));
-    } else if (activeTab === 'trending') {
-        events = hotEvents.map(e => ({ ...e, type: 'trending' as const }));
-    } 
-    
-    // 2. Lọc theo Category
+  // 3. Filter events khi filter thay đổi
+  useEffect(() => {
+    let filtered = [...allEvents];
+
+    // Filter theo Category (EventType)
     if (selectedCategory !== 'all') {
-      events = events.filter(event => event.categoryId === selectedCategory);
+      filtered = filtered.filter(event => event.categoryId === selectedCategory);
     }
 
-    // 3. Lọc theo Location
+    // Filter theo Location (Province)
     if (selectedLocation !== 'all') {
-        events = events.filter(event => {
-            const searchLoc = selectedLocation === 'Hồ Chí Minh' ? 'TP.HCM' : selectedLocation;
-            return event.location.includes(searchLoc);
-        });
+      filtered = filtered.filter(event => {
+        // So sánh province name
+        if (event.province) {
+          // Xử lý các tên tỉnh/thành phổ biến
+          const normalizedProvince = event.province.toLowerCase().trim();
+          const normalizedSelected = selectedLocation.toLowerCase().trim();
+          
+          // Mapping các tên phổ biến
+          const provinceMapping: { [key: string]: string[] } = {
+            'hồ chí minh': ['hồ chí minh', 'thành phố hồ chí minh', 'tp.hcm', 'tp hcm', 'sài gòn'],
+            'hà nội': ['hà nội', 'thành phố hà nội', 'hn'],
+            'đà nẵng': ['đà nẵng', 'thành phố đà nẵng', 'dn']
+          };
+
+          // Kiểm tra mapping
+          for (const [key, aliases] of Object.entries(provinceMapping)) {
+            if (aliases.includes(normalizedSelected) && aliases.includes(normalizedProvince)) {
+              return true;
+            }
+          }
+
+          // Kiểm tra trực tiếp
+          return normalizedProvince === normalizedSelected || 
+                 normalizedProvince.includes(normalizedSelected) ||
+                 normalizedSelected.includes(normalizedProvince);
+        }
+        return false;
+      });
     }
-    return events;
-  };
-  
-  // ----------------------------------------------------
+
+    // Filter theo Tab (Status)
+    if (activeTab === 'ongoing') {
+      filtered = filtered.filter(event => event.type === 'ongoing');
+    } else if (activeTab === 'upcoming') {
+      filtered = filtered.filter(event => event.type === 'upcoming');
+    } else if (activeTab === 'trending') {
+      filtered = filtered.filter(event => event.isHot && event.type === 'upcoming');
+    }
+    // 'all' tab: không filter, hiển thị tất cả
+
+    setDisplayEvents(filtered);
+  }, [allEvents, selectedCategory, selectedLocation, activeTab]);
+
 
   const handleCategoryChange = (categoryId: string) => {
     setSelectedCategory(categoryId);
@@ -275,9 +372,11 @@ const DiscoverPage: React.FC = () => {
                     onChange={(e) => setSelectedLocation(e.target.value)}
                 >
                     <option value="all">Tất cả địa điểm</option>
-                    <option value="Hồ Chí Minh">Hồ Chí Minh</option>
-                    <option value="Hà Nội">Hà Nội</option>
-                    <option value="Đà Nẵng">Đà Nẵng</option>
+                    {provinces.map((province: any) => (
+                        <option key={province._id} value={province.name}>
+                            {province.name}
+                        </option>
+                    ))}
                 </select>
             </div>
             <button className="search-btn" onClick={() => {
@@ -300,13 +399,13 @@ const DiscoverPage: React.FC = () => {
           </button>
           <button 
             className={`discover-tab-btn ${activeTab === 'ongoing' ? 'active' : ''}`}
-            onClick={() => {
-                setActiveTab('ongoing');
-                // Note: Thực tế API cần param type='ongoing', ở đây mình chỉ giả lập chuyển tab
-            }}
+            onClick={() => setActiveTab('ongoing')}
           >
             <span className="tab-icon">🔴</span>
             <span className="tab-label">Đang diễn ra</span>
+            <span className="tab-count">
+              {allEvents.filter(e => e.type === 'ongoing').length}
+            </span>
           </button>
           <button 
             className={`discover-tab-btn ${activeTab === 'upcoming' ? 'active' : ''}`}
@@ -314,6 +413,9 @@ const DiscoverPage: React.FC = () => {
           >
             <span className="tab-icon">🎆</span>
             <span className="tab-label">Sắp diễn ra</span>
+            <span className="tab-count">
+              {allEvents.filter(e => e.type === 'upcoming').length}
+            </span>
           </button>
           <button 
             className={`discover-tab-btn ${activeTab === 'trending' ? 'active hot-tab' : ''}`}
@@ -321,6 +423,9 @@ const DiscoverPage: React.FC = () => {
           >
             <span className="tab-icon">🔥</span>
             <span className="tab-label">Đang hot</span>
+            <span className="tab-count">
+              {allEvents.filter(e => e.isHot && e.type === 'upcoming').length}
+            </span>
           </button>
         </div>
 
@@ -347,7 +452,7 @@ const DiscoverPage: React.FC = () => {
                     <div className="event-location">📍 {event.location}</div>
                     <div className="event-date">📅 {event.date}</div>
                     </div>
-                    <div className="event-price">Từ {event.price}</div>
+                    <div className="event-price">{event.price}</div>
                 </div>
                 </div>
             ))}

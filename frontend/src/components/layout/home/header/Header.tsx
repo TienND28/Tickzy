@@ -4,6 +4,7 @@ import { useAppDispatch, useAppSelector } from "../../../../hooks/reduxHooks";
 import { logout } from "../../../../features/auth/authSlice";
 import { useLoginModal } from "../../../../contexts/LoginModalContext";
 import { getAllNotifications, Notification } from "../../../../services/notificationService";
+import NotificationDetailModal from "../../../common/NotificationDetailModal";
 import "./Header.scss";
 
 // --- 1. DỮ LIỆU MOCK (GIỮ NGUYÊN) ---
@@ -66,6 +67,9 @@ const Header: React.FC = () => {
   const [notificationTab, setNotificationTab] = useState<'all' | 'unread'>('all');
   const [showPreviousNotifications, setShowPreviousNotifications] = useState(false);
   const notificationRef = useRef<HTMLDivElement>(null);
+  const [selectedNotificationId, setSelectedNotificationId] = useState<string | null>(null);
+  const [selectedNotification, setSelectedNotification] = useState<Notification | null>(null);
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
 
   // --- [NEW] Ref để lưu trữ instance của SpeechRecognition ---
   const recognitionRef = useRef<any>(null);
@@ -577,7 +581,22 @@ const Header: React.FC = () => {
                         </button>
                       </div>
 
-                      <div className="notification-list">
+                      <div 
+                        className="notification-list"
+                        onWheel={(e) => {
+                          // Ngăn scroll background khi scroll trong notification list
+                          const element = e.currentTarget;
+                          const { scrollTop, scrollHeight, clientHeight } = element;
+                          const delta = e.deltaY;
+                          
+                          // Nếu scroll lên và đã ở đầu, hoặc scroll xuống và đã ở cuối
+                          // thì ngăn event bubble lên parent (background)
+                          if ((delta < 0 && scrollTop === 0) || 
+                              (delta > 0 && scrollTop + clientHeight >= scrollHeight - 1)) {
+                            e.stopPropagation();
+                          }
+                        }}
+                      >
                         {newNotifications.length === 0 && (!showPreviousNotifications || previousNotifications.length === 0) && !notificationsLoading ? (
                           <div className="no-notifications">
                             <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -601,6 +620,9 @@ const Header: React.FC = () => {
                                       key={notification._id} 
                                       className="notification-item"
                                       onClick={() => {
+                                        setSelectedNotificationId(notification._id);
+                                        setSelectedNotification(notification);
+                                        setIsDetailModalOpen(true);
                                         setIsNotificationMenuOpen(false);
                                       }}
                                     >
@@ -646,6 +668,9 @@ const Header: React.FC = () => {
                                       key={notification._id} 
                                       className="notification-item"
                                       onClick={() => {
+                                        setSelectedNotificationId(notification._id);
+                                        setSelectedNotification(notification);
+                                        setIsDetailModalOpen(true);
                                         setIsNotificationMenuOpen(false);
                                       }}
                                     >
@@ -724,7 +749,6 @@ const Header: React.FC = () => {
                       <div className="dropdown-menu">
                         <div className="dropdown-item" onClick={() => { navigate("/dashboard"); setIsAvatarMenuOpen(false); }}><span>Tài khoản của tôi</span></div>
                         <div className="dropdown-item" onClick={() => { navigate("/wallet"); setIsAvatarMenuOpen(false); }}><span>Ví của tôi</span></div>
-                        <div className="dropdown-item" onClick={() => { navigate("/setting"); setIsAvatarMenuOpen(false); }}><span>Cài đặt</span></div>
                         <div className="dropdown-divider"></div>
                         <div className="dropdown-item logout-item" onClick={handleLogout}><span>Đăng xuất</span></div>
                       </div>
@@ -782,6 +806,18 @@ const Header: React.FC = () => {
             )}
          </div>
       </nav>
+
+      {/* Notification Detail Modal */}
+      <NotificationDetailModal
+        notificationId={selectedNotificationId}
+        isOpen={isDetailModalOpen}
+        onClose={() => {
+          setIsDetailModalOpen(false);
+          setSelectedNotificationId(null);
+          setSelectedNotification(null);
+        }}
+        initialNotification={selectedNotification}
+      />
     </header>
   );
 };

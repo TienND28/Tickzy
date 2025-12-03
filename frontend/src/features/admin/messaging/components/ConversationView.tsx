@@ -149,6 +149,13 @@ const ConversationView: React.FC<ConversationViewProps> = ({
         ) : (
           <>
             {conversation.messages
+              // Sắp xếp messages theo timestamp (cũ nhất ở trên, mới nhất ở dưới)
+              .slice()
+              .sort((a, b) => {
+                const timeA = new Date(a.timestamp).getTime();
+                const timeB = new Date(b.timestamp).getTime();
+                return timeA - timeB;
+              })
               .filter((message, index, self) => {
                 // Loại bỏ duplicate dựa trên message.id - tìm index đầu tiên của message có cùng ID
                 const firstIndexById = self.findIndex((m) => m.id === message.id);
@@ -172,7 +179,7 @@ const ConversationView: React.FC<ConversationViewProps> = ({
                 // Chỉ giữ lại message đầu tiên (theo content + sender + timestamp)
                 return index === firstIndexByContent;
               })
-              .map((message, index) => {
+              .map((message, index, filteredMessages) => {
                 // Nếu senderId === currentUserId thì là admin message (vì đây là trang admin)
                 // So sánh string để đảm bảo đúng
                 const isAdmin = currentUserId ? (
@@ -180,6 +187,7 @@ const ConversationView: React.FC<ConversationViewProps> = ({
                   message.senderId.toString() === currentUserId.toString() ||
                   message.senderId === String(currentUserId)
                 ) : false;
+                
                 return (
                   <MessageBubble
                     key={`${message.id}-${index}`}

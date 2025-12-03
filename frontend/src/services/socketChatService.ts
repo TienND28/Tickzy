@@ -82,7 +82,7 @@ class SocketChatService {
       }
     });
 
-    this.socket.on('disconnect', (reason) => {
+    this.socket.on('disconnect', (reason: string) => {
       console.log('[SocketChatService] Disconnected:', reason);
       this.isConnected = false;
       // Reset listener setup để có thể setup lại khi reconnect
@@ -118,7 +118,7 @@ class SocketChatService {
       this.reconnectAttempts++;
     });
 
-    this.socket.on('error', (error) => {
+    this.socket.on('error', (error: Error) => {
       console.error('[SocketChatService] Socket error:', error);
     });
   }

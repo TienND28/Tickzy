@@ -25,13 +25,14 @@ const Sidebar: React.FC = () => {
   const [isCollapsed, setIsCollapsed] = useState(false);
 
   // Filter menu items based on role - hide "Sự kiện của tôi" and "Tổng quan" for User role, show for Organizer
+  // Hide "Đánh giá sự kiện" for Organizer role
   const menuItems = useMemo(() => {
     const allMenuItems = [
       { label: "Trang chủ", icon: <Home size={24} />, path: "/", showForUser: true },
       { label: "Tổng quan", icon: <LayoutDashboard size={24} />, path: "/dashboard", hideForUser: true },
       { label: "Cài đặt tài khoản", icon: <Settings size={24} />, path: "/dashboard/settings" },
       { label: "Vé của tôi", icon: <Ticket size={24} />, path: "/dashboard/tickets" },
-      { label: "Đánh giá sự kiện", icon: <Star size={24} />, path: "/dashboard/review" },
+      { label: "Đánh giá sự kiện", icon: <Star size={24} />, path: "/dashboard/review", hideForOrganizer: true },
       { label: "Sự kiện của tôi", icon: <Calendar size={24} />, path: "/dashboard/events", hideForUser: true },
     ];
 
@@ -48,6 +49,12 @@ const Sidebar: React.FC = () => {
     });
     
     return allMenuItems.filter(item => {
+      // ✅ FIXED: Ẩn "Đánh giá sự kiện" cho Organizer
+      if (item.hideForOrganizer && isOrganizer) {
+        console.log('🚫 [Sidebar] Hiding "Đánh giá sự kiện" for Organizer role');
+        return false;
+      }
+      
       // QUAN TRỌNG: Ẩn "Sự kiện của tôi" CHỈ cho User role
       // Organizer PHẢI thấy "Sự kiện của tôi"
       if (item.hideForUser) {

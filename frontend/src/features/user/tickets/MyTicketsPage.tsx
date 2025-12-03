@@ -30,6 +30,7 @@ interface Ticket {
   endDate?: string; // Ngày kết thúc sự kiện
   hasReviewed?: boolean; // Đã đánh giá chưa
   eventId?: string; // ID của sự kiện để điều hướng đến trang đánh giá
+  orderId?: string; // ID của order để có thể cancel sau này
 }
 
 const MyTicketsPage: React.FC = () => {
@@ -147,7 +148,104 @@ const MyTicketsPage: React.FC = () => {
     },
   ];
 
-  // Map backend ticket format to frontend ticket format
+  // ✅ FIXED: Map backend order format to frontend ticket format
+  // QUAN TRỌNG: Phải map status đúng từ backend order status
+  const mapBackendOrderToFrontendTicket = (order: any): Ticket | null => {
+    const event = order.eventId;
+    if (!event) {
+      console.warn('[MyTicketsPage] Order missing event data:', {
+        orderId: order._id || order.id,
+        hasEventId: !!order.eventId
+      });
+      return null;
+    }
+    
+    // ✅ FIXED: Backend populate eventId nhưng có thể chỉ có một số fields
+    // Nếu event là ObjectId string, cần fetch thêm hoặc bỏ qua
+    if (typeof event === 'string') {
+      console.warn('[MyTicketsPage] Event is string (not populated), skipping order:', order._id || order.id);
+      return null;
+    }
+    
+    const startTime = event.startTime ? new Date(event.startTime) : null;
+    const endTime = event.endTime ? new Date(event.endTime) : null;
+    
+    // Format date
+    const eventDate = startTime 
+      ? startTime.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })
+      : "Chưa có thông tin";
+    
+    // Format time
+    const eventTime = startTime 
+      ? startTime.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
+      : "00:00";
+    
+    // Format location
+    let location = "Chưa có địa điểm";
+    if (event.customVenue) {
+      const { street, ward, district, province } = event.customVenue;
+      const parts = [street, ward, district, province].filter(Boolean);
+      if (parts.length > 0) {
+        location = parts.join(", ");
+      }
+    } else if (event.venue && typeof event.venue === "object" && event.venue.name) {
+      location = event.venue.name;
+    } else if (typeof event.venue === "string") {
+      location = event.venue;
+    }
+    
+    // ✅ FIXED: Map status từ backend order status sang frontend ticket status
+    // Backend: "PENDING" | "PAID" | "FAILED" | "CANCELLED"
+    // Frontend: "processing" | "success" | "cancelled"
+    let frontendStatus: "processing" | "success" | "cancelled" = "processing";
+    if (order.status === "PAID") {
+      frontendStatus = "success";
+    } else if (order.status === "CANCELLED") {
+      frontendStatus = "cancelled";
+    } else if (order.status === "FAILED") {
+      frontendStatus = "cancelled"; // Failed orders cũng coi như cancelled
+    } else if (order.status === "PENDING") {
+      frontendStatus = "processing";
+    }
+    
+    console.log('[MyTicketsPage] Mapping order to ticket:', {
+      orderId: order._id || order.id,
+      orderStatus: order.status,
+      frontendStatus: frontendStatus,
+      eventName: event.name
+    });
+    
+    // Format order date
+    const orderDate = order.createdAt 
+      ? new Date(order.createdAt).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })
+      : new Date().toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+    
+    // Format endDate for filter
+    const endDate = endTime ? endTime.toISOString().split("T")[0] : undefined;
+    
+    // Tạo ticketCode nếu chưa có
+    const orderId = order._id?.toString() || order.id;
+    const ticketCode = order.ticketCode || `TK-${orderId.slice(-8).toUpperCase()}`;
+    
+    return {
+      id: ticketCode,
+      eventName: event.name || "Sự kiện",
+      eventDate,
+      eventTime,
+      location,
+      quantity: order.quantity,
+      totalPrice: order.totalAmount,
+      status: frontendStatus, // ✅ FIXED: Map status đúng từ backend
+      orderDate,
+      ticketType: order.ticketTypeName,
+      endDate,
+      hasReviewed: false,
+      eventId: event._id?.toString() || event.id || orderId,
+      orderId: order._id?.toString() || order.id, // ✅ FIXED: Lưu orderId để có thể cancel sau này
+    };
+  };
+
+  // Map backend ticket format to frontend ticket format (giữ lại cho getMyTickets)
   const mapBackendTicketToFrontend = (backendTicket: BackendTicket): Ticket => {
     const event = backendTicket.event;
     const startTime = event.startTime ? new Date(event.startTime) : null;
@@ -177,7 +275,8 @@ const MyTicketsPage: React.FC = () => {
       location = event.venue;
     }
     
-    // Map status: backend "valid" | "expired" | "used" → frontend "success" (vì đã thanh toán thành công)
+    // ✅ FIXED: Map status từ backend ticket status (chỉ có PAID orders từ getMyTickets)
+    // Backend getMyTickets chỉ trả về PAID orders, nên status luôn là "success"
     const frontendStatus: "processing" | "success" | "cancelled" = "success";
     
     // Format order date
@@ -200,51 +299,80 @@ const MyTicketsPage: React.FC = () => {
       orderDate,
       ticketType: backendTicket.ticketTypeName,
       endDate,
-      hasReviewed: false, // TODO: Check from feedback API if needed
+      hasReviewed: false,
       eventId: event.id,
     };
   };
 
-  // Load tickets from backend API
+  // ✅ FIXED: Load tickets from backend API - lấy TẤT CẢ orders (bao gồm CANCELLED)
+  // QUAN TRỌNG: Dùng getMyOrders() thay vì getMyTickets() để lấy cả CANCELLED orders
   useEffect(() => {
     const loadTicketsFromAPI = async () => {
       setIsLoadingTickets(true);
       setTicketError(null);
       
       try {
-        const backendTickets = await orderService.getMyTickets();
+        // ✅ FIXED: Lấy TẤT CẢ orders (bao gồm CANCELLED) thay vì chỉ PAID orders
+        console.log('[MyTicketsPage] Loading all orders from API (including CANCELLED)...');
+        const allOrders = await orderService.getMyOrders();
         
-        if (backendTickets && backendTickets.length > 0) {
-          // Group tickets by orderId (vì mỗi order có thể có nhiều tickets nếu quantity > 1)
-          // Nhưng backend đã tách ra từng ticket rồi, nên ta chỉ cần map
-          const mappedTickets = backendTickets.map(mapBackendTicketToFrontend);
+        console.log('[MyTicketsPage] Received orders from API:', {
+          total: allOrders.length,
+          orders: allOrders.map((o: any) => ({
+            id: o._id || o.id,
+            status: o.status,
+            ticketTypeName: o.ticketTypeName
+          }))
+        });
+        
+        if (allOrders && allOrders.length > 0) {
+          // ✅ FIXED: Map orders thành tickets, mỗi order tạo 1 ticket (hoặc nhiều tickets nếu quantity > 1)
+          const mappedTickets: Ticket[] = [];
           
-          // Remove duplicates (nếu có cùng ticketCode)
+          for (const order of allOrders) {
+            // Map order thành ticket(s)
+            const ticket = mapBackendOrderToFrontendTicket(order);
+            if (ticket) {
+              // Nếu quantity > 1, tạo nhiều tickets với cùng thông tin
+              for (let i = 1; i <= order.quantity; i++) {
+                mappedTickets.push({
+                  ...ticket,
+                  id: order.quantity > 1 ? `${ticket.id}-${i}` : ticket.id,
+                  orderId: order._id?.toString() || order.id, // ✅ FIXED: Đảm bảo mỗi ticket có orderId
+                });
+              }
+            } else {
+              console.warn('[MyTicketsPage] Skipped order (missing event data):', order._id || order.id);
+            }
+          }
+          
+          console.log('[MyTicketsPage] Mapped tickets:', {
+            total: mappedTickets.length,
+            byStatus: {
+              success: mappedTickets.filter(t => t.status === 'success').length,
+              cancelled: mappedTickets.filter(t => t.status === 'cancelled').length,
+              processing: mappedTickets.filter(t => t.status === 'processing').length,
+            }
+          });
+          
+          // Remove duplicates (nếu có cùng id)
           const uniqueTickets = Array.from(
             new Map(mappedTickets.map(t => [t.id, t])).values()
           );
           
           setTickets(uniqueTickets);
         } else {
-          // Nếu không có vé từ API, fallback về localStorage hoặc mock data
-          const storageTickets = getTicketsFromStorage();
-          if (storageTickets.length > 0) {
-            setTickets(storageTickets);
-          } else {
-            setTickets([]);
-          }
-        }
-      } catch (error: any) {
-        console.error("[MyTicketsPage] Failed to load tickets from API:", error);
-        setTicketError(error.message || "Không thể tải danh sách vé");
-        
-        // Fallback về localStorage nếu API fail
-        const storageTickets = getTicketsFromStorage();
-        if (storageTickets.length > 0) {
-          setTickets(storageTickets);
-        } else {
+          console.log('[MyTicketsPage] No orders from API');
+          // ✅ FIXED: Không dùng localStorage fallback để tránh conflict với API data
           setTickets([]);
         }
+      } catch (error: any) {
+        console.error("[MyTicketsPage] Failed to load orders from API:", error);
+        setTicketError(error.message || "Không thể tải danh sách vé");
+        
+        // ✅ FIXED: Không dùng localStorage fallback để tránh conflict với API data
+        // Chỉ set empty array để tránh hiển thị data cũ không chính xác
+        setTickets([]);
       } finally {
         setIsLoadingTickets(false);
       }
@@ -341,39 +469,47 @@ const MyTicketsPage: React.FC = () => {
     setTicketToCancel(null);
   };
 
-  // Handle confirm cancel
-  const handleConfirmCancel = () => {
-    if (ticketToCancel) {
-      setTickets(prevTickets =>
-        prevTickets.map(ticket =>
-          ticket.id === ticketToCancel.id
-            ? { ...ticket, status: "cancelled" as const }
-            : ticket
-        )
-      );
-      
-      const updatedTickets = tickets.map(ticket =>
-        ticket.id === ticketToCancel.id
+  // ⚠️ LƯU Ý: Backend không có endpoint để cancel order bằng orderId
+  // Chỉ update local state tạm thời, nhưng khi reload từ API, status sẽ quay lại như cũ
+  // Để cancel thực sự, backend cần thêm endpoint PATCH /api/order/:orderId với body { status: "CANCELLED" }
+  const handleConfirmCancel = async () => {
+    if (!ticketToCancel) return;
+    
+    // ⚠️ Backend không có endpoint để cancel order, chỉ update local state
+    // Update state tạm thời để UI phản hồi
+    setTickets(prevTickets =>
+      prevTickets.map(ticket =>
+        ticket.orderId === ticketToCancel.orderId || ticket.id === ticketToCancel.id
           ? { ...ticket, status: "cancelled" as const }
           : ticket
-      );
-      localStorage.setItem("user_tickets", JSON.stringify(updatedTickets));
-      
-      setShowCancelModal(false);
-      setTicketToCancel(null);
-    }
+      )
+    );
+    
+    // ⚠️ LƯU Ý: Không thể gọi API cancel vì backend không có endpoint
+    // Khi reload từ API, status sẽ quay lại như cũ vì backend chưa được update
+    console.warn('[MyTicketsPage] Backend không có endpoint để cancel order. Chỉ update local state tạm thời.');
+    
+    setShowCancelModal(false);
+    setTicketToCancel(null);
+    
+    // Hiển thị thông báo cho user
+    alert('⚠️ Lưu ý: Backend hiện tại không có endpoint để hủy đơn hàng. Trạng thái hủy chỉ hiển thị tạm thời và sẽ quay lại khi reload trang. Vui lòng liên hệ admin để thêm tính năng này.');
   };
 
 
-  // Filter tickets based on status and time
+  // ✅ FIXED: Filter tickets based on status and time
+  // QUAN TRỌNG: Tab "all" hiển thị tất cả (bao gồm cancelled), tab "success" chỉ hiển thị success
   const filteredTickets = tickets.filter((ticket) => {
     let statusMatch = false;
 
     if (statusFilter === "all") {
-        statusMatch = ticket.status !== "cancelled";
+        // Tab "Tất cả": Hiển thị tất cả vé (bao gồm cả cancelled)
+        statusMatch = true;
     } else if (statusFilter === "success") {
-        statusMatch = ticket.status === "success" || ticket.status === "cancelled";
+        // Tab "Thành công": CHỈ hiển thị vé có status "success" (KHÔNG bao gồm cancelled)
+        statusMatch = ticket.status === "success";
     } else {
+        // Tab "Đã hủy": CHỈ hiển thị vé có status "cancelled"
         statusMatch = ticket.status === statusFilter;
     }
 
@@ -477,11 +613,9 @@ const MyTicketsPage: React.FC = () => {
       {!isLoadingTickets && hasTickets && (
         <div className="tickets-list">
           {sortedTickets.map((ticket) => {
-            const displayStatus = (statusFilter === "success" && ticket.status === "cancelled") 
-                ? "success" 
-                : ticket.status;
-
-            const statusInfo = getStatusInfo(displayStatus);
+            // ✅ FIXED: Không cần map lại status vì filter đã đúng
+            // Tab "success" chỉ hiển thị vé có status "success", không có cancelled
+            const statusInfo = getStatusInfo(ticket.status);
             const StatusIcon = statusInfo.icon;
             
             return (
@@ -606,8 +740,8 @@ const MyTicketsPage: React.FC = () => {
                   <Eye size={16} />
                   Chi tiết
                 </button>
-                {displayStatus !== "cancelled" && 
-                 (displayStatus === "processing" || !isEventEnded(ticket.endDate)) && (
+                {ticket.status !== "cancelled" && 
+                 (ticket.status === "processing" || !isEventEnded(ticket.endDate)) && (
                   <button 
                     className="ticket-action-btn cancel"
                     onClick={() => handleCancelClick(ticket)}
@@ -616,7 +750,7 @@ const MyTicketsPage: React.FC = () => {
                     Hủy đơn
                   </button>
                 )}
-                {displayStatus === "success" && 
+                {ticket.status === "success" && 
                  isEventEnded(ticket.endDate) && 
                  !ticket.hasReviewed && 
                  ticket.eventId && (
