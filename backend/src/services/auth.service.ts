@@ -103,10 +103,17 @@ export const AuthService = {
     const activeSessions = await Session.countDocuments({ userId: user._id });
     const maxAllowed = AUTH_CONFIG.MAX_SESSIONS[user.role] ?? 1;
 
+    // Nếu đã đạt giới hạn session, xóa session cũ nhất để cho phép login mới
     if (activeSessions >= maxAllowed) {
-      throw new Error(
-        `This account already has ${maxAllowed} active session(s).`
-      );
+      // Tìm và xóa session cũ nhất
+      const oldestSession = await Session.findOne({ userId: user._id })
+        .sort({ createdAt: 1 }) // Sắp xếp theo thời gian tạo, cũ nhất lên đầu
+        .limit(1);
+
+      if (oldestSession) {
+        await Session.deleteOne({ _id: oldestSession._id });
+        console.log(`Removed oldest session for user ${user.email} to allow new login`);
+      }
     }
 
     // Create new session

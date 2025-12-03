@@ -5,6 +5,8 @@ import { Event } from "../models/event.model";
 import { Wallet } from "../models/wallet.model";
 import { TransactionService } from "./transaction.service";
 import { FeedbackModel } from "../models/feedback.model";
+import { RevenueTrackingService } from "./event-revenue";
+
 
 export interface CreateOrderWithWalletParams {
   userId: string | Types.ObjectId;
@@ -137,6 +139,21 @@ export const OrderService = {
         $set: { ticketTypes: updatedTicketTypes },
       });
 
+      // 13. Ghi nhận doanh thu vào admin wallet và event revenue
+      try {
+        await RevenueTrackingService.recordTicketSale(
+          new Types.ObjectId(eventId),
+          event.organizerId,
+          totalAmount,
+          quantity,
+          event.endTime || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) // Default 30 days if no endTime
+        );
+      } catch (revenueError) {
+        console.error("Failed to record event revenue:", revenueError);
+        // Không throw error để không ảnh hưởng đến flow chính
+      }
+
+
       return {
         order: updatedOrder,
         transactionId: transaction._id.toString(),
@@ -224,7 +241,7 @@ export const OrderService = {
 
       // Tạo danh sách vé (nếu quantity > 1, tạo nhiều vé)
       for (let i = 1; i <= order.quantity; i++) {
-        const ticketCode = order.quantity > 1 
+        const ticketCode = order.quantity > 1
           ? `${order.ticketCode || `TK-${order._id.toString().slice(-8).toUpperCase()}`}-${i}`
           : order.ticketCode || `TK-${order._id.toString().slice(-8).toUpperCase()}`;
 

@@ -1,7 +1,9 @@
 import { Types } from "mongoose";
 import { Wallet } from "../models/wallet.model";
 import { TransactionService } from "./transaction.service";
+import { EmailService } from "./email.service";
 import { createPayOSPaymentIntent } from "./payos.service";
+import { User } from "../models/user.model";
 
 export const WalletService = {
   async getOrCreateWallet(userId: string | Types.ObjectId) {
@@ -65,9 +67,34 @@ export const WalletService = {
     await wallet.save();
 
     await TransactionService.updateTransactionStatus(transaction._id.toString(), "completed");
+
+    // Send notification email to wallet owner
+    try {
+      console.log("[WALLET] Starting email notification process...");
+      const user = await User.findById(wallet.userId).select("name email");
+      console.log("[WALLET] User found:", { userId: wallet.userId, email: user?.email });
+      
+      if (user?.email) {
+        console.log("[WALLET] Calling sendWalletDepositSuccessEmail...");
+        await EmailService.sendWalletDepositSuccessEmail({
+          to: user.email,
+          name: user.name || user.email,
+          amount: transaction.amount,
+          currency: transaction.currency,
+          newBalance: wallet.balance,
+          orderCode,
+          paidAt: new Date(),
+        });
+        console.log("[WALLET] Email sent successfully");
+      } else {
+        console.warn("[WALLET] User has no email, skipping notification");
+      }
+    } catch (e) {
+      console.error("[EMAIL] Failed to send wallet deposit success email:", e);
+    }
+
     return { alreadyProcessed: false };
   },
-
   async checkDepositStatus(orderCode: string) {
     const transaction = await TransactionService.findByPaymentReference(orderCode);
     if (!transaction) {
