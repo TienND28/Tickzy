@@ -69,6 +69,21 @@ const validateTicketTypesForPublish = (ticketTypes?: IEvent["ticketTypes"]) => {
   });
 };
 
+// Kiểm trùng tên loại vé (không phân biệt hoa thường)
+const assertTicketTypeNamesUnique = (ticketTypes?: IEvent["ticketTypes"]) => {
+  if (!ticketTypes) return;
+  const nameCount = new Map<string, number>();
+  for (const t of ticketTypes) {
+    const n = (t.name || "").trim().toLowerCase();
+    if (!n) continue;
+    nameCount.set(n, (nameCount.get(n) || 0) + 1);
+  }
+  const duplicates = Array.from(nameCount.entries()).filter(([, c]) => c > 1).map(([n]) => n);
+  if (duplicates.length) {
+    throw new Error(`Duplicate ticket type names found: ${duplicates.join(", ")}. Each ticket type must be unique.`);
+  }
+};
+
 const validateTicketSaleWindow = (data: Partial<IEvent>) => {
   if (!data.ticketSaleStartDate || !data.ticketSaleEndDate) {
     throw new Error("ticketSaleStartDate and ticketSaleEndDate are required");
@@ -102,7 +117,36 @@ const assertEventReadyForPublish = (data: Partial<IEvent>) => {
 
   validateEventTimingAndVenue(data, { requireLocation: true, requireDates: true });
   validateTicketTypesForPublish(data.ticketTypes);
+  assertTicketTypeNamesUnique(data.ticketTypes);
   validateTicketSaleWindow(data);
+};
+
+// Kiểm trùng tên sự kiện theo organizer (case-insensitive)
+const assertDuplicateEventName = async (data: Partial<IEvent>) => {
+  const name = (data.name || "").trim();
+  const organizerId = data.organizerId as any;
+  if (!name || !organizerId) return;
+  const existing = await Event.findOne({
+    organizerId,
+    name: { $regex: new RegExp(`^${name}$`, "i") },
+  }).select("_id");
+  if (existing) throw new Error(`Duplicate event name for this organizer`);
+};
+
+// Kiểm trùng lịch theo venue và khoảng thời gian
+const assertVenueScheduleConflict = async (data: Partial<IEvent>) => {
+  const venue = (data as any).venue;
+  const startTime = data.startTime ? new Date(data.startTime) : null;
+  const endTime = data.endTime ? new Date(data.endTime) : null;
+  if (!venue || !startTime || !endTime) return;
+  const conflict = await Event.findOne({
+    venue,
+    startTime: { $lt: endTime },
+    endTime: { $gt: startTime },
+  }).select("name startTime endTime");
+  if (conflict) {
+    throw new Error(`Venue has a conflicting event "${conflict.name}" from ${conflict.startTime?.toISOString()} to ${conflict.endTime?.toISOString()}`);
+  }
 };
 
 export const EventService = {
@@ -111,12 +155,15 @@ export const EventService = {
       throw new Error("Either name or draftTitle is required for a draft");
     }
     validateEventTimingAndVenue(data, { requireLocation: false, requireDates: false });
+    assertTicketTypeNamesUnique(data.ticketTypes);
     const event = new Event({ ...data, isPublished: false });
     return event.save();
   },
 
   async createWithApproval(data: Partial<IEvent>, organizerId: Types.ObjectId) {
     assertEventReadyForPublish(data);
+    await assertDuplicateEventName(data);
+    await assertVenueScheduleConflict(data);
     const event = new Event({ ...data, isPublished: false });
     await event.save();
     const approval = await EventApproval.create({
@@ -231,6 +278,8 @@ export const EventService = {
 
   async create(data: Partial<IEvent>) {
     assertEventReadyForPublish(data);
+    await assertDuplicateEventName(data);
+    await assertVenueScheduleConflict(data);
     const event = new Event(data);
     return event.save();
   },
