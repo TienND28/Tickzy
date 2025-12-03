@@ -655,6 +655,15 @@ const MyEventsPage: React.FC = () => {
         try {
           const apiEvents = await getOrganizerEvents();
           
+          // Lấy số lượng attendees cho tất cả events
+          const eventIds = apiEvents.map((apiEvent: any) => {
+            const event = apiEvent.event || apiEvent;
+            return event._id || event.id;
+          }).filter((id: string) => id) as string[];
+          
+          // Gọi API để lấy số lượng attendees cho tất cả events cùng lúc
+          const attendeesMap = await orderService.getAttendeesCountByEventIds(eventIds);
+          
           // Map API events to MyEventsPage format (same logic as above)
           const mappedEvents: Event[] = apiEvents.map((apiEvent: any) => {
             const event = apiEvent.event || apiEvent;
@@ -715,8 +724,11 @@ const MyEventsPage: React.FC = () => {
               ? event.ticketTypes[0].price || 0
               : 0;
             
+            const eventId = event._id || event.id || '';
+            const attendeesCount = attendeesMap.get(eventId) || 0;
+            
             return {
-              id: event._id || event.id || '',
+              id: eventId,
               title: event.name || '',
               date,
               time,
@@ -726,7 +738,7 @@ const MyEventsPage: React.FC = () => {
               category,
               description: event.description || '',
               price,
-              attendees: 0,
+              attendees: attendeesCount, // ✅ Lấy từ orders API
               updatedAt: event.updatedAt || event.createdAt || new Date().toISOString(),
               startTime: event.startTime ? new Date(event.startTime).toISOString() : undefined,
               endTime: event.endTime ? new Date(event.endTime).toISOString() : undefined,
@@ -958,11 +970,24 @@ const MyEventsPage: React.FC = () => {
     navigate("/dashboard/events/create");
   };
 
-  const handleViewEvent = (eventId: string) => {
+  const handleViewEvent = async (eventId: string) => {
     const event = mockEvents.find(e => e.id === eventId);
     if (event) {
-      setSelectedEvent(event);
-      setShowDetailsModal(true);
+      // Reload số người tham gia từ API để đảm bảo dữ liệu mới nhất
+      try {
+        const attendeesCount = await orderService.getAttendeesCountByEventId(eventId);
+        const updatedEvent = { ...event, attendees: attendeesCount };
+        setSelectedEvent(updatedEvent);
+        setShowDetailsModal(true);
+        
+        // Cập nhật lại trong mockEvents để đồng bộ
+        setMockEvents(prev => prev.map(e => e.id === eventId ? updatedEvent : e));
+      } catch (error) {
+        console.error('Error loading attendees count:', error);
+        // Nếu lỗi, vẫn hiển thị modal với dữ liệu cũ
+        setSelectedEvent(event);
+        setShowDetailsModal(true);
+      }
     }
   };
 
@@ -1139,6 +1164,15 @@ const MyEventsPage: React.FC = () => {
                   console.log('🔄 [MyEventsPage] Reloading events for "ended" tab...');
                   const apiEvents = await getOrganizerEvents();
                   
+                  // Lấy số lượng attendees cho tất cả events
+                  const eventIds = apiEvents.map((apiEvent: any) => {
+                    const event = apiEvent.event || apiEvent;
+                    return event._id || event.id;
+                  }).filter((id: string) => id) as string[];
+                  
+                  // Gọi API để lấy số lượng attendees cho tất cả events cùng lúc
+                  const attendeesMap = await orderService.getAttendeesCountByEventIds(eventIds);
+                  
                   const mappedEvents: Event[] = apiEvents.map((apiEvent: any) => {
                     const event = apiEvent.event || apiEvent;
                     const approval = apiEvent.approval;
@@ -1191,8 +1225,11 @@ const MyEventsPage: React.FC = () => {
                       ? event.ticketTypes[0].price || 0
                       : 0;
                     
+                    const eventId = event._id || event.id || '';
+                    const attendeesCount = attendeesMap.get(eventId) || 0;
+                    
                     return {
-                      id: event._id || event.id || '',
+                      id: eventId,
                       title: event.name || '',
                       date,
                       time,
@@ -1202,7 +1239,7 @@ const MyEventsPage: React.FC = () => {
                       category,
                       description: event.description || '',
                       price,
-                      attendees: 0,
+                      attendees: attendeesCount, // ✅ Lấy từ orders API
                       updatedAt: event.updatedAt || event.createdAt || new Date().toISOString(),
                       startTime: event.startTime ? new Date(event.startTime).toISOString() : undefined,
                       endTime: event.endTime ? new Date(event.endTime).toISOString() : undefined,
