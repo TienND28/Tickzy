@@ -5,8 +5,10 @@ import { ChatService } from "../services/chat.service";
 import { User } from "../models/user.model";
 import { ENV } from "./env";
 
+let io: Server;
+
 export function initSocketIO(httpServer: HttpServer) {
-  const io = new Server(httpServer, {
+  io = new Server(httpServer, {
     cors: {
       origin: ENV.API_URL,
       credentials: true,
@@ -106,11 +108,18 @@ export function initSocketIO(httpServer: HttpServer) {
             io.to(mid).emit("typing", { conversationId, userId });
           }
         });
-      } catch {}
+      } catch { }
     });
 
-    socket.on("disconnect", () => {});
+    socket.on("disconnect", () => { });
   });
 
   return io;
 }
+
+export const getIO = () => {
+  if (!io) {
+    throw new Error("Socket.io not initialized!");
+  }
+  return io;
+};
