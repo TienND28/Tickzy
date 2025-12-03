@@ -114,11 +114,145 @@ export async function payWithWallet(payload: WalletPaymentPayload): Promise<Wall
   }
 }
 
+export interface TransactionHistoryParams {
+  page?: number;
+  limit?: number;
+  type?: 'deposit' | 'purchase' | 'refund' | 'transfer' | 'payout' | 'withdrawal';
+}
+
+export interface TransactionHistoryResponse {
+  success: boolean;
+  data: Array<{
+    _id: string;
+    type: 'deposit' | 'purchase' | 'refund' | 'transfer' | 'payout' | 'withdrawal';
+    amount: number;
+    currency: string;
+    description: string;
+    status: 'pending' | 'completed' | 'failed' | 'cancelled';
+    createdAt: string;
+    updatedAt: string;
+    completedAt?: string;
+    orderId?: any;
+    eventId?: any;
+    fromWallet?: any;
+    toWallet?: any;
+  }>;
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
+export async function getTransactionHistory(params?: TransactionHistoryParams): Promise<TransactionHistoryResponse> {
+  try {
+    // ✅ FIXED: Vì backend chưa có API /api/user/wallet/transactions, 
+    // chúng ta sẽ lấy transactions từ các nguồn khác:
+    // 1. Purchase transactions từ orders
+    // 2. Deposit transactions từ localStorage (được lưu khi tạo deposit intent)
+    
+    const transactions: any[] = [];
+    
+    // 1. Lấy purchase transactions từ orders
+    try {
+      const ordersResponse = await axiosClient.get("/api/order/my-orders", {
+        params: { limit: 100, skip: 0 }
+      });
+      
+      if (ordersResponse.data?.success && Array.isArray(ordersResponse.data.data)) {
+        const orders = ordersResponse.data.data;
+        orders.forEach((order: any) => {
+          if (order.transactionId && order.status === "PAID") {
+            transactions.push({
+              _id: order.transactionId._id || order.transactionId,
+              type: "purchase",
+              amount: order.totalAmount || 0,
+              currency: "VND",
+              description: order.transactionId?.description || `Mua vé ${order.ticketTypeName || ""}`,
+              status: "completed",
+              createdAt: order.createdAt || order.transactionId?.createdAt,
+              updatedAt: order.updatedAt || order.transactionId?.updatedAt,
+              orderId: order._id,
+              eventId: order.eventId?._id || order.eventId,
+              fromWallet: order.transactionId?.fromWallet,
+            });
+          }
+        });
+      }
+    } catch (orderError) {
+      console.warn("Failed to fetch orders for transactions:", orderError);
+    }
+    
+    // 2. Lấy deposit transactions từ localStorage
+    try {
+      const depositTransactionsKey = "wallet_deposit_transactions";
+      const storedDeposits = localStorage.getItem(depositTransactionsKey);
+      if (storedDeposits) {
+        const deposits = JSON.parse(storedDeposits);
+        deposits.forEach((deposit: any) => {
+          transactions.push({
+            _id: deposit.transactionId || deposit.id,
+            type: "deposit",
+            amount: deposit.amount,
+            currency: "VND",
+            description: deposit.description || `Nạp tiền ${deposit.amount.toLocaleString("vi-VN")} VND`,
+            status: deposit.status || "pending",
+            createdAt: deposit.createdAt || deposit.date,
+            updatedAt: deposit.updatedAt || deposit.date,
+            paymentReference: deposit.orderCode,
+            toWallet: deposit.walletId,
+          });
+        });
+      }
+    } catch (localStorageError) {
+      console.warn("Failed to load deposit transactions from localStorage:", localStorageError);
+    }
+    
+    // Sắp xếp theo thời gian tạo (mới nhất trước)
+    transactions.sort((a, b) => {
+      const dateA = new Date(a.createdAt).getTime();
+      const dateB = new Date(b.createdAt).getTime();
+      return dateB - dateA;
+    });
+    
+    // Pagination
+    const page = params?.page || 1;
+    const limit = params?.limit || 20;
+    const skip = (page - 1) * limit;
+    const paginatedTransactions = transactions.slice(skip, skip + limit);
+    
+    // Filter by type if specified
+    let filteredTransactions = paginatedTransactions;
+    if (params?.type) {
+      filteredTransactions = paginatedTransactions.filter((tx: any) => {
+        if (params.type === "purchase") return tx.type === "purchase";
+        if (params.type === "deposit") return tx.type === "deposit";
+        return true;
+      });
+    }
+    
+    return {
+      success: true,
+      data: filteredTransactions,
+      pagination: {
+        page,
+        limit,
+        total: transactions.length,
+        totalPages: Math.ceil(transactions.length / limit),
+      },
+    };
+  } catch (error: any) {
+    throw normalizeError(error);
+  }
+}
+
 const walletService = {
   getWalletInfo,
   createDepositIntent,
   checkDepositStatus,
   payWithWallet,
+  getTransactionHistory,
 };
 
 export default walletService;
