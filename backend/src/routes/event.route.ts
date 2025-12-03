@@ -25,7 +25,6 @@ router.post(
     [
       { name: "eventImage", maxCount: 1 },
       { name: "coverImage", maxCount: 1 },
-      { name: "organizerLogo", maxCount: 1 },
       { name: "ticketTypeImages", maxCount: 10 },
       { name: "logoOrganization", maxCount: 1 }
     ],
@@ -42,10 +41,13 @@ router.put(
   cloudinaryUpload(
     [
       { name: "eventImage", maxCount: 1 },
-      { name: "coverImage", maxCount: 1 }
+      { name: "coverImage", maxCount: 1 },
+      { name: "ticketTypeImages", maxCount: 10 },
+      { name: "logoOrganization", maxCount: 1 }
     ],
     "events"
   ),
+  parseFormData,
   EventController.update
 );
 

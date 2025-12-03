@@ -110,8 +110,17 @@ export const EventController = {
       }
 
       // Debug: Log request body để kiểm tra dữ liệu
-      console.log('📥 [EventController] Received request body:', JSON.stringify(req.body, null, 2));
-      console.log('📥 [EventController] Request files:', req.files);
+      console.log('[EventController] Received request body:', JSON.stringify(req.body, null, 2));
+      console.log('[EventController] Request files:', req.files);
+
+      // Map ticketTypeImages to ticketTypes if present
+      if (req.body.ticketTypeImages && Array.isArray(req.body.ticketTypeImages) && Array.isArray(req.body.ticketTypes)) {
+        req.body.ticketTypeImages.forEach((url: string, index: number) => {
+          if (req.body.ticketTypes[index]) {
+            req.body.ticketTypes[index].image = url;
+          }
+        });
+      }
 
       const { data } = await validateInput(CreateEventDto, req.body);
 
@@ -142,9 +151,9 @@ export const EventController = {
       const newEvent = await EventService.create(data as any);
       return res.status(201).json({ status: true, message: "Event created successfully", data: newEvent });
     } catch (err: any) {
-      console.error('❌ [EventController] Create event error:', err);
-      console.error('❌ [EventController] Error details:', err.details);
-      console.error('❌ [EventController] Request body was:', JSON.stringify(req.body, null, 2));
+      console.error('[EventController] Create event error:', err);
+      console.error('[EventController] Error details:', err.details);
+      console.error('[EventController] Request body was:', JSON.stringify(req.body, null, 2));
 
       return res.status(400).json({
         status: false,
@@ -178,7 +187,25 @@ export const EventController = {
         }
       }
 
+      // Map ticketTypeImages to ticketTypes if present
+      if (req.body.ticketTypeImages && Array.isArray(req.body.ticketTypeImages) && Array.isArray(req.body.ticketTypes)) {
+        req.body.ticketTypeImages.forEach((url: string, index: number) => {
+          if (req.body.ticketTypes[index]) {
+            req.body.ticketTypes[index].image = url;
+          }
+        });
+      }
+
       const { data } = await validateInput(UpdateEventDto, req.body);
+
+      console.log('[EventController.update] Validated data:', {
+        hasEventImage: !!data.eventImage,
+        hasCoverImage: !!data.coverImage,
+        hasLogoOrganization: !!data.logoOrganization,
+        eventImage: data.eventImage,
+        coverImage: data.coverImage,
+        logoOrganization: data.logoOrganization
+      });
 
       if (data.startTime && data.endTime && new Date(data.endTime) <= new Date(data.startTime)) {
         return res.status(400).json({ status: false, message: "endTime must be after startTime" });
@@ -196,8 +223,16 @@ export const EventController = {
       const updated = await EventService.update(req.params.id, data as any);
       if (!updated) return res.status(404).json({ status: false, message: "Event not found" });
 
+      console.log('[EventController.update] Event updated successfully');
+      console.log('[EventController.update] Updated event images:', {
+        eventImage: updated.eventImage,
+        coverImage: updated.coverImage,
+        logoOrganization: updated.logoOrganization
+      });
+
       return res.status(200).json({ status: true, message: "Event updated successfully", data: updated });
     } catch (err: any) {
+      console.error('[EventController.update] Error:', err.message);
       return res.status(400).json({ status: false, message: "Validation failed or update error", details: err.details || err.message });
     }
   },
