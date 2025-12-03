@@ -56,7 +56,7 @@ export const chatService = {
       const params = role ? { role } : {};
       const response = await axiosClient.get('/api/chat/conversations', { params });
       console.log('[chatService] getConversations response:', response.data);
-      return response.data;
+      return response.data as ChatConversation[];
     } catch (error: any) {
       console.error('[chatService] Error fetching conversations:', error);
       throw error;
@@ -90,7 +90,7 @@ export const chatService = {
         }
       );
       console.log('[chatService] getMessages response:', response.data);
-      return response.data;
+      return response.data as GetMessagesResponse;
     } catch (error: any) {
       console.error('[chatService] Error fetching messages:', {
         conversationId,
@@ -109,7 +109,7 @@ export const chatService = {
         { text }
       );
       console.log('[chatService] sendMessage response:', response.data);
-      return response.data;
+      return response.data as ChatMessage;
     } catch (error: any) {
       console.error('[chatService] Error sending message:', {
         conversationId,
@@ -125,7 +125,7 @@ export const chatService = {
     try {
       const response = await axiosClient.post('/api/chat/conversations/support');
       console.log('[chatService] createSupportConversation response:', response.data);
-      return response.data;
+      return response.data as ChatConversation;
     } catch (error: any) {
       console.error('[chatService] Error creating support conversation:', error);
       throw error;
