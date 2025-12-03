@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { LayoutDashboard, Bell, Users, Calendar, FileText, Tag, MapPin, MessageSquare, Star, ChevronLeft, ChevronRight } from 'lucide-react';
+import { LayoutDashboard, Bell, Users, Calendar, FileText, Tag, MapPin, MessageSquare, Star, ChevronLeft, ChevronRight, DollarSign } from 'lucide-react';
 import { chatService, ChatConversation } from '../../../../services/chatService';
 import { socketChatService, SocketMessage } from '../../../../services/socketChatService';
 import './AdminSidebar.scss';
@@ -85,6 +85,13 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
       icon: Calendar,
       path: '/admin/events',
       tooltip: 'Tạo và quản lý sự kiện, vé'
+    },
+    {
+      id: 'revenue',
+      title: 'Quản lý Doanh thu',
+      icon: DollarSign,
+      path: '/admin/revenue',
+      tooltip: 'Quản lý ví admin và phân chia doanh thu cho organizer'
     },
     {
       id: 'event-types',

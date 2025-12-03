@@ -27,7 +27,8 @@ interface Ticket {
   status: "processing" | "success" | "cancelled";
   orderDate: string;
   ticketType: string;
-  endDate?: string; // Ngày kết thúc sự kiện
+  endDate?: string; // Ngày kết thúc sự kiện (YYYY-MM-DD) - giữ lại cho filter
+  endTime?: string; // Thời gian kết thúc sự kiện (ISO string) - để kiểm tra chính xác
   hasReviewed?: boolean; // Đã đánh giá chưa
   eventId?: string; // ID của sự kiện để điều hướng đến trang đánh giá
   orderId?: string; // ID của order để có thể cancel sau này
@@ -69,84 +70,6 @@ const MyTicketsPage: React.FC = () => {
     return [];
   };
 
-  // Mock data mặc định
-  const defaultMockTickets: Ticket[] = [
-    {
-      id: "TK001",
-      eventName: "Lễ hội âm nhạc Hà Nội 2025",
-      eventDate: "15/03/2025",
-      eventTime: "19:00",
-      location: "Nhà hát lớn Hà Nội",
-      quantity: 2,
-      totalPrice: 800000,
-      status: "success",
-      orderDate: "10/02/2025",
-      ticketType: "VIP",
-      endDate: "2025-03-15",
-      hasReviewed: false,
-      eventId: "EVT123",
-    },
-    {
-      id: "TK002",
-      eventName: "Workshop Marketing Digital",
-      eventDate: "22/02/2025",
-      eventTime: "14:00",
-      location: "Trung tâm Hội nghị Quốc gia",
-      quantity: 1,
-      totalPrice: 500000,
-      status: "success",
-      orderDate: "12/02/2025",
-      ticketType: "Standard",
-      endDate: "2025-02-22",
-      hasReviewed: true,
-      eventId: "EVT456",
-    },
-    {
-      id: "TK003",
-      eventName: "Cuộc thi Startup Innovation",
-      eventDate: "05/04/2025",
-      eventTime: "09:00",
-      location: "Khu công nghệ cao Hòa Lạc",
-      quantity: 3,
-      totalPrice: 1200000,
-      status: "processing",
-      orderDate: "15/02/2025",
-      ticketType: "Premium",
-      endDate: "2025-04-05", 
-      hasReviewed: false,
-      eventId: "EVT789", 
-    },
-    {
-      id: "TK004",
-      eventName: "Concert Pop Music Festival 2025",
-      eventDate: "20/12/2025",
-      eventTime: "18:00",
-      location: "Sân vận động Quốc gia Mỹ Đình",
-      quantity: 2,
-      totalPrice: 1500000,
-      status: "success",
-      orderDate: "01/03/2025",
-      ticketType: "VIP",
-      endDate: "2025-12-20", 
-      hasReviewed: false, 
-      eventId: "EVT999", 
-    },
-    {
-      id: "TK005",
-      eventName: "Tech Conference 2025",
-      eventDate: "25/06/2025",
-      eventTime: "09:00",
-      location: "Trung tâm Hội nghị Quốc tế",
-      quantity: 1,
-      totalPrice: 2000000,
-      status: "success",
-      orderDate: "15/03/2025",
-      ticketType: "Premium",
-      endDate: "2025-06-25", 
-      hasReviewed: false,
-      eventId: "EVT888", 
-    },
-  ];
 
   // ✅ FIXED: Map backend order format to frontend ticket format
   // QUAN TRỌNG: Phải map status đúng từ backend order status
@@ -220,8 +143,10 @@ const MyTicketsPage: React.FC = () => {
       ? new Date(order.createdAt).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })
       : new Date().toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
     
-    // Format endDate for filter
+    // Format endDate for filter (YYYY-MM-DD)
     const endDate = endTime ? endTime.toISOString().split("T")[0] : undefined;
+    // Lưu endTime (ISO string) để kiểm tra chính xác cả ngày và giờ
+    const endTimeISO = endTime ? endTime.toISOString() : undefined;
     
     // Tạo ticketCode nếu chưa có
     const orderId = order._id?.toString() || order.id;
@@ -239,6 +164,7 @@ const MyTicketsPage: React.FC = () => {
       orderDate,
       ticketType: order.ticketTypeName,
       endDate,
+      endTime: endTimeISO, // ✅ FIXED: Lưu endTime để kiểm tra chính xác cả ngày và giờ
       hasReviewed: false,
       eventId: event._id?.toString() || event.id || orderId,
       orderId: order._id?.toString() || order.id, // ✅ FIXED: Lưu orderId để có thể cancel sau này
@@ -284,8 +210,10 @@ const MyTicketsPage: React.FC = () => {
       ? new Date(backendTicket.purchasedAt).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })
       : new Date().toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
     
-    // Format endDate for filter
+    // Format endDate for filter (YYYY-MM-DD)
     const endDate = endTime ? endTime.toISOString().split("T")[0] : undefined;
+    // Lưu endTime (ISO string) để kiểm tra chính xác cả ngày và giờ
+    const endTimeISO = endTime ? endTime.toISOString() : undefined;
     
     return {
       id: backendTicket.ticketCode || backendTicket.ticketId,
@@ -299,6 +227,7 @@ const MyTicketsPage: React.FC = () => {
       orderDate,
       ticketType: backendTicket.ticketTypeName,
       endDate,
+      endTime: endTimeISO, // ✅ FIXED: Lưu endTime để kiểm tra chính xác cả ngày và giờ
       hasReviewed: false,
       eventId: event.id,
     };
@@ -430,14 +359,23 @@ const MyTicketsPage: React.FC = () => {
     navigate("/events");
   };
 
-  // Check if event has ended
-  const isEventEnded = (endDate?: string): boolean => {
-    if (!endDate) return false;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const eventEndDate = new Date(endDate);
-    eventEndDate.setHours(0, 0, 0, 0);
-    return eventEndDate < today;
+  // Check if event has ended - so sánh cả ngày và giờ
+  const isEventEnded = (endTime?: string, endDate?: string): boolean => {
+    // Ưu tiên dùng endTime (ISO string) để so sánh chính xác cả ngày và giờ
+    if (endTime) {
+      const now = new Date();
+      const eventEndTime = new Date(endTime);
+      return eventEndTime < now; // So sánh cả ngày và giờ
+    }
+    // Fallback: nếu không có endTime, dùng endDate (chỉ so sánh ngày)
+    if (endDate) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const eventEndDate = new Date(endDate);
+      eventEndDate.setHours(0, 0, 0, 0);
+      return eventEndDate < today;
+    }
+    return false;
   };
 
   // Handle review click
@@ -518,7 +456,7 @@ const MyTicketsPage: React.FC = () => {
     // [CẬP NHẬT LOGIC]: Chỉ áp dụng filter thời gian khi ở tab "Thành công"
     // Tab "Tất cả" sẽ hiển thị hết (gộp chung)
     if (statusFilter === "success") {
-      const eventEnded = isEventEnded(ticket.endDate);
+      const eventEnded = isEventEnded(ticket.endTime, ticket.endDate);
       if (timeFilter === "upcoming" && eventEnded) return false;
       if (timeFilter === "finished" && !eventEnded) return false;
       
@@ -529,11 +467,11 @@ const MyTicketsPage: React.FC = () => {
   });
 
   // [LOGIC MỚI]: Sắp xếp vé
-  // Nếu đang ở tab "Tất cả": Vé sắp diễn ra (endDate >= now) lên đầu, Vé đã kết thúc xuống cuối
+  // Nếu đang ở tab "Tất cả": Vé sắp diễn ra (endTime >= now) lên đầu, Vé đã kết thúc xuống cuối
   const sortedTickets = [...filteredTickets].sort((a, b) => {
     if (statusFilter === 'all') {
-        const endedA = isEventEnded(a.endDate);
-        const endedB = isEventEnded(b.endDate);
+        const endedA = isEventEnded(a.endTime, a.endDate);
+        const endedB = isEventEnded(b.endTime, b.endDate);
         
         // Nếu cùng trạng thái (cùng sắp diễn ra hoặc cùng đã qua) -> giữ nguyên thứ tự hoặc sort theo ngày (tùy chọn)
         if (endedA === endedB) return 0;
@@ -741,7 +679,7 @@ const MyTicketsPage: React.FC = () => {
                   Chi tiết
                 </button>
                 {ticket.status !== "cancelled" && 
-                 (ticket.status === "processing" || !isEventEnded(ticket.endDate)) && (
+                 (ticket.status === "processing" || !isEventEnded(ticket.endTime, ticket.endDate)) && (
                   <button 
                     className="ticket-action-btn cancel"
                     onClick={() => handleCancelClick(ticket)}
@@ -751,7 +689,7 @@ const MyTicketsPage: React.FC = () => {
                   </button>
                 )}
                 {ticket.status === "success" && 
-                 isEventEnded(ticket.endDate) && 
+                 isEventEnded(ticket.endTime, ticket.endDate) && 
                  !ticket.hasReviewed && 
                  ticket.eventId && (
                   <button 
