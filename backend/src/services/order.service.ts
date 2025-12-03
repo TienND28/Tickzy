@@ -238,7 +238,19 @@ export const OrderService = {
       userId: new Types.ObjectId(userId),
       status: "PAID",
     })
-      .populate("eventId", "name description startTime endTime eventImage coverImage customVenue venue")
+      .populate({
+        path: "eventId",
+        select: "name description startTime endTime eventImage coverImage customVenue venue",
+        populate: {
+          path: "venue",
+          select: "name street mapUrl coordinates",
+          populate: [
+            { path: "province", select: "name" },
+            { path: "district", select: "name" },
+            { path: "ward", select: "name" }
+          ]
+        }
+      })
       .sort({ createdAt: -1 });
 
     const now = new Date();
@@ -515,8 +527,14 @@ export const OrderService = {
           });
         }
       } else if (filterType === "past") {
-        // Sự kiện đã kết thúc
-        if (endTime < now) {
+        // Sự kiện đã được đánh giá thành công
+        // Kiểm tra xem user đã đánh giá chưa
+        const existingFeedback = await FeedbackModel.findOne({
+          userId: userIdObj,
+          eventId: event._id,
+        });
+
+        if (existingFeedback) {
           filteredOrders.push({
             ...order.toObject(),
             eventStatus: "past",
@@ -547,6 +565,110 @@ export const OrderService = {
     const limit = options?.limit || 50;
     const skip = options?.skip || 0;
     const paginatedOrders = filteredOrders.slice(skip, skip + limit);
+
+    return {
+      orders: paginatedOrders,
+      total,
+    };
+  },
+
+  /**
+   * Lấy danh sách orders của user đã được đánh giá thành công
+   * @param userId - ID của user
+   * @param options - Pagination options
+   */
+  async getReviewedOrders(
+    userId: string,
+    options?: { limit?: number; skip?: number }
+  ): Promise<{ orders: any[]; total: number }> {
+    const userIdObj = new Types.ObjectId(userId);
+
+    // Base query: chỉ lấy orders PAID của user
+    const baseQuery: any = {
+      userId: userIdObj,
+      status: "PAID",
+    };
+
+    // Lấy tất cả feedback của user trước để tối ưu query
+    const userFeedbacks = await FeedbackModel.find({ userId: userIdObj });
+    
+    // Filter và map chỉ những feedback có eventId hợp lệ
+    const validFeedbacks = userFeedbacks.filter((fb) => fb.eventId != null);
+    
+    // Nếu không có feedback nào, trả về mảng rỗng
+    if (validFeedbacks.length === 0) {
+      return {
+        orders: [],
+        total: 0,
+      };
+    }
+
+    // Tạo Set để lưu eventIds đã được đánh giá (dạng string để so sánh)
+    const reviewedEventIdSet = new Set<string>();
+    const feedbackMap = new Map<string, typeof validFeedbacks[0]>();
+    
+    validFeedbacks.forEach((fb) => {
+      const eventId = fb.eventId;
+      let eventIdStr: string;
+      
+      if (eventId instanceof Types.ObjectId) {
+        eventIdStr = eventId.toString();
+      } else if (eventId && typeof eventId === 'object' && '_id' in eventId) {
+        eventIdStr = (eventId as any)._id.toString();
+      } else {
+        eventIdStr = String(eventId);
+      }
+      
+      reviewedEventIdSet.add(eventIdStr);
+      feedbackMap.set(eventIdStr, fb);
+    });
+
+    // Lấy tất cả orders PAID của user
+    const allOrders = await Order.find(baseQuery)
+      .populate("eventId", "name startTime endTime eventImage coverImage")
+      .sort({ createdAt: -1 });
+
+    let reviewedOrders: any[] = [];
+
+    // Filter orders có feedback
+    for (const order of allOrders) {
+      const orderEventId = order.eventId;
+      if (!orderEventId) continue;
+
+      // Lấy eventId từ order (có thể là ObjectId hoặc đã populate)
+      let eventIdStr: string;
+      if (orderEventId instanceof Types.ObjectId) {
+        eventIdStr = orderEventId.toString();
+      } else if (typeof orderEventId === 'object' && orderEventId !== null && '_id' in orderEventId) {
+        // Đã populate - eventId là object với _id
+        eventIdStr = (orderEventId as any)._id.toString();
+      } else {
+        continue;
+      }
+
+      // Kiểm tra xem eventId này có trong danh sách đã đánh giá không
+      if (reviewedEventIdSet.has(eventIdStr)) {
+        const feedback = feedbackMap.get(eventIdStr);
+        if (feedback) {
+          reviewedOrders.push({
+            ...order.toObject(),
+            eventStatus: "reviewed",
+            feedback: {
+              comment: feedback.comment,
+              tags: feedback.tags,
+              images: feedback.images,
+              createdAt: feedback.createdAt,
+            },
+          });
+        }
+      }
+    }
+
+    // Apply pagination
+    const total = reviewedOrders.length;
+    const limit = options?.limit || 50;
+    const skip = options?.skip || 0;
+    const paginatedOrders = reviewedOrders.slice(skip, skip + limit);
 
     return {
       orders: paginatedOrders,
