@@ -54,28 +54,17 @@ const Sidebar: React.FC = () => {
     return allMenuItems.filter(item => {
       // ✅ FIXED: Ẩn "Đánh giá sự kiện" và "Vé của tôi" cho Organizer
       if (item.hideForOrganizer && isOrganizer) {
-        console.log(`🚫 [Sidebar] Hiding "${item.label}" for Organizer role`);
         return false;
       }
       
-      // QUAN TRỌNG: Ẩn "Sự kiện của tôi" CHỈ cho User role
-      // Organizer PHẢI thấy "Sự kiện của tôi"
+      // QUAN TRỌNG: Ẩn "Sự kiện của tôi", "Tổng quan", "Phản hồi" CHỈ cho User role
+      // Organizer PHẢI thấy các mục này
       if (item.hideForUser) {
         if (isUser) return false;
         return true;
       }
       
-      // Hiển thị "Trang chủ" cho cả User và Organizer
-      if (item.showForUser) {
-        if (isUser || isOrganizer) {
-          console.log('✅ [Sidebar] Showing "Trang chủ" for User/Organizer role');
-          return true;
-        }
-        console.log('🚫 [Sidebar] Hiding "Trang chủ" for Admin');
-        return false;
-      }
-      
-      // Các menu items khác hiển thị cho tất cả
+      // Các menu items khác (bao gồm "Trang chủ", "Cài đặt tài khoản") hiển thị cho tất cả
       return true;
     });
   }, [isUser, isOrganizer, user]);
