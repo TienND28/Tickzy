@@ -193,6 +193,32 @@ export const EventService = {
   },
 
   async update(id: string, data: Partial<IEvent>) {
+    // 1. Check if event exists
+    const existingEvent = await Event.findById(id);
+    if (!existingEvent) {
+      throw new Error("Event not found");
+    }
+
+    // 2. Check approval status - only allow update if NOT approved
+    const approval = await EventApproval.findOne({ eventId: id });
+
+    if (approval) {
+      if (approval.status === "approved") {
+        throw new Error("Cannot update event after it has been approved by admin. Event is already published.");
+      }
+
+      if (approval.status === "rejected") {
+        console.log(`[EventService] Allowing update for rejected event ${id}`);
+      }
+
+      if (approval.status === "pending") {
+        console.log(`[EventService] Allowing update for pending event ${id}`);
+      }
+    } else {
+      console.log(`[EventService] Allowing update for draft event ${id} (no approval record)`);
+    }
+
+    // 3. Validate data
     if (data.startTime && data.endTime) {
       if (new Date(data.endTime) <= new Date(data.startTime)) {
         throw new Error("endTime must be after startTime");
@@ -210,6 +236,7 @@ export const EventService = {
       throw new Error("Either venue or customVenue must be provided");
     }
 
+    // 4. Update event
     return Event.findByIdAndUpdate(id, data, { new: true })
       .populate({
         path: "venue",
