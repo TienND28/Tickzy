@@ -504,9 +504,35 @@ export const OrderService = {
       status: "PAID",
     };
 
-    // Lấy tất cả orders PAID và populate event để filter
+    // Lấy tất cả feedback của user trước để tối ưu query (cho filterType "past" và "can-review")
+    let reviewedEventIds = new Set<string>();
+    if (filterType === "past" || filterType === "can-review") {
+      const userFeedbacks = await FeedbackModel.find({ userId: userIdObj });
+      userFeedbacks.forEach((fb) => {
+        if (fb.eventId) {
+          const eventIdStr = fb.eventId instanceof Types.ObjectId
+            ? fb.eventId.toString()
+            : String(fb.eventId);
+          reviewedEventIds.add(eventIdStr);
+        }
+      });
+    }
+
+    // Lấy tất cả orders PAID và populate event với venue để filter
     const allOrders = await Order.find(baseQuery)
-      .populate("eventId", "name startTime endTime eventImage coverImage")
+      .populate({
+        path: "eventId",
+        select: "name startTime endTime eventImage coverImage customVenue venue",
+        populate: {
+          path: "venue",
+          select: "name street mapUrl coordinates",
+          populate: [
+            { path: "province", select: "name" },
+            { path: "district", select: "name" },
+            { path: "ward", select: "name" }
+          ]
+        }
+      })
       .sort({ createdAt: -1 });
 
     let filteredOrders: any[] = [];
@@ -518,6 +544,10 @@ export const OrderService = {
       const startTime = new Date(event.startTime);
       const endTime = new Date(event.endTime);
 
+      // Lấy eventId để so sánh
+      const eventIdStr = event._id ? event._id.toString() : null;
+      if (!eventIdStr) continue;
+
       if (filterType === "upcoming") {
         // Sự kiện chưa bắt đầu
         if (startTime > now) {
@@ -528,13 +558,7 @@ export const OrderService = {
         }
       } else if (filterType === "past") {
         // Sự kiện đã được đánh giá thành công
-        // Kiểm tra xem user đã đánh giá chưa
-        const existingFeedback = await FeedbackModel.findOne({
-          userId: userIdObj,
-          eventId: event._id,
-        });
-
-        if (existingFeedback) {
+        if (reviewedEventIds.has(eventIdStr)) {
           filteredOrders.push({
             ...order.toObject(),
             eventStatus: "past",
@@ -542,20 +566,12 @@ export const OrderService = {
         }
       } else if (filterType === "can-review") {
         // Sự kiện đã kết thúc và chưa đánh giá
-        if (endTime < now) {
-          // Kiểm tra xem user đã đánh giá chưa
-          const existingFeedback = await FeedbackModel.findOne({
-            userId: userIdObj,
-            eventId: event._id,
+        if (endTime < now && !reviewedEventIds.has(eventIdStr)) {
+          filteredOrders.push({
+            ...order.toObject(),
+            eventStatus: "past",
+            canReview: true,
           });
-
-          if (!existingFeedback) {
-            filteredOrders.push({
-              ...order.toObject(),
-              eventStatus: "past",
-              canReview: true,
-            });
-          }
         }
       }
     }
