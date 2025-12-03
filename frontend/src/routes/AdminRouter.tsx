@@ -13,6 +13,7 @@ import MessagesPage from '../features/admin/messaging/MessagesPage';
 import AdminFeedback from '../features/admin/feedback/AdminFeedback';
 import AdminFeedbackEventDetail from '../features/admin/feedback/AdminFeedbackEventDetail';
 import AdminFeedbackOverview from '../features/admin/feedback/AdminFeedbackOverview';
+import RevenueManagement from '../features/admin/revenueManagement/RevenueManagement';
 
 const AdminRouter: React.FC = () => {
   return (
@@ -29,6 +30,7 @@ const AdminRouter: React.FC = () => {
         <Route path="feedback" element={<AdminFeedbackOverview />} />
         <Route path="feedback/reviews" element={<AdminFeedback />} />
         <Route path="feedback/:eventId" element={<AdminFeedbackEventDetail />} />
+        <Route path="revenue" element={<RevenueManagement />} />
         <Route path="settings" element={<AdminSettings />} />
         <Route path="activity-logs" element={<ActivityLogManager />} />
         <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />

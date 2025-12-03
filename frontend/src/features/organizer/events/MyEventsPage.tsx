@@ -6,6 +6,7 @@ import EventCalendar from "./components/EventCalendar";
 import CreateEventForm from "../../event/CreateEventForm";
 import { getOrganizerEvents, Event as ApiEvent } from "../../../services/eventService";
 import orderService from "../../../services/orderService";
+import { organizerWithdrawalApi } from "../../../services/organizerWithdrawalService";
 import "./MyEventsPage.scss";
 
 // Type assertion for React 19 compatibility
@@ -170,6 +171,8 @@ const MyEventsPage: React.FC = () => {
     eventId: null,
     isDraft: false,
   });
+  const [withdrawalLoading, setWithdrawalLoading] = useState<{ [eventId: string]: boolean }>({});
+  const [withdrawalStatus, setWithdrawalStatus] = useState<{ [eventId: string]: 'pending' | 'settled' | null }>({});
 
   // Load events from localStorage on mount
   const loadEventsFromStorage = (): Event[] => {
@@ -655,6 +658,15 @@ const MyEventsPage: React.FC = () => {
         try {
           const apiEvents = await getOrganizerEvents();
           
+          // Lấy số lượng attendees cho tất cả events
+          const eventIds = apiEvents.map((apiEvent: any) => {
+            const event = apiEvent.event || apiEvent;
+            return event._id || event.id;
+          }).filter((id: string) => id) as string[];
+          
+          // Gọi API để lấy số lượng attendees cho tất cả events cùng lúc
+          const attendeesMap = await orderService.getAttendeesCountByEventIds(eventIds);
+          
           // Map API events to MyEventsPage format (same logic as above)
           const mappedEvents: Event[] = apiEvents.map((apiEvent: any) => {
             const event = apiEvent.event || apiEvent;
@@ -715,8 +727,11 @@ const MyEventsPage: React.FC = () => {
               ? event.ticketTypes[0].price || 0
               : 0;
             
+            const eventId = event._id || event.id || '';
+            const attendeesCount = attendeesMap.get(eventId) || 0;
+            
             return {
-              id: event._id || event.id || '',
+              id: eventId,
               title: event.name || '',
               date,
               time,
@@ -726,7 +741,7 @@ const MyEventsPage: React.FC = () => {
               category,
               description: event.description || '',
               price,
-              attendees: 0,
+              attendees: attendeesCount, // ✅ Lấy từ orders API
               updatedAt: event.updatedAt || event.createdAt || new Date().toISOString(),
               startTime: event.startTime ? new Date(event.startTime).toISOString() : undefined,
               endTime: event.endTime ? new Date(event.endTime).toISOString() : undefined,
@@ -958,11 +973,24 @@ const MyEventsPage: React.FC = () => {
     navigate("/dashboard/events/create");
   };
 
-  const handleViewEvent = (eventId: string) => {
+  const handleViewEvent = async (eventId: string) => {
     const event = mockEvents.find(e => e.id === eventId);
     if (event) {
-      setSelectedEvent(event);
-      setShowDetailsModal(true);
+      // Reload số người tham gia từ API để đảm bảo dữ liệu mới nhất
+      try {
+        const attendeesCount = await orderService.getAttendeesCountByEventId(eventId);
+        const updatedEvent = { ...event, attendees: attendeesCount };
+        setSelectedEvent(updatedEvent);
+        setShowDetailsModal(true);
+        
+        // Cập nhật lại trong mockEvents để đồng bộ
+        setMockEvents(prev => prev.map(e => e.id === eventId ? updatedEvent : e));
+      } catch (error) {
+        console.error('Error loading attendees count:', error);
+        // Nếu lỗi, vẫn hiển thị modal với dữ liệu cũ
+        setSelectedEvent(event);
+        setShowDetailsModal(true);
+      }
     }
   };
 
@@ -982,6 +1010,46 @@ const MyEventsPage: React.FC = () => {
       });
     } else {
       navigate(`/dashboard/events/${eventId}/manage`);
+    }
+  };
+
+  // Handler để gửi yêu cầu rút tiền
+  const handleRequestWithdrawal = async (eventId: string, eventName: string) => {
+    try {
+      setWithdrawalLoading(prev => ({ ...prev, [eventId]: true }));
+
+      // Kiểm tra trạng thái settlement
+      const settlementStatus = await organizerWithdrawalApi.checkSettlementStatus(eventId);
+      
+      if (settlementStatus.isSettled) {
+        alert('Sự kiện này đã được phân chia doanh thu rồi.');
+        setWithdrawalLoading(prev => ({ ...prev, [eventId]: false }));
+        setWithdrawalStatus(prev => ({ ...prev, [eventId]: 'settled' }));
+        return;
+      }
+
+      if (settlementStatus.organizerShare <= 0) {
+        alert('Sự kiện này chưa có doanh thu để rút tiền.');
+        setWithdrawalLoading(prev => ({ ...prev, [eventId]: false }));
+        return;
+      }
+
+      // Gửi yêu cầu rút tiền
+      const result = await organizerWithdrawalApi.requestWithdrawal(
+        eventId,
+        eventName,
+        settlementStatus.organizerShare
+      );
+
+      if (result.success) {
+        alert(result.message);
+        setWithdrawalStatus(prev => ({ ...prev, [eventId]: 'pending' }));
+      }
+    } catch (error: any) {
+      console.error('Error requesting withdrawal:', error);
+      alert(error.message || 'Không thể gửi yêu cầu rút tiền. Vui lòng thử lại.');
+    } finally {
+      setWithdrawalLoading(prev => ({ ...prev, [eventId]: false }));
     }
   };
 
@@ -1139,6 +1207,15 @@ const MyEventsPage: React.FC = () => {
                   console.log('🔄 [MyEventsPage] Reloading events for "ended" tab...');
                   const apiEvents = await getOrganizerEvents();
                   
+                  // Lấy số lượng attendees cho tất cả events
+                  const eventIds = apiEvents.map((apiEvent: any) => {
+                    const event = apiEvent.event || apiEvent;
+                    return event._id || event.id;
+                  }).filter((id: string) => id) as string[];
+                  
+                  // Gọi API để lấy số lượng attendees cho tất cả events cùng lúc
+                  const attendeesMap = await orderService.getAttendeesCountByEventIds(eventIds);
+                  
                   const mappedEvents: Event[] = apiEvents.map((apiEvent: any) => {
                     const event = apiEvent.event || apiEvent;
                     const approval = apiEvent.approval;
@@ -1191,8 +1268,11 @@ const MyEventsPage: React.FC = () => {
                       ? event.ticketTypes[0].price || 0
                       : 0;
                     
+                    const eventId = event._id || event.id || '';
+                    const attendeesCount = attendeesMap.get(eventId) || 0;
+                    
                     return {
-                      id: event._id || event.id || '',
+                      id: eventId,
                       title: event.name || '',
                       date,
                       time,
@@ -1202,7 +1282,7 @@ const MyEventsPage: React.FC = () => {
                       category,
                       description: event.description || '',
                       price,
-                      attendees: 0,
+                      attendees: attendeesCount, // ✅ Lấy từ orders API
                       updatedAt: event.updatedAt || event.createdAt || new Date().toISOString(),
                       startTime: event.startTime ? new Date(event.startTime).toISOString() : undefined,
                       endTime: event.endTime ? new Date(event.endTime).toISOString() : undefined,
@@ -1388,9 +1468,38 @@ const MyEventsPage: React.FC = () => {
                 )}
                 {(event.status === "ended" || event.status === "past") && (
                   <>
-                    <button className="event-action-btn manage" onClick={() => handleManageEvent(event.id)}>
-                      <Settings size={16} />
-                      Quản lý
+                    <button 
+                      className="event-action-btn withdrawal" 
+                      onClick={() => handleRequestWithdrawal(event.id, event.title)}
+                      disabled={withdrawalLoading[event.id] || withdrawalStatus[event.id] === 'settled'}
+                      style={{
+                        backgroundColor: withdrawalStatus[event.id] === 'settled' ? '#10b981' : '#f59e0b',
+                        color: '#fff',
+                        cursor: withdrawalLoading[event.id] || withdrawalStatus[event.id] === 'settled' ? 'not-allowed' : 'pointer',
+                        opacity: withdrawalLoading[event.id] ? 0.7 : 1,
+                      }}
+                    >
+                      {withdrawalLoading[event.id] ? (
+                        <>
+                          <Settings size={16} className="spinning" />
+                          Đang gửi...
+                        </>
+                      ) : withdrawalStatus[event.id] === 'settled' ? (
+                        <>
+                          <Settings size={16} />
+                          Đã rút tiền
+                        </>
+                      ) : withdrawalStatus[event.id] === 'pending' ? (
+                        <>
+                          <Settings size={16} />
+                          Đã gửi yêu cầu
+                        </>
+                      ) : (
+                        <>
+                          <Settings size={16} />
+                          Yêu cầu rút tiền
+                        </>
+                      )}
                     </button>
                     <button className="event-action-btn view" onClick={() => handleViewEvent(event.id)}>
                       <Eye size={16} />

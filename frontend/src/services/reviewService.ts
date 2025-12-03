@@ -67,30 +67,100 @@ const MOCK_EVENTS: Record<string, EventData> = {
 
 /**
  * Get event by ID
- * In production, this should call: GET /api/events/:id
+ * ✅ FIXED: Luôn ưu tiên gọi API thật, chỉ fallback về mock nếu API thất bại và eventId là mock ID
  */
 export const getEventById = async (eventId: string): Promise<EventData> => {
-  // Check if we're using mock data
-  const USE_MOCK = process.env.REACT_APP_USE_MOCK_API === 'true' || !process.env.REACT_APP_API_URL;
+  // Kiểm tra xem eventId có phải là MongoDB ObjectId không (24 ký tự hex)
+  const isMongoObjectId = /^[0-9a-fA-F]{24}$/.test(eventId);
+  // Kiểm tra xem eventId có phải là mock ID không
+  const isMockId = eventId in MOCK_EVENTS;
 
-  if (USE_MOCK) {
-    // Simulate API delay
-    await new Promise((resolve) => setTimeout(resolve, 500));
-
-    const event = MOCK_EVENTS[eventId];
-    if (!event) {
-      throw new Error('Event not found');
-    }
-    return event;
-  }
-
+  // Luôn thử gọi API thật trước (đặc biệt với MongoDB ObjectId)
   try {
     const response = await axiosClient.get(`/api/events/${eventId}`);
     const data = response.data as any;
-    return data.data || data.event || data;
+    const backendEvent = data.data || data.event || data;
+    
+    // Map backend event format sang EventData format
+    if (backendEvent) {
+      // Format date từ startTime
+      let eventDate = '';
+      if (backendEvent.startTime) {
+        const startDate = new Date(backendEvent.startTime);
+        eventDate = startDate.toISOString().split('T')[0]; // YYYY-MM-DD
+      }
+      
+      // Format venue
+      let venue = 'Chưa có địa điểm';
+      if (backendEvent.venue && typeof backendEvent.venue === 'object' && backendEvent.venue.name) {
+        venue = backendEvent.venue.name;
+      } else if (backendEvent.customVenue) {
+        const parts: string[] = [];
+        if (backendEvent.customVenue.street) parts.push(backendEvent.customVenue.street);
+        if (backendEvent.customVenue.ward) {
+          const ward = typeof backendEvent.customVenue.ward === 'object' 
+            ? backendEvent.customVenue.ward.name 
+            : backendEvent.customVenue.ward;
+          if (ward) parts.push(ward);
+        }
+        if (backendEvent.customVenue.district) {
+          const district = typeof backendEvent.customVenue.district === 'object' 
+            ? backendEvent.customVenue.district.name 
+            : backendEvent.customVenue.district;
+          if (district) parts.push(district);
+        }
+        if (backendEvent.customVenue.province) {
+          const province = typeof backendEvent.customVenue.province === 'object' 
+            ? backendEvent.customVenue.province.name 
+            : backendEvent.customVenue.province;
+          if (province) parts.push(province);
+        }
+        if (parts.length > 0) {
+          venue = parts.join(', ');
+        }
+      } else if (typeof backendEvent.venue === 'string') {
+        venue = backendEvent.venue;
+      }
+      
+      // Format organizer
+      let organizerName = 'Organizer';
+      let organizerLogo = '';
+      if (backendEvent.organizerId && typeof backendEvent.organizerId === 'object') {
+        organizerName = backendEvent.organizerId.name || 'Organizer';
+        organizerLogo = backendEvent.organizerId.avatar || '';
+      }
+      
+      return {
+        id: backendEvent._id?.toString() || backendEvent.id || eventId,
+        title: backendEvent.name || 'Sự kiện',
+        date: eventDate,
+        venue: venue,
+        cover: backendEvent.coverImage || backendEvent.eventImage || '',
+        organizer: {
+          name: organizerName,
+          logo: organizerLogo,
+        },
+      };
+    }
+    
+    throw new Error('Event data format invalid');
   } catch (error: any) {
-    console.error('Error fetching event:', error);
-    throw new Error(error.response?.data?.message || 'Failed to fetch event');
+    console.error('Error fetching event from API:', error);
+    
+    // Nếu eventId là MongoDB ObjectId, không dùng mock (vì mock không có ObjectId)
+    if (isMongoObjectId) {
+      throw new Error(error.response?.data?.message || 'Event not found');
+    }
+    
+    // Nếu eventId là mock ID và API thất bại, fallback về mock
+    if (isMockId) {
+      console.warn('API failed, using mock data for:', eventId);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      return MOCK_EVENTS[eventId];
+    }
+    
+    // Nếu không phải mock ID và không phải ObjectId, throw error
+    throw new Error(error.response?.data?.message || 'Event not found');
   }
 };
 

@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { Ticket as TicketIcon, Calendar, Clock, MapPin, CheckCircle2, Loader2, Star, Eye, XCircle } from "lucide-react";
 import { TicketDetailModals } from "./TicketDetailPage";
 import orderService, { BackendTicket } from "../../../services/orderService";
+import { getEventById } from "../../../services/eventService";
 import "./MyTicketsPage.scss";
 
 // Try to import QRCode from react-qrcode-logo
@@ -20,14 +21,18 @@ interface Ticket {
   id: string;
   eventName: string;
   eventDate: string;
-  eventTime: string;
+  eventTime: string; // Giờ bắt đầu sự kiện (HH:mm)
+  eventEndTime?: string; // ✅ FIXED: Giờ kết thúc sự kiện (HH:mm)
+  eventStartDateTime?: string; // ✅ FIXED: Ngày giờ bắt đầu đầy đủ (dd/MM/yyyy HH:mm)
+  eventEndDateTime?: string; // ✅ FIXED: Ngày giờ kết thúc đầy đủ (dd/MM/yyyy HH:mm)
   location: string;
   quantity: number;
   totalPrice: number;
   status: "processing" | "success" | "cancelled";
   orderDate: string;
   ticketType: string;
-  endDate?: string; // Ngày kết thúc sự kiện
+  endDate?: string; // Ngày kết thúc sự kiện (YYYY-MM-DD) - giữ lại cho filter
+  endTime?: string; // Thời gian kết thúc sự kiện (ISO string) - để kiểm tra chính xác
   hasReviewed?: boolean; // Đã đánh giá chưa
   eventId?: string; // ID của sự kiện để điều hướng đến trang đánh giá
   orderId?: string; // ID của order để có thể cancel sau này
@@ -69,84 +74,6 @@ const MyTicketsPage: React.FC = () => {
     return [];
   };
 
-  // Mock data mặc định
-  const defaultMockTickets: Ticket[] = [
-    {
-      id: "TK001",
-      eventName: "Lễ hội âm nhạc Hà Nội 2025",
-      eventDate: "15/03/2025",
-      eventTime: "19:00",
-      location: "Nhà hát lớn Hà Nội",
-      quantity: 2,
-      totalPrice: 800000,
-      status: "success",
-      orderDate: "10/02/2025",
-      ticketType: "VIP",
-      endDate: "2025-03-15",
-      hasReviewed: false,
-      eventId: "EVT123",
-    },
-    {
-      id: "TK002",
-      eventName: "Workshop Marketing Digital",
-      eventDate: "22/02/2025",
-      eventTime: "14:00",
-      location: "Trung tâm Hội nghị Quốc gia",
-      quantity: 1,
-      totalPrice: 500000,
-      status: "success",
-      orderDate: "12/02/2025",
-      ticketType: "Standard",
-      endDate: "2025-02-22",
-      hasReviewed: true,
-      eventId: "EVT456",
-    },
-    {
-      id: "TK003",
-      eventName: "Cuộc thi Startup Innovation",
-      eventDate: "05/04/2025",
-      eventTime: "09:00",
-      location: "Khu công nghệ cao Hòa Lạc",
-      quantity: 3,
-      totalPrice: 1200000,
-      status: "processing",
-      orderDate: "15/02/2025",
-      ticketType: "Premium",
-      endDate: "2025-04-05", 
-      hasReviewed: false,
-      eventId: "EVT789", 
-    },
-    {
-      id: "TK004",
-      eventName: "Concert Pop Music Festival 2025",
-      eventDate: "20/12/2025",
-      eventTime: "18:00",
-      location: "Sân vận động Quốc gia Mỹ Đình",
-      quantity: 2,
-      totalPrice: 1500000,
-      status: "success",
-      orderDate: "01/03/2025",
-      ticketType: "VIP",
-      endDate: "2025-12-20", 
-      hasReviewed: false, 
-      eventId: "EVT999", 
-    },
-    {
-      id: "TK005",
-      eventName: "Tech Conference 2025",
-      eventDate: "25/06/2025",
-      eventTime: "09:00",
-      location: "Trung tâm Hội nghị Quốc tế",
-      quantity: 1,
-      totalPrice: 2000000,
-      status: "success",
-      orderDate: "15/03/2025",
-      ticketType: "Premium",
-      endDate: "2025-06-25", 
-      hasReviewed: false,
-      eventId: "EVT888", 
-    },
-  ];
 
   // ✅ FIXED: Map backend order format to frontend ticket format
   // QUAN TRỌNG: Phải map status đúng từ backend order status
@@ -180,6 +107,21 @@ const MyTicketsPage: React.FC = () => {
       ? startTime.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
       : "00:00";
     
+    // ✅ FIXED: Format end time
+    const eventEndTime = endTime 
+      ? endTime.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
+      : undefined;
+    
+    // ✅ FIXED: Format start date time đầy đủ (dd/MM/yyyy HH:mm)
+    const eventStartDateTime = startTime 
+      ? `${startTime.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })} ${startTime.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}`
+      : undefined;
+    
+    // ✅ FIXED: Format end date time đầy đủ (dd/MM/yyyy HH:mm)
+    const eventEndDateTime = endTime 
+      ? `${endTime.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })} ${endTime.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}`
+      : undefined;
+    
     // Format location
     let location = "Chưa có địa điểm";
     if (event.customVenue) {
@@ -212,7 +154,11 @@ const MyTicketsPage: React.FC = () => {
       orderId: order._id || order.id,
       orderStatus: order.status,
       frontendStatus: frontendStatus,
-      eventName: event.name
+      eventName: event.name,
+      eventStartTime: event.startTime,
+      eventEndTime: event.endTime,
+      formattedEventTime: eventTime,
+      formattedEventEndTime: eventEndTime
     });
     
     // Format order date
@@ -220,8 +166,10 @@ const MyTicketsPage: React.FC = () => {
       ? new Date(order.createdAt).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })
       : new Date().toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
     
-    // Format endDate for filter
+    // Format endDate for filter (YYYY-MM-DD)
     const endDate = endTime ? endTime.toISOString().split("T")[0] : undefined;
+    // Lưu endTime (ISO string) để kiểm tra chính xác cả ngày và giờ
+    const endTimeISO = endTime ? endTime.toISOString() : undefined;
     
     // Tạo ticketCode nếu chưa có
     const orderId = order._id?.toString() || order.id;
@@ -232,6 +180,9 @@ const MyTicketsPage: React.FC = () => {
       eventName: event.name || "Sự kiện",
       eventDate,
       eventTime,
+      eventEndTime, // ✅ FIXED: Thêm giờ kết thúc
+      eventStartDateTime, // ✅ FIXED: Thêm ngày giờ bắt đầu đầy đủ
+      eventEndDateTime, // ✅ FIXED: Thêm ngày giờ kết thúc đầy đủ
       location,
       quantity: order.quantity,
       totalPrice: order.totalAmount,
@@ -239,6 +190,7 @@ const MyTicketsPage: React.FC = () => {
       orderDate,
       ticketType: order.ticketTypeName,
       endDate,
+      endTime: endTimeISO, // ✅ FIXED: Lưu endTime để kiểm tra chính xác cả ngày và giờ
       hasReviewed: false,
       eventId: event._id?.toString() || event.id || orderId,
       orderId: order._id?.toString() || order.id, // ✅ FIXED: Lưu orderId để có thể cancel sau này
@@ -260,6 +212,21 @@ const MyTicketsPage: React.FC = () => {
     const eventTime = startTime 
       ? startTime.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
       : "00:00";
+    
+    // ✅ FIXED: Format end time
+    const eventEndTime = endTime 
+      ? endTime.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
+      : undefined;
+    
+    // ✅ FIXED: Format start date time đầy đủ (dd/MM/yyyy HH:mm)
+    const eventStartDateTime = startTime 
+      ? `${startTime.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })} ${startTime.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}`
+      : undefined;
+    
+    // ✅ FIXED: Format end date time đầy đủ (dd/MM/yyyy HH:mm)
+    const eventEndDateTime = endTime 
+      ? `${endTime.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })} ${endTime.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}`
+      : undefined;
     
     // Format location
     let location = "Chưa có địa điểm";
@@ -284,14 +251,19 @@ const MyTicketsPage: React.FC = () => {
       ? new Date(backendTicket.purchasedAt).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })
       : new Date().toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
     
-    // Format endDate for filter
+    // Format endDate for filter (YYYY-MM-DD)
     const endDate = endTime ? endTime.toISOString().split("T")[0] : undefined;
+    // Lưu endTime (ISO string) để kiểm tra chính xác cả ngày và giờ
+    const endTimeISO = endTime ? endTime.toISOString() : undefined;
     
     return {
       id: backendTicket.ticketCode || backendTicket.ticketId,
       eventName: event.name || "Sự kiện",
       eventDate,
       eventTime,
+      eventEndTime, // ✅ FIXED: Thêm giờ kết thúc
+      eventStartDateTime, // ✅ FIXED: Thêm ngày giờ bắt đầu đầy đủ
+      eventEndDateTime, // ✅ FIXED: Thêm ngày giờ kết thúc đầy đủ
       location,
       quantity: backendTicket.quantity,
       totalPrice: backendTicket.totalAmount,
@@ -299,6 +271,7 @@ const MyTicketsPage: React.FC = () => {
       orderDate,
       ticketType: backendTicket.ticketTypeName,
       endDate,
+      endTime: endTimeISO, // ✅ FIXED: Lưu endTime để kiểm tra chính xác cả ngày và giờ
       hasReviewed: false,
       eventId: event.id,
     };
@@ -326,21 +299,19 @@ const MyTicketsPage: React.FC = () => {
         });
         
         if (allOrders && allOrders.length > 0) {
-          // ✅ FIXED: Map orders thành tickets, mỗi order tạo 1 ticket (hoặc nhiều tickets nếu quantity > 1)
+          // ✅ FIXED: Map orders thành tickets - mỗi order chỉ tạo 1 ticket với quantity đúng
+          // Khi bấm "Chi tiết" sẽ hiển thị đầy đủ các vé riêng biệt
           const mappedTickets: Ticket[] = [];
           
           for (const order of allOrders) {
-            // Map order thành ticket(s)
+            // Map order thành 1 ticket duy nhất (không tạo nhiều tickets)
             const ticket = mapBackendOrderToFrontendTicket(order);
             if (ticket) {
-              // Nếu quantity > 1, tạo nhiều tickets với cùng thông tin
-              for (let i = 1; i <= order.quantity; i++) {
-                mappedTickets.push({
-                  ...ticket,
-                  id: order.quantity > 1 ? `${ticket.id}-${i}` : ticket.id,
-                  orderId: order._id?.toString() || order.id, // ✅ FIXED: Đảm bảo mỗi ticket có orderId
-                });
-              }
+              // Mỗi order chỉ tạo 1 ticket, quantity sẽ được hiển thị trong ticket
+              mappedTickets.push({
+                ...ticket,
+                orderId: order._id?.toString() || order.id, // ✅ FIXED: Lưu orderId để có thể lấy chi tiết sau
+              });
             } else {
               console.warn('[MyTicketsPage] Skipped order (missing event data):', order._id || order.id);
             }
@@ -360,7 +331,80 @@ const MyTicketsPage: React.FC = () => {
             new Map(mappedTickets.map(t => [t.id, t])).values()
           );
           
-          setTickets(uniqueTickets);
+          // ✅ FIXED: Fetch chi tiết event đầy đủ cho mỗi ticket để lấy venue và organizer đầy đủ
+          const ticketsWithFullDetails = await Promise.all(
+            uniqueTickets.map(async (ticket) => {
+              if (!ticket.eventId) return ticket;
+              
+              try {
+                // Gọi API để lấy chi tiết event đầy đủ (có venue populate đầy đủ, organizer info)
+                const fullEvent = await getEventById(ticket.eventId) as any;
+                
+                // Format venue đầy đủ từ fullEvent
+                let location = "Chưa có địa điểm";
+                
+                if (fullEvent.customVenue) {
+                  const parts: string[] = [];
+                  if (fullEvent.customVenue.street) parts.push(fullEvent.customVenue.street);
+                  if (fullEvent.customVenue.ward) {
+                    const ward = typeof fullEvent.customVenue.ward === 'object' 
+                      ? fullEvent.customVenue.ward.name 
+                      : fullEvent.customVenue.ward;
+                    if (ward) parts.push(ward);
+                  }
+                  if (fullEvent.customVenue.district) {
+                    const district = typeof fullEvent.customVenue.district === 'object' 
+                      ? fullEvent.customVenue.district.name 
+                      : fullEvent.customVenue.district;
+                    if (district) parts.push(district);
+                  }
+                  if (fullEvent.customVenue.province) {
+                    const province = typeof fullEvent.customVenue.province === 'object' 
+                      ? fullEvent.customVenue.province.name 
+                      : fullEvent.customVenue.province;
+                    if (province) parts.push(province);
+                  }
+                  if (parts.length > 0) {
+                    location = parts.join(', ');
+                  }
+                } else if (fullEvent.venue && typeof fullEvent.venue === 'object') {
+                  // Venue đã được populate với province, district, ward
+                  const venueParts: string[] = [];
+                  if (fullEvent.venue.name) venueParts.push(fullEvent.venue.name);
+                  if (fullEvent.venue.street) venueParts.push(fullEvent.venue.street);
+                  if (fullEvent.venue.ward && typeof fullEvent.venue.ward === 'object' && fullEvent.venue.ward.name) {
+                    venueParts.push(fullEvent.venue.ward.name);
+                  }
+                  if (fullEvent.venue.district && typeof fullEvent.venue.district === 'object' && fullEvent.venue.district.name) {
+                    venueParts.push(fullEvent.venue.district.name);
+                  }
+                  if (fullEvent.venue.province && typeof fullEvent.venue.province === 'object' && fullEvent.venue.province.name) {
+                    venueParts.push(fullEvent.venue.province.name);
+                  }
+                  if (venueParts.length > 0) {
+                    location = venueParts.join(', ');
+                  } else if (fullEvent.venue.name) {
+                    location = fullEvent.venue.name;
+                  }
+                } else if (typeof fullEvent.venue === 'string') {
+                  location = fullEvent.venue;
+                }
+                
+                // Cập nhật ticket với thông tin đầy đủ
+                return {
+                  ...ticket,
+                  location: location, // Cập nhật location đầy đủ
+                  // Có thể cập nhật thêm các thông tin khác nếu cần
+                };
+              } catch (err) {
+                console.error(`[MyTicketsPage] Error fetching full event details for ${ticket.eventId}:`, err);
+                // Nếu lỗi, giữ nguyên ticket với location từ dữ liệu cơ bản
+                return ticket;
+              }
+            })
+          );
+          
+          setTickets(ticketsWithFullDetails);
         } else {
           console.log('[MyTicketsPage] No orders from API');
           // ✅ FIXED: Không dùng localStorage fallback để tránh conflict với API data
@@ -430,14 +474,23 @@ const MyTicketsPage: React.FC = () => {
     navigate("/events");
   };
 
-  // Check if event has ended
-  const isEventEnded = (endDate?: string): boolean => {
-    if (!endDate) return false;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const eventEndDate = new Date(endDate);
-    eventEndDate.setHours(0, 0, 0, 0);
-    return eventEndDate < today;
+  // Check if event has ended - so sánh cả ngày và giờ
+  const isEventEnded = (endTime?: string, endDate?: string): boolean => {
+    // Ưu tiên dùng endTime (ISO string) để so sánh chính xác cả ngày và giờ
+    if (endTime) {
+      const now = new Date();
+      const eventEndTime = new Date(endTime);
+      return eventEndTime < now; // So sánh cả ngày và giờ
+    }
+    // Fallback: nếu không có endTime, dùng endDate (chỉ so sánh ngày)
+    if (endDate) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const eventEndDate = new Date(endDate);
+      eventEndDate.setHours(0, 0, 0, 0);
+      return eventEndDate < today;
+    }
+    return false;
   };
 
   // Handle review click
@@ -456,6 +509,27 @@ const MyTicketsPage: React.FC = () => {
     setShowDetailModal(false);
     setSelectedTicket(null);
   };
+
+  // ✅ FIXED: Disable body scroll when modal is open
+  useEffect(() => {
+    if (showDetailModal || showCancelModal) {
+      // Save current scroll position
+      const scrollY = window.scrollY;
+      document.body.style.position = 'fixed';
+      document.body.style.top = `-${scrollY}px`;
+      document.body.style.width = '100%';
+      document.body.style.overflow = 'hidden';
+      
+      return () => {
+        // Restore scroll position when modal closes
+        document.body.style.position = '';
+        document.body.style.top = '';
+        document.body.style.width = '';
+        document.body.style.overflow = '';
+        window.scrollTo(0, scrollY);
+      };
+    }
+  }, [showDetailModal, showCancelModal]);
 
   // Handle cancel click
   const handleCancelClick = (ticket: Ticket) => {
@@ -518,7 +592,7 @@ const MyTicketsPage: React.FC = () => {
     // [CẬP NHẬT LOGIC]: Chỉ áp dụng filter thời gian khi ở tab "Thành công"
     // Tab "Tất cả" sẽ hiển thị hết (gộp chung)
     if (statusFilter === "success") {
-      const eventEnded = isEventEnded(ticket.endDate);
+      const eventEnded = isEventEnded(ticket.endTime, ticket.endDate);
       if (timeFilter === "upcoming" && eventEnded) return false;
       if (timeFilter === "finished" && !eventEnded) return false;
       
@@ -529,11 +603,11 @@ const MyTicketsPage: React.FC = () => {
   });
 
   // [LOGIC MỚI]: Sắp xếp vé
-  // Nếu đang ở tab "Tất cả": Vé sắp diễn ra (endDate >= now) lên đầu, Vé đã kết thúc xuống cuối
+  // Nếu đang ở tab "Tất cả": Vé sắp diễn ra (endTime >= now) lên đầu, Vé đã kết thúc xuống cuối
   const sortedTickets = [...filteredTickets].sort((a, b) => {
     if (statusFilter === 'all') {
-        const endedA = isEventEnded(a.endDate);
-        const endedB = isEventEnded(b.endDate);
+        const endedA = isEventEnded(a.endTime, a.endDate);
+        const endedB = isEventEnded(b.endTime, b.endDate);
         
         // Nếu cùng trạng thái (cùng sắp diễn ra hoặc cùng đã qua) -> giữ nguyên thứ tự hoặc sort theo ngày (tùy chọn)
         if (endedA === endedB) return 0;
@@ -629,17 +703,66 @@ const MyTicketsPage: React.FC = () => {
                     <div className="ticket-content">
                       <h3 className="event-name-small">{ticket.eventName.toUpperCase()}</h3>
                       <div className="ticket-details-grid">
+                        {/* ✅ FIXED: Hiển thị ngày giờ bắt đầu với format "Ngày diễn ra: ... - Giờ: ..." */}
                         <div className="ticket-detail-item">
                           <div className="detail-icon-wrapper">
                             <Calendar size={16} className="detail-icon" />
                           </div>
-                          <span className="detail-value">{ticket.eventDate}</span>
+                          <span className="detail-value">
+                            {(() => {
+                              let startDate = ticket.eventDate;
+                              let startTime = ticket.eventTime;
+                              
+                              // Parse từ eventStartDateTime nếu có
+                              if (ticket.eventStartDateTime) {
+                                const parts = ticket.eventStartDateTime.split(' ');
+                                if (parts.length >= 2) {
+                                  startDate = parts[0];
+                                  startTime = parts[1];
+                                }
+                              }
+                              
+                              return `Ngày diễn ra: ${startDate} - Giờ: ${startTime}`;
+                            })()}
+                          </span>
                         </div>
+                        {/* ✅ FIXED: Hiển thị ngày giờ kết thúc với format "Ngày kết thúc: ... - Giờ: ..." */}
                         <div className="ticket-detail-item">
                           <div className="detail-icon-wrapper">
                             <Clock size={16} className="detail-icon" />
                           </div>
-                          <span className="detail-value">{ticket.eventTime}</span>
+                          <span className="detail-value">
+                            {(() => {
+                              let endDate = ticket.eventDate;
+                              let endTime = "Chưa có";
+                              
+                              // Ưu tiên eventEndDateTime
+                              if (ticket.eventEndDateTime) {
+                                const parts = ticket.eventEndDateTime.split(' ');
+                                if (parts.length >= 2) {
+                                  endDate = parts[0];
+                                  endTime = parts[1];
+                                }
+                              } else if (ticket.eventEndTime) {
+                                // Dùng eventDate và eventEndTime
+                                endTime = ticket.eventEndTime;
+                              } else if (ticket.endTime) {
+                                // Parse từ endTime (ISO string)
+                                try {
+                                  const endTimeDate = new Date(ticket.endTime);
+                                  endDate = endTimeDate.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+                                  endTime = endTimeDate.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+                                } catch (e) {
+                                  console.error('[MyTicketsPage] Error parsing endTime:', e);
+                                  return "Ngày kết thúc: Chưa có thông tin - Giờ: Chưa có";
+                                }
+                              } else {
+                                return "Ngày kết thúc: Chưa có thông tin - Giờ: Chưa có";
+                              }
+                              
+                              return `Ngày kết thúc: ${endDate} - Giờ: ${endTime}`;
+                            })()}
+                          </span>
                         </div>
                         <div className="ticket-detail-item">
                           <div className="detail-icon-wrapper">
@@ -741,7 +864,7 @@ const MyTicketsPage: React.FC = () => {
                   Chi tiết
                 </button>
                 {ticket.status !== "cancelled" && 
-                 (ticket.status === "processing" || !isEventEnded(ticket.endDate)) && (
+                 (ticket.status === "processing" || !isEventEnded(ticket.endTime, ticket.endDate)) && (
                   <button 
                     className="ticket-action-btn cancel"
                     onClick={() => handleCancelClick(ticket)}
@@ -751,7 +874,7 @@ const MyTicketsPage: React.FC = () => {
                   </button>
                 )}
                 {ticket.status === "success" && 
-                 isEventEnded(ticket.endDate) && 
+                 isEventEnded(ticket.endTime, ticket.endDate) && 
                  !ticket.hasReviewed && 
                  ticket.eventId && (
                   <button 

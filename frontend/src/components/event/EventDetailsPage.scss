@@ -79,6 +79,8 @@
       font-size: 1.2rem;
       font-weight: 500;
       color: white;
+      white-space: pre-line; // ✅ FIXED: Cho phép xuống dòng với \n
+      line-height: 1.8; // ✅ FIXED: Tăng line-height để dễ đọc hơn
     }
 
     .info-location {

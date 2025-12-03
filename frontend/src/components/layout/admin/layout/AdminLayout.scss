@@ -61,6 +61,11 @@
     padding: 0 !important; // Bỏ padding để tận dụng toàn bộ không gian
     height: 100vh; // Full height
   }
+  
+  // Đặc biệt cho RevenueManagement: giảm padding để tối ưu không gian
+  &:has(.revenue-management) {
+    padding: 6px 10px; // Giảm padding từ 12px 16px xuống 6px 10px
+  }
 }
 
 // Responsive design

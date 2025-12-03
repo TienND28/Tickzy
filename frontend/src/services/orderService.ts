@@ -184,33 +184,49 @@ export async function cancelOrder(orderId: string): Promise<{ success: boolean; 
 }
 export async function getAttendeesCountByEventId(eventId: string): Promise<number> {
   try {
-    const response = await axiosClient.get<ApiResponse<any[]>>("/api/order", {
-      params: { limit: 1000 } // Lấy tối đa 1000 orders
-    });
-    
+    // Sử dụng revenue API để lấy số người tham gia
+    const response = await axiosClient.get<ApiResponse<any>>(`/api/organizer/revenue/events/${eventId}`);
     const body = response.data;
     
-    if (!body?.success || !Array.isArray(body?.data)) {
-      console.warn('[getAttendeesCountByEventId] Không nhận được danh sách orders');
-      return 0;
+    if (body?.success && body?.data?.orderStats) {
+      // Tính tổng quantity từ orderStats
+      const totalQuantity = body.data.orderStats.reduce((sum: number, stat: any) => {
+        return sum + (stat.totalQuantity || 0);
+      }, 0);
+      return totalQuantity;
     }
-
-    // Filter orders theo eventId và status PAID, sau đó tính tổng quantity
-    const eventOrders = body.data.filter((order: any) => {
-      const orderEventId = typeof order.eventId === 'object' 
-        ? order.eventId._id || order.eventId.id 
-        : order.eventId;
-      return orderEventId === eventId && order.status === 'PAID';
-    });
-
-    const totalAttendees = eventOrders.reduce((sum: number, order: any) => {
-      return sum + (order.quantity || 0);
-    }, 0);
-
-    return totalAttendees;
+    
+    // Nếu không có revenue record, trả về 0
+    return 0;
   } catch (error: any) {
     console.error('[getAttendeesCountByEventId] Error:', error);
-    // Nếu lỗi (có thể do không có quyền), trả về 0
+    // Nếu lỗi (có thể do không có quyền hoặc chưa có revenue record), trả về 0
+    return 0;
+  }
+}
+
+/**
+ * Lấy số lượng attendees cho một event cụ thể từ revenue API
+ * @param eventId - ID của event
+ * @returns Số lượng attendees (tổng số vé đã bán)
+ */
+async function getAttendeesCountByEventIdFromRevenue(eventId: string): Promise<number> {
+  try {
+    const response = await axiosClient.get<ApiResponse<any>>(`/api/organizer/revenue/events/${eventId}`);
+    const body = response.data;
+    
+    if (body?.success && body?.data?.orderStats) {
+      // Tính tổng quantity từ orderStats
+      const totalQuantity = body.data.orderStats.reduce((sum: number, stat: any) => {
+        return sum + (stat.totalQuantity || 0);
+      }, 0);
+      return totalQuantity;
+    }
+    
+    // Nếu không có revenue record, trả về 0
+    return 0;
+  } catch (error: any) {
+    console.warn(`[getAttendeesCountByEventIdFromRevenue] Error for event ${eventId}:`, error);
     return 0;
   }
 }
@@ -229,32 +245,20 @@ export async function getAttendeesCountByEventIds(eventIds: string[]): Promise<M
   });
 
   try {
-    // Gọi API để lấy tất cả orders
-    const response = await axiosClient.get<ApiResponse<any[]>>("/api/order", {
-      params: { limit: 1000 }
-    });
-    
-    const body = response.data;
-    
-    if (!body?.success || !Array.isArray(body?.data)) {
-      console.warn('[getAttendeesCountByEventIds] Không nhận được danh sách orders');
-      return attendeesMap;
-    }
-
-    // Group orders theo eventId và tính tổng quantity cho mỗi event
-    body.data.forEach((order: any) => {
-      if (order.status !== 'PAID') return;
-      
-      const orderEventId = typeof order.eventId === 'object' 
-        ? order.eventId._id || order.eventId.id 
-        : order.eventId;
-      
-      if (orderEventId && eventIds.includes(orderEventId)) {
-        const currentCount = attendeesMap.get(orderEventId) || 0;
-        attendeesMap.set(orderEventId, currentCount + (order.quantity || 0));
+    // Gọi revenue API cho từng event để lấy số người tham gia
+    // Sử dụng Promise.all để gọi song song
+    const promises = eventIds.map(async (eventId) => {
+      try {
+        const count = await getAttendeesCountByEventIdFromRevenue(eventId);
+        attendeesMap.set(eventId, count);
+      } catch (error) {
+        console.warn(`[getAttendeesCountByEventIds] Error for event ${eventId}:`, error);
+        // Giữ giá trị 0 nếu có lỗi
       }
     });
-
+    
+    await Promise.all(promises);
+    
     return attendeesMap;
   } catch (error: any) {
     console.error('[getAttendeesCountByEventIds] Error:', error);

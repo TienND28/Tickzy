@@ -345,12 +345,17 @@ const EventDetailsPage: React.FC = () => {
               }))
             : [];
 
+        // ✅ FIXED: Tính giá thấp nhất và cao nhất
         let minPrice: number | null = null;
+        let maxPrice: number | null = null;
         if (ticketTypesWithIndex.length > 0) {
           ticketTypesWithIndex.forEach((t: any) => {
             if (typeof t.price === "number") {
               if (minPrice === null || t.price < minPrice) {
                 minPrice = t.price;
+              }
+              if (maxPrice === null || t.price > maxPrice) {
+                maxPrice = t.price;
               }
             }
           });
@@ -358,35 +363,69 @@ const EventDetailsPage: React.FC = () => {
 
         const startTime = (event as any).startTime ? new Date((event as any).startTime) : null;
         const endTime = (event as any).endTime ? new Date((event as any).endTime) : null;
+        
+        // ✅ FIXED: Format ngày giờ đầy đủ cho bắt đầu và kết thúc, mỗi cái một dòng
         const formattedDate =
           startTime && endTime
-            ? `${startTime.toLocaleTimeString("vi-VN", {
+            ? `Ngày bắt đầu: ${startTime.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })} ${startTime.toLocaleTimeString("vi-VN", {
                 hour: "2-digit",
                 minute: "2-digit",
-              })} - ${endTime.toLocaleTimeString("vi-VN", {
+              })}\nNgày kết thúc: ${endTime.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })} ${endTime.toLocaleTimeString("vi-VN", {
                 hour: "2-digit",
                 minute: "2-digit",
-              })}, ${startTime.toLocaleDateString("vi-VN")}`
-            : "09:00 - 18:00";
+              })}`
+            : "Chưa có thông tin";
 
         let locationName = "Địa điểm";
-        let address = "Địa chỉ sự kiện";
+        let address = ""; // ✅ FIXED: Xóa "Địa chỉ sự kiện", chỉ dùng locationName
         const evt: any = event as any;
+        
+        // ✅ FIXED: Lấy địa điểm đầy đủ
         if (evt.customVenue) {
           const custom = evt.customVenue;
-          locationName = custom.street || locationName;
-          address = [
+          const addressParts = [
             custom.street,
             custom.ward,
             custom.district,
             custom.province,
             custom.country,
-          ]
-            .filter(Boolean)
-            .join(", ");
+          ].filter(Boolean);
+          
+          if (addressParts.length > 0) {
+            locationName = addressParts.join(", ");
+          } else {
+            locationName = custom.street || locationName;
+          }
         } else if (typeof evt.venue === "object" && evt.venue) {
-          locationName = evt.venue.name || locationName;
-          address = evt.venue.address || address;
+          if (evt.venue.name) {
+            const venueParts = [evt.venue.name];
+            if (evt.venue.street) venueParts.push(evt.venue.street);
+            if (evt.venue.ward) {
+              const ward = typeof evt.venue.ward === 'object' ? evt.venue.ward.name : evt.venue.ward;
+              if (ward) venueParts.push(ward);
+            }
+            if (evt.venue.district) {
+              const district = typeof evt.venue.district === 'object' ? evt.venue.district.name : evt.venue.district;
+              if (district) venueParts.push(district);
+            }
+            if (evt.venue.province) {
+              const province = typeof evt.venue.province === 'object' ? evt.venue.province.name : evt.venue.province;
+              if (province) venueParts.push(province);
+            }
+            locationName = venueParts.join(", ");
+          } else {
+            locationName = evt.venue.address || locationName;
+          }
+        }
+
+        // ✅ FIXED: Lấy tên tổ chức từ event (sử dụng lại biến evt đã khai báo)
+        let organizerName = "Tổ chức";
+        if (evt.nameOrganization) {
+          organizerName = evt.nameOrganization;
+        } else if (evt.organizerId && typeof evt.organizerId === "object" && evt.organizerId.name) {
+          organizerName = evt.organizerId.name;
+        } else if (evt.organizer && typeof evt.organizer === "object" && evt.organizer.name) {
+          organizerName = evt.organizer.name;
         }
 
         const mapped = {
@@ -396,6 +435,9 @@ const EventDetailsPage: React.FC = () => {
           location: locationName,
           address,
           price: minPrice !== null ? String(minPrice) : defaultEventData.price,
+          minPrice: minPrice, // ✅ FIXED: Lưu minPrice để hiển thị
+          maxPrice: maxPrice, // ✅ FIXED: Lưu maxPrice để hiển thị
+          organizerName: organizerName, // ✅ FIXED: Lưu tên tổ chức để hiển thị
           currency: "₫",
           poster:
             (event as any).coverImage ||
@@ -523,14 +565,13 @@ const EventDetailsPage: React.FC = () => {
               <div className="event-info">
                 <div className="info-item">
                   <span className="info-icon">📅</span>
-                  <span className="info-text">{eventData.date}</span>
+                  <span className="info-text" style={{ whiteSpace: "pre-line" }}>{eventData.date}</span>
                 </div>
                 
                 <div className="info-item">
                   <span className="info-icon">📍</span>
                   <div className="info-location">
-                    <div className="location-name">Địa điểm</div>
-                    <div className="location-address">{eventData.address}</div>
+                    <div className="location-name">{eventData.location}</div>
                   </div>
                 </div>
                 {!isOrganizer && (
@@ -538,15 +579,31 @@ const EventDetailsPage: React.FC = () => {
                     <div className="price-label">Giá từ</div>
                     <div className="price-value">
                       {(() => {
-                        // ✅ FIXED: Hiển thị giá vé thấp nhất
-                        if (cheapestTicketType && typeof cheapestTicketType.price === "number") {
-                          return `${cheapestTicketType.price.toLocaleString("vi-VN")} ${eventData.currency}`;
+                        // ✅ FIXED: Hiển thị giá từ thấp nhất - cao nhất
+                        const minPrice = (eventData as any).minPrice !== null && (eventData as any).minPrice !== undefined
+                          ? (eventData as any).minPrice
+                          : (cheapestTicketType && typeof cheapestTicketType.price === "number" 
+                              ? cheapestTicketType.price 
+                              : (typeof eventData.price === "string" 
+                                  ? parseInt(eventData.price.replace(/\./g, "").replace(/[^\d]/g, "")) || null
+                                  : eventData.price || null));
+                        
+                        const maxPrice = (eventData as any).maxPrice !== null && (eventData as any).maxPrice !== undefined
+                          ? (eventData as any).maxPrice
+                          : null;
+                        
+                        if (minPrice !== null && maxPrice !== null && minPrice !== maxPrice) {
+                          // Hiển thị khoảng giá: "100.000 ₫ - 500.000 ₫"
+                          return `${minPrice.toLocaleString("vi-VN")} ${eventData.currency} - ${maxPrice.toLocaleString("vi-VN")} ${eventData.currency}`;
+                        } else if (minPrice !== null) {
+                          // Chỉ có một mức giá: "100.000 ₫"
+                          return `${minPrice.toLocaleString("vi-VN")} ${eventData.currency}`;
                         }
-                        // Fallback: dùng eventData.price (đã được tính minPrice từ API)
+                        
+                        // Fallback
                         return `${eventData.price} ${eventData.currency}`;
                       })()}
                     </div>
-                    <span className="price-arrow">→</span>
                   </div>
                 )}
               </div>
@@ -605,14 +662,10 @@ const EventDetailsPage: React.FC = () => {
                       address: eventData.address,
                       poster: eventData.poster
                     },
-                    ticketInfo: {
-                      // ✅ FIXED: Dùng tên của ticket type có giá thấp nhất
-                      type: baseTicket?.name || (ticketTypes.length > 0 ? ticketTypes[0].name : "VÉ TIÊU CHUẨN"),
-                      price: priceNumber,
-                      quantity: 1
-                    },
-                    ticketTypeIndex,
-                    ticketOptions,
+                    // ✅ FIXED: Không truyền ticketInfo mặc định - để attendee tự chọn loại vé
+                    ticketInfo: undefined, // Không set ticket type mặc định
+                    ticketTypeIndex: undefined, // Không set index mặc định
+                    ticketOptions, // Chỉ truyền danh sách các loại vé để attendee chọn
                   };
 
                   console.log('🎫 [EventDetailsPage] Buy ticket clicked, user:', !!user);
@@ -644,8 +697,7 @@ const EventDetailsPage: React.FC = () => {
               <div className="poster-overlay"></div>
               <div className="poster-content">
                 <div className="poster-title-group">
-                  <h2 className="poster-title">SỰ KIỆN</h2>
-                  <div className="poster-date">{eventData.date}</div>
+                  <h2 className="poster-title">{eventData.title || "Sự kiện"}</h2>
                 </div>
               </div>
             </div>
@@ -658,7 +710,7 @@ const EventDetailsPage: React.FC = () => {
           <div className="footer-grid">
             <div className="terms-panel">
               <div className="section-header">
-                <h3 className="section-title">{eventData.title || "Sự kiện"}</h3>
+                <h3 className="section-title">{(eventData as any).organizerName || "Tổ chức"}</h3>
                 <h4 className="section-subtitle">GIỚI THIỆU SỰ KIỆN</h4>
               </div>
 
