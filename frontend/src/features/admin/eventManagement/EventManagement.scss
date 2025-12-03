@@ -2326,6 +2326,20 @@
 
             .info-value {
               color: #ffffff !important;
+
+              &.info-value-location {
+                background: rgba(59, 130, 246, 0.15) !important;
+                border-left-color: #60a5fa !important;
+                color: #e0e7ff !important;
+              }
+            }
+          }
+
+          .info-row-location {
+            .info-value-location {
+              background: rgba(59, 130, 246, 0.15) !important;
+              border-left-color: #60a5fa !important;
+              color: #e0e7ff !important;
             }
           }
         }
@@ -2808,10 +2822,46 @@
               font-weight: 500;
               color: #1f293b;
               font-size: 14px;
+              text-align: right;
+              max-width: 60%;
+              word-break: break-word;
 
               &.price-value {
                 color: #dc2626;
                 font-weight: 700;
+              }
+
+              &.info-value-location {
+                text-align: left;
+                max-width: 70%;
+                line-height: 1.6;
+                font-size: 14px;
+                padding: 8px 12px;
+                background: rgba(59, 130, 246, 0.05);
+                border-radius: 8px;
+                border-left: 3px solid #3b82f6;
+                margin-left: auto;
+                display: block;
+                word-break: break-word;
+                white-space: normal;
+              }
+            }
+
+            &.info-row-location {
+              align-items: flex-start;
+              flex-direction: column;
+              gap: 8px;
+              padding: 16px 0;
+
+              .info-label {
+                width: 100%;
+                margin-bottom: 4px;
+              }
+
+              .info-value-location {
+                width: 100%;
+                max-width: 100%;
+                margin-left: 0;
               }
             }
 
@@ -3117,14 +3167,14 @@
       }
 
       &.active {
-        background: #3b82f6;
+        background: #000000;
         color: white;
-        border-color: #3b82f6;
-        box-shadow: 0 1px 3px rgba(59, 130, 246, 0.3);
+        border-color: #000000;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 
         &:hover {
-          background: #2563eb;
-          border-color: #2563eb;
+          background: #1a1a1a;
+          border-color: #1a1a1a;
         }
       }
     }

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
 import adminService, { AdminEvent, approveEvent, rejectEvent } from '../../../services/adminService';
-import { deleteAdminEvent } from '../../../services/eventService';
+import { deleteAdminEvent, getEventById } from '../../../services/eventService';
 import { getAllEventTypes } from '../../../services/adminService';
 import './EventManagement.scss';
 
@@ -76,9 +76,71 @@ const EventManagement: React.FC = () => {
     return () => observer.disconnect();
   }, []);
 
+  // Hàm để enrich events với thông tin đầy đủ về venue và organizer
+  const enrichEventsWithDetails = async (events: Event[]): Promise<Event[]> => {
+    // Chỉ enrich các events cần thiết (venue là ObjectId hoặc organizer là Unknown)
+    const eventsToEnrich = events.filter(event => 
+      !event.location || 
+      event.location.match(/^[0-9a-fA-F]{24}$/) || // ObjectId format
+      event.organizer === 'Unknown'
+    );
+
+    if (eventsToEnrich.length === 0) {
+      return events; // Không cần enrich
+    }
+
+    // Gọi API song song cho tất cả events cần enrich
+    const enrichedPromises = eventsToEnrich.map(async (event) => {
+      try {
+        const fullEventData = await getEventById(event.id) as any;
+        
+        // Format location từ dữ liệu đầy đủ
+        let location = '';
+        if (fullEventData.customVenue) {
+          const cv = fullEventData.customVenue;
+          location = [cv.street, cv.ward, cv.district, cv.province].filter(Boolean).join(', ');
+        } else if (fullEventData.venue) {
+          if (typeof fullEventData.venue === 'object' && fullEventData.venue.name) {
+            // Venue đã được populate đầy đủ
+            const venueParts = [
+              fullEventData.venue.name,
+              fullEventData.venue.street,
+              typeof fullEventData.venue.ward === 'object' ? fullEventData.venue.ward.name : fullEventData.venue.ward,
+              typeof fullEventData.venue.district === 'object' ? fullEventData.venue.district.name : fullEventData.venue.district,
+              typeof fullEventData.venue.province === 'object' ? fullEventData.venue.province.name : fullEventData.venue.province,
+            ].filter(Boolean);
+            location = venueParts.join(', ');
+          } else if (typeof fullEventData.venue === 'string') {
+            location = fullEventData.venue;
+          }
+        }
+        
+        // Format organizer name từ dữ liệu đầy đủ
+        const organizerName = fullEventData.organizerId?.name || 
+                             fullEventData.nameOrganization || 
+                             'Unknown';
+        
+        return {
+          ...event,
+          location: location || event.location,
+          organizer: organizerName,
+        };
+      } catch (error: any) {
+        console.error(`Error enriching event ${event.id}:`, error);
+        return event; // Trả về event gốc nếu lỗi
+      }
+    });
+
+    const enrichedEvents = await Promise.all(enrichedPromises);
+    
+    // Cập nhật events với dữ liệu đã enrich
+    const enrichedMap = new Map(enrichedEvents.map(e => [e.id, e]));
+    return events.map(event => enrichedMap.get(event.id) || event);
+  };
+
   // Load events from API
   useEffect(() => {
-    const loadEvents = async () => {
+  const loadEvents = async () => {
       try {
         setLoading(true);
         
@@ -231,7 +293,9 @@ const EventManagement: React.FC = () => {
           };
         });
         
-        setEvents(mappedEvents);
+        // Enrich events với thông tin đầy đủ về venue và organizer
+        const enrichedEvents = await enrichEventsWithDetails(mappedEvents);
+        setEvents(enrichedEvents);
       } catch (error: any) {
         console.error('❌ Error loading events from API:', error);
         console.error('❌ Error details:', {
@@ -374,8 +438,9 @@ const EventManagement: React.FC = () => {
     if (event.startTime) {
       startDateTime = new Date(event.startTime);
     } else if (event.startDate) {
-      // Nếu chỉ có ngày, mặc định là 00:00:00 của ngày đó
-      startDateTime = new Date(event.startDate + 'T00:00:00');
+      // Nếu chỉ có ngày, mặc định là 00:00:00 của ngày đó (UTC)
+      const dateStr = String(event.startDate);
+      startDateTime = new Date(dateStr + 'T00:00:00Z');
     } else {
       return 'upcoming'; // Không có thông tin thời gian
     }
@@ -383,10 +448,17 @@ const EventManagement: React.FC = () => {
     if (event.endTime) {
       endDateTime = new Date(event.endTime);
     } else if (event.endDate) {
-      // Nếu chỉ có ngày, mặc định là 23:59:59 của ngày đó
-      endDateTime = new Date(event.endDate + 'T23:59:59');
+      // Nếu chỉ có ngày, mặc định là 23:59:59 của ngày đó (UTC)
+      const dateStr = String(event.endDate);
+      endDateTime = new Date(dateStr + 'T23:59:59Z');
     } else {
       return 'upcoming'; // Không có thông tin thời gian
+    }
+    
+    // Kiểm tra tính hợp lệ của date
+    if (isNaN(startDateTime.getTime()) || isNaN(endDateTime.getTime())) {
+      console.warn('Invalid date for event:', event.id, { startTime: event.startTime, endTime: event.endTime, startDate: event.startDate, endDate: event.endDate });
+      return 'upcoming';
     }
     
     // So sánh với thời gian hiện tại (có cả ngày và giờ)
@@ -445,6 +517,41 @@ const EventManagement: React.FC = () => {
     if (statusFilter === 'active' && timelineStatusFilter !== 'all') {
       const eventTimelineStatus = getEventStatus(event);
       matchesTimeline = eventTimelineStatus === timelineStatusFilter;
+      
+      // Debug log để kiểm tra
+      if (timelineStatusFilter === 'ended') {
+        const now = new Date();
+        const endTime = event.endTime ? new Date(event.endTime) : null;
+        const endDate = event.endDate ? new Date(event.endDate + 'T23:59:59Z') : null;
+        
+        if (eventTimelineStatus === 'ended') {
+          console.log('✅ Event ended found:', {
+            id: event.id,
+            title: event.title,
+            endTime: event.endTime,
+            endDate: event.endDate,
+            endTimeParsed: endTime,
+            endDateParsed: endDate,
+            now: now,
+            status: event.status,
+            eventTimelineStatus
+          });
+        } else {
+          console.log('❌ Event NOT ended (but should be?):', {
+            id: event.id,
+            title: event.title,
+            endTime: event.endTime,
+            endDate: event.endDate,
+            endTimeParsed: endTime,
+            endDateParsed: endDate,
+            now: now,
+            isEndTimePast: endTime ? endTime < now : false,
+            isEndDatePast: endDate ? endDate < now : false,
+            status: event.status,
+            eventTimelineStatus
+          });
+        }
+      }
     }
     
     return matchesSearch && matchesCategory && matchesStatus && matchesTimeline;
@@ -452,9 +559,50 @@ const EventManagement: React.FC = () => {
 
 
 
-  const openDetail = (event: Event) => {
-    setSelectedEvent(event);
-    setShowDetailModal(true);
+  const openDetail = async (event: Event) => {
+    try {
+      // Gọi API để lấy thông tin đầy đủ với venue và organizer đã được populate
+      const fullEventData = await getEventById(event.id) as any;
+      
+      // Format location từ dữ liệu đầy đủ
+      let location = '';
+      if (fullEventData.customVenue) {
+        const cv = fullEventData.customVenue;
+        location = [cv.street, cv.ward, cv.district, cv.province].filter(Boolean).join(', ');
+      } else if (fullEventData.venue) {
+        if (typeof fullEventData.venue === 'object' && fullEventData.venue.name) {
+          // Venue đã được populate đầy đủ
+          const venueParts = [
+            fullEventData.venue.name,
+            fullEventData.venue.street,
+            typeof fullEventData.venue.ward === 'object' ? fullEventData.venue.ward.name : fullEventData.venue.ward,
+            typeof fullEventData.venue.district === 'object' ? fullEventData.venue.district.name : fullEventData.venue.district,
+            typeof fullEventData.venue.province === 'object' ? fullEventData.venue.province.name : fullEventData.venue.province,
+          ].filter(Boolean);
+          location = venueParts.join(', ');
+        } else if (typeof fullEventData.venue === 'string') {
+          location = fullEventData.venue;
+        }
+      }
+      
+      // Format organizer name từ dữ liệu đầy đủ
+      const organizerName = fullEventData.organizerId?.name || 
+                           fullEventData.nameOrganization || 
+                           'Unknown';
+      
+      // Cập nhật selectedEvent với thông tin đầy đủ
+      setSelectedEvent({
+        ...event,
+        location: location || event.location,
+        organizer: organizerName,
+      });
+      setShowDetailModal(true);
+    } catch (error: any) {
+      console.error('Error loading event details:', error);
+      // Nếu lỗi, vẫn hiển thị với dữ liệu hiện có
+      setSelectedEvent(event);
+      setShowDetailModal(true);
+    }
   };
 
 
@@ -568,7 +716,9 @@ const EventManagement: React.FC = () => {
         };
       });
       
-      setEvents(mappedEvents);
+      // Enrich events với thông tin đầy đủ về venue và organizer
+      const enrichedEvents = await enrichEventsWithDetails(mappedEvents);
+      setEvents(enrichedEvents);
       showNotificationModal('Xóa sự kiện thành công!', 'success');
         } catch (error: any) {
           console.error('❌ [EventManagement] Error deleting event:', error);
@@ -708,7 +858,9 @@ const EventManagement: React.FC = () => {
           };
         });
         
-        setEvents(mappedEvents);
+        // Enrich events với thông tin đầy đủ về venue và organizer
+        const enrichedEvents = await enrichEventsWithDetails(mappedEvents);
+        setEvents(enrichedEvents);
       }
         } catch (error: any) {
           console.error('Error approving event:', error);
@@ -802,7 +954,9 @@ const EventManagement: React.FC = () => {
         };
       });
       
-      setEvents(mappedEvents);
+      // Enrich events với thông tin đầy đủ về venue và organizer
+      const enrichedEvents = await enrichEventsWithDetails(mappedEvents);
+      setEvents(enrichedEvents);
     } catch (error: any) {
       console.error('Error rejecting event:', error);
       showNotificationModal(error.message || 'Không thể từ chối sự kiện. Vui lòng thử lại.', 'error');
@@ -1248,7 +1402,7 @@ const EventManagement: React.FC = () => {
                       </span>
                     </div>
                     
-                    <div className="info-row">
+                    <div className="info-row info-row-location">
                       <span 
                         className="info-label"
                         style={{ color: isDarkMode ? '#d1d5db' : undefined }}
@@ -1256,7 +1410,7 @@ const EventManagement: React.FC = () => {
                         Địa điểm:
                       </span>
                       <span 
-                        className="info-value"
+                        className="info-value info-value-location"
                         style={{ color: isDarkMode ? '#ffffff' : undefined }}
                       >
                         {selectedEvent.location}

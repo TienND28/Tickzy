@@ -749,7 +749,6 @@ const Header: React.FC = () => {
                       <div className="dropdown-menu">
                         <div className="dropdown-item" onClick={() => { navigate("/dashboard"); setIsAvatarMenuOpen(false); }}><span>Tài khoản của tôi</span></div>
                         <div className="dropdown-item" onClick={() => { navigate("/wallet"); setIsAvatarMenuOpen(false); }}><span>Ví của tôi</span></div>
-                        <div className="dropdown-item" onClick={() => { navigate("/setting"); setIsAvatarMenuOpen(false); }}><span>Cài đặt</span></div>
                         <div className="dropdown-divider"></div>
                         <div className="dropdown-item logout-item" onClick={handleLogout}><span>Đăng xuất</span></div>
                       </div>
