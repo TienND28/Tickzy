@@ -60,7 +60,7 @@ export const OrderService = {
 
     // 5. Tính tổng tiền
     const totalAmount = ticketType.price * quantity;
-    if (totalAmount <= 0) {
+    if (totalAmount < 0) {
       throw new Error("Invalid total amount");
     }
 
