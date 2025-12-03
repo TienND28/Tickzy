@@ -382,7 +382,7 @@ const LoginPage: React.FC<LoginPageProps> = ({
                             <div className="form-options">
                                 <label className="remember-me">
                                     <input type="checkbox" />
-                                    <span>Tôi đồng ý với các điều khoản và điều kiện</span>
+                                    <span>Ghi nhớ đăng nhập</span>
                                 </label>
                                 <button type="button" className="forgot-password" onClick={() => setIsForgotView(true)}>
                                     Quên mật khẩu?
