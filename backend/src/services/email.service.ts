@@ -1,6 +1,7 @@
 import { createVerificationTemplate } from "../email/templates/verification.template";
 import { createPasswordResetOtpTemplate } from "../email/templates/passwordResetOtp.template";
 import { createWalletDepositSuccessTemplate } from "../email/templates/walletDepositSuccess.template";
+import { createTicketPurchaseSuccessTemplate } from "../email/templates/ticketPurchaseSuccess.template";
 import { generateToken } from "../utils/jwt/jwtUtil";
 import { ENV } from "../configs/env";
 import nodemailer from "nodemailer";
@@ -107,5 +108,46 @@ export const EmailService = {
       "Wallet deposit confirmed",
       html
     );
+  },
+
+  async sendTicketPurchaseSuccessEmail(params: {
+    to: string;
+    buyerName: string;
+    eventName: string;
+    ticketTypeName: string;
+    quantity: number;
+    ticketPrice: number;
+    totalAmount: number;
+    ticketCode: string;
+    eventStartTime?: Date;
+    eventEndTime?: Date;
+    venueName?: string;
+    orderCode?: string;
+    purchasedAt?: Date;
+    currency?: string;
+  }) {
+    const html = createTicketPurchaseSuccessTemplate({
+      buyerName: params.buyerName,
+      eventName: params.eventName,
+      ticketTypeName: params.ticketTypeName,
+      quantity: params.quantity,
+      ticketPrice: params.ticketPrice,
+      totalAmount: params.totalAmount,
+      ticketCode: params.ticketCode,
+      eventStartTime: params.eventStartTime,
+      eventEndTime: params.eventEndTime,
+      venueName: params.venueName,
+      orderCode: params.orderCode,
+      purchasedAt: params.purchasedAt,
+      currency: params.currency,
+    });
+
+    await this.sendEmail(
+      params.to,
+      `🎉 Ticket Confirmed - ${params.eventName}`,
+      html
+    );
+
+    console.log(`[EMAIL] Ticket purchase confirmation sent to ${params.to} for event "${params.eventName}"`);
   },
 };

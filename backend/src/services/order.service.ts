@@ -6,6 +6,7 @@ import { Wallet } from "../models/wallet.model";
 import { TransactionService } from "./transaction.service";
 import { FeedbackModel } from "../models/feedback.model";
 import { RevenueTrackingService } from "./event-revenue";
+import { EmailService } from "./email.service";
 
 
 export interface CreateOrderWithWalletParams {
@@ -150,6 +151,45 @@ export const OrderService = {
         );
       } catch (revenueError) {
         console.error("Failed to record event revenue:", revenueError);
+        // Không throw error để không ảnh hưởng đến flow chính
+      }
+
+      // 14. Gửi email thông báo đặt vé thành công
+      try {
+        // Lấy thông tin venue nếu có
+        let venueName: string | undefined;
+        if (event.customVenue) {
+          // Tạo địa chỉ từ các field của customVenue
+          const parts = [
+            event.customVenue.street,
+            event.customVenue.ward,
+            event.customVenue.district,
+            event.customVenue.province,
+          ].filter(Boolean);
+          venueName = parts.join(", ");
+        } else if (event.venue) {
+          // Nếu có venue ID, có thể populate để lấy tên (tùy vào cấu trúc model)
+          venueName = "Event Venue"; // Placeholder
+        }
+
+        await EmailService.sendTicketPurchaseSuccessEmail({
+          to: buyerEmail,
+          buyerName: buyerName,
+          eventName: event.name || "Event",
+          ticketTypeName: ticketType.name,
+          quantity: quantity,
+          ticketPrice: ticketType.price,
+          totalAmount: totalAmount,
+          ticketCode: ticketCode,
+          eventStartTime: event.startTime,
+          eventEndTime: event.endTime,
+          venueName: venueName,
+          orderCode: updatedOrder._id.toString(),
+          purchasedAt: updatedOrder.createdAt,
+          currency: "VND",
+        });
+      } catch (emailError) {
+        console.error("Failed to send ticket purchase confirmation email:", emailError);
         // Không throw error để không ảnh hưởng đến flow chính
       }
 

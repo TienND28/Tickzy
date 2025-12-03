@@ -7,6 +7,7 @@ import { Order } from "../models/order.model";
 import { TransactionService } from "./transaction.service";
 import { RevenueTrackingService } from "./event-revenue";
 import { Types } from "mongoose";
+import { EmailService } from "./email.service";
 
 
 
@@ -109,6 +110,44 @@ export async function processWebhookPayment(params: {
                         );
                     } catch (revenueError) {
                         console.error("Failed to record event revenue from PayOS:", revenueError);
+                    }
+                }
+
+                // Gửi email thông báo đặt vé thành công
+                if (order && event) {
+                    try {
+                        // Lấy thông tin venue nếu có
+                        let venueName: string | undefined;
+                        if (event.customVenue) {
+                            const parts = [
+                                event.customVenue.street,
+                                event.customVenue.ward,
+                                event.customVenue.district,
+                                event.customVenue.province,
+                            ].filter(Boolean);
+                            venueName = parts.join(", ");
+                        } else if (event.venue) {
+                            venueName = "Event Venue";
+                        }
+
+                        await EmailService.sendTicketPurchaseSuccessEmail({
+                            to: order.buyerEmail,
+                            buyerName: order.buyerName,
+                            eventName: event.name || "Event",
+                            ticketTypeName: order.ticketTypeName,
+                            quantity: order.quantity,
+                            ticketPrice: order.ticketPrice,
+                            totalAmount: order.totalAmount,
+                            ticketCode: order.ticketCode || `TK-${order._id.toString().slice(-8).toUpperCase()}`,
+                            eventStartTime: event.startTime,
+                            eventEndTime: event.endTime,
+                            venueName: venueName,
+                            orderCode: String(orderCode),
+                            purchasedAt: order.createdAt,
+                            currency: "VND",
+                        });
+                    } catch (emailError) {
+                        console.error("Failed to send ticket purchase confirmation email from PayOS:", emailError);
                     }
                 }
 
