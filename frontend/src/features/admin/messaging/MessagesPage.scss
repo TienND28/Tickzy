@@ -33,6 +33,9 @@
       cursor: pointer;
       position: relative;
       transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
 
       &:hover {
         color: #374151;
@@ -52,6 +55,22 @@
           height: 1.5px; // Giảm từ 2px xuống 1.5px
           background: #000000;
         }
+      }
+
+      .tab-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 6px;
+        background: #ef4444;
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 600;
+        border-radius: 10px;
+        line-height: 1;
+        margin-left: 4px;
       }
     }
   }

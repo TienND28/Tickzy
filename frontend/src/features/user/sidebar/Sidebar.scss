@@ -138,6 +138,107 @@
         border: 2px solid rgba(255, 255, 255, 0.2);
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
       }
+
+      // Organizer avatar với gradient border xoay và ánh sáng chạy
+      &.organizer-avatar {
+        .gradient-border-wrapper {
+          position: relative;
+          width: 76px;
+          height: 76px;
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          
+          // Gradient border xoay
+          &::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background: conic-gradient(
+              from 0deg,
+              #8b5cf6,
+              #ec4899,
+              #f59e0b,
+              #10b981,
+              #3b82f6,
+              #6366f1,
+              #8b5cf6
+            );
+            animation: rotateGradient 3s linear infinite;
+            z-index: 1;
+            box-shadow: 
+              0 0 15px rgba(139, 92, 246, 0.4),
+              0 0 30px rgba(59, 130, 246, 0.2);
+          }
+          
+          // Che phần giữa để tạo viền
+          &::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: #121212; // Màu nền sidebar
+            z-index: 2;
+            pointer-events: none;
+          }
+          
+          // Hiệu ứng ánh sáng chạy xung quanh viền
+          .light-ring {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background: conic-gradient(
+              from 0deg,
+              transparent 0deg,
+              transparent 45deg,
+              rgba(255, 255, 255, 0.9) 60deg,
+              rgba(255, 255, 255, 0.7) 75deg,
+              rgba(255, 255, 255, 0.5) 90deg,
+              transparent 105deg,
+              transparent 360deg
+            );
+            animation: rotateGradient 3s linear infinite;
+            z-index: 1.5;
+            pointer-events: none;
+            filter: blur(1px);
+            
+            // Chỉ hiển thị viền (70px avatar, 3px viền mỗi bên = 76px total)
+            mask: radial-gradient(circle, transparent 33px, black 33px, black 38px, transparent 38px);
+            -webkit-mask: radial-gradient(circle, transparent 33px, black 33px, black 38px, transparent 38px);
+          }
+
+          .user-avatar-image,
+          .user-avatar-placeholder {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            object-fit: cover;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            background: #121212;
+            flex-shrink: 0;
+            position: relative;
+            z-index: 3;
+            border: none; // Bỏ border vì đã có gradient border
+          }
+
+          .user-avatar-placeholder {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: 700;
+            color: #E0E0E0;
+            background: rgba(255, 255, 255, 0.15);
+          }
+        }
+      }
     }
 
     .user-info {
@@ -178,6 +279,31 @@
         width: 50px;
         height: 50px;
         margin-bottom: 0.5rem;
+
+        // Organizer avatar khi collapsed
+        &.organizer-avatar {
+          .gradient-border-wrapper {
+            width: 56px;
+            height: 56px;
+
+            &::after {
+              width: 50px;
+              height: 50px;
+            }
+
+            .light-ring {
+              mask: radial-gradient(circle, transparent 23px, black 23px, black 28px, transparent 28px);
+              -webkit-mask: radial-gradient(circle, transparent 23px, black 23px, black 28px, transparent 28px);
+            }
+
+            .user-avatar-image,
+            .user-avatar-placeholder {
+              width: 50px;
+              height: 50px;
+              font-size: 1.5rem;
+            }
+          }
+        }
       }
 
       .user-info {
@@ -394,6 +520,16 @@
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+}
+
+// Gradient border rotation animation cho organizer avatar
+@keyframes rotateGradient {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
   }
 }
 
