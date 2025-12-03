@@ -130,209 +130,181 @@ const RevenueManagement: React.FC = () => {
         </div>
       )}
 
-      {/* Wallet Info */}
-      {walletInfo && (
-        <div className="wallet-section">
-          <h2 className="section-title">Ví Admin</h2>
-          <div className="wallet-card">
-            <div className="wallet-info">
-              <div className="wallet-item">
-                <DollarSign size={24} className="wallet-icon" />
-                <div>
-                  <div className="wallet-label">Số dư hiện tại</div>
-                  <div className="wallet-value">{formatCurrency(walletInfo.balance)}</div>
-                </div>
-              </div>
-              <div className="wallet-item">
-                <TrendingUp size={24} className="wallet-icon" />
-                <div>
-                  <div className="wallet-label">Tổng đã nạp</div>
-                  <div className="wallet-value">{formatCurrency(walletInfo.totalDeposited)}</div>
-                </div>
-              </div>
-              <div className="wallet-item">
-                <TrendingUp size={24} className="wallet-icon" />
-                <div>
-                  <div className="wallet-label">Tổng đã rút</div>
-                  <div className="wallet-value">{formatCurrency(walletInfo.totalWithdrawn)}</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Overview Stats */}
-      {overview && (
-        <div className="overview-section">
-          <h2 className="section-title">Tổng quan Doanh thu</h2>
-          <div className="stats-grid">
-            <div className="stat-card">
-              <DollarSign size={28} className="stat-icon" style={{ color: '#667eea' }} />
-              <div className="stat-content">
-                <div className="stat-label">Tổng Doanh thu</div>
-                <div className="stat-value">{formatCurrency(overview.total?.totalRevenue)}</div>
-              </div>
-            </div>
-            <div className="stat-card">
-              <DollarSign size={28} className="stat-icon" style={{ color: '#10b981' }} />
-              <div className="stat-content">
-                <div className="stat-label">Phí nền tảng (20%)</div>
-                <div className="stat-value">{formatCurrency(overview.total?.totalPlatformFee)}</div>
-              </div>
-            </div>
-            <div className="stat-card">
-              <DollarSign size={28} className="stat-icon" style={{ color: '#f59e0b' }} />
-              <div className="stat-content">
-                <div className="stat-label">Phần Organizer (80%)</div>
-                <div className="stat-value">{formatCurrency(overview.total?.totalOrganizerShare)}</div>
-              </div>
-            </div>
-            <div className="stat-card">
-              <Ticket size={28} className="stat-icon" style={{ color: '#ec4899' }} />
-              <div className="stat-content">
-                <div className="stat-label">Tổng vé đã bán</div>
-                <div className="stat-value">{(overview.total?.totalTicketsSold || 0).toLocaleString('vi-VN')}</div>
-              </div>
-            </div>
-            <div className="stat-card">
-              <Calendar size={28} className="stat-icon" style={{ color: '#8b5cf6' }} />
-              <div className="stat-content">
-                <div className="stat-label">Tổng sự kiện</div>
-                <div className="stat-value">{overview.total?.totalEvents || 0}</div>
-              </div>
-            </div>
-            <div className="stat-card">
-              <AlertCircle size={28} className="stat-icon" style={{ color: '#ef4444' }} />
-              <div className="stat-content">
-                <div className="stat-label">Chờ phân chia</div>
-                <div className="stat-value">{formatCurrency(overview.pending?.pendingRevenue)}</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Withdrawal Requests from Organizers */}
-      {withdrawalRequests.length > 0 && (
-        <div className="withdrawal-requests-section">
-          <div className="section-header">
-            <h2 className="section-title">
-              <Bell size={24} style={{ marginRight: '8px', color: '#f59e0b' }} />
-              Yêu cầu rút tiền từ Organizer
-              <span className="badge">{withdrawalRequests.length}</span>
-            </h2>
-          </div>
-          <div className="withdrawal-requests-list">
-            {withdrawalRequests.map((request) => {
-              // Extract event ID from content
-              const eventIdMatch = request.content.match(/Mã: ([a-f0-9]{24})/i);
-              const amountMatch = request.content.match(/Số tiền yêu cầu: ([\d.,]+ ₫)/);
-              const eventId = eventIdMatch ? eventIdMatch[1] : null;
-              
-              return (
-                <div key={request._id} className="withdrawal-request-card">
-                  <div className="request-header">
-                    <div className="request-title">{request.title}</div>
-                    <div className="request-date">
-                      {new Date(request.createdAt).toLocaleDateString('vi-VN', {
-                        year: 'numeric',
-                        month: '2-digit',
-                        day: '2-digit',
-                        hour: '2-digit',
-                        minute: '2-digit'
-                      })}
-                    </div>
+      <div className="revenue-content">
+        {/* Wallet Info - Chỉ hiển thị các thông tin được yêu cầu */}
+        {walletInfo && overview && (
+          <div className="wallet-section">
+            <h2 className="section-title">Ví Admin</h2>
+            <div className="wallet-card">
+              <div className="wallet-info">
+                <div className="wallet-item">
+                  <DollarSign size={24} className="wallet-icon" />
+                  <div>
+                    <div className="wallet-label">Số dư hiện tại</div>
+                    <div className="wallet-value">{formatCurrency(walletInfo.balance)}</div>
                   </div>
-                  <div className="request-content">{request.content}</div>
-                  {eventId && (
-                    <div className="request-actions">
-                      <button
-                        className="settle-btn"
-                        onClick={() => handleSettleEvent(eventId)}
-                        disabled={settlingEventId === eventId || autoSettling}
-                      >
-                        {settlingEventId === eventId ? 'Đang xử lý...' : 'Duyệt và phân chia'}
-                      </button>
-                    </div>
-                  )}
                 </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Pending Settlements */}
-      <div className="settlements-section">
-        <div className="section-header">
-          <h2 className="section-title">Sự kiện chờ phân chia doanh thu</h2>
-          {pendingSettlements.length > 0 && (
-            <button 
-              className="auto-settle-btn" 
-              onClick={handleAutoSettle}
-              disabled={autoSettling}
-            >
-              {autoSettling ? 'Đang xử lý...' : `Tự động phân chia tất cả (${pendingSettlements.length})`}
-            </button>
-          )}
-        </div>
-
-        {pendingSettlements.length === 0 ? (
-          <div className="empty-state">
-            <CheckCircle size={48} />
-            <p>Không có sự kiện nào cần phân chia doanh thu</p>
-          </div>
-        ) : (
-          <div className="settlements-table">
-            <table>
-              <thead>
-                <tr>
-                  <th>Sự kiện</th>
-                  <th>Organizer</th>
-                  <th>Ngày kết thúc</th>
-                  <th>Tổng doanh thu</th>
-                  <th>Phí nền tảng (20%)</th>
-                  <th>Phần Organizer (80%)</th>
-                  <th>Vé đã bán</th>
-                  <th>Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pendingSettlements.map((settlement) => (
-                  <tr key={settlement._id}>
-                    <td>
-                      <div className="event-info">
-                        <div className="event-name">{settlement.eventId?.name || 'N/A'}</div>
-                        <div className="event-id">ID: {settlement.eventId?._id}</div>
-                      </div>
-                    </td>
-                    <td>
-                      <div className="organizer-info">
-                        <div className="organizer-name">{settlement.organizerId?.name || 'N/A'}</div>
-                        <div className="organizer-email">{settlement.organizerId?.email || 'N/A'}</div>
-                      </div>
-                    </td>
-                    <td>{formatDate(settlement.eventEndTime)}</td>
-                    <td className="amount">{formatCurrency(settlement.totalRevenue)}</td>
-                    <td className="amount fee">{formatCurrency(settlement.platformFee)}</td>
-                    <td className="amount share">{formatCurrency(settlement.organizerShare)}</td>
-                    <td className="tickets">{(settlement.totalTicketsSold || 0).toLocaleString('vi-VN')}</td>
-                    <td>
-                      <button
-                        className="settle-btn"
-                        onClick={() => handleSettleEvent(settlement.eventId._id)}
-                        disabled={settlingEventId === settlement.eventId._id || autoSettling}
-                      >
-                        {settlingEventId === settlement.eventId._id ? 'Đang xử lý...' : 'Phân chia'}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                <div className="wallet-item">
+                  <TrendingUp size={24} className="wallet-icon" />
+                  <div>
+                    <div className="wallet-label">Tổng đã nạp</div>
+                    <div className="wallet-value">{formatCurrency(walletInfo.totalDeposited)}</div>
+                  </div>
+                </div>
+                <div className="wallet-item">
+                  <TrendingUp size={24} className="wallet-icon" />
+                  <div>
+                    <div className="wallet-label">Tổng đã rút</div>
+                    <div className="wallet-value">{formatCurrency(walletInfo.totalWithdrawn)}</div>
+                  </div>
+                </div>
+                <div className="wallet-item">
+                  <DollarSign size={24} className="wallet-icon" style={{ color: '#10b981' }} />
+                  <div>
+                    <div className="wallet-label">Phí nền tảng</div>
+                    <div className="wallet-value">{formatCurrency(overview.total?.totalPlatformFee)}</div>
+                  </div>
+                </div>
+                <div className="wallet-item">
+                  <DollarSign size={24} className="wallet-icon" style={{ color: '#f59e0b' }} />
+                  <div>
+                    <div className="wallet-label">Phần tiền của Organizer</div>
+                    <div className="wallet-value">{formatCurrency(overview.total?.totalOrganizerShare)}</div>
+                  </div>
+                </div>
+                <div className="wallet-item">
+                  <AlertCircle size={24} className="wallet-icon" style={{ color: '#ef4444' }} />
+                  <div>
+                    <div className="wallet-label">Chờ phân chia</div>
+                    <div className="wallet-value">{formatCurrency(overview.pending?.pendingRevenue)}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         )}
+
+        {/* Withdrawal Requests from Organizers */}
+        {withdrawalRequests.length > 0 && (
+          <div className="withdrawal-requests-section">
+            <div className="section-header">
+              <h2 className="section-title">
+                <Bell size={24} style={{ marginRight: '8px', color: '#f59e0b' }} />
+                Yêu cầu rút tiền từ Organizer
+                <span className="badge">{withdrawalRequests.length}</span>
+              </h2>
+            </div>
+            <div className="withdrawal-requests-list">
+              {withdrawalRequests.map((request) => {
+                // Extract event ID from content
+                const eventIdMatch = request.content.match(/Mã: ([a-f0-9]{24})/i);
+                const amountMatch = request.content.match(/Số tiền yêu cầu: ([\d.,]+ ₫)/);
+                const eventId = eventIdMatch ? eventIdMatch[1] : null;
+                
+                return (
+                  <div key={request._id} className="withdrawal-request-card">
+                    <div className="request-header">
+                      <div className="request-title">{request.title}</div>
+                      <div className="request-date">
+                        {new Date(request.createdAt).toLocaleDateString('vi-VN', {
+                          year: 'numeric',
+                          month: '2-digit',
+                          day: '2-digit',
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })}
+                      </div>
+                    </div>
+                    <div className="request-content">{request.content}</div>
+                    {eventId && (
+                      <div className="request-actions">
+                        <button
+                          className="settle-btn"
+                          onClick={() => handleSettleEvent(eventId)}
+                          disabled={settlingEventId === eventId || autoSettling}
+                        >
+                          {settlingEventId === eventId ? 'Đang xử lý...' : 'Duyệt và phân chia'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Pending Settlements */}
+        <div className="settlements-section">
+          <div className="section-header">
+            <h2 className="section-title">Sự kiện chờ phân chia doanh thu</h2>
+            {pendingSettlements.length > 0 && (
+              <button 
+                className="auto-settle-btn" 
+                onClick={handleAutoSettle}
+                disabled={autoSettling}
+              >
+                {autoSettling ? 'Đang xử lý...' : `Tự động phân chia tất cả (${pendingSettlements.length})`}
+              </button>
+            )}
+          </div>
+
+          {pendingSettlements.length === 0 ? (
+            <div className="empty-state">
+              <CheckCircle size={48} />
+              <p>Không có sự kiện nào cần phân chia doanh thu</p>
+            </div>
+          ) : (
+            <div className="settlements-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Sự kiện</th>
+                    <th>Organizer</th>
+                    <th>Ngày kết thúc</th>
+                    <th>Tổng doanh thu</th>
+                    <th>Phí nền tảng (20%)</th>
+                    <th>Phần Organizer (80%)</th>
+                    <th>Vé đã bán</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pendingSettlements.map((settlement) => (
+                    <tr key={settlement._id}>
+                      <td>
+                        <div className="event-info">
+                          <div className="event-name">{settlement.eventId?.name || 'N/A'}</div>
+                          <div className="event-id">ID: {settlement.eventId?._id}</div>
+                        </div>
+                      </td>
+                      <td>
+                        <div className="organizer-info">
+                          <div className="organizer-name">{settlement.organizerId?.name || 'N/A'}</div>
+                          <div className="organizer-email">{settlement.organizerId?.email || 'N/A'}</div>
+                        </div>
+                      </td>
+                      <td>{formatDate(settlement.eventEndTime)}</td>
+                      <td className="amount">{formatCurrency(settlement.totalRevenue)}</td>
+                      <td className="amount fee">{formatCurrency(settlement.platformFee)}</td>
+                      <td className="amount share">{formatCurrency(settlement.organizerShare)}</td>
+                      <td className="tickets">{(settlement.totalTicketsSold || 0).toLocaleString('vi-VN')}</td>
+                      <td>
+                        <button
+                          className="settle-btn"
+                          onClick={() => handleSettleEvent(settlement.eventId._id)}
+                          disabled={settlingEventId === settlement.eventId._id || autoSettling}
+                        >
+                          {settlingEventId === settlement.eventId._id ? 'Đang xử lý...' : 'Phân chia'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

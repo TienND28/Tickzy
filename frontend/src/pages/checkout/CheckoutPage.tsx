@@ -53,8 +53,8 @@ const CheckoutPage: React.FC = () => {
   // State từ location state hoặc params
   const [eventInfo, setEventInfo] = useState<EventInfo | null>(null);
   const [ticketInfo, setTicketInfo] = useState<TicketInfo>({
-    type: "VÉ TIÊU CHUẨN",
-    price: 300000,
+    type: "", // ✅ FIXED: Để trống ban đầu, attendee phải chọn
+    price: 0,
     quantity: 1
   });
   const [promoCode, setPromoCode] = useState<string>("");
@@ -63,6 +63,7 @@ const CheckoutPage: React.FC = () => {
   const [appliedVoucher, setAppliedVoucher] = useState<string>("");
   const [timeLeft, setTimeLeft] = useState({ minutes: 15, seconds: 0 });
   const [isExpired, setIsExpired] = useState(false);
+  const [hasSelectedTicketType, setHasSelectedTicketType] = useState<boolean>(false); // ✅ FIXED: Track xem đã chọn ticket type chưa
   const [showAlertModal, setShowAlertModal] = useState(false);
   const [alertMessage, setAlertMessage] = useState<string>("");
   const [showPaymentResultModal, setShowPaymentResultModal] = useState(false);
@@ -198,20 +199,14 @@ const CheckoutPage: React.FC = () => {
             availableQuantity: t.availableQuantity
           })));
 
-          // Set ticket info mặc định từ ticket type đầu tiên nếu chưa có từ location.state
-          if (mappedTicketTypes.length > 0 && !location.state?.ticketInfo) {
-            const firstTicketType = mappedTicketTypes[0];
-            setTicketInfo({
-              type: firstTicketType.name,
-              price: firstTicketType.price,
-              quantity: 1,
-            });
-            console.log('🎟️ [CheckoutPage] Set default ticket info:', {
-              type: firstTicketType.name,
-              price: firstTicketType.price,
-              backendIndex: firstTicketType.backendIndex
-            });
+          // ✅ FIXED: Không set ticket info mặc định - để attendee tự chọn
+          // Không set ticket type từ location.state nữa, luôn để trống để attendee chọn
+          if (location.state?.ticketInfo) {
+            // ✅ FIXED: Không set ticket type mặc định, chỉ log để debug
+            console.log('🎟️ [CheckoutPage] Ticket info from location.state (ignored, user must select):', location.state.ticketInfo);
           }
+          // ✅ FIXED: Luôn để trống để attendee tự chọn loại vé
+          console.log('🎟️ [CheckoutPage] No default ticket type - attendee must select');
         } else {
           console.warn('⚠️ [CheckoutPage] No ticket types found in event data');
         }
@@ -448,22 +443,26 @@ const CheckoutPage: React.FC = () => {
   }, [isAuthenticated]);
 
   useEffect(() => {
-    // Chỉ chạy timer khi đã có eventInfo
-    if (!eventInfo) {
+    // ✅ FIXED: Chỉ chạy timer khi đã có eventInfo VÀ đã chọn ticket type
+    if (!eventInfo || !hasSelectedTicketType || !ticketInfo.type) {
+      // Nếu chưa chọn ticket type, reset timer về 15:00 và không chạy countdown
+      setTimeLeft({ minutes: 15, seconds: 0 });
+      setIsExpired(false);
       return;
     }
 
-    // Sử dụng eventInfo.id để tạo storageKey riêng cho mỗi sự kiện
-    // Khi chuyển sang sự kiện khác (eventInfo.id thay đổi), timer sẽ reset
+    // Sử dụng eventInfo.id và ticket type để tạo storageKey riêng
     const eventId = eventInfo.id || id || 'default';
-    const storageKey = `checkout_start_time_${eventId}`;
+    const storageKey = `checkout_start_time_${eventId}_${ticketInfo.type}`;
     
-    // Khi chuyển sang sự kiện khác, reset timer và tạo startTime mới
-    // Luôn tạo startTime mới cho mỗi sự kiện để đảm bảo tính lại từ đầu
-    const startTime = Date.now();
-    localStorage.setItem(storageKey, startTime.toString());
-    setIsExpired(false);
-    setTimeLeft({ minutes: 15, seconds: 0 });
+    // ✅ FIXED: Chỉ tạo startTime mới khi lần đầu chọn ticket type
+    const savedStartTime = localStorage.getItem(storageKey);
+    if (!savedStartTime) {
+      const startTime = Date.now();
+      localStorage.setItem(storageKey, startTime.toString());
+      setIsExpired(false);
+      setTimeLeft({ minutes: 15, seconds: 0 });
+    }
 
     // Hàm tính thời gian còn lại
     const calculateRemainingTime = () => {
@@ -508,7 +507,7 @@ const CheckoutPage: React.FC = () => {
     return () => {
       clearInterval(timer);
     };
-  }, [eventInfo?.id, id]); // Chạy lại khi eventInfo.id thay đổi (sự kiện khác)
+  }, [eventInfo?.id, id, hasSelectedTicketType, ticketInfo.type]); // ✅ FIXED: Thêm hasSelectedTicketType và ticketInfo.type vào dependencies
 
   // Xử lý khi hết thời gian
   useEffect(() => {
@@ -630,6 +629,13 @@ const CheckoutPage: React.FC = () => {
   };
 
   const handlePayment = async () => {
+    // ✅ FIXED: Kiểm tra đã chọn ticket type chưa
+    if (!ticketInfo.type || ticketInfo.price === 0) {
+      setAlertMessage("Vui lòng chọn loại vé trước khi thanh toán.");
+      setShowAlertModal(true);
+      return;
+    }
+    
     if (isExpired) {
       setAlertMessage("Thời gian đặt vé đã hết. Vui lòng thử lại.");
       setShowAlertModal(true);
@@ -1075,11 +1081,34 @@ const CheckoutPage: React.FC = () => {
       availableQuantity: ticketType.availableQuantity,
       maxPerPerson: ticketType.maxPerPerson
     });
+    
+    // ✅ FIXED: Xóa timer cũ nếu đã có ticket type trước đó
+    if (ticketInfo.type && eventInfo?.id) {
+      const oldStorageKey = `checkout_start_time_${eventInfo.id}_${ticketInfo.type}`;
+      localStorage.removeItem(oldStorageKey);
+      console.log('🔄 [CheckoutPage] Removed old timer for:', ticketInfo.type);
+    }
+    
+    // ✅ FIXED: Đánh dấu đã chọn ticket type và reset timer về 15 phút mới
+    const isFirstSelection = !hasSelectedTicketType;
+    setHasSelectedTicketType(true);
+    
+    // ✅ FIXED: Reset timer về 15 phút mới khi đổi loại vé
+    if (eventInfo?.id) {
+      const newStorageKey = `checkout_start_time_${eventInfo.id}_${ticketType.name}`;
+      const startTime = Date.now();
+      localStorage.setItem(newStorageKey, startTime.toString());
+      setTimeLeft({ minutes: 15, seconds: 0 });
+      setIsExpired(false);
+      console.log('⏰ [CheckoutPage] Reset timer to 15 minutes for new ticket type:', ticketType.name);
+    }
+    
     setTicketInfo({
       type: ticketType.name,
       price: ticketType.price,
       quantity: 1 // Reset về 1 khi đổi loại vé
     });
+    
     // ✅ FIXED: selectedType sẽ tự động cập nhật nhờ useMemo khi ticketInfo.type thay đổi
     // UI sẽ tự động hiển thị số lượng vé còn lại của loại vé mới
   };
@@ -1384,6 +1413,17 @@ const CheckoutPage: React.FC = () => {
                           className="ticket-type-dropdown"
                           value={ticketInfo.type}
                           onChange={(e) => {
+                            if (!e.target.value) {
+                              // ✅ FIXED: Nếu chọn "Chọn loại vé", reset về trống
+                              setTicketInfo({
+                                type: "",
+                                price: 0,
+                                quantity: 1
+                              });
+                              setHasSelectedTicketType(false);
+                              return;
+                            }
+                            
                             const selected = availableTicketTypes.find(t => {
                               // So sánh name (case-insensitive và trim)
                               const tName = (t.name || '').trim().toLowerCase();
@@ -1402,6 +1442,7 @@ const CheckoutPage: React.FC = () => {
                             }
                           }}
                         >
+                          <option value="">-- Chọn loại vé --</option>
                           {availableTicketTypes.length > 0 ? (
                             availableTicketTypes.map((ticketType) => (
                             <option key={ticketType.name} value={ticketType.name}>
@@ -1416,7 +1457,11 @@ const CheckoutPage: React.FC = () => {
                       <div className="type-info-wrapper">
                         <div className="type-price-wrapper">
                           <span className="type-price-label">Giá vé:</span>
-                          <span className="type-price">{ticketInfo.price.toLocaleString("vi-VN")} ₫</span>
+                          <span className="type-price">
+                            {ticketInfo.type && ticketInfo.price > 0 
+                              ? `${ticketInfo.price.toLocaleString("vi-VN")} ₫`
+                              : "Chưa chọn"}
+                          </span>
                         </div>
                         {selectedType ? (
                             <div 
@@ -1480,7 +1525,11 @@ const CheckoutPage: React.FC = () => {
                       </div>
                       <div className="quantity-price-wrapper">
                         <span className="quantity-price-label">Tổng tiền:</span>
-                        <span className="quantity-price">{(ticketInfo.price * ticketInfo.quantity).toLocaleString("vi-VN")} ₫</span>
+                        <span className="quantity-price">
+                          {ticketInfo.type && ticketInfo.price > 0
+                            ? `${(ticketInfo.price * ticketInfo.quantity).toLocaleString("vi-VN")} ₫`
+                            : "0 ₫"}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -1513,9 +1562,9 @@ const CheckoutPage: React.FC = () => {
                   <button 
                     className="pay-button" 
                     onClick={handlePayment}
-                    disabled={isExpired || isPaying}
+                    disabled={isExpired || isPaying || !ticketInfo.type || ticketInfo.price === 0}
                   >
-                    {isExpired ? "Thời gian đã hết" : isPaying ? "Đang thanh toán..." : "Thanh toán"}
+                    {isExpired ? "Thời gian đã hết" : isPaying ? "Đang thanh toán..." : !ticketInfo.type ? "Vui lòng chọn loại vé" : "Thanh toán"}
                   </button>
                 </div>
               </div>

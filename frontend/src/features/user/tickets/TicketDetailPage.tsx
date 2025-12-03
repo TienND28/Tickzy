@@ -220,7 +220,10 @@ export interface Ticket {
   id: string;
   eventName: string;
   eventDate: string;
-  eventTime: string;
+  eventTime: string; // Giờ bắt đầu sự kiện (HH:mm)
+  eventEndTime?: string; // ✅ FIXED: Giờ kết thúc sự kiện (HH:mm)
+  eventStartDateTime?: string; // ✅ FIXED: Ngày giờ bắt đầu đầy đủ (dd/MM/yyyy HH:mm)
+  eventEndDateTime?: string; // ✅ FIXED: Ngày giờ kết thúc đầy đủ (dd/MM/yyyy HH:mm)
   location: string;
   quantity: number;
   totalPrice: number;
@@ -228,6 +231,7 @@ export interface Ticket {
   orderDate: string;
   ticketType: string;
   endDate?: string;
+  endTime?: string; // ✅ FIXED: Thời gian kết thúc sự kiện (ISO string) - để parse nếu eventEndTime không có
   hasReviewed?: boolean;
   eventId?: string;
 }
@@ -258,6 +262,16 @@ export const TicketDetailModals: React.FC<TicketDetailModalsProps> = ({
   onConfirmCancel,
   getStatusInfo,
 }) => {
+  // ✅ FIXED: Debug log để kiểm tra eventEndTime
+  if (showDetailModal && selectedTicket) {
+    console.log('[TicketDetailModals] Selected ticket:', {
+      eventTime: selectedTicket.eventTime,
+      eventEndTime: selectedTicket.eventEndTime,
+      endTime: selectedTicket.endTime,
+      hasEventEndTime: !!selectedTicket.eventEndTime
+    });
+  }
+
   return (
     <>
       {/* Luxury Detail Modal - Dark Mode with Gold Accents */}
@@ -277,23 +291,48 @@ export const TicketDetailModals: React.FC<TicketDetailModalsProps> = ({
                   <h2 className="luxury-event-name">{selectedTicket.eventName}</h2>
                   
                   <div className="luxury-info-group">
+                    {/* ✅ FIXED: Hiển thị ngày giờ bắt đầu đầy đủ */}
                     <div className="luxury-info-item">
                       <div className="luxury-icon-wrapper">
                         <Calendar size={20} />
                       </div>
                       <div className="luxury-info-content">
-                        <span className="luxury-info-label">Ngày</span>
-                        <span className="luxury-info-value">{selectedTicket.eventDate}</span>
+                        <span className="luxury-info-label">Bắt đầu</span>
+                        <span className="luxury-info-value">
+                          {selectedTicket.eventStartDateTime || `${selectedTicket.eventDate} ${selectedTicket.eventTime}`}
+                        </span>
                       </div>
                     </div>
 
+                    {/* ✅ FIXED: Hiển thị ngày giờ kết thúc đầy đủ */}
                     <div className="luxury-info-item">
                       <div className="luxury-icon-wrapper">
                         <Clock size={20} />
                       </div>
                       <div className="luxury-info-content">
-                        <span className="luxury-info-label">Giờ</span>
-                        <span className="luxury-info-value">{selectedTicket.eventTime}</span>
+                        <span className="luxury-info-label">Kết thúc</span>
+                        <span className="luxury-info-value">
+                          {(() => {
+                            // ✅ FIXED: Ưu tiên eventEndDateTime, sau đó eventEndTime, cuối cùng parse từ endTime
+                            if (selectedTicket.eventEndDateTime) {
+                              return selectedTicket.eventEndDateTime;
+                            }
+                            let endTimeDisplay = selectedTicket.eventEndTime;
+                            if (!endTimeDisplay && selectedTicket.endTime) {
+                              try {
+                                const endTimeDate = new Date(selectedTicket.endTime);
+                                endTimeDisplay = `${endTimeDate.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })} ${endTimeDate.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}`;
+                              } catch (e) {
+                                console.error('[TicketDetailModals] Error parsing endTime:', e);
+                              }
+                            }
+                            if (endTimeDisplay && !endTimeDisplay.includes('/')) {
+                              // Nếu chỉ có giờ, thêm ngày từ eventDate
+                              return `${selectedTicket.eventDate} ${endTimeDisplay}`;
+                            }
+                            return endTimeDisplay || "Chưa có thông tin";
+                          })()}
+                        </span>
                       </div>
                     </div>
 
@@ -328,63 +367,114 @@ export const TicketDetailModals: React.FC<TicketDetailModalsProps> = ({
               {/* Right Column - Ticket Details & QR */}
               <div className="luxury-column luxury-column-right">
                 <div className="luxury-ticket-details">
-                  {/* QR Code Section */}
-                  <div className="luxury-qr-section">
-                    <div className="luxury-qr-wrapper">
-                      {QRCode ? (
-                        <QRCode
-                          value={`${window.location.origin}/verify?ticket=${selectedTicket.id}`}
-                          size={160}
-                          qrStyle="dots"
-                          eyeRadius={8}
-                          fgColor="#000000"
-                          bgColor="transparent"
-                        />
-                      ) : (
-                        <div className="luxury-qr-fallback">
-                          <svg width="160" height="160" viewBox="0 0 100 100" fill="none">
-                            <rect x="10" y="10" width="10" height="10" fill="#1a1a1a"/>
-                            <rect x="25" y="10" width="5" height="5" fill="#1a1a1a"/>
-                            <rect x="35" y="10" width="10" height="10" fill="#1a1a1a"/>
-                            <rect x="10" y="25" width="5" height="5" fill="#1a1a1a"/>
-                            <rect x="20" y="25" width="10" height="10" fill="#1a1a1a"/>
-                            <rect x="35" y="25" width="5" height="5" fill="#1a1a1a"/>
-                            <rect x="10" y="35" width="10" height="10" fill="#1a1a1a"/>
-                            <rect x="25" y="35" width="5" height="5" fill="#1a1a1a"/>
-                            <rect x="35" y="35" width="10" height="10" fill="#1a1a1a"/>
-                            <rect x="50" y="10" width="5" height="5" fill="#1a1a1a"/>
-                            <rect x="60" y="10" width="10" height="10" fill="#1a1a1a"/>
-                            <rect x="75" y="10" width="5" height="5" fill="#1a1a1a"/>
-                            <rect x="50" y="25" width="10" height="10" fill="#1a1a1a"/>
-                            <rect x="65" y="25" width="5" height="5" fill="#1a1a1a"/>
-                            <rect x="75" y="25" width="5" height="5" fill="#1a1a1a"/>
-                            <rect x="50" y="35" width="5" height="5" fill="#1a1a1a"/>
-                            <rect x="60" y="35" width="10" height="10" fill="#1a1a1a"/>
-                            <rect x="75" y="35" width="5" height="5" fill="#1a1a1a"/>
-                            <rect x="10" y="50" width="5" height="5" fill="#1a1a1a"/>
-                            <rect x="20" y="50" width="10" height="10" fill="#1a1a1a"/>
-                            <rect x="35" y="50" width="5" height="5" fill="#1a1a1a"/>
-                            <rect x="10" y="65" width="10" height="10" fill="#1a1a1a"/>
-                            <rect x="25" y="65" width="5" height="5" fill="#1a1a1a"/>
-                            <rect x="35" y="65" width="10" height="10" fill="#1a1a1a"/>
-                            <rect x="10" y="75" width="5" height="5" fill="#1a1a1a"/>
-                            <rect x="20" y="75" width="10" height="10" fill="#1a1a1a"/>
-                            <rect x="35" y="75" width="5" height="5" fill="#1a1a1a"/>
-                            <rect x="50" y="50" width="10" height="10" fill="#1a1a1a"/>
-                            <rect x="65" y="50" width="5" height="5" fill="#1a1a1a"/>
-                            <rect x="75" y="50" width="5" height="5" fill="#1a1a1a"/>
-                            <rect x="50" y="65" width="5" height="5" fill="#1a1a1a"/>
-                            <rect x="60" y="65" width="10" height="10" fill="#1a1a1a"/>
-                            <rect x="75" y="65" width="5" height="5" fill="#1a1a1a"/>
-                            <rect x="50" y="75" width="10" height="10" fill="#1a1a1a"/>
-                            <rect x="65" y="75" width="5" height="5" fill="#1a1a1a"/>
-                            <rect x="75" y="75" width="5" height="5" fill="#1a1a1a"/>
-                          </svg>
-                        </div>
-                      )}
+                  {/* ✅ FIXED: Hiển thị nhiều QR codes nếu quantity > 1 */}
+                  {selectedTicket.quantity > 1 ? (
+                    <div className="luxury-multiple-tickets">
+                      <div className="luxury-tickets-header">
+                        <h3 className="luxury-tickets-title">Danh sách vé ({selectedTicket.quantity} vé)</h3>
+                      </div>
+                      <div className="luxury-tickets-list">
+                        {Array.from({ length: selectedTicket.quantity }, (_, index) => {
+                          // Tạo ticket ID cho từng vé: baseId-1, baseId-2, ...
+                          const ticketId = selectedTicket.quantity > 1 
+                            ? `${selectedTicket.id}-${index + 1}` 
+                            : selectedTicket.id;
+                          
+                          return (
+                            <div key={index} className="luxury-ticket-item">
+                              <div className="luxury-qr-section">
+                                <div className="luxury-qr-wrapper">
+                                  {QRCode ? (
+                                    <QRCode
+                                      value={`${window.location.origin}/verify?ticket=${ticketId}`}
+                                      size={140}
+                                      qrStyle="dots"
+                                      eyeRadius={8}
+                                      fgColor="#000000"
+                                      bgColor="transparent"
+                                    />
+                                  ) : (
+                                    <div className="luxury-qr-fallback">
+                                      <svg width="140" height="140" viewBox="0 0 100 100" fill="none">
+                                        <rect x="10" y="10" width="10" height="10" fill="#1a1a1a"/>
+                                        <rect x="25" y="10" width="5" height="5" fill="#1a1a1a"/>
+                                        <rect x="35" y="10" width="10" height="10" fill="#1a1a1a"/>
+                                        <rect x="10" y="25" width="5" height="5" fill="#1a1a1a"/>
+                                        <rect x="20" y="25" width="10" height="10" fill="#1a1a1a"/>
+                                        <rect x="35" y="25" width="5" height="5" fill="#1a1a1a"/>
+                                        <rect x="10" y="35" width="10" height="10" fill="#1a1a1a"/>
+                                        <rect x="25" y="35" width="5" height="5" fill="#1a1a1a"/>
+                                        <rect x="35" y="35" width="10" height="10" fill="#1a1a1a"/>
+                                      </svg>
+                                    </div>
+                                  )}
+                                </div>
+                                <div className="luxury-ticket-id">Vé {index + 1}: {ticketId}</div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
-                    <div className="luxury-ticket-id">{selectedTicket.id}</div>
-                  </div>
+                  ) : (
+                    /* Nếu chỉ có 1 vé, hiển thị như cũ */
+                    <div className="luxury-qr-section">
+                      <div className="luxury-qr-wrapper">
+                        {QRCode ? (
+                          <QRCode
+                            value={`${window.location.origin}/verify?ticket=${selectedTicket.id}`}
+                            size={160}
+                            qrStyle="dots"
+                            eyeRadius={8}
+                            fgColor="#000000"
+                            bgColor="transparent"
+                          />
+                        ) : (
+                          <div className="luxury-qr-fallback">
+                            <svg width="160" height="160" viewBox="0 0 100 100" fill="none">
+                              <rect x="10" y="10" width="10" height="10" fill="#1a1a1a"/>
+                              <rect x="25" y="10" width="5" height="5" fill="#1a1a1a"/>
+                              <rect x="35" y="10" width="10" height="10" fill="#1a1a1a"/>
+                              <rect x="10" y="25" width="5" height="5" fill="#1a1a1a"/>
+                              <rect x="20" y="25" width="10" height="10" fill="#1a1a1a"/>
+                              <rect x="35" y="25" width="5" height="5" fill="#1a1a1a"/>
+                              <rect x="10" y="35" width="10" height="10" fill="#1a1a1a"/>
+                              <rect x="25" y="35" width="5" height="5" fill="#1a1a1a"/>
+                              <rect x="35" y="35" width="10" height="10" fill="#1a1a1a"/>
+                              <rect x="50" y="10" width="5" height="5" fill="#1a1a1a"/>
+                              <rect x="60" y="10" width="10" height="10" fill="#1a1a1a"/>
+                              <rect x="75" y="10" width="5" height="5" fill="#1a1a1a"/>
+                              <rect x="50" y="25" width="10" height="10" fill="#1a1a1a"/>
+                              <rect x="65" y="25" width="5" height="5" fill="#1a1a1a"/>
+                              <rect x="75" y="25" width="5" height="5" fill="#1a1a1a"/>
+                              <rect x="50" y="35" width="5" height="5" fill="#1a1a1a"/>
+                              <rect x="60" y="35" width="10" height="10" fill="#1a1a1a"/>
+                              <rect x="75" y="35" width="5" height="5" fill="#1a1a1a"/>
+                              <rect x="10" y="50" width="5" height="5" fill="#1a1a1a"/>
+                              <rect x="20" y="50" width="10" height="10" fill="#1a1a1a"/>
+                              <rect x="35" y="50" width="5" height="5" fill="#1a1a1a"/>
+                              <rect x="10" y="65" width="10" height="10" fill="#1a1a1a"/>
+                              <rect x="25" y="65" width="5" height="5" fill="#1a1a1a"/>
+                              <rect x="35" y="65" width="10" height="10" fill="#1a1a1a"/>
+                              <rect x="10" y="75" width="5" height="5" fill="#1a1a1a"/>
+                              <rect x="20" y="75" width="10" height="10" fill="#1a1a1a"/>
+                              <rect x="35" y="75" width="5" height="5" fill="#1a1a1a"/>
+                              <rect x="50" y="50" width="10" height="10" fill="#1a1a1a"/>
+                              <rect x="65" y="50" width="5" height="5" fill="#1a1a1a"/>
+                              <rect x="75" y="50" width="5" height="5" fill="#1a1a1a"/>
+                              <rect x="50" y="65" width="5" height="5" fill="#1a1a1a"/>
+                              <rect x="60" y="65" width="10" height="10" fill="#1a1a1a"/>
+                              <rect x="75" y="65" width="5" height="5" fill="#1a1a1a"/>
+                              <rect x="50" y="75" width="10" height="10" fill="#1a1a1a"/>
+                              <rect x="65" y="75" width="5" height="5" fill="#1a1a1a"/>
+                              <rect x="75" y="75" width="5" height="5" fill="#1a1a1a"/>
+                            </svg>
+                          </div>
+                        )}
+                      </div>
+                      <div className="luxury-ticket-id">{selectedTicket.id}</div>
+                    </div>
+                  )}
 
                   {/* Ticket Details Section */}
                   <div className="luxury-details-section">
