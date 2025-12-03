@@ -125,17 +125,17 @@ export const OrderService = {
         throw new Error("Failed to update order");
       }
 
-      // 12. Giảm số lượng vé còn lại trong event
-      // Cần cập nhật đúng ticketType tại index ticketTypeIndex
-      const updatedTicketTypes = [...event.ticketTypes];
-      updatedTicketTypes[ticketTypeIndex] = {
-        ...ticketType,
-        quantity: ticketType.quantity - quantity,
-      };
-
-      await Event.findByIdAndUpdate(eventId, {
-        $set: { ticketTypes: updatedTicketTypes },
-      });
+      // 12. Giảm số lượng vé còn lại trong event (atomic update)
+// Sử dụng $inc với positional operator để tránh race condition
+await Event.findByIdAndUpdate(
+  eventId,
+  {
+    $inc: {
+      [`ticketTypes.${ticketTypeIndex}.quantity`]: -quantity
+    }
+  },
+  { new: true }
+);
 
       return {
         order: updatedOrder,

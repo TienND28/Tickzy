@@ -105,8 +105,33 @@ export const getEventById = async (id: string): Promise<Event> => {
   try {
     const response = await axiosClient.get(`/api/events/${id}`);
     const data = response.data as any;
-    return data.data || data.event || data;
+    
+    // ✅ FIXED: Log để debug response từ backend
+    console.log('📡 [eventService] getEventById response:', {
+      status: data.status,
+      hasData: !!data.data,
+      hasEvent: !!data.event,
+      ticketTypes: data.data?.ticketTypes || data.event?.ticketTypes || data.ticketTypes,
+      ticketTypesCount: Array.isArray(data.data?.ticketTypes || data.event?.ticketTypes || data.ticketTypes) 
+        ? (data.data?.ticketTypes || data.event?.ticketTypes || data.ticketTypes).length 
+        : 0
+    });
+    
+    const eventData = data.data || data.event || data;
+    
+    // ✅ FIXED: Log ticketTypes để verify có quantity không
+    if (eventData.ticketTypes && Array.isArray(eventData.ticketTypes)) {
+      console.log('🎟️ [eventService] Ticket types from backend:', eventData.ticketTypes.map((t: any) => ({
+        name: t.name,
+        price: t.price,
+        quantity: t.quantity,
+        hasQuantity: typeof t.quantity === 'number'
+      })));
+    }
+    
+    return eventData;
   } catch (error: any) {
+    console.error('❌ [eventService] getEventById error:', error);
     const errorMessage = error.response?.data?.message || 'Không thể lấy thông tin sự kiện';
     throw new Error(errorMessage);
   }

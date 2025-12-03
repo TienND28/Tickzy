@@ -164,12 +164,24 @@ export async function getMyOrders(): Promise<any[]> {
   }
 }
 
+/**
+ * Hủy đơn hàng bằng orderId
+ * LƯU Ý: Backend hiện tại không có endpoint để cancel order bằng orderId
+ * Function này sẽ throw error để thông báo rằng không thể cancel
+ */
+export async function cancelOrder(orderId: string): Promise<{ success: boolean; message: string; data?: any }> {
+  // Backend không có endpoint để cancel order bằng orderId
+  // Chỉ có cancelOrderPayment trong payos.controller.ts nhưng cần orderCode (PayOS) và không được expose
+  throw new Error("Backend không có endpoint để hủy đơn hàng. Vui lòng liên hệ admin để thêm tính năng này.");
+}
+
 const orderService = {
   createOrderWithWallet,
   getMyTickets,
   getTicketDetail,
   getOrdersByEventStatus,
   getMyOrders,
+  cancelOrder,
 };
 
 export default orderService;
