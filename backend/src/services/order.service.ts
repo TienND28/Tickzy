@@ -125,17 +125,17 @@ export const OrderService = {
         throw new Error("Failed to update order");
       }
 
-      // 12. Giảm số lượng vé còn lại trong event (atomic update)
-// Sử dụng $inc với positional operator để tránh race condition
-await Event.findByIdAndUpdate(
-  eventId,
-  {
-    $inc: {
-      [`ticketTypes.${ticketTypeIndex}.quantity`]: -quantity
-    }
-  },
-  { new: true }
-);
+      // 12. Giảm số lượng vé còn lại trong event
+      // Cần cập nhật đúng ticketType tại index ticketTypeIndex
+      await Event.findByIdAndUpdate(
+        eventId,
+        {
+          $inc: {
+            [`ticketTypes.${ticketTypeIndex}.quantity`]: -quantity
+          }
+        },
+        { new: true }
+      );
 
       return {
         order: updatedOrder,
@@ -224,7 +224,7 @@ await Event.findByIdAndUpdate(
 
       // Tạo danh sách vé (nếu quantity > 1, tạo nhiều vé)
       for (let i = 1; i <= order.quantity; i++) {
-        const ticketCode = order.quantity > 1 
+        const ticketCode = order.quantity > 1
           ? `${order.ticketCode || `TK-${order._id.toString().slice(-8).toUpperCase()}`}-${i}`
           : order.ticketCode || `TK-${order._id.toString().slice(-8).toUpperCase()}`;
 

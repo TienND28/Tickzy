@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Star, Calendar, MapPin, ArrowRight } from 'lucide-react';
+import { Star, Calendar, MapPin, ArrowRight, Search } from 'lucide-react';
 import './EventReviewListPage.scss';
 
 interface ReviewableEvent {
@@ -58,17 +58,27 @@ const EventReviewListPage: React.FC = () => {
     },
   ]);
   const [reviewFilter, setReviewFilter] = useState<string>('all');
+  const [searchTerm, setSearchTerm] = useState<string>('');
 
   const handleReviewClick = (eventId: string) => {
     navigate(`/dashboard/review/${eventId}`);
   };
 
-  // Filter events based on selected filter
+  // Filter events based on selected filter and search term
   const filteredEvents = events.filter((event) => {
-    if (reviewFilter === 'all') return true;
-    if (reviewFilter === 'notReviewed') return !event.hasReviewed;
-    if (reviewFilter === 'reviewed') return event.hasReviewed;
-    return true;
+    // Filter by review status
+    const matchesFilter = 
+      reviewFilter === 'all' || 
+      (reviewFilter === 'notReviewed' && !event.hasReviewed) ||
+      (reviewFilter === 'reviewed' && event.hasReviewed);
+    
+    // Filter by search term
+    const matchesSearch = searchTerm === '' || 
+      event.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      event.organizer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      event.venue.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    return matchesFilter && matchesSearch;
   });
 
   const reviewFilters = [
@@ -86,11 +96,27 @@ const EventReviewListPage: React.FC = () => {
             <Star size={24} className="header-icon" />
           </div>
           <div className="header-text">
-            <h1 className="page-title">Đánh giá sự kiện</h1>
+            <h1 className="page-title">Quản lý đánh giá</h1>
             <p className="page-description">
               Chia sẻ ý kiến của bạn với nhà tổ chức để giúp họ cải thiện chất lượng sự kiện
             </p>
           </div>
+        </div>
+      </div>
+
+      {/* Search Bar */}
+      <div className="search-filter-wrapper">
+        <div className="search-box">
+          <span className="search-icon">
+            <Search size={16} />
+          </span>
+          <input
+            type="text"
+            placeholder="Tìm kiếm sự kiện..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="search-input"
+          />
         </div>
       </div>
 
