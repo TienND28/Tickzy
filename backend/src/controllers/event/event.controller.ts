@@ -103,6 +103,15 @@ export const EventController = {
       console.log('📥 [EventController] Received request body:', JSON.stringify(req.body, null, 2));
       console.log('📥 [EventController] Request files:', req.files);
 
+      // Map ticketTypeImages to ticketTypes if present
+      if (req.body.ticketTypeImages && Array.isArray(req.body.ticketTypeImages) && Array.isArray(req.body.ticketTypes)) {
+        req.body.ticketTypeImages.forEach((url: string, index: number) => {
+          if (req.body.ticketTypes[index]) {
+            req.body.ticketTypes[index].image = url;
+          }
+        });
+      }
+
       const { data } = await validateInput(CreateEventDto, req.body);
 
       if (data.ticketSaleStartDate && data.ticketSaleEndDate && new Date(data.ticketSaleEndDate) <= new Date(data.ticketSaleStartDate)) {
@@ -166,6 +175,15 @@ export const EventController = {
         } catch (parseErr) {
           console.error("JSON parse customVenue error:", parseErr);
         }
+      }
+
+      // Map ticketTypeImages to ticketTypes if present
+      if (req.body.ticketTypeImages && Array.isArray(req.body.ticketTypeImages) && Array.isArray(req.body.ticketTypes)) {
+        req.body.ticketTypeImages.forEach((url: string, index: number) => {
+          if (req.body.ticketTypes[index]) {
+            req.body.ticketTypes[index].image = url;
+          }
+        });
       }
 
       const { data } = await validateInput(UpdateEventDto, req.body);
