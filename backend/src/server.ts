@@ -8,6 +8,8 @@ import { createServer } from "http";
 import { connectDB } from "./configs/db";
 import { ENV } from "./configs/env";
 import { initSocketIO } from "./configs/socket";
+import { initRevenueSettlementCron } from "./jobs/revenue-settlement.cron";
+
 
 // Routers
 import authRouter from "./routes/auth.route";
@@ -30,6 +32,9 @@ import { payosWebhookRoutes } from "./routes/payos.routes";
 import notificationRoutes from "./routes/notification.route";
 import feedbackRoutes from "./routes/feedback.route";
 import orderRoutes from "./routes/order.route";
+import adminWalletRoutes from "./routes/admin.wallet.routes";
+import adminRevenueRoutes from "./routes/admin.revenue.routes";
+
 
 const app = express();
 const httpServer = createServer(app);
@@ -77,6 +82,8 @@ app.use("/api/sessions", sessionRouter);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/feedback", feedbackRoutes);
 app.use("/api/order", orderRoutes);
+app.use("/api/admin/wallet", adminWalletRoutes);
+app.use("/api/admin/revenue", adminRevenueRoutes);
 
 
 app.get("/", (_req, res) => {
@@ -92,9 +99,13 @@ connectDB()
       console.log("Environment:", ENV.NODE_ENV);
       console.log("Client URL:", ENV.CLIENT_URL);
       console.log("Google Redirect URI:", ENV.GOOGLE_REDIRECT_URI);
+
+      // Initialize cron jobs
+      initRevenueSettlementCron();
     });
   })
   .catch((error) => {
     console.error("Failed to connect to database:", error);
     process.exit(1);
   });
+
