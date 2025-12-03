@@ -34,6 +34,7 @@ import feedbackRoutes from "./routes/feedback.route";
 import orderRoutes from "./routes/order.route";
 import adminWalletRoutes from "./routes/admin.wallet.routes";
 import adminRevenueRoutes from "./routes/admin.revenue.routes";
+import organizerRevenueRoutes from "./routes/organizer/organizer.revenue.routes";
 
 
 const app = express();
@@ -84,6 +85,7 @@ app.use("/api/feedback", feedbackRoutes);
 app.use("/api/order", orderRoutes);
 app.use("/api/admin/wallet", adminWalletRoutes);
 app.use("/api/admin/revenue", adminRevenueRoutes);
+app.use("/api/organizer/revenue", organizerRevenueRoutes);
 
 
 app.get("/", (_req, res) => {
