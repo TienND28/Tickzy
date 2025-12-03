@@ -82,20 +82,36 @@ export const organizerWithdrawalApi = {
       const response = await axiosClient.get(`/api/organizer/revenue/events/${eventId}`);
       const data = response.data as any;
       
-      if (data.status && data.data) {
-        const revenueData = data.data;
+      console.log('🔍 [organizerWithdrawalService] API Response:', data);
+      
+      // ✅ FIXED: API trả về { success: true, data: { eventRevenue: {...}, event: {...}, orderStats: [...] } }
+      if (data.success && data.data) {
+        const eventRevenue = data.data.eventRevenue;
+        
+        // Nếu chưa có revenue record (eventRevenue = null)
+        if (!eventRevenue) {
+          console.log('⚠️ [organizerWithdrawalService] No revenue record found for event:', eventId);
+          return {
+            isSettled: false,
+            organizerShare: 0,
+          };
+        }
+        
+        // ✅ FIXED: Truy cập đúng path: data.data.eventRevenue.organizerShare
         return {
-          isSettled: revenueData.isSettled || false,
-          organizerShare: revenueData.organizerShare || 0,
+          isSettled: eventRevenue.isSettled || false,
+          organizerShare: eventRevenue.organizerShare || 0,
         };
       }
       
+      console.warn('⚠️ [organizerWithdrawalService] Invalid API response structure:', data);
       return {
         isSettled: false,
         organizerShare: 0,
       };
     } catch (error: any) {
-      console.error('Error checking settlement status:', error);
+      console.error('❌ [organizerWithdrawalService] Error checking settlement status:', error);
+      console.error('❌ [organizerWithdrawalService] Error response:', error.response?.data);
       return {
         isSettled: false,
         organizerShare: 0,

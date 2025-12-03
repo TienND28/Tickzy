@@ -7,6 +7,7 @@ import CreateEventForm from "../../event/CreateEventForm";
 import { getOrganizerEvents, Event as ApiEvent } from "../../../services/eventService";
 import orderService from "../../../services/orderService";
 import { organizerWithdrawalApi } from "../../../services/organizerWithdrawalService";
+import Toast from "../../../components/common/toast/Toast";
 import "./MyEventsPage.scss";
 
 // Type assertion for React 19 compatibility
@@ -173,6 +174,7 @@ const MyEventsPage: React.FC = () => {
   });
   const [withdrawalLoading, setWithdrawalLoading] = useState<{ [eventId: string]: boolean }>({});
   const [withdrawalStatus, setWithdrawalStatus] = useState<{ [eventId: string]: 'pending' | 'settled' | null }>({});
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info'; isVisible: boolean } | null>(null);
 
   // Load events from localStorage on mount
   const loadEventsFromStorage = (): Event[] => {
@@ -344,6 +346,22 @@ const MyEventsPage: React.FC = () => {
           
           return mappedEvent;
         });
+        
+        // Check settlement status cho events đã kết thúc (sau khi map xong)
+        const checkSettlementStatuses = async () => {
+          const endedEvents = mappedEvents.filter(e => e.status === 'ended' || e.status === 'past');
+          for (const event of endedEvents) {
+            try {
+              const settlementStatus = await organizerWithdrawalApi.checkSettlementStatus(event.id);
+              if (settlementStatus.isSettled) {
+                setWithdrawalStatus(prev => ({ ...prev, [event.id]: 'settled' }));
+              }
+            } catch (error) {
+              console.error('Error checking settlement status:', error);
+            }
+          }
+        };
+        await checkSettlementStatuses();
         
         // Merge with localStorage events (API events take priority)
         const localStorageEvents = loadEventsFromStorage();
@@ -1022,15 +1040,25 @@ const MyEventsPage: React.FC = () => {
       const settlementStatus = await organizerWithdrawalApi.checkSettlementStatus(eventId);
       
       if (settlementStatus.isSettled) {
-        alert('Sự kiện này đã được phân chia doanh thu rồi.');
+        setToast({
+          message: 'Sự kiện này đã được phân chia doanh thu rồi.',
+          type: 'info',
+          isVisible: true
+        });
         setWithdrawalLoading(prev => ({ ...prev, [eventId]: false }));
         setWithdrawalStatus(prev => ({ ...prev, [eventId]: 'settled' }));
+        setTimeout(() => setToast(null), 3000);
         return;
       }
 
       if (settlementStatus.organizerShare <= 0) {
-        alert('Sự kiện này chưa có doanh thu để rút tiền.');
+        setToast({
+          message: 'Sự kiện này chưa có doanh thu để rút tiền.',
+          type: 'info',
+          isVisible: true
+        });
         setWithdrawalLoading(prev => ({ ...prev, [eventId]: false }));
+        setTimeout(() => setToast(null), 3000);
         return;
       }
 
@@ -1042,12 +1070,22 @@ const MyEventsPage: React.FC = () => {
       );
 
       if (result.success) {
-        alert(result.message);
+        setToast({
+          message: 'Gửi yêu cầu rút tiền thành công! Admin sẽ xem xét và duyệt yêu cầu của bạn.',
+          type: 'success',
+          isVisible: true
+        });
         setWithdrawalStatus(prev => ({ ...prev, [eventId]: 'pending' }));
+        setTimeout(() => setToast(null), 5000);
       }
     } catch (error: any) {
       console.error('Error requesting withdrawal:', error);
-      alert(error.message || 'Không thể gửi yêu cầu rút tiền. Vui lòng thử lại.');
+      setToast({
+        message: error.message || 'Không thể gửi yêu cầu rút tiền. Vui lòng thử lại.',
+        type: 'error',
+        isVisible: true
+      });
+      setTimeout(() => setToast(null), 5000);
     } finally {
       setWithdrawalLoading(prev => ({ ...prev, [eventId]: false }));
     }
@@ -1468,39 +1506,37 @@ const MyEventsPage: React.FC = () => {
                 )}
                 {(event.status === "ended" || event.status === "past") && (
                   <>
-                    <button 
-                      className="event-action-btn withdrawal" 
-                      onClick={() => handleRequestWithdrawal(event.id, event.title)}
-                      disabled={withdrawalLoading[event.id] || withdrawalStatus[event.id] === 'settled'}
-                      style={{
-                        backgroundColor: withdrawalStatus[event.id] === 'settled' ? '#10b981' : '#f59e0b',
-                        color: '#fff',
-                        cursor: withdrawalLoading[event.id] || withdrawalStatus[event.id] === 'settled' ? 'not-allowed' : 'pointer',
-                        opacity: withdrawalLoading[event.id] ? 0.7 : 1,
-                      }}
-                    >
-                      {withdrawalLoading[event.id] ? (
-                        <>
-                          <Settings size={16} className="spinning" />
-                          Đang gửi...
-                        </>
-                      ) : withdrawalStatus[event.id] === 'settled' ? (
-                        <>
-                          <Settings size={16} />
-                          Đã rút tiền
-                        </>
-                      ) : withdrawalStatus[event.id] === 'pending' ? (
-                        <>
-                          <Settings size={16} />
-                          Đã gửi yêu cầu
-                        </>
-                      ) : (
-                        <>
-                          <Settings size={16} />
-                          Yêu cầu rút tiền
-                        </>
-                      )}
-                    </button>
+                    {/* Chỉ hiển thị nút nếu chưa được settle */}
+                    {!withdrawalStatus[event.id] || withdrawalStatus[event.id] !== 'settled' ? (
+                      <button 
+                        className="event-action-btn withdrawal" 
+                        onClick={() => handleRequestWithdrawal(event.id, event.title)}
+                        disabled={withdrawalLoading[event.id] || withdrawalStatus[event.id] === 'pending'}
+                        style={{
+                          backgroundColor: withdrawalStatus[event.id] === 'pending' ? '#6b7280' : '#f59e0b',
+                          color: '#fff',
+                          cursor: withdrawalLoading[event.id] || withdrawalStatus[event.id] === 'pending' ? 'not-allowed' : 'pointer',
+                          opacity: withdrawalLoading[event.id] ? 0.7 : 1,
+                        }}
+                      >
+                        {withdrawalLoading[event.id] ? (
+                          <>
+                            <Settings size={16} className="spinning" />
+                            Đang gửi...
+                          </>
+                        ) : withdrawalStatus[event.id] === 'pending' ? (
+                          <>
+                            <Settings size={16} />
+                            Đã gửi yêu cầu
+                          </>
+                        ) : (
+                          <>
+                            <Settings size={16} />
+                            Yêu cầu rút tiền
+                          </>
+                        )}
+                      </button>
+                    ) : null}
                     <button className="event-action-btn view" onClick={() => handleViewEvent(event.id)}>
                       <Eye size={16} />
                       Xem chi tiết
@@ -1769,6 +1805,16 @@ const MyEventsPage: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Toast Notification */}
+      {toast && (
+        <Toast
+          message={toast.message}
+          type={toast.type}
+          isVisible={toast.isVisible}
+          onClose={() => setToast(null)}
+        />
       )}
     </div>
   );

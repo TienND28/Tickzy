@@ -7,11 +7,11 @@ import "./WalletPage.scss";
 
 interface Transaction {
   id: string;
-  type: "deposit" | "withdraw" | "transfer" | "receive";
+  type: "deposit" | "withdraw" | "transfer" | "receive" | "purchase" | "refund" | "payout" | "withdrawal";
   amount: number;
   description: string;
   date: string;
-  status: "completed" | "pending" | "failed";
+  status: "completed" | "pending" | "failed" | "cancelled";
 }
 
 const MIN_DEPOSIT = 10000;
@@ -52,6 +52,10 @@ const WalletPage: React.FC = () => {
   const [isAutoPolling, setIsAutoPolling] = useState(false);
   const [isCheckingStatus, setIsCheckingStatus] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [isLoadingTransactions, setIsLoadingTransactions] = useState(false);
+  const [transactionError, setTransactionError] = useState<string | null>(null);
+  const [transactionPage, setTransactionPage] = useState(1);
+  const [hasMoreTransactions, setHasMoreTransactions] = useState(true);
   useEffect(() => {
     const savedOrderCode = localStorage.getItem(PENDING_ORDER_CODE_KEY);
     if (savedOrderCode) {
@@ -101,9 +105,84 @@ const WalletPage: React.FC = () => {
     }
   }, [isAuthenticated]);
 
+  const loadTransactionHistory = useCallback(async (page: number = 1, append: boolean = false) => {
+    if (!isAuthenticated) {
+      setTransactions([]);
+      return;
+    }
+
+    setIsLoadingTransactions(true);
+    setTransactionError(null);
+    try {
+      const result = await walletService.getTransactionHistory({ page, limit: 20 });
+      
+      const mappedTransactions: Transaction[] = result.data.map((tx: any) => {
+        // Determine transaction type for display
+        let displayType: Transaction["type"] = "deposit";
+        let displayAmount = tx.amount;
+        
+        if (tx.type === "deposit" || tx.type === "refund" || tx.type === "payout") {
+          displayType = tx.type === "deposit" ? "deposit" : tx.type === "refund" ? "receive" : "receive";
+          displayAmount = tx.amount; // Positive for deposits/refunds
+        } else if (tx.type === "purchase" || tx.type === "withdrawal") {
+          displayType = tx.type === "purchase" ? "withdraw" : "withdraw";
+          displayAmount = -tx.amount; // Negative for purchases/withdrawals
+        } else if (tx.type === "transfer") {
+          // Check if this wallet is sender or receiver
+          const walletId = walletInfo?.walletId;
+          if (tx.fromWallet?._id === walletId || tx.fromWallet === walletId) {
+            displayType = "transfer";
+            displayAmount = -tx.amount; // Negative if sending
+          } else {
+            displayType = "receive";
+            displayAmount = tx.amount; // Positive if receiving
+          }
+        }
+
+        return {
+          id: tx._id,
+          type: displayType,
+          amount: displayAmount,
+          description: tx.description || `${tx.type} ${tx.amount.toLocaleString("vi-VN")} VND`,
+          date: new Date(tx.createdAt).toLocaleString("vi-VN"),
+          status: normalizeTransactionStatus(tx.status),
+        };
+      });
+
+      if (append) {
+        setTransactions((prev) => [...prev, ...mappedTransactions]);
+      } else {
+        setTransactions(mappedTransactions);
+      }
+
+      setHasMoreTransactions(result.pagination.page < result.pagination.totalPages);
+      setTransactionPage(page);
+    } catch (error: any) {
+      setTransactionError(error.message || "Không thể tải lịch sử giao dịch");
+      console.error("Error loading transaction history:", error);
+    } finally {
+      setIsLoadingTransactions(false);
+    }
+  }, [isAuthenticated, walletInfo?.walletId]);
+
   const handleNormalizedStatus = useCallback(
     async (normalizedStatus: Transaction["status"]) => {
       if (normalizedStatus === "completed") {
+        // ✅ FIXED: Cập nhật status của deposit transaction trong localStorage
+        if (pendingOrderCode) {
+          const depositTransactionsKey = "wallet_deposit_transactions";
+          const existingDeposits = localStorage.getItem(depositTransactionsKey);
+          if (existingDeposits) {
+            const deposits = JSON.parse(existingDeposits);
+            const updatedDeposits = deposits.map((deposit: any) => 
+              deposit.orderCode === pendingOrderCode 
+                ? { ...deposit, status: "completed", updatedAt: new Date().toISOString() }
+                : deposit
+            );
+            localStorage.setItem(depositTransactionsKey, JSON.stringify(updatedDeposits));
+          }
+        }
+        
         setDepositFeedback({
           type: "success",
           message: "PayOS đã xác nhận giao dịch. Số dư đang được cập nhật...",
@@ -112,9 +191,29 @@ const WalletPage: React.FC = () => {
         setPendingOrderCode("");
         setIsAutoPolling(false);
         setStatusMessage(null);
+        
+        // Refresh transaction history if history tab is active
+        if (activeTab === "history") {
+          loadTransactionHistory(1, false);
+        }
         return true;
       }
       if (normalizedStatus === "failed") {
+        // ✅ FIXED: Cập nhật status của deposit transaction trong localStorage
+        if (pendingOrderCode) {
+          const depositTransactionsKey = "wallet_deposit_transactions";
+          const existingDeposits = localStorage.getItem(depositTransactionsKey);
+          if (existingDeposits) {
+            const deposits = JSON.parse(existingDeposits);
+            const updatedDeposits = deposits.map((deposit: any) => 
+              deposit.orderCode === pendingOrderCode 
+                ? { ...deposit, status: "failed", updatedAt: new Date().toISOString() }
+                : deposit
+            );
+            localStorage.setItem(depositTransactionsKey, JSON.stringify(updatedDeposits));
+          }
+        }
+        
         setDepositFeedback({
           type: "error",
           message: "PayOS báo giao dịch thất bại hoặc đã hủy. Vui lòng thử lại.",
@@ -122,11 +221,16 @@ const WalletPage: React.FC = () => {
         setPendingOrderCode("");
         setIsAutoPolling(false);
         setStatusMessage(null);
+        
+        // Refresh transaction history if history tab is active
+        if (activeTab === "history") {
+          loadTransactionHistory(1, false);
+        }
         return true;
       }
       return false;
     },
-    [refreshWalletInfo]
+    [refreshWalletInfo, pendingOrderCode, activeTab, loadTransactionHistory]
   );
 
   const checkStatusForOrderCode = useCallback(
@@ -145,6 +249,13 @@ const WalletPage: React.FC = () => {
   useEffect(() => {
     refreshWalletInfo();
   }, [refreshWalletInfo]);
+
+  // Load transaction history when history tab is active
+  useEffect(() => {
+    if (activeTab === "history" && isAuthenticated) {
+      loadTransactionHistory(1, false);
+    }
+  }, [activeTab, isAuthenticated, loadTransactionHistory]);
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -272,17 +383,29 @@ const WalletPage: React.FC = () => {
       const intent = await walletService.createDepositIntent({ amount: amountNumber, description });
       const orderCode = String(intent.orderCode);
       setPendingOrderCode(orderCode);
-      setTransactions((prev) => [
-        {
-          id: orderCode,
-          type: "deposit",
-          amount: amountNumber,
-          description,
-          date: new Date().toLocaleString("vi-VN"),
-          status: "pending",
-        },
-        ...prev,
-      ]);
+      
+      // ✅ FIXED: Lưu deposit transaction vào localStorage để có thể hiển thị trong lịch sử
+      const depositTransaction = {
+        transactionId: intent.transactionId,
+        orderCode: orderCode,
+        amount: amountNumber,
+        description: description,
+        status: "pending",
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        walletId: walletInfo?.walletId,
+      };
+      
+      const depositTransactionsKey = "wallet_deposit_transactions";
+      const existingDeposits = localStorage.getItem(depositTransactionsKey);
+      const deposits = existingDeposits ? JSON.parse(existingDeposits) : [];
+      deposits.push(depositTransaction);
+      localStorage.setItem(depositTransactionsKey, JSON.stringify(deposits));
+      
+      // Refresh transaction history if history tab is active
+      if (activeTab === "history") {
+        loadTransactionHistory(1, false);
+      }
       setDepositFeedback({
         type: "success",
         message: "Đã mở trang PayOS trong tab mới. Hãy thanh toán và chờ PayOS xác nhận (số dư sẽ tự cập nhật sau vài phút).",
@@ -351,9 +474,15 @@ const WalletPage: React.FC = () => {
       case "deposit":
         return <ArrowDownCircle className="icon deposit" />;
       case "withdraw":
+      case "purchase":
+      case "withdrawal":
         return <ArrowUpCircle className="icon withdraw" />;
       case "receive":
+      case "refund":
+      case "payout":
         return <TrendingUp className="icon receive" />;
+      case "transfer":
+        return <Wallet className="icon transfer" />;
       default:
         return <Wallet className="icon" />;
     }
@@ -364,9 +493,17 @@ const WalletPage: React.FC = () => {
       case "deposit":
         return "Nạp tiền";
       case "withdraw":
+      case "purchase":
+        return "Mua vé";
+      case "withdrawal":
         return "Rút tiền";
       case "receive":
+      case "refund":
+        return "Hoàn tiền";
+      case "payout":
         return "Nhận tiền";
+      case "transfer":
+        return "Chuyển tiền";
       default:
         return "Giao dịch";
     }
@@ -668,41 +805,74 @@ const WalletPage: React.FC = () => {
                 <p>Tất cả các giao dịch của bạn</p>
               </div>
 
+              {transactionError && (
+                <div className="transaction-error">
+                  <p>{transactionError}</p>
+                  <button onClick={() => loadTransactionHistory(1, false)} className="retry-btn">
+                    Thử lại
+                  </button>
+                </div>
+              )}
+
               <div className="transactions-list">
-                {transactions.length === 0 ? (
+                {isLoadingTransactions && transactions.length === 0 ? (
+                  <div className="empty-state">
+                    <RefreshCw size={48} className="spinning" />
+                    <p>Đang tải lịch sử giao dịch...</p>
+                  </div>
+                ) : transactions.length === 0 ? (
                   <div className="empty-state">
                     <History size={48} />
                     <p>Chưa có giao dịch nào</p>
                   </div>
                 ) : (
-                  transactions.map((transaction) => (
-                    <div key={transaction.id} className="transaction-item">
-                      <div className="transaction-icon">
-                        {getTransactionIcon(transaction.type)}
+                  <>
+                    {transactions.map((transaction) => (
+                      <div key={transaction.id} className="transaction-item">
+                        <div className="transaction-icon">
+                          {getTransactionIcon(transaction.type)}
+                        </div>
+                        <div className="transaction-details">
+                          <div className="transaction-header">
+                            <span className="transaction-type">
+                              {getTransactionLabel(transaction.type)}
+                            </span>
+                            <span className={`transaction-amount ${transaction.amount > 0 ? "positive" : "negative"}`}>
+                              {transaction.amount > 0 ? "+" : ""}
+                              {Math.abs(transaction.amount).toLocaleString("vi-VN")} ₫
+                            </span>
+                          </div>
+                          <div className="transaction-footer">
+                            <span className="transaction-description">{transaction.description}</span>
+                            <span className="transaction-date">{transaction.date}</span>
+                          </div>
+                          <div className="transaction-status">
+                            <span className={`status-badge ${transaction.status}`}>
+                              {transaction.status === "completed" ? "Hoàn thành" : 
+                               transaction.status === "pending" ? "Đang xử lý" : 
+                               transaction.status === "cancelled" ? "Đã hủy" : "Thất bại"}
+                            </span>
+                          </div>
+                        </div>
                       </div>
-                      <div className="transaction-details">
-                        <div className="transaction-header">
-                          <span className="transaction-type">
-                            {getTransactionLabel(transaction.type)}
-                          </span>
-                          <span className={`transaction-amount ${transaction.amount > 0 ? "positive" : "negative"}`}>
-                            {transaction.amount > 0 ? "+" : ""}
-                            {transaction.amount.toLocaleString("vi-VN")} ₫
-                          </span>
-                        </div>
-                        <div className="transaction-footer">
-                          <span className="transaction-description">{transaction.description}</span>
-                          <span className="transaction-date">{transaction.date}</span>
-                        </div>
-                        <div className="transaction-status">
-                          <span className={`status-badge ${transaction.status}`}>
-                            {transaction.status === "completed" ? "Hoàn thành" : 
-                             transaction.status === "pending" ? "Đang xử lý" : "Thất bại"}
-                          </span>
-                        </div>
+                    ))}
+                    {hasMoreTransactions && !isLoadingTransactions && (
+                      <div className="load-more-container">
+                        <button 
+                          onClick={() => loadTransactionHistory(transactionPage + 1, true)}
+                          className="load-more-btn"
+                        >
+                          Tải thêm
+                        </button>
                       </div>
-                    </div>
-                  ))
+                    )}
+                    {isLoadingTransactions && transactions.length > 0 && (
+                      <div className="loading-more">
+                        <RefreshCw size={20} className="spinning" />
+                        <span>Đang tải thêm...</span>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             </div>

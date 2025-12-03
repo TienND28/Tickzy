@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { LayoutDashboard, Bell, Users, Calendar, FileText, Tag, MapPin, MessageSquare, Star, ChevronLeft, ChevronRight, DollarSign } from 'lucide-react';
 import { chatService, ChatConversation } from '../../../../services/chatService';
 import { socketChatService, SocketMessage } from '../../../../services/socketChatService';
+import { getAllNotifications } from '../../../../services/notificationService';
 import './AdminSidebar.scss';
 
 interface AdminSidebarProps {
@@ -13,6 +14,7 @@ interface AdminSidebarProps {
 
 const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, currentPath }) => {
   const [unreadConversationsCount, setUnreadConversationsCount] = useState<number>(0);
+  const [withdrawalRequestsCount, setWithdrawalRequestsCount] = useState<number>(0);
 
   // Fetch số lượng conversations có unread messages
   useEffect(() => {
@@ -54,6 +56,40 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
     return () => {
       clearInterval(interval);
       socketChatService.offReceiveMessage(handleNewMessage);
+    };
+  }, []);
+
+  // Fetch số lượng withdrawal requests
+  useEffect(() => {
+    const fetchWithdrawalRequests = async () => {
+      try {
+        const notifications = await getAllNotifications({ 
+          page: 1, 
+          limit: 100, 
+          status: 'active' 
+        });
+        
+        // Đếm số lượng notifications về withdrawal requests
+        const count = notifications.data.filter((notif: any) => 
+          notif.title.includes('Yêu cầu rút tiền') || 
+          notif.title.includes('withdrawal') ||
+          notif.content.includes('yêu cầu rút tiền')
+        ).length;
+        
+        setWithdrawalRequestsCount(count);
+      } catch (error: any) {
+        console.error('[AdminSidebar] Error fetching withdrawal requests:', error);
+      }
+    };
+
+    // Fetch ngay lập tức
+    fetchWithdrawalRequests();
+
+    // Polling mỗi 10 giây để cập nhật
+    const interval = setInterval(fetchWithdrawalRequests, 10000);
+
+    return () => {
+      clearInterval(interval);
     };
   }, []);
 
@@ -161,6 +197,9 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle, curren
                     {React.createElement(item.icon, { className: 'nav-icon', size: 20 })}
                     {item.id === 'messages' && unreadConversationsCount > 0 && (
                       <span className="sidebar-unread-badge">{unreadConversationsCount > 99 ? '99+' : unreadConversationsCount}</span>
+                    )}
+                    {item.id === 'revenue' && withdrawalRequestsCount > 0 && (
+                      <span className="sidebar-unread-badge">{withdrawalRequestsCount > 99 ? '99+' : withdrawalRequestsCount}</span>
                     )}
                   </div>
                   {!collapsed && <span className="nav-text">{item.title}</span>}
