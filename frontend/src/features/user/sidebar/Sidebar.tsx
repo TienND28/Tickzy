@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../../hooks/reduxHooks";
 import { logout } from "../../../features/auth/authSlice";
 import { useRole } from "../../../hooks/useRole";
+import { normalizeRole } from "../../../utils/roleUtils";
 import {
   LayoutDashboard,
   Calendar,
@@ -25,13 +26,13 @@ const Sidebar: React.FC = () => {
   const [isCollapsed, setIsCollapsed] = useState(false);
 
   // Filter menu items based on role - hide "Sự kiện của tôi" and "Tổng quan" for User role, show for Organizer
-  // Hide "Đánh giá sự kiện" for Organizer role
+  // Hide "Đánh giá sự kiện" and "Vé của tôi" for Organizer role
   const menuItems = useMemo(() => {
     const allMenuItems = [
       { label: "Trang chủ", icon: <Home size={24} />, path: "/", showForUser: true },
       { label: "Tổng quan", icon: <LayoutDashboard size={24} />, path: "/dashboard", hideForUser: true },
       { label: "Cài đặt tài khoản", icon: <Settings size={24} />, path: "/dashboard/settings" },
-      { label: "Vé của tôi", icon: <Ticket size={24} />, path: "/dashboard/tickets" },
+      { label: "Vé của tôi", icon: <Ticket size={24} />, path: "/dashboard/tickets", hideForOrganizer: true },
       { label: "Đánh giá sự kiện", icon: <Star size={24} />, path: "/dashboard/review", hideForOrganizer: true },
       { label: "Sự kiện của tôi", icon: <Calendar size={24} />, path: "/dashboard/events", hideForUser: true },
     ];
@@ -49,9 +50,9 @@ const Sidebar: React.FC = () => {
     });
     
     return allMenuItems.filter(item => {
-      // ✅ FIXED: Ẩn "Đánh giá sự kiện" cho Organizer
+      // ✅ FIXED: Ẩn "Đánh giá sự kiện" và "Vé của tôi" cho Organizer
       if (item.hideForOrganizer && isOrganizer) {
-        console.log('🚫 [Sidebar] Hiding "Đánh giá sự kiện" for Organizer role');
+        console.log(`🚫 [Sidebar] Hiding "${item.label}" for Organizer role`);
         return false;
       }
       
@@ -160,6 +161,10 @@ const Sidebar: React.FC = () => {
   const userName = user?.fullName || user?.name || "User";
   const userAvatar = user?.avatar || user?.picture;
   const userInitials = userName.charAt(0).toUpperCase();
+  
+  // Get role for avatar styling
+  const userRole = user?.role;
+  const normalizedRole = normalizeRole(userRole);
 
   const toggleSidebar = () => {
     setIsCollapsed(!isCollapsed);
@@ -169,25 +174,52 @@ const Sidebar: React.FC = () => {
     <aside className={`sidebar ${isCollapsed ? "collapsed" : ""} ${isUser ? "no-header" : ""}`}>
       {/* User Profile Section */}
       <div className="sidebar-user-profile">
-        <div className="user-avatar-container">
-          {userAvatar ? (
-            <img
-              src={userAvatar}
-              alt={userName}
-              className="user-avatar-image"
-              onError={(e) => {
-                const img = e.currentTarget;
-                const fallback = img.nextElementSibling as HTMLElement;
-                if (img && fallback) {
-                  img.style.display = "none";
-                  fallback.style.display = "flex";
-                }
-              }}
-            />
-          ) : null}
-          <div className="user-avatar-placeholder" style={{ display: userAvatar ? "none" : "flex" }}>
-            {userInitials}
-          </div>
+        <div className={`user-avatar-container ${normalizedRole === 'organizer' ? 'organizer-avatar' : ''}`}>
+          {normalizedRole === 'organizer' ? (
+            <div className="gradient-border-wrapper">
+              {/* Ánh sáng chạy xung quanh */}
+              <div className="light-ring"></div>
+              {userAvatar ? (
+                <img
+                  src={userAvatar}
+                  alt={userName}
+                  className="user-avatar-image"
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    const fallback = img.nextElementSibling as HTMLElement;
+                    if (img && fallback) {
+                      img.style.display = "none";
+                      fallback.style.display = "flex";
+                    }
+                  }}
+                />
+              ) : null}
+              <div className="user-avatar-placeholder" style={{ display: userAvatar ? "none" : "flex" }}>
+                {userInitials}
+              </div>
+            </div>
+          ) : (
+            <>
+              {userAvatar ? (
+                <img
+                  src={userAvatar}
+                  alt={userName}
+                  className="user-avatar-image"
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    const fallback = img.nextElementSibling as HTMLElement;
+                    if (img && fallback) {
+                      img.style.display = "none";
+                      fallback.style.display = "flex";
+                    }
+                  }}
+                />
+              ) : null}
+              <div className="user-avatar-placeholder" style={{ display: userAvatar ? "none" : "flex" }}>
+                {userInitials}
+              </div>
+            </>
+          )}
         </div>
         {!isCollapsed && (
           <div className="user-info">
