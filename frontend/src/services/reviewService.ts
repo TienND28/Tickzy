@@ -96,7 +96,8 @@ export const getEventById = async (eventId: string): Promise<EventData> => {
 
 /**
  * Submit event review
- * In production, this should call: POST /api/events/:id/reviews (multipart/form-data)
+ * ✅ FIXED: Sử dụng đúng endpoint backend: POST /api/feedback/events/:eventId
+ * Backend yêu cầu field 'comment' thay vì 'text'
  */
 export const submitEventReview = async (
   eventId: string,
@@ -123,21 +124,27 @@ export const submitEventReview = async (
   try {
     // Create FormData for multipart upload
     const formData = new FormData();
-    formData.append('tags', JSON.stringify(reviewData.tags || []));
+    
+    // Backend yêu cầu field 'comment' thay vì 'text'
     if (reviewData.text) {
-      formData.append('text', reviewData.text);
+      formData.append('comment', reviewData.text);
+    }
+    
+    // Tags: Backend có thể nhận array hoặc JSON string
+    if (reviewData.tags && reviewData.tags.length > 0) {
+      formData.append('tags', JSON.stringify(reviewData.tags));
     }
     
     // Append images if they exist
+    // Backend sử dụng cloudinaryUpload với field name 'images'
     if (reviewData.images && reviewData.images.length > 0) {
-      reviewData.images.forEach((image, index) => {
-        formData.append(`images`, image);
+      reviewData.images.forEach((image) => {
+        formData.append('images', image);
       });
     }
-    
-    formData.append('anonymous', reviewData.anonymous.toString());
 
-    const response = await axiosClient.post(`/api/events/${eventId}/reviews`, formData, {
+    // ✅ FIXED: Sử dụng đúng endpoint backend
+    const response = await axiosClient.post(`/api/feedback/events/${eventId}`, formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
@@ -146,7 +153,10 @@ export const submitEventReview = async (
     return response.data;
   } catch (error: any) {
     console.error('Error submitting review:', error);
-    throw new Error(error.response?.data?.message || 'Failed to submit review');
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.details || 
+                        'Failed to submit review';
+    throw new Error(errorMessage);
   }
 };
 

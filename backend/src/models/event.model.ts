@@ -5,16 +5,15 @@ export interface IEvent extends Document {
   description?: string;
   venue?: Types.ObjectId | string;
   customVenue?: {
+    name: string;
     country: string;
     province: string;
     district: string;
     ward: string;
     street: string;
-    mapUrl?: string;
-    coordinates?: { lat: number; lng: number };
   };
   eventType?: Types.ObjectId | string;
-  eventImage?: string; 
+  eventImage?: string;
   coverImage?: string;
   nameOrganization?: string;
   logoOrganization?: string;
@@ -43,16 +42,12 @@ const EventSchema = new Schema<IEvent>(
     description: { type: String, trim: true },
     venue: { type: Schema.Types.ObjectId, ref: "Venue" },
     customVenue: {
+      name: { type: String, trim: true },
       country: { type: String, trim: true },
       province: { type: String, trim: true },
       district: { type: String, trim: true },
       ward: { type: String, trim: true },
       street: { type: String, trim: true },
-      mapUrl: { type: String },
-      coordinates: {
-        lat: { type: Number },
-        lng: { type: Number },
-      },
     },
     eventType: {
       type: Schema.Types.ObjectId,
@@ -81,10 +76,10 @@ const EventSchema = new Schema<IEvent>(
       ],
       default: [],
     },
-  // Whether the event is visible to the public. Events created by organizers
-  // and pending admin approval should remain unpublished (false) until
-  // an admin approves them.
-  isPublished: { type: Boolean, default: false, index: true },
+    // Whether the event is visible to the public. Events created by organizers
+    // and pending admin approval should remain unpublished (false) until
+    // an admin approves them.
+    isPublished: { type: Boolean, default: false, index: true },
   },
   { timestamps: true }
 );

@@ -16,6 +16,7 @@ const ActivityLogManager: React.FC = () => {
     const [testedAPIs, setTestedAPIs] = useState<string[]>([]);
 
     const [page, setPage] = useState<number>(1);
+    const pageRef = useRef<number>(page);
     const [limit, setLimit] = useState<number>(10);
     const [total, setTotal] = useState<number | null>(null);
     const [totalPages, setTotalPages] = useState<number | null>(null);
@@ -34,9 +35,11 @@ const ActivityLogManager: React.FC = () => {
 
             // pagination
             if (res.pagination) {
+                const respPage = res.pagination.page ?? p;
                 setTotal(res.pagination.total ?? null);
                 setTotalPages(res.pagination.totalPages ?? null);
-                setPage(res.pagination.page ?? p);
+                setPage(respPage);
+                pageRef.current = respPage;
                 setLimit(res.pagination.limit ?? l);
             } else {
                 setTotal(s.length);
@@ -125,8 +128,10 @@ const ActivityLogManager: React.FC = () => {
         }
     };
 
-    const refreshAll = async () => {
-        await Promise.all([fetchSessions({ page, limit }), fetchUsersForRegistrations()]);
+    const refreshAll = async (opts?: { page?: number; limit?: number }) => {
+        const p = opts?.page ?? pageRef.current ?? page;
+        const l = opts?.limit ?? limit;
+        await Promise.all([fetchSessions({ page: p, limit: l }), fetchUsersForRegistrations()]);
     };
 
     useEffect(() => {
@@ -339,7 +344,7 @@ const ActivityLogManager: React.FC = () => {
                     <div className="controls">
                         <button className="btn" onClick={exportCSV}>Xuất CSV</button>
                         <button className="btn" onClick={exportJSON}>Xuất JSON</button>
-                        <button className="btn btn-primary" onClick={refreshAll}>Làm mới</button>
+                        <button className="btn btn-primary" onClick={() => refreshAll()}>Làm mới</button>
                         <button className="btn btn-danger" onClick={onDeleteAll}>Xóa tất cả</button>
                         {/* <button className="btn action-btn" onClick={() => alert('Chức năng thêm chưa triển khai')}>+ Thêm người dùng</button> */}
                     </div>

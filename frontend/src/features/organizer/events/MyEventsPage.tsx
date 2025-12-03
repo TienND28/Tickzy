@@ -5,6 +5,7 @@ import { FiMoon, FiSun } from "react-icons/fi";
 import EventCalendar from "./components/EventCalendar";
 import CreateEventForm from "../../event/CreateEventForm";
 import { getOrganizerEvents, Event as ApiEvent } from "../../../services/eventService";
+import orderService from "../../../services/orderService";
 import "./MyEventsPage.scss";
 
 // Type assertion for React 19 compatibility
@@ -224,6 +225,15 @@ const MyEventsPage: React.FC = () => {
         setLoadingEvents(true);
         const apiEvents = await getOrganizerEvents();
         
+        // Lấy số lượng attendees cho tất cả events
+        const eventIds = apiEvents.map((apiEvent: any) => {
+          const event = apiEvent.event || apiEvent;
+          return event._id || event.id;
+        }).filter((id: string) => id) as string[];
+        
+        // Gọi API để lấy số lượng attendees cho tất cả events cùng lúc
+        const attendeesMap = await orderService.getAttendeesCountByEventIds(eventIds);
+        
         // Map API events to MyEventsPage format
         const mappedEvents: Event[] = apiEvents.map((apiEvent: any) => {
           // Handle both direct event and wrapped event (from getByOrganizer)
@@ -298,8 +308,11 @@ const MyEventsPage: React.FC = () => {
             ? event.ticketTypes[0].price || 0
             : 0;
           
+          const eventId = event._id || event.id || '';
+          const attendeesCount = attendeesMap.get(eventId) || 0;
+          
           const mappedEvent: Event = {
-            id: event._id || event.id || '',
+            id: eventId,
             title: event.name || '',
             date,
             time,
@@ -309,7 +322,7 @@ const MyEventsPage: React.FC = () => {
             category,
             description: event.description || '',
             price,
-            attendees: 0, // Will be updated when orders are implemented
+            attendees: attendeesCount, // ✅ Lấy từ orders API
             updatedAt: event.updatedAt || event.createdAt || new Date().toISOString(),
             startTime: event.startTime ? new Date(event.startTime).toISOString() : undefined,
             endTime: event.endTime ? new Date(event.endTime).toISOString() : undefined,
@@ -447,6 +460,16 @@ const MyEventsPage: React.FC = () => {
         // Also reload from API to get latest approved events
         try {
           const apiEvents = await getOrganizerEvents();
+          
+          // Lấy số lượng attendees cho tất cả events
+          const eventIds = apiEvents.map((apiEvent: any) => {
+            const event = apiEvent.event || apiEvent;
+            return event._id || event.id;
+          }).filter((id: string) => id) as string[];
+          
+          // Gọi API để lấy số lượng attendees cho tất cả events cùng lúc
+          const attendeesMap = await orderService.getAttendeesCountByEventIds(eventIds);
+          
           const mappedEvents: Event[] = apiEvents.map((apiEvent: any) => {
             const event = apiEvent.event || apiEvent;
             const approval = apiEvent.approval;
@@ -505,8 +528,11 @@ const MyEventsPage: React.FC = () => {
               ? event.ticketTypes[0].price || 0
               : 0;
             
+            const eventId = event._id || event.id || '';
+            const attendeesCount = attendeesMap.get(eventId) || 0;
+            
             return {
-              id: event._id || event.id || '',
+              id: eventId,
               title: event.name || '',
               date,
               time,
@@ -516,7 +542,7 @@ const MyEventsPage: React.FC = () => {
               category,
               description: event.description || '',
               price,
-              attendees: 0,
+              attendees: attendeesCount, // ✅ Lấy từ orders API
               updatedAt: event.updatedAt || event.createdAt || new Date().toISOString(),
               startTime: event.startTime ? new Date(event.startTime).toISOString() : undefined,
               endTime: event.endTime ? new Date(event.endTime).toISOString() : undefined,

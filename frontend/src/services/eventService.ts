@@ -105,8 +105,33 @@ export const getEventById = async (id: string): Promise<Event> => {
   try {
     const response = await axiosClient.get(`/api/events/${id}`);
     const data = response.data as any;
-    return data.data || data.event || data;
+    
+    // ✅ FIXED: Log để debug response từ backend
+    console.log('📡 [eventService] getEventById response:', {
+      status: data.status,
+      hasData: !!data.data,
+      hasEvent: !!data.event,
+      ticketTypes: data.data?.ticketTypes || data.event?.ticketTypes || data.ticketTypes,
+      ticketTypesCount: Array.isArray(data.data?.ticketTypes || data.event?.ticketTypes || data.ticketTypes) 
+        ? (data.data?.ticketTypes || data.event?.ticketTypes || data.ticketTypes).length 
+        : 0
+    });
+    
+    const eventData = data.data || data.event || data;
+    
+    // ✅ FIXED: Log ticketTypes để verify có quantity không
+    if (eventData.ticketTypes && Array.isArray(eventData.ticketTypes)) {
+      console.log('🎟️ [eventService] Ticket types from backend:', eventData.ticketTypes.map((t: any) => ({
+        name: t.name,
+        price: t.price,
+        quantity: t.quantity,
+        hasQuantity: typeof t.quantity === 'number'
+      })));
+    }
+    
+    return eventData;
   } catch (error: any) {
+    console.error('❌ [eventService] getEventById error:', error);
     const errorMessage = error.response?.data?.message || 'Không thể lấy thông tin sự kiện';
     throw new Error(errorMessage);
   }
@@ -270,19 +295,61 @@ export const createOrganizerEvent = async (eventData: CreateEventData | FormData
 /**
  * Cập nhật event của organizer 
  * PUT /api/events/:id (với protectRoute, chỉ owner mới update được)
+ * * Lưu ý: Backend hỗ trợ FormData với eventImage và coverImage files
  */
-export const updateOrganizerEvent = async (eventId: string, eventData: UpdateEventData): Promise<Event> => {
+export const updateOrganizerEvent = async (eventId: string, eventData: UpdateEventData | FormData): Promise<Event> => {
   try {
-    const response = await axiosClient.put(`/api/events/${eventId}`, eventData);
+    // Xử lý FormData: set Content-Type đúng và để axios tự động set boundary
+    const isFormData = eventData instanceof FormData;
+    const config = isFormData ? {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    } : {};
+    
+    console.log('📤 [eventService] Updating organizer event:', {
+      eventId,
+      isFormData,
+      data: isFormData ? 'FormData' : eventData
+    });
+    
+    const response = await axiosClient.put(`/api/events/${eventId}`, eventData, config);
     const data = response.data as any;
+    
+    console.log('📥 [eventService] Event updated:', data);
     
     // Backend có thể trả về { status: true, data: {...} } hoặc { success: true, data: {...} }
     return data.data || data.event || data;
   } catch (error: any) {
-    console.error('Update organizer event error:', error);
-    const errorMessage = error.response?.data?.message || 
-                        error.response?.data?.error?.details?.[0] || 
-                        'Không thể cập nhật sự kiện';
+    console.error('❌ [eventService] Update organizer event error:', error);
+    console.error('❌ [eventService] Error response:', error.response?.data);
+    console.error('❌ [eventService] Error details:', error.response?.data?.details);
+    
+    // Hiển thị lỗi chi tiết hơn
+    let errorMessage = 'Không thể cập nhật sự kiện';
+    if (error.response?.data) {
+      const errorData = error.response.data;
+      if (errorData.details) {
+        // Nếu có details là array, lấy message từ array
+        if (Array.isArray(errorData.details)) {
+          const firstError = errorData.details[0];
+          if (typeof firstError === 'string') {
+            errorMessage = firstError;
+          } else if (firstError?.messages && Array.isArray(firstError.messages)) {
+            errorMessage = firstError.messages[0];
+          } else if (firstError?.field && firstError?.messages) {
+            errorMessage = `${firstError.field}: ${firstError.messages[0]}`;
+          }
+        } else if (typeof errorData.details === 'string') {
+          errorMessage = errorData.details;
+        }
+      } else if (errorData.message) {
+        errorMessage = errorData.message;
+      }
+    } else if (error.message) {
+      errorMessage = error.message;
+    }
+    
     throw new Error(errorMessage);
   }
 };
@@ -319,6 +386,27 @@ export const getOrganizerEventById = async (eventId: string): Promise<Event> => 
     const errorMessage = error.response?.data?.message || 
                         error.response?.data?.error?.details?.[0] || 
                         'Không thể lấy chi tiết sự kiện';
+    throw new Error(errorMessage);
+  }
+};
+
+/**
+ * Organizer gửi event draft để phê duyệt
+ * POST /api/events/:id/submit-approval
+ * * Lưu ý: Chỉ organizer mới có thể submit event của mình để admin phê duyệt
+ */
+export const submitEventForApproval = async (eventId: string): Promise<Event> => {
+  try {
+    const response = await axiosClient.post(`/api/events/${eventId}/submit-approval`);
+    const data = response.data as any;
+    
+    // Backend trả về { status: true, message: "...", data: {...} }
+    return data.data || data.event || data;
+  } catch (error: any) {
+    console.error('Submit event for approval error:', error);
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.details || 
+                        'Không thể gửi sự kiện để phê duyệt';
     throw new Error(errorMessage);
   }
 };
@@ -496,6 +584,26 @@ export const rejectEvent = async (eventId: string, reason?: string, violationTyp
   }
 };
 
+/**
+ * Organizer: Gửi event để phê duyệt
+ * POST /api/events/:id/submit-approval
+ */
+export const submitForApproval = async (eventId: string): Promise<Event> => {
+  try {
+    const response = await axiosClient.post(`/api/events/${eventId}/submit-approval`);
+    const data = response.data as any;
+    
+    // Backend có thể trả về { status: true, data: {...} } hoặc { success: true, data: {...} }
+    return data.data || data.event || data;
+  } catch (error: any) {
+    console.error('Submit for approval error:', error);
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error?.details?.[0] || 
+                        'Không thể gửi yêu cầu phê duyệt';
+    throw new Error(errorMessage);
+  }
+};
+
 const eventService = {
   // Public
   getPublicEvents,
@@ -509,6 +617,7 @@ const eventService = {
   updateOrganizerEvent,
   deleteOrganizerEvent,
   getOrganizerEventById,
+  submitEventForApproval,
   
   // Admin
   getAdminEvents,
