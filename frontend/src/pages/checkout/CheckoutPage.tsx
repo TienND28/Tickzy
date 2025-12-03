@@ -970,7 +970,28 @@ const CheckoutPage: React.FC = () => {
         setPaymentResultType("insufficient");
         setShowPaymentResultModal(true);
       } else {
-        setAlertMessage(error?.message || "Không thể xử lý thanh toán. Vui lòng thử lại.");
+        // Chuyển đổi message tiếng Anh sang tiếng Việt
+        let translatedMessage = error?.message || "Không thể xử lý thanh toán. Vui lòng thử lại.";
+        
+        // Xử lý message "Not enough tickets available"
+        if (message.includes("not enough tickets available")) {
+          const match = error?.message?.match(/Only (\d+) tickets? left for (.+)/i);
+          if (match) {
+            const quantity = match[1];
+            const ticketName = match[2];
+            translatedMessage = `Không đủ số lượng vé. Chỉ còn ${quantity} vé cho loại "${ticketName}".`;
+          } else {
+            translatedMessage = "Không đủ số lượng vé. Vui lòng kiểm tra lại số lượng vé còn lại.";
+          }
+        } else if (message.includes("only") && message.includes("tickets? left")) {
+          const match = error?.message?.match(/Only (\d+) tickets? left/i);
+          if (match) {
+            const quantity = match[1];
+            translatedMessage = `Chỉ còn ${quantity} vé. Vui lòng giảm số lượng vé bạn muốn mua.`;
+          }
+        }
+        
+        setAlertMessage(translatedMessage);
         setShowAlertModal(true);
       }
     } finally {
@@ -1507,14 +1528,19 @@ const CheckoutPage: React.FC = () => {
       {showAlertModal && (
         <div className="alert-modal-overlay" onClick={() => setShowAlertModal(false)}>
           <div className="alert-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="alert-modal-icon">⚠️</div>
-            <div className="alert-modal-message">{alertMessage}</div>
-            <button 
-              className="alert-modal-button"
-              onClick={() => setShowAlertModal(false)}
-            >
-              Đã hiểu
-            </button>
+            <div className="alert-modal-content">
+              <div className="alert-modal-icon-wrapper">
+                <div className="alert-modal-icon">⚠️</div>
+              </div>
+              <h3 className="alert-modal-title">Thông báo</h3>
+              <div className="alert-modal-message">{alertMessage}</div>
+              <button 
+                className="alert-modal-button"
+                onClick={() => setShowAlertModal(false)}
+              >
+                Đã hiểu
+              </button>
+            </div>
           </div>
         </div>
       )}

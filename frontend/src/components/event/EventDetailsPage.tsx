@@ -633,7 +633,8 @@ const EventDetailsPage: React.FC = () => {
                   }
                     }}
                 >
-                  Mua vé ngay
+                  <span>Mua vé ngay</span>
+                  <span className="btn-arrow">→</span>
                 </button>
               )}
             </div>
