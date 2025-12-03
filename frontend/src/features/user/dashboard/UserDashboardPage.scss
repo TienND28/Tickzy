@@ -1,0 +1,782 @@
+.dashboard-page {
+  width: 100%;
+  max-width: 100%;
+  padding: clamp(1.5rem, 2.5vw, 2.5rem) clamp(1.5rem, 3vw, 3rem);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgba(249, 250, 251, 0.98) 100%);
+  border-radius: 0;
+  box-shadow: none;
+  margin-bottom: 0;
+  min-height: auto;
+  box-sizing: border-box;
+  overflow-x: hidden; // Prevent horizontal scroll
+  
+  * {
+    box-sizing: border-box;
+  }
+
+  // Dashboard Header Bar (similar to ReviewPage header)
+  .dashboard-header-bar {
+    width: 100%;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 2rem;
+    background: linear-gradient(90deg, #000000 0%, #1a1a1a 50%, #2d2d2d 100%);
+    border-radius: 20px;
+    box-shadow: 
+      0 8px 32px rgba(0, 0, 0, 0.5),
+      0 2px 8px rgba(0, 0, 0, 0.3);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.5rem;
+    min-height: 90px;
+    position: relative;
+    overflow: hidden;
+
+    // Sao băng texture
+    &::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image: 
+        radial-gradient(1.5px 1.5px at 5% 10%, rgba(255, 255, 255, 0.85), transparent),
+        radial-gradient(1.2px 1.2px at 12% 25%, rgba(255, 255, 255, 0.75), transparent),
+        radial-gradient(1.8px 1.8px at 18% 40%, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(1.3px 1.3px at 22% 15%, rgba(255, 255, 255, 0.85), transparent),
+        radial-gradient(1.5px 1.5px at 28% 55%, rgba(255, 255, 255, 0.75), transparent),
+        radial-gradient(1px 1px at 32% 70%, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(1.6px 1.6px at 38% 30%, rgba(255, 255, 255, 0.75), transparent),
+        radial-gradient(1.3px 1.3px at 42% 85%, rgba(255, 255, 255, 0.85), transparent),
+        radial-gradient(1.5px 1.5px at 48% 20%, rgba(255, 255, 255, 0.75), transparent),
+        radial-gradient(1.2px 1.2px at 52% 60%, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(1.8px 1.8px at 58% 45%, rgba(255, 255, 255, 0.85), transparent),
+        radial-gradient(1.3px 1.3px at 62% 75%, rgba(255, 255, 255, 0.75), transparent),
+        radial-gradient(1.5px 1.5px at 68% 12%, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(1px 1px at 72% 50%, rgba(255, 255, 255, 0.75), transparent),
+        radial-gradient(1.6px 1.6px at 78% 80%, rgba(255, 255, 255, 0.85), transparent),
+        radial-gradient(1.3px 1.3px at 82% 35%, rgba(255, 255, 255, 0.75), transparent),
+        radial-gradient(1.5px 1.5px at 88% 65%, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(1.2px 1.2px at 92% 25%, rgba(255, 255, 255, 0.75), transparent),
+        radial-gradient(1.8px 1.8px at 96% 90%, rgba(255, 255, 255, 0.85), transparent),
+        radial-gradient(1.5px 1.5px at 8% 50%, rgba(255, 255, 255, 0.75), transparent),
+        radial-gradient(1.2px 1.2px at 15% 75%, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(1.8px 1.8px at 25% 30%, rgba(255, 255, 255, 0.75), transparent),
+        radial-gradient(1.3px 1.3px at 35% 60%, rgba(255, 255, 255, 0.85), transparent),
+        radial-gradient(1.5px 1.5px at 45% 15%, rgba(255, 255, 255, 0.75), transparent),
+        radial-gradient(1px 1px at 55% 80%, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(1.6px 1.6px at 65% 40%, rgba(255, 255, 255, 0.75), transparent),
+        radial-gradient(1.3px 1.3px at 75% 70%, rgba(255, 255, 255, 0.85), transparent),
+        radial-gradient(1.5px 1.5px at 85% 22%, rgba(255, 255, 255, 0.75), transparent),
+        radial-gradient(1.2px 1.2px at 95% 55%, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(3px 3px at 20% 15%, rgba(255, 255, 255, 0.4), transparent),
+        radial-gradient(2.5px 2.5px at 40% 50%, rgba(255, 255, 255, 0.35), transparent),
+        radial-gradient(3px 3px at 60% 80%, rgba(255, 255, 255, 0.4), transparent),
+        radial-gradient(2.8px 2.8px at 10% 60%, rgba(255, 255, 255, 0.32), transparent),
+        radial-gradient(3.2px 3.2px at 50% 10%, rgba(255, 255, 255, 0.42), transparent),
+        radial-gradient(2.5px 2.5px at 80% 30%, rgba(255, 255, 255, 0.35), transparent),
+        radial-gradient(3px 3px at 30% 70%, rgba(255, 255, 255, 0.4), transparent),
+        radial-gradient(2.8px 2.8px at 70% 50%, rgba(255, 255, 255, 0.32), transparent),
+        radial-gradient(2px 2px at 7% 35%, rgba(255, 255, 255, 0.7), transparent),
+        radial-gradient(2px 2px at 17% 65%, rgba(255, 255, 255, 0.7), transparent),
+        radial-gradient(2px 2px at 27% 20%, rgba(255, 255, 255, 0.7), transparent),
+        radial-gradient(2px 2px at 37% 90%, rgba(255, 255, 255, 0.7), transparent),
+        radial-gradient(2px 2px at 47% 5%, rgba(255, 255, 255, 0.7), transparent),
+        radial-gradient(2px 2px at 57% 45%, rgba(255, 255, 255, 0.7), transparent),
+        radial-gradient(2px 2px at 67% 75%, rgba(255, 255, 255, 0.7), transparent),
+        radial-gradient(2px 2px at 77% 25%, rgba(255, 255, 255, 0.7), transparent),
+        radial-gradient(2px 2px at 87% 55%, rgba(255, 255, 255, 0.7), transparent),
+        radial-gradient(2px 2px at 97% 85%, rgba(255, 255, 255, 0.7), transparent);
+      background-repeat: repeat;
+      background-size: 150px 150px;
+      opacity: 1;
+      pointer-events: none;
+      z-index: 0;
+      filter: brightness(1.1);
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.02) 25%,
+        transparent 50%,
+        rgba(255, 255, 255, 0.02) 75%,
+        transparent 100%
+      );
+      opacity: 0.6;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    @media (max-width: 768px) {
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 1rem;
+      gap: 1rem;
+      min-height: auto;
+    }
+
+    // LEFT SIDE
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex: 1;
+
+      .header-icon-wrapper {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(10px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+
+        .header-icon {
+          font-size: 1.5rem;
+          color: #ffffff;
+        }
+      }
+
+      .header-text {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+
+        .page-title {
+          font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+          font-weight: 700;
+          color: #ffffff;
+          margin: 0;
+          letter-spacing: -0.5px;
+          line-height: 1.2;
+        }
+
+        .page-description {
+          font-size: 0.875rem;
+          color: rgba(255, 255, 255, 0.85);
+          line-height: 1.5;
+          margin: 0;
+        }
+      }
+    }
+
+    // RIGHT SIDE: Action Buttons
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-shrink: 0;
+
+      @media (max-width: 768px) {
+        width: 100%;
+        justify-content: flex-end;
+      }
+
+      .header-action-btn {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(10px);
+        border: none;
+        color: #ffffff;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+        flex-shrink: 0;
+
+        .action-icon {
+          font-size: 1.125rem;
+          color: #ffffff;
+        }
+
+        &:hover {
+          background: rgba(255, 255, 255, 0.3);
+          transform: translateY(-2px);
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        &:active {
+          transform: translateY(0);
+        }
+      }
+    }
+  }
+
+  @media (max-width: 480px) {
+    .dashboard-header-bar {
+      padding: 0.875rem;
+      border-radius: 16px;
+      min-height: auto;
+
+      .header-left {
+        gap: 0.5rem;
+
+        .header-icon-wrapper {
+          width: 40px;
+          height: 40px;
+
+          .header-icon {
+            font-size: 1.25rem;
+          }
+        }
+
+        .header-text {
+          .page-title {
+            font-size: 1.125rem;
+          }
+
+          .page-description {
+            font-size: 0.75rem;
+          }
+        }
+      }
+
+      .header-actions {
+        gap: 0.5rem;
+
+        .header-action-btn {
+          width: 36px;
+          height: 36px;
+
+          .action-icon {
+            font-size: 1rem;
+          }
+        }
+      }
+    }
+  }
+
+  // Stats Section
+  .stats-section {
+    margin-bottom: 3rem;
+
+    .section-title {
+      font-size: clamp(1.1rem, 1.5vw, 1.3rem);
+      font-weight: 700;
+      color: #1f2937;
+      margin-bottom: clamp(1rem, 1.5vw, 1.5rem);
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      word-wrap: break-word;
+    }
+  }
+
+  // Stats Grid
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+    gap: clamp(1rem, 1.5vw, 1.5rem);
+    min-width: 0;
+
+    .stat-card {
+      background: #ffffff;
+      border-radius: clamp(12px, 1.5vw, 16px);
+      padding: clamp(1rem, 1.5vw, 1.5rem);
+      display: flex;
+      align-items: flex-start;
+      gap: clamp(0.75rem, 1vw, 1rem);
+      box-shadow: 0 4px 20px rgba(102, 126, 234, 0.1);
+      border: 2px solid rgba(102, 126, 234, 0.1);
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+      min-width: 0;
+
+      &::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 4px;
+        height: 100%;
+        background: var(--card-color);
+      }
+
+      &:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 30px rgba(102, 126, 234, 0.2);
+        border-color: rgba(102, 126, 234, 0.3);
+      }
+
+      .stat-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 12px;
+        background: var(--card-color);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        flex-shrink: 0;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+      }
+
+      .stat-content {
+        flex: 1;
+        min-width: 0;
+
+        .stat-title {
+          font-size: 0.85rem;
+          color: #6b7280;
+          font-weight: 500;
+          margin-bottom: 0.5rem;
+        }
+
+        .stat-value-wrapper {
+          display: flex;
+          align-items: baseline;
+          gap: 0.25rem;
+
+          .stat-value {
+            font-size: clamp(1.4rem, 2vw, 1.75rem);
+            font-weight: 700;
+            color: #1f2937;
+            line-height: 1;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+          }
+
+          .stat-currency {
+            font-size: 0.9rem;
+            color: #6b7280;
+            font-weight: 600;
+          }
+        }
+
+        .stat-subtitle {
+          font-size: 0.75rem;
+          color: #9ca3af;
+          margin-top: 0.25rem;
+          margin-bottom: 0;
+        }
+      }
+    }
+  }
+
+  // Charts Section
+  .charts-section {
+    display: grid;
+    grid-template-columns: 6fr 4fr; // 6:4 ratio - Biến Động larger than Cơ Cấu
+    gap: clamp(1.5rem, 2vw, 2rem);
+    margin-top: clamp(2rem, 3vw, 3rem);
+    width: 100%;
+    min-width: 0; // Prevent grid overflow
+    box-sizing: border-box;
+    
+    @media (max-width: 968px) {
+      grid-template-columns: 1fr;
+    }
+
+    .chart-container {
+      background: #ffffff;
+      border-radius: clamp(12px, 1.5vw, 16px);
+      padding: clamp(1rem, 1.5vw, 1.5rem);
+      box-shadow: 0 4px 20px rgba(102, 126, 234, 0.1);
+      border: 2px solid rgba(102, 126, 234, 0.1);
+      min-width: 0; // Prevent overflow
+      overflow: hidden; // Prevent content overflow
+      width: 100%;
+      max-width: 100%;
+
+      &.chart-large {
+        grid-column: 1;
+        padding: 1.5rem; // Same padding as chart-small
+      }
+
+      &.chart-small {
+        grid-column: 2;
+      }
+
+      .chart-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 1rem;
+        gap: 1rem;
+        flex-wrap: wrap;
+
+        .chart-title {
+          font-size: clamp(1.1rem, 1.5vw, 1.3rem);
+          font-weight: 700;
+          margin: 0 0 0.25rem 0;
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+          background-clip: text;
+          word-wrap: break-word;
+        }
+
+        .chart-subtitle {
+          font-size: 0.9rem;
+          color: #6b7280;
+          margin: 0;
+          font-weight: 500;
+        }
+
+        .time-filter {
+          padding: 0.5rem 1rem;
+          border: 2px solid rgba(102, 126, 234, 0.2);
+          border-radius: 8px;
+          background: #ffffff;
+          color: #667eea;
+          font-size: 0.9rem;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.3s ease;
+          appearance: none;
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23667eea' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+          background-repeat: no-repeat;
+          background-position: right 0.75rem center;
+          padding-right: 2.5rem;
+          white-space: nowrap;
+          flex-shrink: 0;
+
+          &:hover {
+            border-color: rgba(102, 126, 234, 0.4);
+            background-color: rgba(102, 126, 234, 0.05);
+          }
+
+          &:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+          }
+        }
+      }
+    }
+  }
+
+  // Events Table Section
+  .events-table-section {
+    margin-top: 3rem;
+    filter: opacity(1); // Tăng độ đậm lên 100%
+
+    .section-title {
+      font-size: 1.3rem;
+      font-weight: 800; // Đậm hơn
+      margin-bottom: 1.5rem;
+      background: linear-gradient(135deg, #5b21b6 0%, #7c3aed 100%); // Đậm hơn
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .events-table-container {
+      background: rgba(255, 255, 255, 1); // Đậm hơn - 100%
+      border-radius: clamp(12px, 1.5vw, 16px);
+      padding: clamp(1rem, 1.5vw, 1.5rem);
+      box-shadow: 0 3px 12px rgba(102, 126, 234, 0.2); // Shadow đậm hơn
+      border: 2px solid rgba(102, 126, 234, 0.2); // Border đậm hơn
+      overflow-x: auto;
+      overflow-y: visible;
+      backdrop-filter: blur(3px); // Giảm blur để đậm hơn
+      -webkit-backdrop-filter: blur(3px); // Safari support
+      width: 100%;
+      max-width: 100%;
+    }
+
+    .events-table {
+      width: 100%;
+      max-width: 100%;
+      border-collapse: collapse;
+      table-layout: auto;
+
+      thead {
+        background: rgba(102, 126, 234, 0.12); // Đậm hơn
+        
+        th {
+          padding: clamp(0.75rem, 1vw, 1rem);
+          text-align: left;
+          font-size: clamp(0.8rem, 1vw, 0.9rem);
+          font-weight: 800; // Đậm hơn
+          color: #111827; // Đậm hơn
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+          border-bottom: 2px solid rgba(102, 126, 234, 0.2); // Border đậm hơn
+          white-space: nowrap;
+        }
+      }
+
+      tbody {
+        tr {
+          border-bottom: 1px solid rgba(102, 126, 234, 0.12); // Border đậm hơn
+          transition: background-color 0.2s ease;
+
+          &:hover {
+            background-color: rgba(102, 126, 234, 0.08); // Hover đậm hơn
+          }
+
+          &:last-child {
+            border-bottom: none;
+          }
+
+          td {
+            padding: clamp(0.75rem, 1vw, 1rem);
+            font-size: clamp(0.85rem, 1vw, 0.95rem);
+            color: #111827; // Đậm hơn - màu đen đậm
+            font-weight: 500; // Đậm hơn
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            max-width: 300px;
+          }
+        }
+      }
+
+      .event-name-cell {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+
+        .event-name {
+          font-weight: 700; // Đậm hơn
+          color: #000000; // Đậm hơn - màu đen
+          font-size: 1rem;
+        }
+
+        .event-id {
+          font-size: 0.75rem;
+          color: #4b5563; // Đậm hơn
+          font-family: monospace;
+          font-weight: 500; // Đậm hơn
+        }
+      }
+
+      .status-badge {
+        display: inline-block;
+        padding: 0.4rem 0.8rem;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 700; // Đậm hơn
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+
+        &.hot {
+          background: #111827; // Đậm hơn
+          color: #ffffff;
+        }
+
+        &.stable {
+          background: rgba(102, 126, 234, 0.15); // Đậm hơn
+          color: #5b21b6; // Đậm hơn - tím đậm
+          font-weight: 700;
+        }
+      }
+
+      .tickets-sold {
+        font-weight: 700; // Đậm hơn
+        color: #000000; // Đậm hơn - màu đen
+      }
+
+      .revenue {
+        font-weight: 800; // Đậm hơn
+        color: #5b21b6; // Đậm hơn - tím đậm
+        font-size: 1rem;
+      }
+    }
+  }
+
+  // Dark mode support
+  [data-theme="dark"] &,
+  .dark-theme & {
+    background: linear-gradient(135deg, rgba(30, 30, 30, 0.95) 0%, rgba(40, 40, 40, 0.95) 100%);
+
+    .stats-section {
+      .section-title {
+        color: #ffffff;
+        background: linear-gradient(135deg, #a78bfa 0%, #ec4899 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+    }
+
+    .stat-card {
+      background: #2a2a2a;
+      border-color: rgba(102, 126, 234, 0.2);
+
+      .stat-content {
+        .stat-title {
+          color: rgba(255, 255, 255, 0.9);
+        }
+
+        .stat-value-wrapper {
+          .stat-value {
+            color: #ffffff;
+          }
+
+          .stat-currency {
+            color: rgba(255, 255, 255, 0.8);
+          }
+        }
+
+        .stat-subtitle {
+          color: rgba(255, 255, 255, 0.7);
+        }
+      }
+    }
+
+    .charts-section {
+      .chart-container {
+        background: #2a2a2a;
+        border-color: rgba(102, 126, 234, 0.3);
+
+        .chart-header {
+          .chart-title {
+            color: #ffffff;
+            background: linear-gradient(135deg, #a78bfa 0%, #ec4899 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+          }
+
+          .chart-subtitle {
+            color: rgba(255, 255, 255, 0.7);
+          }
+
+          .time-filter {
+            background-color: #2a2a2a;
+            border-color: rgba(102, 126, 234, 0.3);
+            color: #a78bfa;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23a78bfa' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+
+            &:hover {
+              border-color: rgba(102, 126, 234, 0.5);
+              background-color: rgba(102, 126, 234, 0.1);
+            }
+
+            &:focus {
+              border-color: #a78bfa;
+              box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.2);
+            }
+          }
+        }
+      }
+    }
+
+    .events-table-section {
+      .section-title {
+        color: #ffffff;
+        background: linear-gradient(135deg, #a78bfa 0%, #ec4899 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+
+      .events-table-container {
+        background: #2a2a2a;
+        border-color: rgba(102, 126, 234, 0.3);
+        box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
+      }
+
+      .events-table {
+        thead {
+          background: rgba(102, 126, 234, 0.15);
+
+          th {
+            color: #ffffff;
+            border-bottom-color: rgba(102, 126, 234, 0.3);
+          }
+        }
+
+        tbody {
+          tr {
+            border-bottom-color: rgba(102, 126, 234, 0.15);
+
+            &:hover {
+              background-color: rgba(102, 126, 234, 0.1);
+            }
+
+            td {
+              color: rgba(255, 255, 255, 0.9);
+            }
+          }
+        }
+
+        .event-name-cell {
+          .event-name {
+            color: #ffffff;
+          }
+
+          .event-id {
+            color: rgba(255, 255, 255, 0.6);
+          }
+        }
+
+        .status-badge {
+          &.hot {
+            background: #1f2937;
+            color: #ffffff;
+          }
+
+          &.stable {
+            background: rgba(167, 139, 250, 0.2);
+            color: #a78bfa;
+          }
+        }
+
+        .tickets-sold {
+          color: #ffffff;
+        }
+
+        .revenue {
+          color: #a78bfa;
+        }
+      }
+    }
+  }
+
+  // Mobile responsive
+  @media (max-width: 768px) {
+    padding: clamp(1rem, 2vw, 1.5rem);
+
+    .stats-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .charts-section {
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+
+      .chart-container {
+        padding: 1rem;
+
+        &.chart-large,
+        &.chart-small {
+          grid-column: 1;
+        }
+
+        .chart-header {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 1rem;
+
+          .time-filter {
+            width: 100%;
+          }
+        }
+      }
+    }
+  }
+}
+

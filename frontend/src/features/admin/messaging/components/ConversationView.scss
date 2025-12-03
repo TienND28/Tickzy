@@ -1,0 +1,314 @@
+.conversation-view {
+  display: flex;
+  flex-direction: column;
+  height: 100%; // Sử dụng 100% vì cha đã có height
+  max-height: 100%;
+  background: #f9fafb;
+  overflow: hidden; // Quan trọng: không cho scroll cả trang
+
+  .conversation-header {
+    display: flex;
+    align-items: center;
+    padding: 8px 16px; // Giảm padding từ 16px 20px xuống 8px 16px
+    background: #ffffff;
+    border-bottom: 1px solid #e5e7eb;
+    gap: 10px; // Giảm gap từ 12px xuống 10px
+    flex-shrink: 0; // Quan trọng: header không bị co lại
+    z-index: 10; // Đảm bảo header luôn ở trên
+
+    .back-button {
+      display: none;
+      @media (max-width: 768px) {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px; // Giảm từ 36px xuống 32px
+        height: 32px; // Giảm từ 36px xuống 32px
+        border: none;
+        background: transparent;
+        color: #374151;
+        font-size: 18px; // Giảm từ 20px xuống 18px
+        cursor: pointer;
+        border-radius: 8px;
+        transition: background 0.2s ease;
+
+        &:hover {
+          background: #f3f4f6;
+        }
+      }
+    }
+
+    .header-avatar {
+      width: 36px; // Giảm từ 40px xuống 36px
+      height: 36px; // Giảm từ 40px xuống 36px
+      border-radius: 50%;
+      overflow: hidden;
+      background: #e5e7eb;
+      flex-shrink: 0;
+
+      img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .avatar-placeholder {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: #ffffff;
+        font-size: 12px; // Giảm từ 14px xuống 12px
+        font-weight: 600;
+      }
+    }
+
+    .header-info {
+      flex: 1;
+      min-width: 0;
+
+      .header-name {
+        margin: 0;
+        font-size: 14px; // Giảm từ 16px xuống 14px
+        font-weight: 600;
+        color: #111827;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        line-height: 1.3; // Thêm line-height để gọn hơn
+      }
+
+      .header-type {
+        font-size: 11px; // Giảm từ 12px xuống 11px
+        color: #6b7280;
+        line-height: 1.2; // Thêm line-height để gọn hơn
+        margin-top: 1px; // Giảm khoảng cách giữa name và type
+      }
+    }
+  }
+
+  .messages-container {
+    flex: 1;
+    overflow-y: auto !important; // Quan trọng: đảm bảo có thể scroll
+    overflow-x: hidden;
+    padding: 16px 20px 20px 20px; // Tăng padding bottom để tạo khoảng cách với input
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0; // Quan trọng: cho phép flex item shrink
+    scroll-behavior: smooth; // Smooth scroll
+    -webkit-overflow-scrolling: touch; // Smooth scroll trên mobile
+    position: relative; // Đảm bảo scroll hoạt động
+    
+    // Đảm bảo tin nhắn mới nhất ở dưới cùng
+    justify-content: flex-start; // Tin nhắn cũ ở trên, mới ở dưới
+    
+    // Ẩn scrollbar nhưng vẫn có thể scroll
+    &::-webkit-scrollbar {
+      width: 0px; // Ẩn scrollbar
+      display: none; // Ẩn hoàn toàn
+    }
+    
+    &::-webkit-scrollbar-track {
+      display: none;
+    }
+    
+    &::-webkit-scrollbar-thumb {
+      display: none;
+    }
+    
+    // Firefox scrollbar - ẩn
+    scrollbar-width: none; // Ẩn scrollbar
+    -ms-overflow-style: none; // IE và Edge
+    
+    // Empty state
+    .empty-messages {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: #6b7280;
+      font-size: 14px;
+    }
+
+    .message-bubble {
+      display: flex;
+      max-width: 70%;
+      animation: fadeIn 0.2s ease; // Giảm từ 0.3s xuống 0.2s theo yêu cầu
+      margin-bottom: 2px; // Giảm khoảng cách giữa các tin nhắn
+
+      &.message-admin {
+        align-self: flex-end;
+        justify-content: flex-end;
+        margin-left: auto; // Đảm bảo căn phải
+
+        .message-content {
+          background: #000000; // Nền đen cho admin
+          color: #ffffff; // Chữ trắng
+          border-radius: 18px 18px 4px 18px; // Bo tròn giống Messenger
+          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+
+          .message-time {
+            color: rgba(255, 255, 255, 0.7); // Màu trắng mờ
+            font-size: 11px;
+          }
+        }
+      }
+
+      &.message-user {
+        align-self: flex-start;
+        justify-content: flex-start;
+        margin-right: auto; // Đảm bảo căn trái
+
+        .message-content {
+          background: #e5e7eb; // Nền xám cho ban tổ chức
+          color: #111827; // Chữ đen
+          border-radius: 18px 18px 18px 4px; // Bo tròn giống Messenger
+          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+        }
+      }
+
+      .message-content {
+        padding: 8px 12px; // Giảm padding để gọn hơn
+        word-wrap: break-word;
+        word-break: break-word;
+
+        p {
+          margin: 0;
+          font-size: 14px;
+          line-height: 1.4;
+          white-space: pre-wrap; // Giữ nguyên xuống dòng
+        }
+
+        .message-time {
+          font-size: 11px;
+          display: block;
+          margin-top: 4px;
+          opacity: 0.7;
+        }
+      }
+    }
+  }
+
+  .message-input-container {
+    padding: 16px 16px 18px 16px; // Tăng padding để đẩy xuống dưới thêm
+    background: #ffffff;
+    border-top: 1px solid #e5e7eb;
+    flex-shrink: 0;
+
+    .message-input-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #f5f5f5;
+      border-radius: 24px;
+      padding: 6px 12px; // Giảm padding từ 8px xuống 6px
+      border: 1px solid transparent;
+      transition: all 0.2s;
+
+      &:focus-within {
+        border-color: rgba(0, 0, 0, 0.2);
+        box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.05);
+      }
+
+      .input-icon-button {
+        background: #000000;
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        color: #ffffff;
+        cursor: pointer;
+        padding: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        transition: all 0.2s;
+        flex-shrink: 0;
+        width: 32px;
+        height: 32px;
+
+        &:hover {
+          background: #1a1a1a;
+          transform: scale(1.1);
+        }
+
+        &.gif-button {
+          font-size: 11px;
+          font-weight: 600;
+          padding: 6px 10px;
+          width: auto;
+          height: auto;
+          min-height: 32px;
+          color: #ffffff;
+          background: #000000;
+          border-radius: 16px;
+          border: 1px solid rgba(0, 0, 0, 0.1);
+
+          &:hover {
+            background: #1a1a1a;
+            transform: scale(1.05);
+          }
+        }
+      }
+
+      .message-input {
+        flex: 1;
+        border: none;
+        outline: none;
+        background: transparent;
+        font-size: 14px;
+        font-family: inherit;
+        color: #1f2937;
+        padding: 4px 8px;
+        line-height: 1.5;
+        min-width: 0;
+        resize: none;
+        max-height: 120px;
+        min-height: 24px;
+
+        &::placeholder {
+          color: #9ca3af;
+        }
+      }
+
+      .send-button {
+        flex-shrink: 0;
+        width: 32px;
+        height: 32px;
+        border: none;
+        background: #000000;
+        color: #ffffff;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s ease;
+
+        &:hover:not(:disabled) {
+          background: #1a1a1a;
+          transform: scale(1.1);
+        }
+
+        &:disabled {
+          background: #d1d5db;
+          cursor: not-allowed;
+          transform: none;
+        }
+      }
+    }
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px); // Giảm từ 10px xuống 5px để mượt hơn
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+

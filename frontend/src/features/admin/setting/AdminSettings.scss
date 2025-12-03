@@ -1,0 +1,1070 @@
+// Modern Admin Settings Styles - RECOLORED TO BLACK/WHITE
+.admin-settings {
+  min-height: 100vh;
+  background: #ffffff; // Đồng bộ với các trang khác
+  padding: 0;
+  color: #18181b; // Chữ đen than chì
+  position: relative;
+  overflow-x: hidden;
+  transition: all 0.3s ease;
+  
+  // Đảm bảo header đồng bộ
+  .admin-page-header {
+    padding: 0.5rem 0 !important;
+    margin-bottom: 0.75rem !important;
+    border-bottom: 1px solid #e5e7eb !important;
+    min-height: 42px !important;
+    height: 42px !important;
+    
+    .page-title-section {
+      .page-title {
+        font-size: 1.75rem !important;
+        font-weight: 900 !important;
+        background: linear-gradient(135deg, #000000 0%, #666666 50%, #000000 100%) !important;
+        -webkit-background-clip: text !important;
+        -webkit-text-fill-color: transparent !important;
+        background-clip: text !important;
+      }
+    }
+  }
+
+  // Dark mode styling
+  &.dark-theme {
+    background: #09090b; // Đen sâu
+    color: #f8fafc;
+
+    .settings-container {
+      .settings-sidebar {
+        .user-profile-card {
+          background: #18181b; // Nền đen xám
+          border-color: #27272a;
+          color: #f8fafc;
+
+          .profile-header {
+            .profile-info {
+              .profile-name {
+                color: #f8fafc;
+              }
+
+              .profile-role {
+                color: #a1a1aa;
+              }
+
+              .profile-badge {
+                background: #27272a; // Badge xám đậm
+                border: 1px solid #3f3f46;
+                color: #ffffff;
+              }
+            }
+          }
+
+          .profile-stats {
+            .stat-item {
+              .stat-content {
+                .stat-value {
+                  color: #f8fafc;
+                }
+
+                .stat-label {
+                  color: #a1a1aa;
+                }
+              }
+            }
+          }
+        }
+
+        .settings-nav {
+          background: #18181b;
+          border-color: #27272a;
+
+          .nav-header h3 {
+            color: #f8fafc;
+          }
+
+          .nav-item {
+            color: #a1a1aa;
+
+            &:hover {
+              background: #27272a;
+              color: #f8fafc;
+            }
+
+            &.active {
+              background: #ffffff; // Active trong dark mode là trắng
+              color: #000000; // Chữ đen
+            }
+          }
+        }
+      }
+
+      .settings-content {
+        .settings-section {
+          background: #18181b;
+          border-color: #27272a;
+
+          .section-header {
+            .section-title {
+              // Gỡ bỏ gradient tím, để màu trắng
+              background: none !important;
+              -webkit-text-fill-color: #ffffff !important;
+              color: #ffffff !important;
+              text-shadow: none !important;
+            }
+          }
+
+          .form-container {
+            .avatar-section {
+              .avatar-preview {
+                border-color: #3f3f46;
+
+                .avatar-overlay {
+                  background: rgba(0, 0, 0, 0.6);
+                }
+              }
+
+              .avatar-info p {
+                color: #a1a1aa;
+              }
+            }
+
+            .form-grid {
+              .form-group {
+                label {
+                  color: #f8fafc;
+
+                  .label-text {
+                    color: #f8fafc;
+                  }
+                }
+
+                .input-wrapper,
+                .textarea-wrapper {
+                  .input-icon,
+                  .textarea-icon {
+                    color: #a1a1aa;
+                  }
+
+                  .form-input,
+                  .form-textarea {
+                    background: #27272a;
+                    border-color: #3f3f46;
+                    color: #f8fafc;
+                    padding: 1rem;
+
+                    &:focus {
+                      background: #27272a;
+                      border-color: #ffffff; // Focus viền trắng
+                      box-shadow: 0 0 0 1px #ffffff;
+                    }
+
+                    &::placeholder {
+                      color: #71717a;
+                    }
+                  }
+                }
+              }
+            }
+
+            .form-actions {
+              border-top-color: #27272a;
+            }
+          }
+        }
+      }
+    }
+
+    .success-notification {
+      background: #18181b;
+      border: 1px solid #22c55e;
+      color: white;
+    }
+  }
+
+  // Success Notification (Light Mode)
+  .success-notification {
+    position: fixed;
+    top: 2rem;
+    right: 2rem;
+    background: #18181b; // Thông báo nền đen
+    color: white;
+    padding: 1rem 1.5rem;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    z-index: 1000;
+    animation: slideInRight 0.5s ease-out;
+
+    .success-content {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 500;
+
+      .success-icon {
+        font-size: 1.25rem;
+        color: #22c55e; // Icon xanh lá
+        animation: bounce 0.6s ease-in-out;
+      }
+    }
+  }
+
+  // Settings Container
+  .settings-container {
+    display: grid;
+    grid-template-columns: 350px 1fr;
+    gap: 2rem;
+    max-width: 1400px;
+    margin: 0 auto;
+    animation: fadeInUp 0.6s ease-out;
+
+    // Sidebar
+    .settings-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+
+      // User Profile Card
+      .user-profile-card {
+        background: #ffffff;
+        border-radius: 20px;
+        padding: 2rem;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        border: 1px solid #e4e4e7; // Viền xám nhẹ
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+
+        &::before {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          height: 4px;
+          background: #18181b; // Thanh trên cùng màu đen
+          opacity: 1;
+          transition: opacity 0.3s ease;
+        }
+
+        &:hover {
+          transform: translateY(-4px);
+          box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+          border-color: #d4d4d8;
+        }
+
+        .profile-header {
+          display: flex;
+          align-items: center;
+          gap: 1rem;
+          margin-bottom: 1.5rem;
+
+          .profile-avatar {
+            position: relative;
+            width: 80px;
+            height: 80px;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+
+            &:hover {
+              transform: scale(1.05);
+            }
+
+            img {
+              width: 100%;
+              height: 100%;
+              object-fit: cover;
+            }
+
+            .avatar-initial {
+              width: 100%;
+              height: 100%;
+              background: #18181b; // Avatar mặc định màu Đen
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              font-size: 2rem;
+              font-weight: 700;
+              color: white;
+            }
+
+            .avatar-status {
+              position: absolute;
+              bottom: 5px;
+              right: 5px;
+              width: 20px;
+              height: 20px;
+              background: #10b981;
+              border-radius: 50%;
+              border: 3px solid white;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+
+              .status-dot {
+                width: 8px;
+                height: 8px;
+                background: white;
+                border-radius: 50%;
+                animation: pulse 2s infinite;
+              }
+            }
+          }
+
+          .profile-info {
+            flex: 1;
+
+            .profile-name {
+              font-size: 1.25rem;
+              font-weight: 700;
+              color: #18181b; // Tên màu đen
+              margin: 0 0 0.5rem 0;
+            }
+
+            .profile-role {
+              display: flex;
+              align-items: center;
+              gap: 0.5rem;
+              color: #71717a;
+              font-weight: 500;
+              margin: 0 0 0.75rem 0;
+
+              .role-icon {
+                flex-shrink: 0;
+                color: #fbbf24;
+              }
+            }
+
+            .profile-badge {
+              display: inline-block;
+              background: #f4f4f5; // Badge nền xám
+              color: #18181b; // Chữ đen
+              border: 1px solid #e4e4e7;
+              padding: 0.25rem 0.75rem;
+              border-radius: 20px;
+              font-size: 0.75rem;
+              font-weight: 700;
+              text-transform: uppercase;
+              letter-spacing: 0.5px;
+            }
+          }
+        }
+
+        .profile-stats {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 1rem;
+          padding-top: 1.5rem;
+          border-top: 1px solid #e4e4e7;
+
+          .stat-item {
+            text-align: center;
+
+            .stat-icon {
+              margin-bottom: 0.75rem;
+              display: block;
+              color: #18181b;
+            }
+
+            .stat-content {
+              .stat-value {
+                display: block;
+                font-size: 1.25rem;
+                font-weight: 700;
+                color: #18181b;
+                margin-bottom: 0.25rem;
+              }
+
+              .stat-label {
+                font-size: 0.875rem;
+                color: #71717a;
+                font-weight: 500;
+              }
+            }
+          }
+        }
+      }
+
+      // Settings Navigation
+      .settings-nav {
+        background: #ffffff;
+        border-radius: 20px;
+        padding: 1.5rem;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        border: 1px solid #e4e4e7;
+
+        .nav-header {
+          margin-bottom: 1rem;
+
+          h3 {
+            font-size: 1.125rem;
+            font-weight: 700;
+            color: #18181b;
+            margin: 0;
+          }
+        }
+
+        .nav-item {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 1rem;
+          margin-bottom: 0.5rem;
+          background: transparent;
+          border: none;
+          border-radius: 12px;
+          cursor: pointer;
+          transition: all 0.3s ease;
+          text-align: left;
+          color: #71717a;
+
+          &:hover {
+            background: #f4f4f5;
+            color: #18181b;
+            transform: translateX(5px);
+          }
+
+          &.active {
+            background: #18181b; // Menu đang chọn màu đen
+            color: white;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+
+            .nav-arrow {
+              transform: translateX(5px);
+            }
+          }
+
+          .nav-content {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+
+            .nav-icon {
+              font-size: 1.25rem;
+              width: 24px;
+              text-align: center;
+            }
+
+            .nav-text {
+              .nav-label {
+                display: block;
+                font-weight: 600;
+                font-size: 0.95rem;
+                margin-bottom: 0.25rem;
+              }
+
+              .nav-description {
+                display: block;
+                font-size: 0.8rem;
+                opacity: 0.8;
+                line-height: 1.3;
+              }
+            }
+          }
+
+          .nav-arrow {
+            font-size: 1rem;
+            transition: transform 0.3s ease;
+          }
+        }
+      }
+    }
+
+    // Settings Content
+    .settings-content {
+      .settings-section {
+        background: #ffffff;
+        border-radius: 20px;
+        padding: 2rem;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        border: 1px solid #e4e4e7;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+
+        &::before {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          height: 4px;
+          background: #18181b; // Thanh trên cùng màu đen
+          opacity: 1;
+          transition: opacity 0.3s ease;
+        }
+
+        &:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        animation: fadeInUp 0.6s ease-out;
+
+        .section-header {
+          margin-bottom: 2rem;
+          padding-bottom: 1rem;
+          border-bottom: 3px solid #f4f4f5;
+
+          .section-title {
+            font-size: 1.75rem;
+            font-weight: 800;
+            margin: 0 0 0.5rem 0;
+            // Xóa gradient tím
+            background: none;
+            -webkit-text-fill-color: initial;
+            color: #18181b; // Chữ đen
+            letter-spacing: -0.5px;
+            text-shadow: none;
+          }
+
+          .section-description {
+            font-size: 1rem;
+            color: #71717a;
+            margin: 0;
+            line-height: 1.5;
+          }
+        }
+
+        // Form Container
+        .form-container {
+          .avatar-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            padding: 1.5rem;
+            background: #f8fafc;
+            border-radius: 16px;
+            border: 2px dashed #e4e4e7;
+
+            .avatar-preview {
+              position: relative;
+              width: 80px !important;
+              height: 80px !important;
+              border-radius: 16px !important;
+              overflow: hidden;
+              box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+              transition: all 0.3s ease;
+
+              &:hover {
+                transform: scale(1.05);
+                box-shadow: 0 10px 15px rgba(0, 0, 0, 0.15);
+
+                .avatar-overlay {
+                  opacity: 1;
+                }
+              }
+
+              img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+              }
+
+              .avatar-initial {
+                width: 100%;
+                height: 100%;
+                background: #18181b; // Avatar chữ màu đen
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 3rem;
+                font-weight: 700;
+                color: white;
+              }
+
+              .avatar-overlay {
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0, 0, 0, 0.5);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                opacity: 0;
+                transition: opacity 0.3s ease;
+
+                .overlay-icon {
+                  color: white;
+                  flex-shrink: 0;
+                }
+              }
+            }
+
+            .avatar-actions {
+              display: flex;
+              gap: 0.75rem;
+              flex-wrap: wrap;
+              justify-content: center;
+            }
+
+            .avatar-info {
+              text-align: center;
+
+              p {
+                font-size: 0.875rem;
+                color: #71717a;
+                margin: 0;
+              }
+            }
+          }
+
+          .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+
+            .form-group {
+              &.full-width {
+                grid-column: 1 / -1;
+              }
+
+              label {
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                margin-bottom: 0.75rem;
+                font-weight: 600;
+                color: #374151;
+
+                .label-text {
+                  font-size: 0.95rem;
+                }
+
+                .label-required {
+                  color: #ef4444;
+                  font-size: 0.875rem;
+                }
+              }
+
+              .input-wrapper,
+              .textarea-wrapper {
+                position: relative;
+
+                .input-icon,
+                .textarea-icon {
+                  position: absolute;
+                  left: 1rem;
+                  top: 50%;
+                  transform: translateY(-50%);
+                  font-size: 1.125rem;
+                  color: #9ca3af;
+                  z-index: 1;
+                }
+
+                .form-input,
+                .form-textarea {
+                  width: 100%;
+                  padding: 1rem;
+                  border: 1px solid #d1d5db; // Viền mỏng hơn
+                  border-radius: 12px;
+                  font-size: 1rem;
+                  transition: all 0.3s ease;
+                  background: white;
+                  color: #18181b;
+
+                  &:focus {
+                    outline: none;
+                    border-color: #18181b; // Focus viền đen
+                    box-shadow: 0 0 0 1px #18181b;
+                    transform: translateY(-1px);
+                  }
+
+                  &::placeholder {
+                    color: #a1a1aa;
+                  }
+                }
+
+                .form-textarea {
+                  padding-top: 1rem;
+                  resize: vertical;
+                  min-height: 120px;
+                  font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+                  font-size: 1rem;
+                  line-height: 1.5;
+                  font-weight: 400;
+                }
+              }
+            }
+          }
+
+          .form-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: flex-end;
+            padding-top: 1.5rem;
+            border-top: 1px solid #e4e4e7;
+          }
+        }
+
+        // Security & Notifications (Giữ nguyên cấu trúc, đổi màu)
+        .security-settings,
+        .notification-settings,
+        .preference-settings {
+          display: flex;
+          flex-direction: column;
+          gap: 1rem;
+
+          .security-item,
+          .notification-item,
+          .preference-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1.5rem;
+            background: #ffffff;
+            border-radius: 16px;
+            border: 1px solid #e4e4e7;
+            transition: all 0.3s ease;
+
+            &:hover {
+              transform: translateY(-2px);
+              box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+              border-color: #d4d4d8;
+            }
+
+            .security-icon,
+            .notification-icon,
+            .preference-icon {
+              font-size: 2rem;
+              width: 60px;
+              height: 60px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              background: #f4f4f5; // Nền icon xám
+              border-radius: 16px;
+              color: #18181b; // Icon đen
+              box-shadow: none;
+            }
+
+            .security-info,
+            .notification-info,
+            .preference-info {
+              flex: 1;
+
+              h3 {
+                font-size: 1.125rem;
+                font-weight: 700;
+                color: #18181b;
+                margin: 0 0 0.5rem 0;
+              }
+
+              p {
+                font-size: 0.95rem;
+                color: #71717a;
+                margin: 0 0 0.5rem 0;
+                line-height: 1.4;
+              }
+
+              .security-status {
+                font-size: 0.8rem;
+                color: #a1a1aa;
+                font-weight: 500;
+              }
+            }
+
+            .preference-control {
+              min-width: 200px;
+            }
+
+            .form-select {
+              width: 100%;
+              padding: 0.75rem 1rem;
+              border: 1px solid #d1d5db;
+              border-radius: 12px;
+              font-size: 0.95rem;
+              background: white;
+              transition: all 0.3s ease;
+
+              &:focus {
+                outline: none;
+                border-color: #18181b;
+                box-shadow: 0 0 0 1px #18181b;
+              }
+            }
+          }
+        }
+
+        // Toggle Switch
+        .toggle-switch {
+          position: relative;
+          display: inline-block;
+          width: 60px;
+          height: 34px;
+
+          input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+
+            &:checked + .toggle-slider {
+              background: #18181b; // Checked màu đen
+
+              &:before {
+                transform: translateX(26px);
+              }
+            }
+          }
+
+          .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #e4e4e7;
+            transition: 0.4s;
+            border-radius: 34px;
+
+            &:before {
+              position: absolute;
+              content: "";
+              height: 26px;
+              width: 26px;
+              left: 4px;
+              bottom: 4px;
+              background-color: white;
+              transition: 0.4s;
+              border-radius: 50%;
+              box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Buttons (Recolored)
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.5rem;
+    border: none;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-decoration: none;
+    position: relative;
+    overflow: hidden;
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    // Nút Chính: MÀU ĐEN
+    &.btn-primary {
+      background: #18181b;
+      color: white;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+
+      &:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 15px rgba(0, 0, 0, 0.15);
+        background: #000000;
+      }
+
+      &.loading {
+        .btn-spinner {
+          width: 16px;
+          height: 16px;
+          border: 2px solid rgba(255, 255, 255, 0.3);
+          border-top: 2px solid white;
+          border-radius: 50%;
+          animation: spin 1s linear infinite;
+        }
+      }
+
+      .btn-icon {
+        color: white;
+      }
+    }
+
+    // Nút Phụ: Màu Trắng viền Xám
+    &.btn-secondary {
+      background: white;
+      color: #374151;
+      border: 1px solid #d1d5db;
+
+      &:hover:not(:disabled) {
+        background: #f9fafb;
+        border-color: #9ca3af;
+        transform: translateY(-2px);
+      }
+    }
+
+    // Nút Xóa: Màu Đỏ
+    &.btn-danger {
+      background: #fee2e2; // Nền đỏ nhạt
+      color: #dc2626; // Chữ đỏ đậm
+      border: 1px solid #fecaca;
+      box-shadow: none;
+
+      &:hover:not(:disabled) {
+        transform: translateY(-2px);
+        background: #fecaca;
+      }
+    }
+
+    .btn-icon {
+      flex-shrink: 0;
+      color: #000000;
+    }
+
+    &.btn-primary .btn-icon,
+    &.btn-danger .btn-icon {
+      color: white;
+    }
+  }
+
+  // Animations (Giữ nguyên)
+  @keyframes fadeInUp {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes slideInRight {
+    from {
+      opacity: 0;
+      transform: translateX(100px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes bounce {
+    0%, 20%, 53%, 80%, 100% {
+      transform: translateY(0);
+    }
+    40%, 43% {
+      transform: translateY(-10px);
+    }
+    70% {
+      transform: translateY(-5px);
+    }
+    90% {
+      transform: translateY(-2px);
+    }
+  }
+
+  @keyframes pulse {
+    0%, 100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.5;
+    }
+  }
+
+  @keyframes spin {
+    0% {
+      transform: rotate(0deg);
+    }
+    100% {
+      transform: rotate(360deg);
+    }
+  }
+
+  // Responsive Design (Giữ nguyên)
+  @media (max-width: 1024px) {
+    .settings-container {
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+
+      .settings-sidebar {
+        order: 2;
+      }
+
+      .settings-content {
+        order: 1;
+      }
+    }
+  }
+
+  @media (max-width: 768px) {
+    padding: 1rem;
+
+    .admin-page-header {
+      .header-left {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+
+        .page-title-section {
+          .page-title {
+            font-size: 1.75rem !important; // Đồng bộ với các trang khác
+          }
+        }
+      }
+    }
+
+    .settings-container {
+      .settings-sidebar {
+        .user-profile-card {
+          padding: 1.5rem;
+
+          .profile-header {
+            flex-direction: column;
+            text-align: center;
+            gap: 1rem;
+          }
+
+          .profile-stats {
+            grid-template-columns: repeat(2, 1fr);
+          }
+        }
+      }
+
+      .settings-content {
+        .settings-section {
+          padding: 1.5rem;
+
+          .form-container {
+            .form-grid {
+              grid-template-columns: 1fr;
+            }
+
+            .form-actions {
+              flex-direction: column;
+            }
+          }
+
+          .security-settings,
+          .notification-settings,
+          .preference-settings {
+            .security-item,
+            .notification-item,
+            .preference-item {
+              flex-direction: column;
+              text-align: center;
+              gap: 1rem;
+
+              .preference-control {
+                min-width: auto;
+                width: 100%;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

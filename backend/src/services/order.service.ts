@@ -60,7 +60,7 @@ export const OrderService = {
 
     // 5. Tính tổng tiền
     const totalAmount = ticketType.price * quantity;
-    if (totalAmount <= 0) {
+    if (totalAmount < 0) {
       throw new Error("Invalid total amount");
     }
 
@@ -127,15 +127,15 @@ export const OrderService = {
 
       // 12. Giảm số lượng vé còn lại trong event
       // Cần cập nhật đúng ticketType tại index ticketTypeIndex
-      const updatedTicketTypes = [...event.ticketTypes];
-      updatedTicketTypes[ticketTypeIndex] = {
-        ...ticketType,
-        quantity: ticketType.quantity - quantity,
-      };
-
-      await Event.findByIdAndUpdate(eventId, {
-        $set: { ticketTypes: updatedTicketTypes },
-      });
+      await Event.findByIdAndUpdate(
+        eventId,
+        {
+          $inc: {
+            [`ticketTypes.${ticketTypeIndex}.quantity`]: -quantity
+          }
+        },
+        { new: true }
+      );
 
       return {
         order: updatedOrder,
@@ -224,7 +224,7 @@ export const OrderService = {
 
       // Tạo danh sách vé (nếu quantity > 1, tạo nhiều vé)
       for (let i = 1; i <= order.quantity; i++) {
-        const ticketCode = order.quantity > 1 
+        const ticketCode = order.quantity > 1
           ? `${order.ticketCode || `TK-${order._id.toString().slice(-8).toUpperCase()}`}-${i}`
           : order.ticketCode || `TK-${order._id.toString().slice(-8).toUpperCase()}`;
 

@@ -1,0 +1,201 @@
+.profile-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 50px 20px;
+  background: linear-gradient(135deg, #f8faff 0%, #eef2ff 100%);
+  min-height: 100vh;
+}
+
+.profile-card {
+  background: #fff;
+  border-radius: 20px;
+  padding: 40px 60px;
+  width: 100%;
+  max-width: 500px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
+  animation: fadeIn 0.4s ease;
+}
+
+.profile-title {
+  text-align: center;
+  font-size: 1.8rem;
+  color: #333;
+  margin-bottom: 30px;
+}
+
+.avatar-section {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 25px;
+
+  .avatar-upload-label {
+    position: relative;
+    cursor: pointer;
+    display: inline-block;
+    border-radius: 50%;
+    overflow: hidden;
+  }
+
+  .avatar-image {
+    width: 120px;
+    height: 120px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 4px solid #7c3aed;
+    transition: transform 0.3s;
+  }
+
+  .avatar-upload-label:hover .avatar-image {
+    transform: scale(1.05);
+  }
+
+  .avatar-overlay {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    text-align: center;
+    background: rgba(124, 58, 237, 0.6);
+    color: white;
+    font-size: 0.9rem;
+    padding: 5px 0;
+    opacity: 0;
+    transition: 0.3s;
+  }
+
+  .avatar-upload-label:hover .avatar-overlay {
+    opacity: 1;
+  }
+
+  input[type="file"] {
+    display: none;
+  }
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 20px;
+
+  label {
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: #333;
+  }
+
+  input {
+    padding: 10px 14px;
+    border: 2px solid #e5e7eb;
+    border-radius: 10px;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    background: #f9fafb;
+
+    &:focus {
+      border-color: #7c3aed;
+      box-shadow: 0 0 6px rgba(124, 58, 237, 0.3);
+      background: #fff;
+    }
+  }
+
+  .readonly {
+    background: #f3f4f6;
+    color: #6b7280;
+  }
+}
+
+.btn-save {
+  width: 100%;
+  padding: 12px;
+  background: linear-gradient(135deg, #7c3aed 0%, #9333ea 100%);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+
+  &:hover {
+    background: linear-gradient(135deg, #6d28d9 0%, #8b5cf6 100%);
+    transform: scale(1.02);
+  }
+}
+
+.success-message {
+  text-align: center;
+  color: #16a34a;
+  margin-top: 15px;
+  font-weight: 600;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* --- GENDER SECTION --- */
+.gender-label {
+  display: block;
+  font-weight: 500;
+  margin-top: 15px;
+  margin-bottom: 8px;
+  color: #333;
+}
+
+.gender-options {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  margin-bottom: 15px;
+}
+
+.gender-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  color: #333;
+  cursor: pointer;
+  position: relative;
+
+  input {
+    display: none;
+  }
+
+  .custom-radio {
+    width: 18px;
+    height: 18px;
+    border: 2px solid #ccc;
+    border-radius: 50%;
+    display: inline-block;
+    position: relative;
+    transition: 0.2s ease;
+  }
+
+  input:checked + .custom-radio {
+    border-color: #9c27b0;
+  }
+
+  input:checked + .custom-radio::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 8px;
+    height: 8px;
+    background-color: #9c27b0;
+    border-radius: 50%;
+  }
+
+  &:hover .custom-radio {
+    border-color: #9c27b0;
+  }
+}

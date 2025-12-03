@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { Types } from "mongoose";
 import { EventService } from "../../services/event.service";
+import { UserService } from "../../services/user.service";
 import { validateInput } from "../../utils/validation/validateInput";
 import { CreateEventDto, UpdateEventDto } from "../../dtos/event.dto";
 
@@ -70,6 +71,12 @@ export const EventController = {
         });
       }
 
+      // Auto-upgrade attendee to organizer when creating event
+      if (user.role === "attendee") {
+        await UserService.updateRole(user._id, "organizer");
+        user.role = "organizer"; // Update in-memory user object
+      }
+
       if (typeof req.body.ticketTypes === "string") {
         try {
           const parsed = JSON.parse(req.body.ticketTypes);
@@ -91,6 +98,10 @@ export const EventController = {
           console.error("JSON parse customVenue error:", parseErr);
         }
       }
+
+      // Debug: Log request body để kiểm tra dữ liệu
+      console.log('📥 [EventController] Received request body:', JSON.stringify(req.body, null, 2));
+      console.log('📥 [EventController] Request files:', req.files);
 
       const { data } = await validateInput(CreateEventDto, req.body);
 
@@ -121,6 +132,10 @@ export const EventController = {
       const newEvent = await EventService.create(data as any);
       return res.status(201).json({ status: true, message: "Event created successfully", data: newEvent });
     } catch (err: any) {
+      console.error('❌ [EventController] Create event error:', err);
+      console.error('❌ [EventController] Error details:', err.details);
+      console.error('❌ [EventController] Request body was:', JSON.stringify(req.body, null, 2));
+
       return res.status(400).json({
         status: false,
         message: "Validation failed or creation error",
@@ -168,7 +183,7 @@ export const EventController = {
         (data as any).organizerId = new Types.ObjectId(data.organizerId);
       }
 
-  const updated = await EventService.update(req.params.id, data as any);
+      const updated = await EventService.update(req.params.id, data as any);
       if (!updated) return res.status(404).json({ status: false, message: "Event not found" });
 
       return res.status(200).json({ status: true, message: "Event updated successfully", data: updated });
@@ -216,6 +231,25 @@ export const EventController = {
       return res.status(400).json({
         status: false,
         message: "Failed to submit event for approval",
+        details: err.message,
+      });
+    }
+  },
+
+  async getTicketTypes(req: Request, res: Response) {
+    try {
+      const eventId = req.params.id;
+      const result = await EventService.getTicketTypes(eventId);
+
+      return res.status(200).json({
+        status: true,
+        message: "Ticket types retrieved successfully",
+        data: result,
+      });
+    } catch (err: any) {
+      return res.status(404).json({
+        status: false,
+        message: "Failed to get ticket types",
         details: err.message,
       });
     }

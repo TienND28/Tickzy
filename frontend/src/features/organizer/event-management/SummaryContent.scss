@@ -1,0 +1,444 @@
+.summary-content {
+  color: #fff;
+  padding: 2rem;
+  padding-bottom: 120px; // Space for bottom navigation
+  max-width: 100%;
+  overflow-x: hidden;
+  box-sizing: border-box;
+
+  // Header with date/time and change showtime button
+  .summary-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    padding: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+
+    .date-time {
+      font-size: 0.95rem;
+      color: #fff;
+      font-weight: 500;
+    }
+
+    .change-showtime-btn {
+      background: #10b981;
+      color: #fff;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.9rem;
+      transition: background 0.2s;
+
+      &:hover {
+        background: #059669;
+      }
+
+      svg {
+        width: 16px;
+        height: 16px;
+      }
+    }
+  }
+
+  // Title Section
+  .title-section {
+    margin-bottom: 1.5rem;
+    padding: 0;
+    max-width: 100%;
+
+    .main-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #fff;
+      margin: 0;
+    }
+  }
+
+  // Overview Section
+  .overview-section {
+    margin-bottom: 2rem;
+    padding: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+
+    .overview-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #fff;
+      margin: 0 0 1.5rem 0;
+    }
+
+    .overview-cards {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.5rem;
+      max-width: 100%;
+      box-sizing: border-box;
+
+      .overview-card {
+        background: #2a2a2a;
+        border-radius: 12px;
+        padding: 1.5rem;
+        border: 1px solid #444;
+
+        .card-header {
+          margin-bottom: 1rem;
+
+          .card-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #fff;
+            margin: 0;
+          }
+        }
+
+        .card-body {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+
+          .card-info {
+            flex: 1;
+
+            .card-value {
+              font-size: 2rem;
+              font-weight: 700;
+              color: #fff;
+              margin-bottom: 0.5rem;
+            }
+
+            .card-total {
+              font-size: 0.9rem;
+              color: #aaa;
+            }
+          }
+
+          .circular-progress {
+            position: relative;
+            width: 100px;
+            height: 100px;
+            flex-shrink: 0;
+
+            .progress-ring {
+              transform: rotate(-90deg);
+              width: 100px;
+              height: 100px;
+
+              .progress-ring-bg {
+                fill: transparent;
+                stroke: #2a2a2a;
+              }
+
+              .progress-ring-circle {
+                transition: stroke-dashoffset 0.3s ease;
+                fill: transparent;
+                stroke-linecap: round;
+              }
+            }
+
+            .progress-text {
+              position: absolute;
+              top: 50%;
+              left: 50%;
+              transform: translate(-50%, -50%);
+              font-size: 1rem;
+              font-weight: 700;
+              color: #fff;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Chart Section
+  .chart-section {
+    background: #2a2a2a;
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+    border: 1px solid #444;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: hidden;
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+
+      .chart-legend {
+        display: flex;
+        gap: 1.5rem;
+
+        .legend-item {
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+          font-size: 0.9rem;
+          color: #aaa;
+
+          .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            flex-shrink: 0;
+
+            &.revenue {
+              background: #a855f7;
+            }
+
+            &.tickets {
+              background: #10b981;
+            }
+          }
+        }
+      }
+
+      .time-range-selector {
+        display: flex;
+        gap: 0.5rem;
+        border: 1px solid #444;
+        border-radius: 8px;
+        overflow: hidden;
+
+        .time-btn {
+          background: transparent;
+          border: none;
+          color: #aaa;
+          padding: 0.5rem 1rem;
+          cursor: pointer;
+          font-size: 0.85rem;
+          transition: all 0.2s;
+
+          &.active {
+            background: #10b981;
+            color: #fff;
+          }
+
+          &:hover:not(.active) {
+            background: #333;
+          }
+        }
+      }
+    }
+
+    .chart-container {
+      display: flex;
+      gap: 1rem;
+      align-items: stretch;
+      min-height: 300px;
+      max-width: 100%;
+      box-sizing: border-box;
+      overflow-x: hidden;
+
+      .chart-y-axis {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+        min-width: 60px;
+
+        .axis-label {
+          font-size: 0.85rem;
+          color: #fff;
+          writing-mode: vertical-rl;
+          text-orientation: mixed;
+          font-weight: 500;
+        }
+
+        .axis-values {
+          display: flex;
+          flex-direction: column-reverse;
+          justify-content: space-between;
+          flex: 1;
+          font-size: 0.75rem;
+          color: #666;
+          padding: 0.5rem 0;
+        }
+      }
+
+      .chart-main {
+        flex: 1;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding-left: 1rem;
+        border-left: 1px solid #444;
+        border-bottom: 1px solid #444;
+
+        .chart-grid {
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 40px;
+          background-image: 
+            repeating-linear-gradient(to bottom, transparent, transparent 19.9%, #444 20%, #444 20.1%);
+        }
+
+        .chart-lines {
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 40px;
+
+          .chart-line {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            opacity: 0.8;
+
+            &.revenue-line {
+              background: #a855f7;
+            }
+
+            &.tickets-line {
+              background: #10b981;
+              top: 50%;
+            }
+          }
+        }
+
+        .chart-x-axis {
+          display: flex;
+          justify-content: space-around;
+          align-items: flex-start;
+          padding-top: 0.5rem;
+          font-size: 0.7rem;
+          color: #666;
+          border-top: 1px solid #444;
+          margin-left: -1px;
+          width: calc(100% + 1px);
+          min-height: 50px;
+          max-width: 100%;
+          box-sizing: border-box;
+          overflow-x: auto;
+
+          span {
+            transform: rotate(-5deg);
+            transform-origin: top left;
+            white-space: nowrap;
+            text-align: center;
+            flex: 1;
+            min-width: 60px;
+            max-width: 80px;
+          }
+        }
+      }
+    }
+  }
+
+  // Details Section
+  .details-section {
+    background: #2a2a2a;
+    border-radius: 12px;
+    padding: 1.5rem;
+    border: 1px solid #444;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: auto;
+
+    .details-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #fff;
+      margin: 0 0 0.5rem 0;
+    }
+
+    .details-subtitle {
+      font-size: 1rem;
+      font-weight: 500;
+      color: #aaa;
+      margin: 0 0 1.5rem 0;
+    }
+
+    .details-table-wrapper {
+      overflow-x: auto;
+    }
+
+    .details-table {
+      width: 100%;
+      border-collapse: collapse;
+
+      thead {
+        background: #1a1a1a;
+        border-bottom: 1px solid #444;
+
+        tr {
+          th {
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #aaa;
+            border-bottom: 1px solid #444;
+          }
+        }
+      }
+
+      tbody {
+        tr {
+          border-bottom: 1px solid #444;
+          transition: background 0.2s;
+
+          &:hover {
+            background: #333;
+          }
+
+          &:last-child {
+            border-bottom: none;
+          }
+
+          td {
+            padding: 1rem;
+            color: #fff;
+            font-size: 0.9rem;
+
+            .sales-ratio-wrapper {
+              display: flex;
+              align-items: center;
+              gap: 0.75rem;
+
+              .sales-ratio-bar {
+                flex: 1;
+                height: 8px;
+                background: #1a1a1a;
+                border: 1px solid #444;
+                border-radius: 4px;
+                overflow: hidden;
+                max-width: 150px;
+
+                .sales-ratio-fill {
+                  height: 100%;
+                  background: #fbbf24;
+                  transition: width 0.3s;
+                }
+              }
+
+              .sales-ratio-text {
+                min-width: 35px;
+                text-align: right;
+                color: #fff;
+                font-weight: 500;
+                font-size: 0.85rem;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

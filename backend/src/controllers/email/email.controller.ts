@@ -1,7 +1,11 @@
 import type { Request, Response } from "express";
 import { User } from "../../models/user.model";
+import { Session } from "../../models/session.model";
 import { EmailService } from "../../services/email.service";
+import { AuthService } from "../../services/auth.service";
+import { AUTH_CONFIG } from "../../configs/auth.config";
 import jwt from "jsonwebtoken";
+import crypto from "crypto";
 import { ENV } from "../../configs/env";
 
 /**
@@ -100,6 +104,61 @@ export const verifyEmailLink = async (req: Request, res: Response) => {
     await user.save();
 
     console.log(`[VERIFY] Email verified successfully for ${user.email}`);
+
+    // Kiểm tra xem có phải từ link verify email (có query param redirect) không
+    // Nếu có, redirect về frontend với thông tin verify thành công
+    // Nếu không, trả về JSON response (cho API call)
+    const isFromEmailLink = req.headers.referer?.includes('verify-email') || 
+                           req.query.redirect === 'true' ||
+                           req.headers['user-agent']?.includes('Mozilla'); // Browser request
+    
+    if (isFromEmailLink) {
+      // Kiểm tra xem user có googleId không (từ Google login)
+      const isGoogleUser = user.googleId && user.googleId.length > 0;
+      
+      // Nếu là Google user, tự động login luôn (không cần chọn lại tài khoản)
+      if (isGoogleUser && user.isActive) {
+        console.log(`[VERIFY] Auto-login Google user after email verification: ${user.email}`);
+        
+        // Tạo session và token để tự động login
+        const sessionId = crypto.randomUUID();
+        const expiresAt = new Date(
+          Date.now() + AUTH_CONFIG.SESSION_EXPIRATION_HOURS * 60 * 60 * 1000
+        );
+
+        await Session.create({
+          userId: user._id,
+          sessionId,
+          ipAddress: req.ip || 'unknown',
+          userAgent: req.headers["user-agent"] || 'unknown',
+          expiresAt,
+        });
+
+        const authToken = await AuthService.issueToken(String(user._id), sessionId, res);
+
+        if (authToken) {
+          const userData = {
+            id: user._id,
+            email: user.email,
+            name: user.name,
+            role: user.role,
+            avatar: user.avatar,
+          };
+
+          const encodedUserData = encodeURIComponent(JSON.stringify(userData));
+
+          // Redirect về frontend với token và user info (giống như Google callback thành công)
+          // Thêm flag để frontend biết đây là tab mới từ email verify
+          return res.redirect(
+            `${ENV.CLIENT_URL}/auth/google/callback?token=${authToken}&user=${encodedUserData}&from_email=true`
+          );
+        }
+      }
+      
+      // Nếu không phải Google user hoặc không thể tạo token, redirect về verify page
+      const sourceParam = isGoogleUser ? '&source=google' : '';
+      return res.redirect(`${process.env.CLIENT_URL || 'http://localhost:5173'}/verify-email?token=${token}&verified=true&email=${encodeURIComponent(user.email)}${sourceParam}`);
+    }
 
     return res.status(200).json({
       status: true,

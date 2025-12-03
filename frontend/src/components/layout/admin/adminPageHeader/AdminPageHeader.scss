@@ -1,0 +1,406 @@
+// Admin Page Header - Consistent styling for all admin pages
+// Đảm bảo tất cả header có cùng size, chiều cao, màu sắc
+.admin-page-header {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  margin-bottom: 0.75rem !important;
+  padding: 0.5rem 0 !important;
+  border-bottom: 1px solid #e5e7eb !important;
+  min-height: 42px !important;
+  height: 42px !important;
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+
+    .back-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.375rem;
+      padding: 0.5rem 0.875rem;
+      background: rgba(0, 0, 0, 0.05) !important;
+      background-image: none !important;
+      border: 1px solid rgba(0, 0, 0, 0.1) !important;
+      border-radius: 8px;
+      color: #333 !important;
+      text-decoration: none;
+      font-weight: 500;
+      font-size: 0.8125rem;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(10px);
+      height: 32px;
+      white-space: nowrap;
+      position: relative;
+
+      // Loại bỏ mọi gradient và pseudo-element
+      &::before,
+      &::after {
+        display: none !important;
+        background: none !important;
+        background-image: none !important;
+      }
+
+      &:hover {
+        background: rgba(0, 0, 0, 0.1) !important;
+        background-image: none !important;
+        border-color: rgba(0, 0, 0, 0.2) !important;
+        color: #333 !important;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
+      }
+
+      &:active,
+      &:focus,
+      &:focus-visible {
+        background: #000000 !important;
+        background-image: none !important;
+        border-color: #000000 !important;
+        color: #ffffff !important;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2) !important;
+        outline: none !important;
+      }
+
+      .back-icon {
+        font-size: 0.9375rem;
+        color: inherit;
+      }
+
+      span {
+        color: inherit;
+      }
+    }
+
+    .page-title-section {
+      .page-title {
+        font-size: 1.75rem !important;
+        font-weight: 900 !important;
+        background: linear-gradient(135deg, #000000 0%, #666666 50%, #000000 100%) !important;
+        -webkit-background-clip: text !important;
+        -webkit-text-fill-color: transparent !important;
+        background-clip: text !important;
+        margin: 0 !important;
+        text-shadow: none !important;
+        letter-spacing: -0.5px !important;
+        line-height: 1.2 !important;
+        filter: contrast(1.2) !important;
+      }
+
+      .page-subtitle {
+        font-size: 0.8125rem;
+        color: rgba(0, 0, 0, 0.6);
+        margin: 0.125rem 0 0 0;
+        font-weight: 400;
+        line-height: 1.3;
+      }
+    }
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.35rem 0.75rem;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      position: relative;
+      overflow: hidden;
+      height: 28px;
+      white-space: nowrap;
+
+      &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      &.btn-primary {
+        background: linear-gradient(135deg, #fef3c7 0%, #fde68a 50%, #fcd34d 100%);
+        border: 2px solid #fbbf24;
+        color: #d97706;
+        box-shadow: 0 4px 12px rgba(251, 191, 36, 0.5);
+        border-radius: 20px;
+        padding: 0.5rem 1.25rem;
+        font-size: 0.875rem;
+        font-weight: 700;
+        height: auto;
+        min-height: 40px;
+
+        &:hover:not(:disabled) {
+          background: linear-gradient(135deg, #fde68a 0%, #fcd34d 50%, #fbbf24 100%);
+          border-color: #f59e0b;
+          box-shadow: 0 6px 16px rgba(251, 191, 36, 0.6);
+          transform: translateY(-1px);
+        }
+
+        .btn-icon {
+          color: #d97706 !important;
+          stroke: #d97706 !important;
+          fill: none !important;
+          filter: none;
+          font-size: 18px;
+          width: 18px;
+          height: 18px;
+        }
+
+        span:not(.btn-icon) {
+          color: #d97706;
+          font-weight: 700;
+        }
+
+        // Đảm bảo tất cả text và icon đều màu vàng đậm
+        * {
+          color: #d97706 !important;
+        }
+
+        svg.btn-icon {
+          color: #d97706 !important;
+          stroke: #d97706 !important;
+          fill: none !important;
+        }
+      }
+
+      &.btn-secondary {
+        background: white;
+        color: #374151;
+        border: 2px solid #e5e7eb;
+
+        &:hover:not(:disabled) {
+          background: #f9fafb;
+          border-color: #d1d5db;
+          transform: translateY(-2px);
+          box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+      }
+
+      .btn-icon {
+        font-size: 0.75rem;
+      }
+    }
+
+    // Style cho action buttons container
+    .action-buttons {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    // Style cho time filter và các element khác
+    .time-filter-dropdown {
+      position: relative; // allow positioning the arrow indicator
+      
+      // Fallback arrow indicator to ensure visibility across browsers
+      &::after {
+        content: '';
+        position: absolute;
+        right: 0.6rem;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 8px;
+        height: 8px;
+        pointer-events: none;
+        background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e");
+        background-repeat: no-repeat;
+        background-size: 8px 8px;
+      }
+
+      select {
+        padding: 0.25rem 0.6rem;
+        border: none !important;
+        border-radius: 20px;
+        font-size: 0.65rem;
+        font-weight: 600;
+        cursor: pointer;
+        background: #000000 !important;
+        color: white !important;
+        height: 22px;
+        min-width: 75px;
+        width: auto;
+        appearance: none;
+        background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e");
+        background-repeat: no-repeat;
+        background-position: right 0.4rem center;
+        background-size: 0.65rem;
+        padding-right: 1.5rem;
+        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+
+        &:hover {
+          background: #000000 !important;
+          color: white !important;
+          border: none !important;
+          box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.1) !important;
+          transform: none !important;
+        }
+
+        &:focus {
+          outline: none;
+          background: #000000 !important;
+          color: white !important;
+          border: none !important;
+          box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+        }
+
+        &:active {
+          background: #000000 !important;
+          color: white !important;
+          border: none !important;
+        }
+
+        option {
+          background: #ffffff;
+          color: #1f2937;
+          padding: 0.65rem 1rem;
+          font-size: 0.8125rem;
+          font-weight: 500;
+          border: none;
+          cursor: pointer;
+          
+          &:hover {
+            background: #f9fafb;
+            color: #111827;
+          }
+          
+          &:checked,
+          &:focus,
+          &[selected] {
+            background: #3b82f6 !important;
+            color: #ffffff !important;
+            font-weight: 600;
+          }
+        }
+      }
+    }
+  }
+
+  // Responsive Design
+  @media (max-width: 768px) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 0.5rem 0 !important;
+    min-height: 42px !important;
+    height: auto !important; // Cho phép mở rộng khi cần
+
+    .header-left {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1rem;
+
+      .page-title-section {
+        .page-title {
+          font-size: 1.875rem;
+        }
+      }
+    }
+
+    .header-right {
+      width: 100%;
+      justify-content: flex-start;
+    }
+  }
+}
+
+// Dark theme support
+[data-theme="dark"] .admin-page-header,
+.dark-theme .admin-page-header {
+  border-bottom-color: #374151;
+
+  .header-left {
+    .back-btn {
+      background: rgba(55, 65, 81, 0.8);
+      border-color: rgba(75, 85, 99, 0.8);
+      color: #ffffff;
+
+      &:hover {
+        background: rgba(75, 85, 99, 0.9);
+        border-color: rgba(107, 114, 128, 0.9);
+      }
+    }
+
+    .page-title-section {
+        .page-title {
+          font-size: 1.75rem !important;
+          font-weight: 900 !important;
+          background: linear-gradient(135deg, #000000 0%, #666666 50%, #000000 100%) !important;
+          -webkit-background-clip: text !important;
+          -webkit-text-fill-color: transparent !important;
+          background-clip: text !important;
+          color: transparent !important;
+          text-shadow: none !important;
+          filter: contrast(1.2) !important;
+        }
+
+      .page-subtitle {
+        color: rgba(255, 255, 255, 0.8);
+      }
+    }
+  }
+
+  .header-right {
+    .btn {
+      &.btn-secondary {
+        background: #1a1a1a;
+        color: #ffffff;
+        border-color: #374151;
+
+        &:hover:not(:disabled) {
+          background: #2a2a2a;
+          border-color: #4b5563;
+        }
+      }
+    }
+
+    .time-filter-dropdown {
+      select {
+        background: #000000 !important;
+        color: white !important;
+        border-color: transparent !important;
+
+        &:hover {
+          background: #000000 !important;
+        }
+
+        &:focus {
+          background: #000000 !important;
+          outline: none !important;
+        }
+
+        &:active {
+          background: #000000 !important;
+        }
+
+        option {
+          background: #1a1a1a !important;
+          color: #e5e7eb !important;
+          padding: 0.65rem 1rem !important;
+          font-size: 0.8125rem !important;
+          font-weight: 500 !important;
+          border: none !important;
+          cursor: pointer !important;
+          
+          &:hover {
+            background: #2d2d2d !important;
+            color: #ffffff !important;
+          }
+          
+          &:checked,
+          &:focus,
+          &[selected] {
+            background: #3b82f6 !important;
+            color: #ffffff !important;
+            font-weight: 600 !important;
+          }
+        }
+      }
+    }
+  }
+}

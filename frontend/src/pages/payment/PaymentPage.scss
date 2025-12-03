@@ -1,0 +1,417 @@
+.payment-page {
+  min-height: 100vh;
+  background-color: #f5f5f5;
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+}
+
+.payment-header {
+  background-color: #ffffff;
+  border-bottom: 1px solid #e0e0e0;
+  padding: 16px 0;
+
+  .header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    .logo-section {
+      .vnpay-logo {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 24px;
+        font-weight: bold;
+
+        .logo-text-red {
+          color: #e53935;
+        }
+
+        .logo-text-blue {
+          color: #1976d2;
+        }
+      }
+    }
+
+    .timer-section {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+
+      .timer-label {
+        font-size: 14px;
+        color: #666666;
+      }
+
+      .timer-display {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 20px;
+        font-weight: bold;
+        color: #e53935;
+
+        .timer-value {
+          min-width: 30px;
+          text-align: center;
+        }
+
+        .timer-separator {
+          color: #e53935;
+        }
+      }
+    }
+  }
+}
+
+.alert-banner {
+  background-color: #fff3cd;
+  border-bottom: 1px solid #ffc107;
+  padding: 12px 0;
+
+  .alert-content {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font-size: 14px;
+    color: #856404;
+
+    .alert-icon {
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .alert-text {
+      flex: 1;
+      line-height: 1.5;
+
+      .alert-link {
+        color: #1976d2;
+        text-decoration: underline;
+        cursor: pointer;
+
+        &:hover {
+          color: #1565c0;
+        }
+      }
+    }
+  }
+}
+
+.payment-content {
+  padding: 32px 0;
+
+  .payment-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    margin-bottom: 48px;
+
+    @media (max-width: 968px) {
+      grid-template-columns: 1fr;
+    }
+  }
+}
+
+.order-info-column {
+  background-color: #ffffff;
+  padding: 24px;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+
+  .section-title {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 0;
+    color: #000000;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e5e5e5;
+    margin-bottom: 0;
+  }
+
+  .info-card {
+    background-color: transparent;
+    border-radius: 0;
+    padding: 0;
+    box-shadow: none;
+    margin-top: 0;
+    display: flex;
+    flex-direction: column;
+
+    .info-row {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      padding: 16px 0;
+      border-bottom: none;
+      width: 100%;
+
+      &:not(:last-child) {
+        border-bottom: 1px solid #f5f5f5;
+      }
+
+      &:last-child {
+        padding-bottom: 0;
+      }
+
+      .info-label {
+        font-size: 13px;
+        color: #999999;
+        font-weight: 400;
+        line-height: 1.5;
+        width: 100%;
+        text-align: left;
+        margin-bottom: 2px;
+      }
+
+      .info-value {
+        font-size: 17px;
+        font-weight: 700;
+        color: #000000;
+        line-height: 1.5;
+        width: 100%;
+        text-align: left;
+
+        &.payment-amount {
+          color: #1976d2;
+          font-size: 19px;
+          font-weight: 700;
+        }
+
+        &.code {
+          font-family: 'Courier New', monospace;
+          font-size: 15px;
+          color: #000000;
+          word-break: break-all;
+          line-height: 1.6;
+          letter-spacing: 0.3px;
+        }
+      }
+    }
+  }
+}
+
+.qr-column {
+  .qr-section {
+    background-color: #ffffff;
+    border-radius: 8px;
+    padding: 32px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    text-align: center;
+
+    .instruction-link {
+      display: inline-block;
+      color: #1976d2;
+      text-decoration: none;
+      font-size: 14px;
+      margin-bottom: 24px;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+
+    .qr-container {
+      display: flex;
+      justify-content: center;
+      margin: 24px 0;
+
+      .qr-frame {
+        position: relative;
+        padding: 20px;
+        background-color: #ffffff;
+        display: inline-block;
+
+        // Tạo 4 góc L-shaped
+        &::before,
+        &::after {
+          content: "";
+          position: absolute;
+          width: 40px;
+          height: 40px;
+          border: 4px solid #1976d2;
+        }
+
+        &::before {
+          top: 0;
+          left: 0;
+          border-right: none;
+          border-bottom: none;
+          border-top-left-radius: 8px;
+        }
+
+        &::after {
+          bottom: 0;
+          right: 0;
+          border-left: none;
+          border-top: none;
+          border-bottom-right-radius: 8px;
+        }
+
+        // Tạo 2 góc còn lại bằng pseudo-element của container
+        .qr-code {
+          width: 300px;
+          height: 300px;
+          display: block;
+          position: relative;
+
+          &::before,
+          &::after {
+            content: "";
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border: 4px solid #1976d2;
+          }
+
+          &::before {
+            top: -20px;
+            right: -20px;
+            border-left: none;
+            border-bottom: none;
+            border-top-right-radius: 8px;
+          }
+
+          &::after {
+            bottom: -20px;
+            left: -20px;
+            border-right: none;
+            border-top: none;
+            border-bottom-left-radius: 8px;
+          }
+        }
+
+        .qr-logo-overlay {
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          transform: translate(-50%, -50%);
+          background-color: rgba(255, 255, 255, 0.95);
+          padding: 8px 12px;
+          border-radius: 4px;
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          font-size: 16px;
+          font-weight: bold;
+          z-index: 10;
+
+          .qr-logo-text-red {
+            color: #e53935;
+          }
+
+          .qr-logo-text-blue {
+            color: #1976d2;
+          }
+        }
+      }
+    }
+
+    .scan-text {
+      font-size: 16px;
+      color: #1976d2;
+      font-weight: 600;
+      margin: 16px 0;
+    }
+
+    .cancel-btn {
+      width: 100%;
+      max-width: 300px;
+      padding: 12px 24px;
+      background-color: #f5f5f5;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      color: #666666;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      margin-top: 16px;
+
+      &:hover {
+        background-color: #e0e0e0;
+        color: #333333;
+      }
+    }
+  }
+}
+
+.payment-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24px 0;
+  border-top: 1px solid #e0e0e0;
+  margin-top: 32px;
+
+  .footer-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: #666666;
+
+    .footer-icon {
+      font-size: 18px;
+    }
+
+    .footer-email {
+      color: #1976d2;
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
+
+  .footer-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+
+    .security-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+
+      &.secure {
+        background-color: #1976d2;
+        color: #ffffff;
+
+        .badge-icon {
+          font-size: 16px;
+        }
+      }
+
+      &.pci {
+        background-color: #ffc107;
+        color: #333333;
+
+        .badge-text {
+          font-size: 12px;
+        }
+
+        .badge-text-small {
+          font-size: 10px;
+        }
+      }
+    }
+  }
+
+  @media (max-width: 768px) {
+    flex-direction: column;
+    gap: 16px;
+    text-align: center;
+  }
+}
+

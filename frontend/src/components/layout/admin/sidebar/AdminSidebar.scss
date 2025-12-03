@@ -1,0 +1,370 @@
+.admin-sidebar {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 200px;
+  height: 100vh;
+  background: #000000;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  transition: width 0.3s ease;
+  z-index: 1000;
+  box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  &.collapsed {
+    width: 60px;
+  }
+
+  .sidebar-header {
+    padding: 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+
+      .logo-image {
+        width: 40px;
+        height: 40px;
+        object-fit: contain;
+        filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.2));
+      }
+
+      .logo-text {
+        display: flex;
+        flex-direction: column;
+        opacity: 1;
+        transition: opacity 0.3s ease;
+
+        .logo-title {
+          font-size: 16px;
+          font-weight: 700;
+          line-height: 1.2;
+        }
+
+        .logo-subtitle {
+          font-size: 11px;
+          opacity: 0.8;
+          font-weight: 500;
+          letter-spacing: 0.02em;
+        }
+      }
+    }
+  }
+
+  &.collapsed .sidebar-header .logo-text {
+    opacity: 0;
+    width: 0;
+    overflow: hidden;
+  }
+
+  .sidebar-nav {
+    flex: 1;
+    padding: 16px 0;
+    overflow-y: hidden;
+
+    .nav-section {
+      margin-bottom: 20px;
+
+      .section-title {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin: 0 16px 12px;
+        opacity: 0.7;
+        transition: opacity 0.3s ease;
+      }
+
+      .nav-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+
+        .nav-item {
+          margin: 0;
+
+          .nav-link {
+            display: flex;
+            align-items: center;
+            padding: 10px 16px;
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            transition: all 0.3s ease;
+            position: relative;
+            gap: 10px;
+
+            &:hover {
+              background: rgba(255, 255, 255, 0.1);
+              color: white;
+            }
+
+            &.active {
+              background: rgba(255, 255, 255, 0.2);
+              color: white;
+              border-right: 3px solid #fff;
+
+              &::before {
+                content: '';
+                position: absolute;
+                left: 0;
+                top: 0;
+                bottom: 0;
+                width: 3px;
+                background: #fff;
+              }
+            }
+
+            .nav-icon-wrapper {
+              position: relative;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              flex-shrink: 0;
+            }
+
+            .nav-icon {
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              flex-shrink: 0;
+              color: white !important;
+            }
+
+            .sidebar-unread-badge {
+              position: absolute;
+              top: -6px;
+              right: -6px;
+              background: #dc2626;
+              color: white;
+              border-radius: 10px;
+              min-width: 18px;
+              height: 18px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              font-size: 10px;
+              font-weight: 700;
+              padding: 0 5px;
+              border: 2px solid #000000;
+              box-shadow: 0 2px 6px rgba(220, 38, 38, 0.4);
+              z-index: 10;
+              line-height: 1;
+            }
+
+            .nav-text {
+              font-size: 13px;
+              font-weight: 500;
+              transition: opacity 0.3s ease;
+            }
+
+            .nav-tooltip {
+              position: absolute;
+              left: 100%;
+              top: 50%;
+              transform: translateY(-50%);
+              margin-left: 12px;
+              z-index: 1000;
+              opacity: 0;
+              visibility: hidden;
+              transition: all 0.3s ease;
+              pointer-events: none;
+
+              .tooltip-content {
+                background: #1f2937;
+                color: white;
+                padding: 12px 16px;
+                border-radius: 8px;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+                border: 1px solid #374151;
+                min-width: 200px;
+                position: relative;
+
+                &::before {
+                  content: '';
+                  position: absolute;
+                  left: -6px;
+                  top: 50%;
+                  transform: translateY(-50%);
+                  width: 0;
+                  height: 0;
+                  border-top: 6px solid transparent;
+                  border-bottom: 6px solid transparent;
+                  border-right: 6px solid #1f2937;
+                }
+
+                .tooltip-title {
+                  display: block;
+                  font-size: 14px;
+                  font-weight: 600;
+                  color: #f9fafb;
+                  margin-bottom: 4px;
+                }
+
+                .tooltip-desc {
+                  display: block;
+                  font-size: 12px;
+                  color: #d1d5db;
+                  line-height: 1.4;
+                }
+              }
+            }
+
+          }
+        }
+      }
+    }
+  }
+
+  &.collapsed {
+    .nav-section .section-title {
+      opacity: 0;
+      height: 0;
+      margin: 0;
+    }
+
+    .nav-link {
+      justify-content: center;
+      padding: 10px;
+      position: relative;
+
+      .nav-text {
+        opacity: 0;
+        width: 0;
+        overflow: hidden;
+      }
+
+      &:hover .nav-tooltip {
+        opacity: 1;
+        visibility: visible;
+      }
+    }
+  }
+
+  .sidebar-footer {
+    padding: 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+
+    .collapse-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border: none;
+      border-radius: 6px;
+      color: white;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-size: 12px;
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.2);
+      }
+
+      .collapse-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        color: white;
+      }
+
+      .collapse-text {
+        font-weight: 600;
+      }
+    }
+  }
+
+  &.collapsed {
+    .collapse-btn {
+    justify-content: center;
+    padding: 8px;
+    }
+  }
+}
+
+// Dark theme adjustments - Keep sidebar black in dark mode - scoped to admin layout
+.admin-layout[data-theme="dark"] {
+  .admin-sidebar {
+    // Keep the black background in dark mode
+    background: #000000;
+    
+    .sidebar-header .logo-text {
+      .logo-title { color: #ffffff; }
+      .logo-subtitle { color: rgba(255, 255, 255, 0.8); }
+    }
+    
+    .sidebar-nav {
+      .section-title { color: rgba(255, 255, 255, 0.7); }
+      
+      .nav-link {
+        color: rgba(255, 255, 255, 0.8);
+        
+        &:hover { 
+          color: white;
+          background: rgba(255, 255, 255, 0.15);
+        }
+        &.active { 
+          color: white;
+          background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .nav-text { color: inherit; }
+        .nav-icon { 
+          color: white !important;
+        }
+      }
+    }
+    
+    .sidebar-footer .collapse-btn {
+      color: white;
+      background: rgba(255, 255, 255, 0.1);
+      
+      &:hover { 
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+      }
+    }
+  }
+}
+
+// Dark theme - Keep sidebar black - scoped to admin layout
+.admin-layout[data-theme="dark"],
+.admin-layout.dark-theme {
+  .admin-sidebar {
+    // Keep the black background
+    background: #000000 !important;
+    color: white !important;
+    
+    // Ensure all text remains white
+    .logo-text,
+    .section-title,
+    .nav-text,
+    .tooltip-title,
+    .tooltip-desc {
+      color: white !important;
+    }
+    
+    // Ensure icons remain white
+    .nav-icon {
+      color: white !important;
+    }
+  }
+}
+
+// Responsive design
+@media (max-width: 768px) {
+  .admin-sidebar {
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+
+    &.mobile-open {
+      transform: translateX(0);
+    }
+  }
+}

@@ -21,4 +21,10 @@ router.get(
   ChatController.getMessages
 );
 
+// Mark as read
+router.put(
+  "/conversations/:id/read",
+  ChatController.markAsRead
+);
+
 export default router;

@@ -1,0 +1,277 @@
+.check-in-page {
+  background: #1a1a1a;
+  color: #fff;
+  padding: 2rem;
+  min-height: 100%;
+
+  // Top Bar
+  .check-in-top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+
+    .top-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: #fff;
+
+      svg {
+        color: #fff;
+      }
+
+      .date-time {
+        font-size: 0.95rem;
+        color: #fff;
+      }
+    }
+
+    .change-showtime-btn {
+      background: #10b981;
+      color: #fff;
+      border: 1px solid #10b981;
+      padding: 0.75rem 1.5rem;
+      border-radius: 8px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.2s;
+      font-size: 0.95rem;
+
+      &:hover {
+        background: #059669;
+        border-color: #059669;
+      }
+
+      svg {
+        flex-shrink: 0;
+      }
+    }
+  }
+
+  // Title
+  .check-in-title {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: #fff;
+    margin: 0 0 2rem 0;
+  }
+
+  // Section Title
+  .section-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #fff;
+    margin: 0 0 1.5rem 0;
+  }
+
+  // Overview Section
+  .check-in-overview {
+    margin-bottom: 3rem;
+
+    .overview-content {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 2rem;
+      align-items: center;
+
+      @media (max-width: 1024px) {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+      }
+
+      // Left Card
+      .left-card {
+        background: #2a2a2a;
+        border-radius: 12px;
+        padding: 1.5rem;
+        border: 1px solid #444;
+
+        .card-label {
+          font-size: 0.95rem;
+          color: #fff;
+          margin-bottom: 0.75rem;
+        }
+
+        .card-value {
+          font-size: 2rem;
+          font-weight: 700;
+          color: #fff;
+          margin-bottom: 0.5rem;
+        }
+
+        .card-subtext {
+          font-size: 0.9rem;
+          color: #aaa;
+        }
+      }
+
+      // Circular Progress
+      .overview-progress {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+
+        .circular-progress-container {
+          position: relative;
+          width: 120px;
+          height: 120px;
+
+          .progress-ring {
+            transform: rotate(-90deg);
+          }
+
+          .progress-ring-background {
+            opacity: 0.3;
+          }
+
+          .progress-ring-circle {
+            transition: stroke-dashoffset 0.3s;
+            stroke-linecap: round;
+          }
+
+          .progress-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #10b981;
+          }
+        }
+      }
+
+      // Right Cards
+      .overview-right-cards {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+
+        .right-card {
+          background: #2a2a2a;
+          border-radius: 12px;
+          padding: 1.5rem;
+          border: 1px solid #444;
+          display: flex;
+          align-items: center;
+          gap: 1rem;
+
+          .card-icon {
+            flex-shrink: 0;
+
+            &.blue-icon {
+              color: #3b82f6;
+            }
+
+            &.red-icon {
+              color: #ef4444;
+            }
+          }
+
+          .card-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+
+            .card-label {
+              font-size: 0.95rem;
+              color: #fff;
+            }
+
+            .card-value {
+              font-size: 1.5rem;
+              font-weight: 700;
+              color: #fff;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Details Section
+  .check-in-details {
+    .details-table-container {
+      background: #2a2a2a;
+      border-radius: 12px;
+      padding: 1.5rem;
+      border: 1px solid #444;
+      overflow-x: auto;
+    }
+
+    .details-table {
+      width: 100%;
+      border-collapse: collapse;
+
+      thead {
+        border-bottom: 1px solid #444;
+
+        tr {
+          th {
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #fff;
+            border-bottom: 1px solid #444;
+          }
+        }
+      }
+
+      tbody {
+        tr {
+          border-bottom: 1px solid #444;
+          transition: background 0.2s;
+
+          &:hover {
+            background: rgba(255, 255, 255, 0.05);
+          }
+
+          &:last-child {
+            border-bottom: none;
+          }
+
+          td {
+            padding: 1rem;
+            color: #fff;
+            font-size: 0.9rem;
+
+            .check-in-rate-container {
+              display: flex;
+              align-items: center;
+              gap: 1rem;
+
+              .check-in-rate-bar {
+                flex: 1;
+                height: 8px;
+                background: #1a1a1a;
+                border-radius: 4px;
+                overflow: hidden;
+
+                .check-in-rate-fill {
+                  height: 100%;
+                  background: #fbbf24;
+                  transition: width 0.3s;
+                }
+              }
+
+              .check-in-rate-text {
+                min-width: 40px;
+                text-align: right;
+                color: #fff;
+                font-weight: 500;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+

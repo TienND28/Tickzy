@@ -1,0 +1,239 @@
+// Global styles
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-y: scroll;
+  border: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  outline: none !important;
+
+  // Đảm bảo không có đường thẳng dọc nào trên mobile
+  @media (max-width: 480px) {
+    border-left: none !important;
+    
+    &::before,
+    &::after {
+      display: none !important;
+    }
+  }
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  position: relative;
+  border: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  outline: none !important;
+  
+  // Lock scroll when modal is open
+  &.modal-open {
+    overflow: hidden !important;
+    position: fixed !important;
+    width: 100% !important;
+    height: 100% !important;
+    touch-action: none !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior: contain !important;
+  }
+
+  // Đảm bảo không có đường thẳng dọc nào trên mobile
+  @media (max-width: 480px) {
+    border-left: none !important;
+    
+    &::before,
+    &::after {
+      display: none !important;
+    }
+  }
+}
+
+#root {
+  position: relative;
+  border: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  outline: none !important;
+
+  // Đảm bảo không có đường thẳng dọc nào trên mobile
+  @media (max-width: 480px) {
+    border-left: none !important;
+    
+    &::before,
+    &::after {
+      display: none !important;
+    }
+  }
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
+}
+
+// Custom Scrollbar - Ẩn mặc định, chỉ hiện khi scroll (màu trắng)
+html {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  
+  // Ẩn scrollbar mặc định
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 0px;
+  }
+  
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  
+  &::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 10px;
+    transition: background 0.3s ease, opacity 0.3s ease;
+    opacity: 0;
+  }
+  
+  // Hiện scrollbar màu trắng khi đang scroll
+  &.scrolling {
+    scrollbar-color: #ffffff transparent;
+    
+    &::-webkit-scrollbar-thumb {
+      background: #ffffff;
+      opacity: 1;
+      
+      &:hover {
+        background: #f0f0f0;
+      }
+    }
+  }
+}
+
+body {
+  // Ẩn scrollbar mặc định
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 0px;
+  }
+  
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  
+  &::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 10px;
+    transition: background 0.3s ease, opacity 0.3s ease;
+    opacity: 0;
+  }
+  
+  // Hiện scrollbar màu trắng khi đang scroll
+  &.scrolling {
+    scrollbar-color: #ffffff transparent;
+    
+    &::-webkit-scrollbar-thumb {
+      background: #ffffff;
+      opacity: 1;
+      
+      &:hover {
+        background: #f0f0f0;
+      }
+    }
+  }
+}
+
+// Selection
+::selection {
+  background: rgba(99, 102, 241, 0.3);
+  color: #1f2937;
+}
+
+::-moz-selection {
+  background: rgba(99, 102, 241, 0.3);
+  color: #1f2937;
+}
+
+/* Ensure pagination Prev/Next buttons are displayed horizontally
+   This targets common pagination container classnames used across the app
+   (adjust selectors if your pagination uses different class names). */
+.pagination,
+.pagination-actions,
+.page-actions,
+.table-footer .pagination,
+.ant-pagination,
+.MuiPagination-root {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 0.5rem !important;
+  flex-wrap: nowrap !important;
+}
+
+.pagination button,
+.pagination .btn,
+.pagination-actions button,
+.page-actions button,
+.ant-pagination button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+/* Activity list pagination: put summary on the left and actions on the right */
+.activity-list .pagination {
+  justify-content: space-between !important;
+  width: 100%;
+  gap: 1rem !important;
+}
+
+.activity-list .pagination .muted {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.activity-list .pagination .pagination-actions {
+  margin-left: auto;
+}
+
+// Loại bỏ tất cả các đường thẳng dọc không mong muốn trên mobile
+@media (max-width: 480px) {
+  body,
+  html,
+  #root {
+    border-left: none !important;
+    outline: none !important;
+
+    &::before,
+    &::after {
+      border-left: none !important;
+      display: none !important;
+    }
+  }
+
+  .layout,
+  .content,
+  .homepage {
+    border-left: none !important;
+    outline: none !important;
+
+    &::before,
+    &::after {
+      border-left: none !important;
+      display: none !important;
+    }
+  }
+}

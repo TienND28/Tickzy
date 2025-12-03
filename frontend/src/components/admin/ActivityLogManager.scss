@@ -1,0 +1,1207 @@
+.activity-log-manager {
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: #ffffff !important;
+    min-height: 100vh;
+}
+
+// Đảm bảo header đồng bộ với trang quản lý thông báo - giống hệt 100%
+// Copy chính xác từ .notification-management .admin-page-header và AdminPageHeader.scss
+.activity-log-manager .admin-page-header {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    padding: 0.5rem 0 !important;
+    margin-bottom: 0.75rem !important;
+    border-bottom: 1px solid #e5e7eb !important;
+    min-height: 42px !important;
+    height: 42px !important;
+    
+    .header-left {
+        display: flex !important;
+        align-items: center !important;
+        gap: 1rem !important;
+    }
+    
+    .page-title-section {
+        .page-title {
+            font-size: 1.75rem !important;
+            font-weight: 900 !important;
+            background: linear-gradient(135deg, #000000 0%, #666666 50%, #000000 100%) !important;
+            -webkit-background-clip: text !important;
+            -webkit-text-fill-color: transparent !important;
+            background-clip: text !important;
+            margin: 0 !important;
+            text-shadow: none !important;
+            letter-spacing: -0.5px !important;
+            line-height: 1.2 !important;
+            filter: contrast(1.2) !important;
+        }
+    }
+}
+
+.activity-header {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    // margin-bottom: 20px;
+    padding: 0;
+    /* use rem for scaling */
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+    border: none;
+    box-sizing: border-box;
+    /* ensure padding included in width calculations */
+
+    // Header đã được thay bằng AdminPageHeader component
+    // Xóa custom header styles
+
+    .header-right {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        margin-top: 0;
+        justify-content: flex-end;
+        flex: 0 0 60%;
+        /* take 60% of header width by default */
+        box-sizing: border-box;
+
+        .search-box {
+            position: relative;
+            flex: 1 1 55%;
+            /* ~55% of header-right when space allows */
+            min-width: 28%;
+            /* relative minimum to avoid collapsing */
+            max-width: 70%;
+
+            .search-input {
+                width: 100%;
+                font-size: 12px;
+                padding: 12px 16px 12px 40px; /* padding cho icon */
+                border: 1px solid #d1d5db;
+                border-radius: 999px; /* bo tròn */
+                background: #ffffff;
+                color: #1e293b;
+                box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+
+                &:focus {
+                    outline: none;
+                    border-color: #000000;
+                    box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.1);
+                    background: #ffffff;
+                }
+
+                &::placeholder {
+                    color: #9ca3af;
+                }
+            }
+
+            .search-icon {
+                position: absolute;
+                left: 12px;
+                top: 50%;
+                transform: translateY(-50%);
+                color: #000000;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+
+                svg {
+                    width: 16px;
+                    height: 16px;
+                    stroke: #000000;
+                    stroke-width: 2.5;
+                }
+            }
+        }
+
+        .select-compact {
+            flex: 0 0 18%;
+            /* each select ~18% */
+            min-width: 10%;
+            max-width: 24%;
+            font-size: 13px;
+            font-weight: 600; /* bolder text */
+            padding: 12px 40px 12px 16px; /* thêm padding-right để mũi tên gần chữ hơn */
+            border-radius: 999px; /* bo tròn */
+            border: 1px solid #d1d5db;
+            background: #ffffff;
+            appearance: none; /* bỏ mũi tên mặc định */
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23000000' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 16px center; /* đặt mũi tên gần chữ hơn */
+            background-size: 12px;
+            cursor: pointer;
+
+            &:focus {
+                outline: none;
+                border-color: #000000;
+                box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.1);
+                background-color: #ffffff;
+                background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23000000' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+                background-repeat: no-repeat;
+                background-position: right 16px center;
+                background-size: 12px;
+            }
+        }
+
+        .controls {
+            display: flex;
+            gap: 0.4rem;
+            align-items: center;
+            flex: 0 0 30%;
+            /* controls occupy up to ~30% */
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            /* allow buttons to wrap into multiple lines if needed */
+        }
+
+        .action-btn {
+            background: linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%);
+            color: white;
+            padding: 0.4rem 0.8rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 12px;
+            box-shadow: 0 4px 12px rgba(124, 58, 237, 0.12);
+            border: none;
+            cursor: pointer;
+        }
+    }
+}
+
+.activity-cards {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.activity-card {
+    background: linear-gradient(180deg,#ffffff,#fbfdff);
+    padding: 8px 10px;
+    min-width: 120px;
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(15,23,42,0.04);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.activity-card h3 {
+    font-size: 1.3rem; /* smaller prominent number */
+    margin: 2px 0 4px 0;
+    font-weight: 900;
+    line-height: 1.02;
+    color: #0f172a;
+}
+
+.activity-card .muted,
+.activity-card .small-note {
+    font-size: 10px;
+    color: #64748b;
+    margin-top: 2px;
+}
+
+/* Ensure header-left uses percentage basis so title area also scales */
+.activity-header>.header-left {
+    flex: 0 0 35%;
+    min-width: 28%;
+    box-sizing: border-box;
+}
+
+.activity-card {
+    background: linear-gradient(180deg, #ffffff 0%, #f6f0f4 100%);
+    border-radius: 10px;
+    padding: 12px 14px;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+    border: 1px solid rgba(99,102,241,0.06);
+    min-width: 160px;
+    flex: 1 1 180px;
+}
+.activity-list h3{
+    font-size: 1.5rem;
+    margin: 4px 0 6px 0;
+    font-weight: 500;
+    color: #0f172a;
+    letter-spacing: -0.5px;
+}
+.activity-card .muted {
+    color: #6b7280;
+    /* slightly darker muted */
+    font-size: 11px;
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+.activity-card h3 {
+    font-size: 1.8rem;
+    /* large, prominent number */
+    margin: 4px 0 6px 0;
+    font-weight: 900;
+    color: #0f172a;
+    letter-spacing: -0.5px;
+}
+
+.activity-card .muted+h3 {
+    margin-top: 4px;
+}
+
+.activity-list {
+    background: linear-gradient(180deg, #e2f3f3 0%, #fbfdff 100%);
+    border-radius: 10px;
+    padding: 12px;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    border: 1px solid rgba(99,102,241,0.04);
+    overflow: hidden;
+}
+
+.activity-list table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed; /* enable percentage-based column widths */
+}
+
+.activity-list th,
+.activity-list td {
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid #eef2f6;
+    font-size: 13px;
+    color: #1f2937;
+}
+
+/* Column sizing (percentages) to give the action column more room and keep UA smaller */
+.activity-list th:nth-child(1), .activity-list td:nth-child(1) { width: 18%; }
+.activity-list th:nth-child(2), .activity-list td:nth-child(2) { width: 18%; }
+.activity-list th:nth-child(3), .activity-list td:nth-child(3) { width: 12%; }
+.activity-list th:nth-child(4), .activity-list td:nth-child(4) { width: 22%; }
+.activity-list th:nth-child(5), .activity-list td:nth-child(5) { 
+    width: 30%; 
+}
+
+.activity-list th:nth-child(5) {
+    text-align: center; /* căn giữa chữ "Hành động" */
+    padding-left: 20px; /* thêm padding bên trái để không sát quá */
+}
+
+.controls {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+}
+
+.flex-spacer {
+    flex: 1;
+}
+/* Hàng nghi ngờ */
+.row-suspicious td {
+    background-color: rgba(255, 0, 0, 0.08) !important; /* đỏ nhẹ */
+}
+
+/* Hover vẫn hoạt động nhưng không mất màu nền */
+.row-suspicious:hover td {
+    background-color: rgba(255, 0, 0, 0.15) !important;
+}
+
+.ua-cell {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap; /* keep UA on single line and ellipsize */
+    word-break: normal;
+    color: #475569;
+}
+
+/* Row hover: subtle background highlight to make table feel interactive */
+.activity-list tbody tr {
+    transition: background-color 160ms ease, transform 160ms ease;
+    cursor: pointer; /* thêm cursor pointer để biểu thị có thể click */
+}
+.activity-list tbody tr:hover td {
+    background-color: rgba(124, 58, 237, 0.03);
+}
+
+/* Action buttons hover - no lift effect */
+.row-actions button,
+.row-actions a.btn {
+    transition: none;
+}
+.row-actions button:hover,
+.row-actions a.btn:hover {
+    transform: none;
+    box-shadow: none;
+}
+
+/* Custom UA tooltip shown on hover (uses data-full attribute set on the TD) */
+.ua-cell {
+    position: relative; /* container for tooltip */
+}
+.ua-cell[data-full]:hover::after {
+    content: attr(data-full);
+    position: absolute;
+    left: 0;
+    top: calc(100% + 8px);
+    display: block;
+    max-width: 48rem;
+    white-space: normal;
+    word-break: break-word;
+    background: #ffffff;
+    color: #0f172a;
+    padding: 8px 12px;
+    border-radius: 8px;
+    box-shadow: 0 12px 30px rgba(2,6,23,0.12);
+    border: 1px solid #e6edf5;
+    z-index: 3000;
+}
+
+/* On small screens avoid the tooltip overflowing; show native title instead */
+@media (max-width: 720px) {
+    .ua-cell[data-full]:hover::after { display: none; }
+}
+
+.muted {
+    color: #64748b;
+    font-size: 13px;
+}
+
+/* small responsive tweaks */
+@media (max-width: 880px) {
+    .activity-cards {
+        flex-direction: column;
+    }
+
+    .activity-card {
+        min-width: auto;
+    }
+}
+
+/* Buttons inside controls */
+.controls .btn {
+    padding: 0.3rem 0.6rem;
+    border-radius: 999px; /* bo tròn */
+    font-weight: 600;
+    font-size: 10px;
+    cursor: pointer;
+    border: none;
+    box-sizing: border-box;
+    flex: 0 1 auto;
+    min-width: 10%;
+    /* percent based minimum to scale with container */
+    max-width: 48%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: none;
+}
+
+.controls .btn.btn-primary {
+    background: linear-gradient(135deg, #0a0a0b 0%, #070607 100%);
+    color: white;
+    box-shadow: 0 6px 20px rgba(139, 92, 246, 0.2);
+}
+
+.controls .btn:hover,
+.controls .btn.btn-primary:hover,
+.controls .btn.btn-danger:hover {
+    transform: none;
+    box-shadow: none;
+}
+
+.controls .btn.btn-danger {
+    background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+    color: #dc2626;
+    border: 1px solid #dc2626;
+}
+
+.load-more {
+    margin-top: 12px;
+}
+
+/* secondary button style (collapse) */
+.btn-secondary {
+    /* more prominent: light purple background, purple text and subtle border */
+    background: linear-gradient(135deg, #F8F0FF 0%, #F1E9FF 100%);
+    color: #5B21B6;
+    /* purple-700 */
+    border: 1px solid rgba(124, 58, 237, 0.12);
+    padding: 0.4rem 0.7rem;
+    border-radius: 8px;
+    font-weight: 700;
+    box-shadow: 0 4px 16px rgba(124, 58, 237, 0.06);
+    cursor: pointer;
+    transition: transform 160ms cubic-bezier(.2, .9, .2, 1), box-shadow 160ms ease;
+    font-size: 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.btn-secondary:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 18px 40px rgba(124, 58, 237, 0.09);
+}
+
+.btn-secondary:active {
+    transform: translateY(-1px) scale(0.996);
+}
+
+/* Search input - chỉ áp dụng cho select, không áp dụng cho input trong search-box */
+.select-compact {
+    min-width: 100px;
+    padding: 12px 40px 12px 16px; /* thêm padding-right để mũi tên gần chữ hơn */
+    font-size: 13px;
+    font-weight: 600; /* bolder text */
+    border-radius: 999px; /* bo tròn */
+    border: 1px solid #d1d5db;
+    background: #ffffff;
+    appearance: none; /* bỏ mũi tên mặc định */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23000000' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 16px center; /* đặt mũi tên gần chữ hơn */
+    background-size: 12px;
+    cursor: pointer;
+
+    &:focus {
+        outline: none;
+        border-color: #000000;
+        box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.1);
+        background-color: #ffffff;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23000000' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 16px center;
+        background-size: 12px;
+    }
+}
+
+.row-actions {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    justify-content: flex-end; /* di chuyển các nút sát bên phải */
+    margin-left: auto; /* đẩy các nút về bên phải */
+}
+
+/* Buttons inside each row's action area should use percentage widths and center text
+   Use rem-based font sizes so zoom scales proportionally and prevent text overflow */
+.row-actions button,
+.row-actions .small-btn {
+    /* Use fluid sizing: allow buttons to share space but keep a reasonable min width */
+    flex: 1 1 18%;
+    min-width: 10%;
+    max-width: 40%;
+    padding: 3px 6px;
+    font-size: 9px;
+    border-radius: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    /* allow text to wrap instead of being clipped so it never overflows the button */
+    white-space: normal;
+    word-break: break-word;
+    overflow: visible;
+    line-height: 1.05;
+    box-sizing: border-box;
+}
+
+/* Ensure anchor buttons behave like buttons */
+.row-actions a.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Make the IP lookup link look like a distinct bordered action */
+.row-actions a.btn {
+    border: 1px solid rgba(59,130,246,0.18); /* subtle blue border */
+    color: #1e40af; /* blue-800 */
+    background: transparent;
+    padding: 0.3rem 0.5rem;
+    border-radius: 999px; /* bo tròn */
+    font-size: 10px;
+}
+
+.row-actions a.btn:hover {
+    background: rgba(59,130,246,0.06);
+    box-shadow: none;
+    transform: none;
+}
+
+.badge-suspicious {
+    display: inline-block;
+    background: #fff1f2;
+    color: #b91c1c;
+    border: 1px solid rgba(220, 38, 38, 0.12);
+    padding: 4px 8px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 12px;
+}
+
+.ua-badge-wrap {
+    margin-top: 6px;
+}
+
+// Pagination Controls
+.pagination-controls {
+    margin: 12px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+
+    .pagination-info {
+        font-size: 12px;
+        color: #4b5563;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+
+        .divider {
+            color: #d1d5db;
+            font-size: 18px;
+        }
+    }
+
+    .pagination-btn {
+        border: none;
+        border-radius: 6px;
+        background: linear-gradient(100deg, #242442, #141515d2);
+        color: white;
+        padding: 6px 12px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+
+        &:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.25);
+        }
+
+        &:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+    }
+}
+
+/* Modal styles */
+.modal-overlay {
+    position: fixed;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.45);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    overflow: hidden; /* bỏ scroll ở overlay */
+    padding: 20px; /* thêm padding để modal không sát mép */
+}
+
+.modal {
+    width: 88%;
+    max-width: 860px;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 30px 60px rgba(2, 6, 23, 0.25);
+    /* keep modal contained within viewport and allow internal scrolling for body */
+    max-height: calc(100vh - 40px); /* trừ padding của overlay */
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    margin: auto; /* đảm bảo modal ở giữa */
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    background: #000000; /* màu đen */
+    color: white;
+}
+
+.modal-header .close {
+    background: #6b7280; /* màu xám */
+    color: #ffffff; /* icon màu trắng */
+    border: 1px solid #9ca3af;
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 700;
+    transition: all 0.2s ease;
+}
+
+.modal-header .close:hover {
+    background: #4b5563; /* xám đậm hơn khi hover */
+    transform: translateY(-1px);
+}
+
+.modal-body {
+    padding: 22px 26px;
+    /* let the body grow/shrink inside the modal and scroll when content exceeds available space */
+    flex: 1 1 auto;
+    overflow: auto;
+}
+
+.modal-body pre {
+    white-space: pre-wrap;
+    word-break: break-word;
+    background: #f1f5f9;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+}
+
+.detail-pre {
+    white-space: pre-wrap;
+    word-break: break-word;
+    background: #f1f5f9;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+}
+
+.detail-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.detail-grid .row {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+}
+
+.detail-grid .label {
+    flex: 0 0 160px;
+    font-weight: 700;
+    color: #334155;
+    font-size: 14px;
+}
+
+.detail-grid .value {
+    /* switch to positioned layout so the copy icon can be aligned to the right edge */
+    position: relative;
+    flex: 1 1 auto;
+    display: block;
+    color: #0f172a;
+    background: #fbfdff;
+    padding: 12px 14px 12px 14px;
+    padding-right: 56px;
+    /* room for the absolute copy button */
+    border-radius: 10px;
+    border: 1px solid #eef2f6;
+    font-size: 14px;
+
+    .value-text {
+        display: block;
+        min-width: 0;
+        /* allow overflow truncation */
+        white-space: pre-wrap;
+        word-break: break-word;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        padding-right: 2px;
+        /* tiny spacing from icon */
+    }
+
+    .copy-btn {
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        flex: 0 0 auto;
+        background: #ffffff;
+        border: 1px solid rgba(15, 23, 42, 0.12);
+        color: #0f172a;
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-size: 14px;
+        transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease;
+        outline: none;
+    }
+
+    .copy-btn:focus {
+        box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.12);
+    }
+
+    .copy-btn svg {
+        width: 18px;
+        height: 18px;
+        stroke: currentColor;
+        fill: none;
+    }
+
+    .copy-btn:hover {
+        transform: translateY(-50%) translateY(-2px);
+        background: rgba(15, 23, 42, 0.03);
+        box-shadow: 0 8px 20px rgba(2, 6, 23, 0.03);
+    }
+
+    .copy-btn:active {
+        transform: translateY(-50%) translateY(0) scale(0.995);
+    }
+}
+
+.detail-grid .actions {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    margin-top: 0; /* giảm margin-top để di chuyển lên trên */
+    padding-top: 12px; /* giảm padding-top */
+    border-top: 1px solid #e5e7eb; /* thêm đường line chia giữa body và footer */
+}
+
+.detail-grid .actions .btn {
+    padding: 10px 18px;
+    border-radius: 999px; /* hình tròn */
+    background: #000000; /* background đen */
+    color: #ffffff; /* chữ trắng */
+    border: 1px solid #000000;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+
+.detail-grid .actions .btn:hover {
+    background: #1a1a1a; /* đen đậm hơn khi hover */
+    border-color: #1a1a1a;
+}
+
+.detail-grid .actions .btn.btn-primary {
+    background: linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%);
+    color: white;
+}
+
+/* Confirm modal helpers */
+.confirm-message {
+    font-size: 15px;
+    color: #0f172a;
+}
+
+.confirm-spacer {
+    height: 18px;
+}
+
+.confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+/* Modal xóa phiên - header màu đỏ nhẹ, chữ đỏ đậm */
+.modal-delete .modal-header-delete {
+    background: #fee2e2 !important; /* màu đỏ nhẹ */
+    color: #dc2626 !important; /* chữ màu đỏ đậm */
+}
+
+.modal-delete .modal-header-delete h3 {
+    color: #dc2626 !important; /* chữ màu đỏ đậm */
+}
+
+/* --- Enhanced visual theme overrides for Activity Log (appended) --- */
+/* These rules layer on top of existing styles to give a bold, modern admin look */
+
+// Đã được định nghĩa ở trên, không cần override
+
+.activity-header {
+    display: flex;
+    flex-direction: row;
+    gap: 20px;
+    align-items: center;
+    justify-content: space-between;
+}
+
+// Các styles cũ cho header-left đã được thay bằng AdminPageHeader component
+// Xóa để tránh conflict
+
+// Các styles cũ đã được thay bằng AdminPageHeader component
+// Xóa để tránh conflict với header mới
+
+.header-sub {
+    color: rgba(17, 24, 39, 0.7);
+    font-weight: 600;
+    margin-top: 8px;
+}
+
+.activity-cards {
+    gap: 20px;
+}
+
+.activity-card {
+    transition: none;
+}
+
+.activity-card:hover {
+    transform: none;
+    box-shadow: none;
+}
+
+.activity-card h3 {
+    color: #0b1220;
+    
+}
+
+.activity-list {
+    padding: 15px;
+}
+
+/* Ensure the right side controls row stays anchored to the right */
+.activity-header>.header-right {
+    justify-content: flex-end;
+    align-items: center;
+    text-align: right;
+    flex: 1 1 auto;
+    display: flex;
+    flex-wrap: wrap;
+    /* allow internal wrapping so controls can drop below */
+    gap: 0.5rem;
+}
+
+.activity-header>.header-right .search-box {
+    /* make the search box take remaining space but be constrained */
+    flex: 1 1 320px;
+    min-width: 160px;
+    max-width: calc(100% - 160px);
+    margin-right: 12px;
+}
+
+.activity-header>.header-right .select-compact {
+    flex: 0 1 140px;
+    min-width: 100px;
+    border-radius: 999px; /* bo tròn */
+}
+
+.activity-header>.header-right .controls {
+    /* prefer to stay on the right, but allow wrapping to a full-width row when space is tight */
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    flex: 0 1 auto;
+    order: 2;
+    /* keep controls visually after search/filters when wrapping */
+}
+
+/* At narrower container widths, force controls to take their own row under search/filters */
+@media (max-width: 1100px) {
+    .activity-header>.header-right .controls {
+        flex-basis: 100%;
+        justify-content: flex-start;
+        /* keep buttons readable on small widths */
+        margin-top: 6px;
+    }
+
+    .activity-header>.header-right .search-box,
+    .activity-header>.header-right .select-compact {
+        flex: 1 1 40%;
+        min-width: 140px;
+    }
+}
+
+/* compact the two select inputs so the search can be large */
+.activity-header>.header-right .select-compact {
+    flex: 0 0 120px;
+    min-width: 100px;
+    padding: 8px 10px;
+}
+
+/* Ensure controls keep their size and align to the right */
+.activity-header>.header-right .controls {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex: 0 0 auto;
+}
+
+@media (max-width: 980px) {
+    .activity-header {
+        flex-direction: column;
+    }
+
+    .activity-header>.header-right {
+        width: 100%;
+        justify-content: flex-start;
+        margin-top: 10px;
+    }
+
+    .activity-header>.header-right .search-box {
+        flex: 1 1 auto;
+        width: 100%;
+    }
+
+    // Styles cũ đã được thay bằng AdminPageHeader component
+}
+
+.activity-list thead th {
+    padding-left: 20px;
+}
+
+.activity-list tbody tr {
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.activity-list tbody td:first-child {
+    font-weight: 700;
+    color: #374151;
+    width: 190px;
+}
+
+.row-actions .btn {
+    border-radius: 999px; /* bo tròn */
+    padding: 4px 8px;
+    font-size: 10px;
+}
+
+.row-actions .btn.btn-secondary {
+    /* nút xem chi tiết: background đen, icon trắng */
+    background: #000000 !important;
+    color: #ffffff !important;
+    font-weight: 800;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    border: 1px solid #000000 !important;
+
+    svg {
+        stroke: #ffffff !important;
+        fill: none !important;
+        color: #ffffff !important;
+    }
+
+    .lucide-eye {
+        stroke: #ffffff !important;
+        color: #ffffff !important;
+    }
+}
+
+.row-actions .btn.btn-secondary:hover {
+    background: #1a1a1a !important;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+    color: #ffffff !important;
+
+    svg {
+        stroke: #ffffff !important;
+        color: #ffffff !important;
+    }
+
+    .lucide-eye {
+        stroke: #ffffff !important;
+        color: #ffffff !important;
+    }
+}
+
+.row-actions .btn.btn-danger {
+    /* red pastel background and red icon */
+    background: #fee2e2;
+    color: #dc2626;
+    font-weight: 700;
+    border: 1px solid #ef4444;
+    box-shadow: 0 4px 12px rgba(220,38,38,0.1);
+    border-radius: 999px; /* bo tròn */
+}
+
+.ua-cell {
+    font-size: 13px;
+    color: #475569;
+}
+
+.badge-suspicious {
+    background: linear-gradient(90deg, #fff7f7, #fff1f2);
+    color: #991b1b;
+    font-weight: 800;
+}
+
+.modal {
+    border-radius: 14px;
+}
+
+.modal-header {
+    padding: 18px 22px;
+}
+
+.modal-body {
+    padding: 22px;
+}
+
+.detail-grid .label {
+    color: #334155;
+    font-weight: 800;
+}
+
+.detail-grid .value {
+    background: linear-gradient(180deg, #ffffff, #fbfdff);
+}
+
+/* smaller screens: keep things usable */
+@media (max-width: 720px) {
+    .activity-header {
+        flex-direction: column;
+    }
+
+    .activity-header>.header-right {
+        width: 100%;
+        justify-content: stretch;
+    }
+
+    .activity-list thead {
+        display: none;
+    }
+
+    .activity-list tbody td {
+        display: block;
+        width: 100%;
+    }
+
+    .activity-list tbody tr {
+        margin-bottom: 12px;
+    }
+}
+
+/* STACK header on small screens and ensure percent rules don't cause overflow */
+@media (max-width: 980px) {
+    .activity-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .activity-header>.header-left,
+    .activity-header>.header-right {
+        flex: 0 0 100%;
+        width: 100%;
+    }
+
+    .activity-header>.header-right .search-box {
+        flex: 1 1 100%;
+        min-width: 0;
+        width: 100%;
+    }
+
+    .activity-header>.header-right .controls {
+        justify-content: flex-start;
+        gap: 0.5rem;
+    }
+}
+
+/* Action buttons: make the three buttons compact, single-line, and color their icons */
+.row-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: nowrap; /* force single-line */
+    justify-content: flex-end; /* di chuyển các nút sát bên phải */
+    margin-left: auto; /* đẩy các nút về bên phải */
+}
+
+.row-actions .btn,
+.row-actions a.btn {
+    padding: 4px 8px;
+    font-size: 10px;
+    border-radius: 999px; /* bo tròn */
+    min-width: 55px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    white-space: nowrap;
+    box-sizing: border-box;
+}
+
+/* icons inside action buttons */
+.row-actions .btn svg,
+.row-actions a.btn svg,
+.row-actions .btn .icon,
+.row-actions a.btn .icon {
+    width: 14px;
+    height: 14px;
+    flex: 0 0 auto;
+}
+
+/* View (Xem) — background đen, icon trắng */
+.row-actions .btn.btn-secondary {
+    background: #000000 !important;
+    color: #ffffff !important;
+    border: 1px solid #000000 !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    border-radius: 999px; /* bo tròn */
+
+    svg {
+        stroke: #ffffff !important;
+        fill: none !important;
+        color: #ffffff !important;
+    }
+
+    .lucide-eye {
+        stroke: #ffffff !important;
+        color: #ffffff !important;
+    }
+
+    &:hover {
+        background: #1a1a1a !important;
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+        color: #ffffff !important;
+
+        svg {
+            stroke: #ffffff !important;
+            color: #ffffff !important;
+        }
+
+        .lucide-eye {
+            stroke: #ffffff !important;
+            color: #ffffff !important;
+        }
+    }
+}
+
+/* Delete (Xóa) — red pastel background and red icon */
+.row-actions .btn.btn-danger {
+    background: #fee2e2;
+    color: #dc2626;
+    border: 1px solid #ef4444;
+    border-radius: 999px; /* bo tròn */
+}
+.row-actions .btn.btn-danger svg { fill: #dc2626; stroke: #dc2626; }
+
+/* IP Lookup — compact bordered blue button, smaller and aligned */
+.row-actions a.btn {
+    padding: 4px 8px;
+    font-size: 10px;
+    border-radius: 999px; /* bo tròn */
+    border: 1px solid rgba(59,130,246,0.18);
+    color: #1e40af;
+    background: rgba(59,130,246,0.04);
+}
+.row-actions a.btn svg { fill: #1e40af; stroke: #1e40af; }
+
+/* Responsive fallback: allow wrap if container is too narrow */
+@media (max-width: 520px) {
+    .row-actions { flex-wrap: wrap; }
+    .row-actions .btn, .row-actions a.btn { min-width: 100%; }
+}

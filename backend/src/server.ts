@@ -14,6 +14,7 @@ import authRouter from "./routes/auth.route";
 import adminUserRoutes from "./routes/admin/admin.user.route";
 import adminOrganizationRoutes from "./routes/admin/admin.organization.route";
 import adminEventRoutes from "./routes/admin/admin.event.route";
+import adminEventTypeRoutes from "./routes/admin/admin.eventType.route";
 import userProfileRoutes from "./routes/user/user.profile.route";
 import organizationRoutes from "./routes/organizer/organization.route";
 import venueRoutes from "./routes/venue.routes";
@@ -46,6 +47,8 @@ app.use("/api/payos", payosWebhookRoutes);
 
 // === MIDDLEWARE TOÀN CỤC ===
 app.use(express.json());
+// Parse FormData với nested objects (cần đặt trước express.json để parse multipart/form-data)
+app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 // === RATE LIMITER ===
 const authLimiter = rateLimit({
@@ -64,6 +67,7 @@ app.use("/api/chat", chatRouter);
 app.use("/api/admin/users", adminUserRoutes);
 app.use("/api/admin/organizations", adminOrganizationRoutes);
 app.use("/api/admin/events", adminEventRoutes);
+app.use("/api/admin/event-types", adminEventTypeRoutes);
 app.use("/api/organizer/organizations", organizationRoutes);
 app.use("/api/user", userProfileRoutes);
 app.use("/api/venues", venueRoutes);
