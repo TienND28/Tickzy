@@ -41,6 +41,10 @@ const UserManagement: React.FC = () => {
     onCancel: () => {}
   });
 
+  // Alert Modal State
+  const [showAlertModal, setShowAlertModal] = useState(false);
+  const [alertMessage, setAlertMessage] = useState('');
+
   const [currentPage, setCurrentPage] = useState(1);
   const [paginationInfo, setPaginationInfo] = useState({
     total: 0,
@@ -67,13 +71,13 @@ const UserManagement: React.FC = () => {
     if (file) {
       // Validate file type
       if (!file.type.startsWith('image/')) {
-        alert('Vui lòng chọn file ảnh hợp lệ.');
+        showAlert('Vui lòng chọn file ảnh hợp lệ.');
         return;
       }
       
       // Validate file size (max 5MB)
       if (file.size > 5 * 1024 * 1024) {
-        alert('Ảnh quá lớn. Vui lòng chọn ảnh nhỏ hơn 5MB.');
+        showAlert('Ảnh quá lớn. Vui lòng chọn ảnh nhỏ hơn 5MB.');
         return;
       }
       
@@ -98,13 +102,13 @@ const UserManagement: React.FC = () => {
     if (file) {
       // Validate file type
       if (!file.type.startsWith('image/')) {
-        alert('Vui lòng chọn file ảnh hợp lệ.');
+        showAlert('Vui lòng chọn file ảnh hợp lệ.');
         return;
       }
       
       // Validate file size (max 5MB)
       if (file.size > 5 * 1024 * 1024) {
-        alert('Ảnh quá lớn. Vui lòng chọn ảnh nhỏ hơn 5MB.');
+        showAlert('Ảnh quá lớn. Vui lòng chọn ảnh nhỏ hơn 5MB.');
         return;
       }
       
@@ -132,6 +136,12 @@ const UserManagement: React.FC = () => {
       onCancel: () => setShowConfirmModal(false)
     });
     setShowConfirmModal(true);
+  };
+
+  // Alert Modal Helper
+  const showAlert = (message: string) => {
+    setAlertMessage(message);
+    setShowAlertModal(true);
   };
   
   // Helper function để map AdminUser từ adminService sang User interface
@@ -299,7 +309,7 @@ const UserManagement: React.FC = () => {
           errorMessage = error.message || errorMessage;
         }
         
-        alert(errorMessage);
+        showAlert(errorMessage);
       }
   }, [roleFilter, searchTerm, statusFilter]);
     
@@ -357,7 +367,7 @@ const UserManagement: React.FC = () => {
       const user = users.find(u => u.id === userId);
       if (!user) {
         console.error('❌ [UserManagement] User not found:', userId);
-        alert('Không tìm thấy user');
+        showAlert('Không tìm thấy user');
         return;
       }
       
@@ -392,7 +402,7 @@ const UserManagement: React.FC = () => {
       
       // Hiển thị error message từ API hoặc fallback
       const errorMessage = error.message || 'Không thể cập nhật người dùng';
-      alert(errorMessage);
+      showAlert(errorMessage);
     }
   };
 
@@ -423,7 +433,7 @@ const UserManagement: React.FC = () => {
           
           // Hiển thị error message từ API hoặc fallback
           const errorMessage = error.message || 'Không thể xóa người dùng';
-          alert(errorMessage);
+          showAlert(errorMessage);
         }
       }
     );
@@ -461,12 +471,12 @@ const UserManagement: React.FC = () => {
     const trimmedEmail = form.email.trim().toLowerCase();
 
     if (!trimmedName || !trimmedEmail) { 
-      alert('Vui lòng nhập tên và email'); 
+      showAlert('Vui lòng nhập tên và email'); 
       return; 
     }
 
     if (!EMAIL_REGEX.test(trimmedEmail)) {
-      alert('Email không hợp lệ');
+      showAlert('Email không hợp lệ');
       return;
     }
 
@@ -476,7 +486,7 @@ const UserManagement: React.FC = () => {
     );
 
     if (emailExists) {
-      alert('Email đã tồn tại trong hệ thống');
+      showAlert('Email đã tồn tại trong hệ thống');
       return;
     }
 
@@ -510,7 +520,7 @@ const UserManagement: React.FC = () => {
       
       // Hiển thị error message từ API hoặc fallback
       const errorMessage = error.message || 'Không thể lưu người dùng';
-      alert(errorMessage);
+      showAlert(errorMessage);
     }
   };
 
@@ -543,7 +553,7 @@ const UserManagement: React.FC = () => {
           
           // Hiển thị error message từ API hoặc fallback
           const errorMessage = error.message || 'Không thể xóa người dùng';
-          alert(errorMessage);
+          showAlert(errorMessage);
         }
       }
     );
@@ -634,7 +644,7 @@ const UserManagement: React.FC = () => {
             disabled={selectedUsers.length === 0}
             title="Xóa các tài khoản đã chọn - dữ liệu sẽ bị xóa vĩnh viễn"
           >
-            <Trash2 className="btn-icon" size={14} />
+            <Trash2 className="btn-icon" size={11} />
             <span className="btn-text">Xóa đã chọn</span>
           </button>
         </div>
@@ -665,7 +675,10 @@ const UserManagement: React.FC = () => {
               onClick={() => openDetail(user)}
               style={{ cursor: 'pointer' }}
             >
-              <div className="table-cell checkbox">
+              <div 
+                className="table-cell checkbox"
+                onClick={(e) => e.stopPropagation()}
+              >
                 <input
                   type="checkbox"
                   checked={selectedUsers.includes(user.id)}
@@ -673,6 +686,7 @@ const UserManagement: React.FC = () => {
                     e.stopPropagation();
                     handleSelectUser(user.id);
                   }}
+                  onClick={(e) => e.stopPropagation()}
                 />
               </div>
               
@@ -815,8 +829,8 @@ const UserManagement: React.FC = () => {
                   <span className="icon-user-plus">👤</span>
                 </div>
                 <div className="modal-title-content">
-                  <h3 style={{ color: '#111827' }}>{editingUser ? 'Cập nhật người dùng' : 'Thêm người dùng mới'}</h3>
-                  <p className="modal-subtitle" style={{ color: 'rgba(17,24,39,0.65)' }}>
+                  <h3>{editingUser ? 'Cập nhật người dùng' : 'Thêm người dùng mới'}</h3>
+                  <p className="modal-subtitle">
                     {editingUser ? 'Cập nhật thông tin người dùng' : 'Thêm người dùng mới vào hệ thống'}
                   </p>
                 </div>
@@ -971,9 +985,6 @@ const UserManagement: React.FC = () => {
             </div>
             <div className="modal-footer user-modal-footer">
               <div className="footer-actions">
-                <button className="btn btn-cancel" onClick={() => setShowAddModal(false)}>
-                  Hủy
-                </button>
                 <button className="btn btn-save" onClick={saveUser}>
                   {editingUser ? 'Lưu' : 'Tạo'}
                 </button>
@@ -1041,8 +1052,7 @@ const UserManagement: React.FC = () => {
                         Trạng thái:
                       </span>
                       <span 
-                        className="status-badge"
-                        style={{ backgroundColor: getStatusBadge(detailUser.status).color }}
+                        className={`status-badge ${detailUser.status === 'active' ? 'status-active' : 'status-banned'}`}
                       >
                         {getStatusBadge(detailUser.status).text}
                       </span>
@@ -1082,9 +1092,6 @@ const UserManagement: React.FC = () => {
             
             <div className="modal-footer user-detail-footer">
               <div className="footer-actions">
-                <button className="btn btn-secondary" onClick={() => setDetailUser(null)}>
-                  Đóng
-                </button>
                 <button className="btn btn-primary" onClick={() => { setDetailUser(null); openEdit(detailUser); }}>
                   Chỉnh sửa
                 </button>
@@ -1120,6 +1127,28 @@ const UserManagement: React.FC = () => {
                   onClick={confirmConfig.onConfirm}
                 >
                   Xác nhận
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Alert Modal */}
+      {showAlertModal && (
+        <div className="alert-modal-overlay" onClick={() => setShowAlertModal(false)}>
+          <div className="alert-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="alert-modal-content">
+              <div className="alert-icon">
+                ⚠️
+              </div>
+              <p className="alert-modal-message">{alertMessage}</p>
+              <div className="alert-modal-actions">
+                <button 
+                  className="alert-btn btn-ok"
+                  onClick={() => setShowAlertModal(false)}
+                >
+                  OK
                 </button>
               </div>
             </div>

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, memo } from 'react';
 import { Send, Paperclip, Smile } from 'lucide-react';
 import './ConversationView.scss';
 
@@ -27,22 +27,37 @@ interface ConversationViewProps {
   conversation: Conversation;
   onSendMessage: (content: string) => void;
   onBack: () => void;
+  currentUserId?: string;
 }
 
 const ConversationView: React.FC<ConversationViewProps> = ({
   conversation,
   onSendMessage,
   onBack,
+  currentUserId,
 }) => {
   const [inputText, setInputText] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    // Scroll đến tin nhắn mới nhất (dưới cùng)
+    // Dùng requestAnimationFrame để đảm bảo DOM đã render xong
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        if (messagesEndRef.current) {
+          messagesEndRef.current.scrollIntoView({ 
+            behavior: 'smooth',
+            block: 'end',
+            inline: 'nearest'
+          });
+        }
+      }, 50); // Giảm delay xuống 50ms để nhanh hơn
+    });
   };
 
   useEffect(() => {
+    // Auto scroll xuống dưới khi có tin nhắn mới
     scrollToBottom();
   }, [conversation.messages]);
 
@@ -127,21 +142,57 @@ const ConversationView: React.FC<ConversationViewProps> = ({
 
       {/* Messages */}
       <div className="messages-container">
-        {conversation.messages.map((message) => {
-          const isAdmin = message.senderId === 'admin';
-          return (
-            <div
-              key={message.id}
-              className={`message-bubble ${isAdmin ? 'message-admin' : 'message-user'}`}
-            >
-              <div className="message-content">
-                <p>{message.content}</p>
-                <span className="message-time">{formatTime(message.timestamp)}</span>
-              </div>
-            </div>
-          );
-        })}
-        <div ref={messagesEndRef} />
+        {conversation.messages.length === 0 ? (
+          <div className="empty-messages">
+            <p>Chưa có tin nhắn nào. Hãy bắt đầu cuộc trò chuyện!</p>
+          </div>
+        ) : (
+          <>
+            {conversation.messages
+              .filter((message, index, self) => {
+                // Loại bỏ duplicate dựa trên message.id - tìm index đầu tiên của message có cùng ID
+                const firstIndexById = self.findIndex((m) => m.id === message.id);
+                
+                // Nếu không phải message đầu tiên với ID này, bỏ qua
+                if (index !== firstIndexById) {
+                  return false;
+                }
+                
+                // Kiểm tra duplicate theo content + sender + timestamp (trong vòng 1 giây)
+                // Tìm message đầu tiên có cùng content, sender và timestamp gần
+                const firstIndexByContent = self.findIndex((m) => {
+                  const sameContent = m.content === message.content;
+                  const sameSender = m.senderId === message.senderId;
+                  const timeDiff = Math.abs(
+                    new Date(m.timestamp).getTime() - new Date(message.timestamp).getTime()
+                  );
+                  return sameContent && sameSender && timeDiff < 1000;
+                });
+                
+                // Chỉ giữ lại message đầu tiên (theo content + sender + timestamp)
+                return index === firstIndexByContent;
+              })
+              .map((message, index) => {
+                // Nếu senderId === currentUserId thì là admin message (vì đây là trang admin)
+                // So sánh string để đảm bảo đúng
+                const isAdmin = currentUserId ? (
+                  message.senderId === currentUserId ||
+                  message.senderId.toString() === currentUserId.toString() ||
+                  message.senderId === String(currentUserId)
+                ) : false;
+                return (
+                  <MessageBubble
+                    key={`${message.id}-${index}`}
+                    message={message}
+                    isAdmin={isAdmin}
+                    formatTime={formatTime}
+                  />
+                );
+              })}
+            {/* Marker để scroll đến đây (dưới cùng) */}
+            <div ref={messagesEndRef} style={{ height: '1px' }} />
+          </>
+        )}
       </div>
 
       {/* Input Box */}
@@ -177,6 +228,26 @@ const ConversationView: React.FC<ConversationViewProps> = ({
     </div>
   );
 };
+
+// Message Bubble Component với React.memo để tối ưu performance
+const MessageBubble = memo<{
+  message: Message;
+  isAdmin: boolean;
+  formatTime: (timestamp: string) => string;
+}>(({ message, isAdmin, formatTime }) => {
+  return (
+    <div
+      className={`message-bubble ${isAdmin ? 'message-admin' : 'message-user'}`}
+    >
+      <div className="message-content">
+        <p>{message.content}</p>
+        <span className="message-time">{formatTime(message.timestamp)}</span>
+      </div>
+    </div>
+  );
+});
+
+MessageBubble.displayName = 'MessageBubble';
 
 export default ConversationView;
 
