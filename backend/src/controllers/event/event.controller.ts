@@ -6,13 +6,19 @@ import { validateInput } from "../../utils/validation/validateInput";
 import { CreateEventDto, UpdateEventDto } from "../../dtos/event.dto";
 
 export const EventController = {
-  async getAll(_req: Request, res: Response) {
+  async getAll(req: Request, res: Response) {
     try {
-      const events = await EventService.getAll();
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 10;
+      const sort = req.query.sort as string;
+
+      const result = await EventService.getAll({ page, limit, sort });
+
       return res.status(200).json({
         status: true,
         message: "Fetched all events successfully",
-        data: events,
+        data: result.data,
+        pagination: result.pagination,
       });
     } catch (err: any) {
       return res.status(500).json({
@@ -33,12 +39,16 @@ export const EventController = {
         });
       }
 
-      const events = await EventService.getByOrganizer(new Types.ObjectId(user._id));
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 10;
+
+      const result = await EventService.getByOrganizer(new Types.ObjectId(user._id), { page, limit });
 
       return res.status(200).json({
         status: true,
         message: "Fetched organizer events successfully",
-        data: events,
+        data: result.data,
+        pagination: result.pagination,
       });
     } catch (err: any) {
       return res.status(500).json({
@@ -205,8 +215,17 @@ export const EventController = {
   async search(req: Request, res: Response) {
     try {
       const keyword = req.query.q as string;
-      const results = await EventService.searchByName(keyword || "");
-      return res.status(200).json({ status: true, message: "Search completed", data: results });
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 10;
+
+      const result = await EventService.searchByName(keyword || "", { page, limit });
+
+      return res.status(200).json({
+        status: true,
+        message: "Search completed",
+        data: result.data,
+        pagination: result.pagination
+      });
     } catch (err: any) {
       return res.status(400).json({ status: false, message: "Search failed", details: err.message });
     }

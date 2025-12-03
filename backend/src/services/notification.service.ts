@@ -6,6 +6,7 @@ import type {
   CreateNotificationDto,
   UpdateNotificationDto,
 } from "../dtos/notification.dto";
+import { getIO } from "../configs/socket";
 
 export const NotificationService = {
   async buildRoleFilter(user: any) {
@@ -205,6 +206,13 @@ export const NotificationService = {
         targetUsers: [new Types.ObjectId(organizerId)],
         isActive: true,
       });
+
+      try {
+        const io = getIO();
+        io.to(organizerId).emit("notification", notification);
+      } catch (socketError) {
+        console.error("Socket emit error:", socketError);
+      }
 
       return notification;
     } catch (error: any) {

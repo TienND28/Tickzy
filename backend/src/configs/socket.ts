@@ -5,8 +5,10 @@ import { ChatService } from "../services/chat.service";
 import { User } from "../models/user.model";
 import { ENV } from "./env";
 
+let io: Server;
+
 export function initSocketIO(httpServer: HttpServer) {
-  const io = new Server(httpServer, {
+  io = new Server(httpServer, {
     cors: {
       origin: ENV.CLIENT_URL,
       credentials: true,
@@ -219,3 +221,10 @@ export function initSocketIO(httpServer: HttpServer) {
   console.log('[Socket.IO] Socket.IO server initialized');
   return io;
 }
+
+export const getIO = () => {
+  if (!io) {
+    throw new Error("Socket.io not initialized!");
+  }
+  return io;
+};
