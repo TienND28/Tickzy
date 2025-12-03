@@ -1864,15 +1864,39 @@
   position: relative;
   width: 100%;
   max-width: 800px;
-  max-height: 80vh;
+  max-height: 85vh; // ✅ FIXED: Tăng max-height để hiển thị nhiều vé hơn
   background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
   border-radius: 18px;
   box-shadow: 
     0 20px 60px rgba(0, 0, 0, 0.5),
     0 0 0 1px rgba(255, 215, 0, 0.1),
     inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  overflow: hidden;
+  overflow-y: auto; // ✅ FIXED: Chỉ có 1 scroll bar ở modal level
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
   animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  
+  // ✅ FIXED: Custom scrollbar cho modal - nhỏ hơn và ngắn hơn
+  &::-webkit-scrollbar {
+    width: 4px; // ✅ FIXED: Giảm từ 8px xuống 4px
+  }
+  
+  &::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 2px;
+    margin: 8px 0; // ✅ FIXED: Thêm margin để scrollbar ngắn hơn
+  }
+  
+  &::-webkit-scrollbar-thumb {
+    background: rgba(255, 215, 0, 0.5);
+    border-radius: 2px;
+    min-height: 30px; // ✅ FIXED: Giới hạn chiều cao tối thiểu của thumb
+    
+    &:hover {
+      background: rgba(255, 215, 0, 0.7);
+    }
+  }
 
   @keyframes slideUp {
     from {
@@ -1931,14 +1955,14 @@
 }
 
 .luxury-modal-body {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex; // ✅ FIXED: Đổi từ grid sang flex để sticky hoạt động tốt hơn
   gap: 0;
-  min-height: 450px;
+  flex: 1; // ✅ FIXED: Cho phép body mở rộng
+  overflow: visible; // ✅ FIXED: Cho phép nội dung hiển thị, scroll ở modal level
+  align-items: flex-start; // ✅ FIXED: Align items ở đầu
 
   @media (max-width: 968px) {
-    grid-template-columns: 1fr;
-    min-height: auto;
+    flex-direction: column; // ✅ FIXED: Trên mobile chuyển sang column
   }
 }
 
@@ -1950,11 +1974,21 @@
   justify-content: flex-start;
   background: linear-gradient(180deg, rgba(26, 26, 26, 0.8) 0%, rgba(45, 45, 45, 0.6) 100%);
   border-right: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: visible; // ✅ FIXED: Không có scroll riêng, scroll ở modal level
+  position: sticky; // ✅ FIXED: Sticky để đứng yên khi scroll
+  top: 0; // ✅ FIXED: Stick ở top
+  flex: 0 0 50%; // ✅ FIXED: Chiếm 50% width, không shrink
+  height: fit-content; // ✅ FIXED: Chiều cao vừa với nội dung
+  max-height: 85vh; // ✅ FIXED: Giới hạn chiều cao tối đa
+  z-index: 1; // ✅ FIXED: Đảm bảo nằm trên right column khi scroll
 
   @media (max-width: 968px) {
     padding: 25px 20px 30px 20px;
     border-right: none;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    position: relative; // ✅ FIXED: Trên mobile không sticky
+    max-height: none;
+    flex: 1 1 100%; // ✅ FIXED: Trên mobile chiếm full width
   }
 }
 
@@ -2032,6 +2066,12 @@
   font-weight: 500;
   color: #ffffff;
   line-height: 1.4;
+  
+  .luxury-time-range {
+    color: rgba(255, 215, 0, 0.9); // ✅ FIXED: Màu vàng cho giờ kết thúc để nổi bật
+    font-weight: 600;
+    margin-left: 4px;
+  }
 }
 
 .luxury-additional-info {
@@ -2088,11 +2128,14 @@
   padding: 35px 30px;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start; // ✅ FIXED: Đổi từ center sang flex-start để scroll được
   background: linear-gradient(180deg, rgba(45, 45, 45, 0.6) 0%, rgba(26, 26, 26, 0.8) 100%);
+  overflow: visible; // ✅ FIXED: Không có scroll riêng, scroll ở modal level
+  flex: 0 0 50%; // ✅ FIXED: Chiếm 50% width, không shrink
 
   @media (max-width: 968px) {
     padding: 30px 20px;
+    flex: 1 1 100%; // ✅ FIXED: Trên mobile chiếm full width
   }
 }
 
@@ -2140,6 +2183,80 @@
   color: #ffffff;
   letter-spacing: 1.5px;
   text-align: center;
+}
+
+// ✅ FIXED: Styles cho hiển thị nhiều vé
+.luxury-multiple-tickets {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.luxury-tickets-header {
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.luxury-tickets-title {
+  font-family: 'Poppins', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0;
+  letter-spacing: 0.5px;
+}
+
+.luxury-tickets-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-bottom: 20px; // ✅ FIXED: Thêm padding-bottom để vé cuối cùng không bị khuất
+  overflow: visible; // ✅ FIXED: Không có scroll riêng, scroll ở modal level
+}
+
+.luxury-ticket-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 16px; // ✅ FIXED: Tăng padding để vé rõ ràng hơn
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 12px;
+  border: 1px solid rgba(255, 215, 0, 0.2);
+  transition: all 0.3s ease;
+  min-height: 220px; // ✅ FIXED: Đảm bảo mỗi vé có chiều cao tối thiểu
+  flex-shrink: 0; // ✅ FIXED: Không cho phép shrink để vé không bị nén
+  
+  &:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 215, 0, 0.4);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(255, 215, 0, 0.2);
+  }
+  
+  .luxury-qr-section {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  
+  .luxury-qr-wrapper {
+    width: 160px;
+    height: 160px;
+    margin: 0 auto;
+    flex-shrink: 0; // ✅ FIXED: Không cho phép QR code bị shrink
+  }
+  
+  .luxury-ticket-id {
+    font-size: 12px;
+    margin-top: 8px;
+    word-break: break-all; // ✅ FIXED: Đảm bảo text không bị tràn
+    text-align: center;
+    padding: 0 8px;
+  }
 }
 
 .luxury-details-section {

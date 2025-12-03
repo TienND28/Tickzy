@@ -2,46 +2,87 @@ import React, { useState, useEffect } from 'react';
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
 import Highcharts from 'highcharts';
 import HighchartsReact from 'highcharts-react-official';
+import { adminRevenueApi, RevenueOverview } from '../../../services/adminRevenueService';
+import { getAllUsers } from '../../../services/adminService';
+import { getAllEvents } from '../../../services/adminService';
 import './AdminDashboard.scss';
 
 const AdminDashboard: React.FC = () => {
   const [timeFilter, setTimeFilter] = useState('7days');
   const [revenueData, setRevenueData] = useState<any[]>([]);
   const [ticketData, setTicketData] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [overview, setOverview] = useState<RevenueOverview | null>(null);
+  const [totalUsers, setTotalUsers] = useState<number>(0);
+  const [totalEvents, setTotalEvents] = useState<number>(0);
 
-  // Mock data - in real app, this would come from API
+  // Fetch data from API
   useEffect(() => {
-    // Generate mock data based on time filter
-    const generateMockData = () => {
-      const now = new Date();
-      const dataPoints = timeFilter === '7days' ? 7 : timeFilter === '30days' ? 30 : 365;
-      const data = [];
-
-      for (let i = dataPoints - 1; i >= 0; i--) {
-        const date = new Date(now);
-        if (timeFilter === '7days') {
-          date.setDate(date.getDate() - i);
-        } else if (timeFilter === '30days') {
-          date.setDate(date.getDate() - i);
-        } else {
-          date.setMonth(date.getMonth() - i);
+    const fetchDashboardData = async () => {
+      try {
+        setLoading(true);
+        
+        // Fetch revenue overview
+        const revenueOverview = await adminRevenueApi.getOverview();
+        setOverview(revenueOverview);
+        
+        // Fetch total users count
+        try {
+          const usersResponse = await getAllUsers({ limit: 1 });
+          setTotalUsers(usersResponse.pagination?.total || 0);
+        } catch (error) {
+          console.error('Error fetching users:', error);
         }
+        
+        // Fetch total events count - lấy tất cả events để đếm
+        try {
+          const eventsResponse = await getAllEvents({ limit: 1000 }); // Lấy nhiều để đếm
+          setTotalEvents(Array.isArray(eventsResponse) ? eventsResponse.length : (revenueOverview.total?.totalEvents || 0));
+        } catch (error) {
+          console.error('Error fetching events:', error);
+          // Fallback to revenue overview total events
+          setTotalEvents(revenueOverview.total?.totalEvents || 0);
+        }
+        
+        // Generate chart data based on time filter (placeholder - có thể cải thiện sau)
+        const generateMockData = () => {
+          const now = new Date();
+          const dataPoints = timeFilter === '7days' ? 7 : timeFilter === '30days' ? 30 : 365;
+          const data = [];
 
-        data.push({
-          x: date.getTime(),
-          y: Math.floor(Math.random() * 10000) + 1000,
-          name: date.toLocaleDateString('vi-VN')
-        });
+          for (let i = dataPoints - 1; i >= 0; i--) {
+            const date = new Date(now);
+            if (timeFilter === '7days') {
+              date.setDate(date.getDate() - i);
+            } else if (timeFilter === '30days') {
+              date.setDate(date.getDate() - i);
+            } else {
+              date.setMonth(date.getMonth() - i);
+            }
+
+            data.push({
+              x: date.getTime(),
+              y: Math.floor(Math.random() * 10000) + 1000,
+              name: date.toLocaleDateString('vi-VN')
+            });
+          }
+
+          return data;
+        };
+
+        setRevenueData(generateMockData());
+        setTicketData(generateMockData().map(item => ({
+          ...item,
+          y: Math.floor(Math.random() * 500) + 50
+        })));
+      } catch (error: any) {
+        console.error('Error fetching dashboard data:', error);
+      } finally {
+        setLoading(false);
       }
-
-      return data;
     };
 
-    setRevenueData(generateMockData());
-    setTicketData(generateMockData().map(item => ({
-      ...item,
-      y: Math.floor(Math.random() * 500) + 50
-    })));
+    fetchDashboardData();
   }, [timeFilter]);
 
   const revenueChartOptions: Highcharts.Options = {
@@ -218,37 +259,56 @@ const AdminDashboard: React.FC = () => {
     }
   };
 
+  const formatCurrency = (amount: number | undefined | null) => {
+    const value = amount || 0;
+    return new Intl.NumberFormat('vi-VN').format(value);
+  };
+
   const statsCards = [
     {
       title: 'Tổng doanh thu',
-      value: '125,450,000',
+      value: formatCurrency(overview?.total?.totalRevenue || 0),
       currency: 'VNĐ',
       icon: '💲',
       color: '#10b981',
-      change: '+12.5%'
+      change: overview?.total?.totalRevenue ? '+' : '0'
     },
     {
       title: 'Tổng sự kiện',
-      value: '24',
+      value: (overview?.total?.totalEvents || totalEvents || 0).toString(),
       icon: '🎯',
       color: '#667eea',
-      change: '+3'
+      change: (overview?.total?.totalEvents || totalEvents || 0) > 0 ? '+' : '0'
     },
     {
       title: 'Vé đã bán',
-      value: '1,234',
+      value: formatCurrency(overview?.total?.totalTicketsSold || 0),
       icon: '🎫',
       color: '#f59e0b',
-      change: '+8.2%'
+      change: overview?.total?.totalTicketsSold ? '+' : '0'
     },
     {
       title: 'Người dùng hoạt động',
-      value: '456',
+      value: formatCurrency(totalUsers || 0),
       icon: '👤',
       color: '#ef4444',
-      change: '+15.3%'
+      change: totalUsers > 0 ? '+' : '0'
     }
   ];
+
+  if (loading) {
+    return (
+      <div className="admin-dashboard">
+        <AdminPageHeader 
+          title="Bảng điều khiển "
+          showBackButton={false}
+        />
+        <div style={{ textAlign: 'center', padding: '4rem 2rem' }}>
+          <p>Đang tải dữ liệu...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="admin-dashboard">

@@ -799,6 +799,29 @@
           transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
           border: 2px solid transparent;
           white-space: nowrap;
+
+          &.withdrawal {
+            background-color: #f59e0b;
+            color: #fff;
+            border-color: #f59e0b;
+
+            &:hover:not(:disabled) {
+              background-color: #d97706;
+              border-color: #d97706;
+              transform: translateY(-2px);
+              box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+            }
+
+            &:disabled {
+              opacity: 0.7;
+              cursor: not-allowed;
+            }
+
+            .spinning {
+              animation: spin 1s linear infinite;
+            }
+          }
+
           display: flex;
           align-items: center;
           justify-content: center;
@@ -973,6 +996,16 @@
         box-shadow: 0 3px 15px rgba(102, 126, 234, 0.25);
       }
     }
+  }
+}
+
+// Keyframes
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
   }
 }
 

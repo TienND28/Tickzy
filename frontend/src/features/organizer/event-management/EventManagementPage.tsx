@@ -71,6 +71,63 @@ const EventManagementPage: React.FC = () => {
     return `${timeStr}, ${dateStr}`;
   };
 
+  // Format venue location từ object hoặc string
+  const formatVenue = (eventData: Event | null): string => {
+    if (!eventData) return 'Chưa có địa điểm';
+    
+    // Helper function để format customVenue object
+    const formatCustomVenue = (venueObj: any): string => {
+      if (!venueObj) return '';
+      
+      const parts: string[] = [];
+      
+      if (venueObj.street) parts.push(venueObj.street);
+      if (venueObj.ward) {
+        const wardName = typeof venueObj.ward === 'object' ? venueObj.ward.name : venueObj.ward;
+        if (wardName) parts.push(wardName);
+      }
+      if (venueObj.district) {
+        const districtName = typeof venueObj.district === 'object' ? venueObj.district.name : venueObj.district;
+        if (districtName) parts.push(districtName);
+      }
+      if (venueObj.province) {
+        const provinceName = typeof venueObj.province === 'object' ? venueObj.province.name : venueObj.province;
+        if (provinceName) parts.push(provinceName);
+      }
+      
+      return parts.length > 0 ? parts.join(', ') : '';
+    };
+    
+    // Ưu tiên venue nếu có
+    if (eventData.venue) {
+      const venue = eventData.venue;
+      
+      // Nếu là string, trả về luôn
+      if (typeof venue === 'string') {
+        return venue;
+      }
+      
+      // Nếu là object với name (venue đã populate)
+      if (typeof venue === 'object' && venue.name) {
+        return venue.name;
+      }
+      
+      // Nếu venue là object với structure giống customVenue (có street, ward, district, province)
+      if (typeof venue === 'object' && (venue.street || venue.province || venue.district || venue.ward)) {
+        const formatted = formatCustomVenue(venue);
+        if (formatted) return formatted;
+      }
+    }
+    
+    // Nếu không có venue, kiểm tra customVenue
+    if ((eventData as any).customVenue) {
+      const formatted = formatCustomVenue((eventData as any).customVenue);
+      if (formatted) return formatted;
+    }
+    
+    return 'Chưa có địa điểm';
+  };
+
   return (
     <div className="event-management-page">
       {/* Sidebar */}
@@ -166,10 +223,10 @@ const EventManagementPage: React.FC = () => {
                   <span>{formatDate(eventData.date)}</span>
                 </div>
               )}
-              {eventData?.venue && (
+              {formatVenue(eventData) !== 'Chưa có địa điểm' && (
                 <div className="profile-detail">
                   <span className="profile-icon">📍</span>
-                  <span>{eventData.venue}</span>
+                  <span>{formatVenue(eventData)}</span>
                 </div>
               )}
             </div>

@@ -56,9 +56,13 @@ const DashboardPage: React.FC = () => {
         const year = new Date().getFullYear();
 
         // A. API Tổng quan
+        console.log('📊 [Dashboard] Fetching overview data...');
         const overviewRes = await organizerRevenueApi.getOverview();
+        console.log('📊 [Dashboard] Overview response:', overviewRes);
+        
         // Fix lỗi 'unknown': Ép kiểu (overviewRes as any)
         const overviewData = (overviewRes as any).data?.data?.total || {};
+        console.log('📊 [Dashboard] Parsed overview data:', overviewData);
         
         setStats({
           totalRevenue: overviewData.totalRevenue || 0,
@@ -68,11 +72,15 @@ const DashboardPage: React.FC = () => {
         });
 
         // B. API Sự kiện (Lấy Top & Danh sách)
+        console.log('📊 [Dashboard] Fetching events data...');
         const eventsRes = await organizerRevenueApi.getOrganizerEventRevenues({
           page: 1, limit: 10, sortBy: 'totalRevenue', sortOrder: 'desc'
         });
+        console.log('📊 [Dashboard] Events response:', eventsRes);
+        
         // Fix lỗi property missing: Hàm này giờ đã có trong service
         const events = (eventsRes as any).data?.data?.eventRevenues || [];
+        console.log('📊 [Dashboard] Parsed events:', events);
         setTopEventsList(events);
 
         if (events.length > 0) {
@@ -86,16 +94,26 @@ const DashboardPage: React.FC = () => {
         }
 
         // C. API Biểu đồ cột (Monthly)
+        console.log('📊 [Dashboard] Fetching monthly data...');
         const monthlyRes = await organizerRevenueApi.getMonthly(year);
+        console.log('📊 [Dashboard] Monthly response:', monthlyRes);
+        
         const months = (monthlyRes as any).data?.data?.monthlyData || [];
+        console.log('📊 [Dashboard] Parsed months:', months);
         
         setChartData({
           categories: months.map((m: any) => `T${m.month}`),
           data: months.map((m: any) => m.totalRevenue / 1000000) // Đổi sang đơn vị Triệu
         });
 
-      } catch (error) {
-        console.error("Failed to fetch dashboard data:", error);
+      } catch (error: any) {
+        console.error("❌ [Dashboard] Failed to fetch dashboard data:", error);
+        console.error("❌ [Dashboard] Error details:", {
+          message: error?.message,
+          response: error?.response?.data,
+          status: error?.response?.status,
+          url: error?.config?.url
+        });
       } finally {
         setIsLoading(false);
       }

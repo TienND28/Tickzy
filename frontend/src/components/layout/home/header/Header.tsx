@@ -7,34 +7,8 @@ import { getAllNotifications, Notification } from "../../../../services/notifica
 import NotificationDetailModal from "../../../common/NotificationDetailModal";
 import "./Header.scss";
 
-// --- 1. DỮ LIỆU MOCK (GIỮ NGUYÊN) ---
-const RAW_MOCK_DATA: Record<string, any> = {
-  "1": { title: "Hội nghị Khởi nghiệp Quốc gia 2025", slug: "1" },
-  "2": { title: "Diễn đàn Doanh nghiệp 2025", slug: "2" },
-  "3": { title: "Workshop React & TypeScript", slug: "3" },
-  "4": { title: "Workshop UI/UX Design", slug: "4" },
-  "5": { title: "Workshop Marketing Digital", slug: "5" },
-  "6": { title: "Music Festival 2025", slug: "6" },
-  "7": { title: "Jazz Night Concert", slug: "7" },
-  "8": { title: "EDM Party Night", slug: "8" },
-  "9": { title: "Giải Marathon Hà Nội", slug: "9" },
-  "10": { title: "Giải Bóng đá Nghiệp dư", slug: "10" },
-  "11": { title: "Tournament Bơi lội 2025", slug: "11" },
-  "12": { title: "Triển lãm Nghệ thuật Đương đại", slug: "12" },
-  "13": { title: "Show Thời trang 2025", slug: "13" },
-  "14": { title: "Biểu diễn Nhạc kịch", slug: "14" },
-  "15": { title: "Hội thảo AI & Machine Learning", slug: "15" },
-  "16": { title: "Tech Summit 2025", slug: "16" },
-  "17": { title: "Blockchain Conference", slug: "17" }
-};
-
-const SEARCHABLE_DATA = Object.entries(RAW_MOCK_DATA).map(([key, event]) => ({
-  id: key,
-  slug: key,
-  name: event.title,
-  date: event.date,
-  type: 'event'
-}));
+// --- Import Service API ---
+import eventService from "../../../../services/eventService"; 
 
 const Header: React.FC = () => {
   const navigate = useNavigate();
@@ -71,7 +45,7 @@ const Header: React.FC = () => {
   const [selectedNotification, setSelectedNotification] = useState<Notification | null>(null);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
 
-  // --- [NEW] Ref để lưu trữ instance của SpeechRecognition ---
+  // --- Ref cho Voice Search ---
   const recognitionRef = useRef<any>(null);
 
   useEffect(() => {
@@ -121,7 +95,7 @@ const Header: React.FC = () => {
     return () => document.removeEventListener("mousedown", handleClickOutsideSearch);
   }, []);
 
-  // Load viewed notification IDs from localStorage
+  // Load viewed notification IDs
   useEffect(() => {
     if (user && user.id) {
       const stored = localStorage.getItem(`viewed_notifications_${user.id}`);
@@ -138,11 +112,10 @@ const Header: React.FC = () => {
     }
   }, [user]);
 
-  // Fetch notifications when user is logged in
+  // Fetch notifications
   useEffect(() => {
     if (user) {
       fetchNotifications(1, 10, false);
-      // Refresh notifications every 30 seconds
       const interval = setInterval(() => {
         if (!showAllNotifications) {
           fetchNotifications(1, 10, false);
@@ -165,8 +138,6 @@ const Header: React.FC = () => {
         newViewedIds.add(notification._id);
       });
       setViewedNotificationIds(newViewedIds);
-      
-      // Lưu vào localStorage
       if (user.id) {
         localStorage.setItem(
           `viewed_notifications_${user.id}`,
@@ -201,7 +172,6 @@ const Header: React.FC = () => {
       setNotificationTotal(response.total || 0);
       setNotificationPage(page);
       
-      // Đánh dấu thông báo đã xem nếu dropdown đang mở
       if (isNotificationMenuOpen && newNotifications.length > 0) {
         markNotificationsAsViewed(newNotifications);
       }
@@ -218,19 +188,15 @@ const Header: React.FC = () => {
 
   const handleLoadMoreNotifications = async () => {
     if (!showPreviousNotifications) {
-      // Lần đầu click - hiển thị thông báo trước đó
       setShowPreviousNotifications(true);
-      // Load thêm thông báo để có đủ dữ liệu
       if (!showAllNotifications) {
         setShowAllNotifications(true);
         await fetchNotifications(1, 50, false);
       }
     } else if (!showAllNotifications) {
-      // Đã hiển thị "Trước đó", giờ load tất cả
       setShowAllNotifications(true);
       await fetchNotifications(1, 50, false);
     } else {
-      // Đã hiển thị tất cả, load thêm nếu còn
       const nextPage = notificationPage + 1;
       const totalPages = Math.ceil(notificationTotal / 50);
       if (nextPage <= totalPages) {
@@ -239,34 +205,18 @@ const Header: React.FC = () => {
     }
   };
 
-  // Hàm tính thời gian đã trôi qua
   const getTimeAgo = (date: Date): string => {
     const now = new Date();
     const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
     
-    if (diffInSeconds < 60) {
-      return 'Vừa xong';
-    }
-    
+    if (diffInSeconds < 60) return 'Vừa xong';
     const diffInMinutes = Math.floor(diffInSeconds / 60);
-    if (diffInMinutes < 60) {
-      return `${diffInMinutes} phút`;
-    }
-    
+    if (diffInMinutes < 60) return `${diffInMinutes} phút`;
     const diffInHours = Math.floor(diffInMinutes / 60);
-    if (diffInHours < 24) {
-      return `${diffInHours} giờ`;
-    }
-    
+    if (diffInHours < 24) return `${diffInHours} giờ`;
     const diffInDays = Math.floor(diffInHours / 24);
-    if (diffInDays < 7) {
-      return `${diffInDays} ngày`;
-    }
-    
-    return date.toLocaleDateString('vi-VN', {
-      day: 'numeric',
-      month: 'short'
-    });
+    if (diffInDays < 7) return `${diffInDays} ngày`;
+    return date.toLocaleDateString('vi-VN', { day: 'numeric', month: 'short' });
   };
 
   const handleNotificationDropdownOpen = () => {
@@ -275,15 +225,12 @@ const Header: React.FC = () => {
     setIsNotificationMenuOpen(willBeOpen);
     
     if (!wasOpen && willBeOpen) {
-      // Khi mở dropdown, đánh dấu tất cả thông báo hiện tại là đã xem
       if (user && notifications.length > 0) {
         const newViewedIds = new Set(viewedNotificationIds);
         notifications.forEach(notification => {
           newViewedIds.add(notification._id);
         });
         setViewedNotificationIds(newViewedIds);
-        
-        // Lưu vào localStorage
         if (user.id) {
           localStorage.setItem(
             `viewed_notifications_${user.id}`,
@@ -291,25 +238,19 @@ const Header: React.FC = () => {
           );
         }
       }
-      
-      // Reset về 10 thông báo đầu tiên và ẩn phần "Trước đó"
       setShowAllNotifications(false);
       setShowPreviousNotifications(false);
       fetchNotifications(1, 10, false);
     }
   };
 
-  // Tính số thông báo chưa đọc (chưa được xem)
   const unreadNotifications = notifications.filter(
     notification => !viewedNotificationIds.has(notification._id)
   );
   const unreadCount = unreadNotifications.length;
 
-  // Phân loại thông báo
   const getFilteredNotifications = () => {
     const filtered = notificationTab === 'unread' ? unreadNotifications : notifications;
-    
-    // Phân loại theo thời gian
     const now = new Date();
     const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
     
@@ -328,19 +269,56 @@ const Header: React.FC = () => {
 
   const { newNotifications, previousNotifications } = getFilteredNotifications();
 
+  // --- [UPDATED] XỬ LÝ TÌM KIẾM VỚI API (Client-side Filtering) ---
   useEffect(() => {
-    const timer = setTimeout(() => {
+    const timer = setTimeout(async () => {
       const trimmed = searchQuery.trim().toLowerCase();
+      
       if (trimmed.length > 0) {
-        const matchedEvents = SEARCHABLE_DATA.filter(e => 
-          e.name.toLowerCase().includes(trimmed)
-        );
-        setSuggestions(matchedEvents);
-        setShowDropdown(true);
+        try {
+          // Lấy 50 events mới nhất về để tự lọc
+          const apiResponse = await eventService.getPublicEvents({ 
+            limit: 50
+          } as any);
+
+          let eventsFromApi: any[] = [];
+          
+          if (Array.isArray(apiResponse)) {
+            eventsFromApi = apiResponse;
+          } 
+          else if (apiResponse && (apiResponse as any).data) {
+            eventsFromApi = (apiResponse as any).data;
+          }
+
+          if (eventsFromApi.length > 0) {
+             // 1. Tự lọc (filter) tại Frontend
+             const filteredEvents = eventsFromApi.filter((e: any) => {
+                const name = (e.name || e.title || "").toLowerCase();
+                return name.includes(trimmed); 
+             });
+
+             // 2. Map sang format hiển thị và lấy 5 cái đầu
+             const mappedEvents = filteredEvents.slice(0, 5).map((e: any) => ({
+                id: e._id,
+                slug: e._id, 
+                name: e.name || e.title,
+                // date: e.startTime ? new Date(e.startTime).toLocaleDateString('vi-VN') : '', // Không cần date nữa
+                type: 'event'
+             }));
+             
+             setSuggestions(mappedEvents);
+             setShowDropdown(true);
+          } else {
+             setSuggestions([]);
+          }
+        } catch (error) {
+           console.error("Lỗi tìm kiếm gợi ý:", error);
+           setSuggestions([]);
+        }
       } else {
         setSuggestions([]);
       }
-    }, 300);
+    }, 300); 
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
@@ -354,9 +332,8 @@ const Header: React.FC = () => {
     navigate(`/discover?search=${encodeURIComponent(trimmedQuery)}`);
   };
 
-  // --- [NEW] TÍNH NĂNG TÌM KIẾM BẰNG GIỌNG NÓI ---
+  // --- TÍNH NĂNG TÌM KIẾM BẰNG GIỌNG NÓI ---
   const handleVoiceSearch = () => {
-    // Nếu đang nghe thì dừng lại (toggle)
     if (isListening) {
       if (recognitionRef.current) {
         recognitionRef.current.stop();
@@ -365,7 +342,6 @@ const Header: React.FC = () => {
       return;
     }
 
-    // Kiểm tra trình duyệt có hỗ trợ không
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
@@ -376,9 +352,9 @@ const Header: React.FC = () => {
     const recognition = new SpeechRecognition();
     recognitionRef.current = recognition;
 
-    recognition.lang = 'vi-VN'; // Thiết lập ngôn ngữ tiếng Việt
-    recognition.continuous = false; // Chỉ nghe 1 câu rồi dừng
-    recognition.interimResults = false; // Không lấy kết quả tạm thời
+    recognition.lang = 'vi-VN'; 
+    recognition.continuous = false; 
+    recognition.interimResults = false; 
 
     recognition.onstart = () => {
       setIsListening(true);
@@ -391,8 +367,8 @@ const Header: React.FC = () => {
     recognition.onresult = (event: any) => {
       const transcript = event.results[0][0].transcript;
       if (transcript) {
-        setSearchQuery(transcript); // Điền text vào ô input
-        handleSearchAction(transcript); // Tự động tìm kiếm luôn (hoặc bỏ dòng này nếu muốn user tự ấn enter)
+        setSearchQuery(transcript);
+        handleSearchAction(transcript);
       }
     };
 
@@ -444,7 +420,7 @@ const Header: React.FC = () => {
             
             <input
               type="text"
-              placeholder={isListening ? "Đang nghe..." : ""} // Thay đổi placeholder khi đang nghe
+              placeholder={isListening ? "Đang nghe..." : ""} 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onFocus={() => setShowDropdown(true)}
@@ -452,7 +428,6 @@ const Header: React.FC = () => {
               className={`search-input ${isListening ? "listening-mode" : ""}`}
             />
             
-            {/* [UPDATED] Button Mic với logic handleVoiceSearch */}
             <button 
               className={`mic-button ${isListening ? 'listening' : ''}`} 
               onClick={handleVoiceSearch}
@@ -463,7 +438,7 @@ const Header: React.FC = () => {
               </svg>
             </button>
 
-            {showDropdown && (
+            {showDropdown && (searchQuery.length > 0 || searchHistory.length > 0) && (
               <div className="search-dropdown">
                 <ul>
                   {searchQuery.length > 0 ? (
@@ -473,7 +448,7 @@ const Header: React.FC = () => {
                           key={item.id} 
                           onClick={() => {
                             addToHistory(item.name);
-                            navigate(`/event/${item.slug}`);
+                            navigate(`/event/${item.slug}`); 
                             setShowDropdown(false);
                             setSearchQuery('');
                           }}
@@ -487,7 +462,8 @@ const Header: React.FC = () => {
                             </span>
                             <div>
                               <div className="suggestion-name">{item.name}</div>
-                              <div className="suggestion-date">{item.date}</div>
+                              {/* [UPDATED] Đã xoá hiển thị ngày tháng và icon lịch */}
+                              {/* {item.date && <div className="suggestion-date">{item.date}</div>} */}
                             </div>
                           </div>
                         </li>
@@ -503,23 +479,12 @@ const Header: React.FC = () => {
                           <li 
                             key={index}
                             onClick={() => {
-                              const match = SEARCHABLE_DATA.find(e => e.name.toLowerCase() === hist.toLowerCase());
-                              if (match) {
-                                navigate(`/event/${match.slug}`);
-                              } else {
-                                setSearchQuery(hist);
-                                handleSearchAction(hist);
-                              }
+                              setSearchQuery(hist);
+                              handleSearchAction(hist);
                               setShowDropdown(false);
                             }}
                           >
                             <div className="suggestion-content">
-                              <span className="icon-type history-icon">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                  <circle cx="12" cy="12" r="10"></circle>
-                                  <polyline points="12 6 12 12 16 14"></polyline>
-                                </svg>
-                              </span>
                               <div className="suggestion-name">{hist}</div>
                             </div>
                             <button className="remove-history-btn" onClick={(e) => removeHistoryItem(e, hist)}>✕</button>
@@ -535,7 +500,6 @@ const Header: React.FC = () => {
         </nav>
 
         <div className="action-buttons">
-              {/* Button Tạo sự kiện & Nâng cấp */}
               <button className="create-event-btn" onClick={() => user ? navigate('/dashboard/events/create') : openLoginModal()}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="btn-icon"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Tạo sự kiện
               </button>
@@ -565,7 +529,6 @@ const Header: React.FC = () => {
                         {notificationsLoading && <span className="loading-text">Đang tải...</span>}
                       </div>
                       
-                      {/* Tabs */}
                       <div className="notification-tabs">
                         <button 
                           className={`notification-tab ${notificationTab === 'all' ? 'active' : ''}`}
@@ -584,13 +547,9 @@ const Header: React.FC = () => {
                       <div 
                         className="notification-list"
                         onWheel={(e) => {
-                          // Ngăn scroll background khi scroll trong notification list
                           const element = e.currentTarget;
                           const { scrollTop, scrollHeight, clientHeight } = element;
                           const delta = e.deltaY;
-                          
-                          // Nếu scroll lên và đã ở đầu, hoặc scroll xuống và đã ở cuối
-                          // thì ngăn event bubble lên parent (background)
                           if ((delta < 0 && scrollTop === 0) || 
                               (delta > 0 && scrollTop + clientHeight >= scrollHeight - 1)) {
                             e.stopPropagation();
@@ -607,7 +566,6 @@ const Header: React.FC = () => {
                           </div>
                         ) : (
                           <>
-                            {/* Section Mới */}
                             {newNotifications.length > 0 && (
                               <div className="notification-section">
                                 <div className="notification-section-header">
@@ -633,6 +591,7 @@ const Header: React.FC = () => {
                                           <div className="notification-image-placeholder">
                                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                               <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                                              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
                                             </svg>
                                           </div>
                                         )}
@@ -655,7 +614,6 @@ const Header: React.FC = () => {
                               </div>
                             )}
 
-                            {/* Section Trước đó - chỉ hiển thị khi bấm "Xem các thông báo trước đó" */}
                             {showPreviousNotifications && previousNotifications.length > 0 && (
                               <div className="notification-section">
                                 <div className="notification-section-header">
@@ -681,6 +639,7 @@ const Header: React.FC = () => {
                                           <div className="notification-image-placeholder">
                                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                               <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                                              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
                                             </svg>
                                           </div>
                                         )}
@@ -807,7 +766,6 @@ const Header: React.FC = () => {
          </div>
       </nav>
 
-      {/* Notification Detail Modal */}
       <NotificationDetailModal
         notificationId={selectedNotificationId}
         isOpen={isDetailModalOpen}

@@ -425,7 +425,7 @@ const VenueManagement: React.FC = () => {
     document.body.classList.add('modal-open');
   };
 
-  const deleteVenue = async (id: string, force: boolean = false) => {
+  const deleteVenue = async (id: string, force: boolean = true) => {
     showConfirmation(
       force ? 'Bạn có chắc muốn xóa vĩnh viễn địa điểm này?' : 'Bạn có chắc muốn xóa địa điểm này?',
       async () => {
