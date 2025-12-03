@@ -4,6 +4,7 @@ export interface IConversation extends Document {
   members: Types.ObjectId[];
   lastMessage?: Types.ObjectId;
   type: "default" | "support";
+  unreadCount: Map<string, number>; // userId -> count of unread messages
   createdAt: Date;
   updatedAt: Date;
 }
@@ -21,6 +22,12 @@ const ConversationSchema = new Schema<IConversation>(
       type: String,
       enum: ["default", "support"],
       default: "default",
+    },
+
+    unreadCount: {
+      type: Map,
+      of: Number,
+      default: new Map(),
     },
   },
   { timestamps: true }

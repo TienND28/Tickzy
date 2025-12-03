@@ -1,6 +1,8 @@
 .admin-layout {
   display: flex;
-  min-height: 100vh;
+  height: 100vh; // Cố định height thay vì min-height
+  max-height: 100vh; // Đảm bảo không vượt quá viewport
+  overflow: hidden; // Cấm scroll toàn trang
   background-color: #ffffff;
   transition: all 0.3s ease;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -31,6 +33,9 @@
   flex-direction: column;
   margin-left: 200px;
   transition: margin-left 0.3s ease;
+  height: 100vh; // Cố định height
+  max-height: 100vh; // Đảm bảo không vượt quá viewport
+  overflow: hidden; // Cấm scroll
 
   &.sidebar-collapsed {
     margin-left: 60px;
@@ -48,6 +53,14 @@
   max-width: 100%;
   margin: 0 auto;
   box-sizing: border-box;
+  min-height: 0; // Quan trọng: cho phép flex item shrink
+  
+  // Đặc biệt cho MessagesPage: cấm scroll
+  &:has(.messages-page) {
+    overflow: hidden !important;
+    padding: 0 !important; // Bỏ padding để tận dụng toàn bộ không gian
+    height: 100vh; // Full height
+  }
 }
 
 // Responsive design

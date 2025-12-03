@@ -92,6 +92,13 @@ export const API_ENDPOINTS = {
       `${API_BASE_URL}/api/notifications/${id}${force ? '?force=true' : ''}`,  // Backend có sẵn
     RESTORE: (id: string) => `${API_BASE_URL}/api/notifications/${id}/restore`,  // Backend có sẵn
   },
+  
+  // Chat endpoints - ✅ BACKEND CÓ SẴN
+  CHAT: {
+    CONVERSATIONS: `${API_BASE_URL}/api/chat/conversations`,
+    CREATE_SUPPORT: `${API_BASE_URL}/api/chat/conversations/support`,
+    MESSAGES: (conversationId: string) => `${API_BASE_URL}/api/chat/conversations/${conversationId}/messages`,
+  },
 };
 
 // API Configuration

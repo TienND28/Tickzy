@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { Search } from 'lucide-react';
 import AdminPageHeader from '../layout/admin/adminPageHeader/AdminPageHeader';
 import sessionService from '../../services/sessionService';
 import axiosClient from '../../api/axiosClient';
@@ -288,17 +289,23 @@ const ActivityLogManager: React.FC = () => {
         return (a.createdAt ? new Date(a.createdAt).getTime() : 0) - (b.createdAt ? new Date(b.createdAt).getTime() : 0);
     });
 
-    const onPrevPage = () => {
+    const goToPreviousPage = () => {
         if (page > 1) {
             fetchSessions({ page: page - 1, limit });
         }
     };
 
-    const onNextPage = () => {
+    const goToNextPage = () => {
         if (totalPages && page < totalPages) {
             fetchSessions({ page: page + 1, limit });
         }
     };
+
+    // Calculate pagination display values
+    const totalItems = total ?? filteredSessions.length;
+    const currentTotalPages = totalPages ?? 1;
+    const pageStart = totalItems === 0 ? 0 : (page - 1) * limit + 1;
+    const pageEnd = totalItems === 0 ? 0 : Math.min(totalItems, page * limit);
 
     const openDetail = (s: any) => setDetailSession(s);
     const closeDetail = () => setDetailSession(null);
@@ -310,21 +317,25 @@ const ActivityLogManager: React.FC = () => {
                 showBackButton={false}
             />
             <div className="activity-header">
-
                 <div className="header-right">
-                    <input
-                        className="search-input"
-                        placeholder="Tìm user / IP / UserAgent"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                    <select aria-label="Lọc thời gian" title="Lọc thời gian" className="search-input select-compact" value={timeRange} onChange={(e) => setTimeRange(e.target.value as any)}>
+                    <div className="search-box">
+                        <span className="search-icon">
+                            <Search size={16} />
+                        </span>
+                        <input
+                            className="search-input"
+                            placeholder="Tìm user / IP / UserAgent"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                        />
+                    </div>
+                    <select aria-label="Lọc thời gian" title="Lọc thời gian" className="select-compact" value={timeRange} onChange={(e) => setTimeRange(e.target.value as any)}>
                         <option value="1h">1 giờ</option>
                         <option value="24h">24 giờ</option>
                         <option value="7d">7 ngày</option>
                         <option value="all">Tất cả</option>
                     </select>
-                    <select aria-label="Sắp xếp" title="Sắp xếp" className="search-input select-compact" value={sortOrder} onChange={(e) => setSortOrder(e.target.value as any)}>
+                    <select aria-label="Sắp xếp" title="Sắp xếp" className="select-compact" value={sortOrder} onChange={(e) => setSortOrder(e.target.value as any)}>
                         <option value="lastActiveDesc">Mới nhất</option>
                         <option value="lastActiveAsc">Cũ nhất</option>
                         <option value="createdDesc">Tạo mới nhất</option>
@@ -380,7 +391,12 @@ const ActivityLogManager: React.FC = () => {
                                     const rowKey = s._id || s._userId || s._lastActive || idx;
 
                                     return (
-                                        <tr key={rowKey} className={s._suspiciousUA ? "row-suspicious" : ""}>
+                                        <tr 
+                                            key={rowKey} 
+                                            className={s._suspiciousUA ? "row-suspicious" : ""}
+                                            onClick={() => openDetail(s)}
+                                            style={{ cursor: 'pointer' }}
+                                        >
                                             
                                             <td>{s._lastActive ? new Date(s._lastActive).toLocaleString() : '-'}</td>
                                             <td>{s._userDisplay || '-'}</td>
@@ -390,33 +406,7 @@ const ActivityLogManager: React.FC = () => {
                                                 {s._suspiciousUA && (<div className="ua-badge-wrap"><span className="badge-suspicious">NGHI NGỜ</span></div>)}
                                             </td>
                                             <td>
-                                                <div className="row-actions">
-                                                    <button
-                                                        className="btn btn-secondary"
-                                                        onClick={() => openDetail(s)}
-                                                        aria-label="Xem chi tiết"
-                                                        title="Xem"
-                                                    >
-                                                        <svg
-                                                            xmlns="http://www.w3.org/2000/svg"
-                                                            width="20"
-                                                            height="20"
-                                                            viewBox="0 0 24 24"
-                                                            fill="none"
-                                                            stroke="currentColor"
-                                                            strokeWidth="2"
-                                                            strokeLinecap="round"
-                                                            strokeLinejoin="round"
-                                                            className="lucide lucide-eye"
-                                                            style={{ marginRight: "6px" }}
-                                                        >
-                                                            <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
-                                                            <circle cx="12" cy="12" r="3" />
-                                                        </svg>
-
-                                                    </button>
-
-
+                                                <div className="row-actions" onClick={(e) => e.stopPropagation()}>
                                                     <button
                                                         className="btn btn-danger"
                                                         onClick={() => onDeleteSession(s._id, s._userId, s._userDisplay)}
@@ -432,7 +422,7 @@ const ActivityLogManager: React.FC = () => {
                                                     </button>
 
                                                     {s._ip && (
-                                                        <a className="btn small-btn" target="_blank" rel="noreferrer" href={`https://ipinfo.io/${s._ip}`}>Tra cứu IP</a>
+                                                        <a className="btn small-btn" target="_blank" rel="noreferrer" href={`https://ipinfo.io/${s._ip}`} onClick={(e) => e.stopPropagation()}>Tra cứu IP</a>
                                                     )}
                                                 </div>
                                             </td>
@@ -441,16 +431,32 @@ const ActivityLogManager: React.FC = () => {
                                 })}
                             </tbody>
                         </table>
-                        {/* Client-side "load more" removed — pagination handled by server */}
-
                         {/* pagination controls */}
-                        <div className="pagination">
-                            <div className="muted">Tổng: {total ?? filteredSessions.length} — Trang {page}{totalPages ? ` / ${totalPages}` : ''}</div>
-                            <div className="pagination-actions">
-                                <button className="btn" onClick={onPrevPage} disabled={page <= 1}>Trước</button>
-                                <button className="btn" onClick={onNextPage} disabled={totalPages ? page >= totalPages : true}>Tiếp</button>
+                        {totalItems > 0 && (
+                            <div className="pagination-controls">
+                                <button
+                                    className="pagination-btn"
+                                    onClick={goToPreviousPage}
+                                    disabled={page === 1}
+                                >
+                                    ← Trước
+                                </button>
+                                <div className="pagination-info">
+                                    <span>Trang {page} / {currentTotalPages}</span>
+                                    <span className="divider">•</span>
+                                    <span>
+                                        Hiển thị {pageStart}-{pageEnd} / {totalItems} phiên
+                                    </span>
+                                </div>
+                                <button
+                                    className="pagination-btn"
+                                    onClick={goToNextPage}
+                                    disabled={page >= currentTotalPages}
+                                >
+                                    Tiếp →
+                                </button>
                             </div>
-                        </div>
+                        )}
                     </>
                 )}
             </div>
@@ -483,8 +489,8 @@ const ActivityLogManager: React.FC = () => {
 
             {deleteChoice.visible && (
                 <div className="modal-overlay" onClick={hideDeleteChoice}>
-                    <div className="modal" onClick={(e) => e.stopPropagation()}>
-                        <div className="modal-header">
+                    <div className="modal modal-delete" onClick={(e) => e.stopPropagation()}>
+                        <div className="modal-header modal-header-delete">
                             <h3>Xóa phiên</h3>
                             <button className="close" onClick={hideDeleteChoice}>✕</button>
                         </div>
@@ -492,7 +498,6 @@ const ActivityLogManager: React.FC = () => {
                             <div className="confirm-message">Bạn muốn xóa phiên này hay xóa tất cả phiên của user <strong>{deleteChoice.userDisplay || '-'}</strong>?</div>
                             <div className="confirm-spacer" />
                             <div className="confirm-actions">
-                                <button className="btn btn-secondary" onClick={hideDeleteChoice}>Hủy</button>
                                 <button className="btn btn-primary" onClick={() => { chooseDeleteSingle(); }}>Xóa phiên</button>
                                 {deleteChoice.userId && <button className="btn btn-danger" onClick={() => { chooseDeleteByUser(); }}>Xóa tất cả của user</button>}
                             </div>
@@ -621,7 +626,6 @@ const ActivityLogManager: React.FC = () => {
                                             setToast({ message: 'Sao chép JSON thất bại', type: 'error', isVisible: true });
                                         }
                                     }}>Sao chép JSON</button>
-                                    <button className="btn btn-primary" onClick={closeDetail}>Đóng</button>
                                 </div>
                             </div>
                         </div>

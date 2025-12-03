@@ -24,6 +24,17 @@ interface Event {
   organizer: string;
 }
 
+interface EventCategory {
+  id: string;
+  name: string;
+  description: string;
+  icon: string;
+  color: string;
+  isActive: boolean;
+}
+
+const PAGE_SIZE = 9;
+
 const EventManagement: React.FC = () => {
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
@@ -42,6 +53,7 @@ const EventManagement: React.FC = () => {
   const [rejectReason, setRejectReason] = useState('');
   const [processingApproval, setProcessingApproval] = useState<string | null>(null);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
   const [confirmConfig, setConfirmConfig] = useState<{
     title: string;
     message: string;
@@ -556,6 +568,30 @@ const EventManagement: React.FC = () => {
     
     return matchesSearch && matchesCategory && matchesStatus && matchesTimeline;
   });
+
+  // Pagination for filtered events
+  const totalFiltered = filteredEvents.length;
+  const totalPages = Math.max(1, Math.ceil(totalFiltered / PAGE_SIZE));
+  const pageStart = totalFiltered === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
+  const pageEnd = totalFiltered === 0 ? 0 : Math.min(totalFiltered, currentPage * PAGE_SIZE);
+  const paginatedEvents = filteredEvents.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  const goToPreviousPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage((prev) => prev - 1);
+    }
+  };
+
+  const goToNextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage((prev) => prev + 1);
+    }
+  };
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, statusFilter, categoryFilter, timelineStatusFilter]);
 
 
 
@@ -1081,19 +1117,16 @@ const EventManagement: React.FC = () => {
             </p>
           </div>
         ) : (
-          <div className="events-grid">
-            {filteredEvents.map((event) => (
+          <>
+            <div className="events-grid">
+              {paginatedEvents.map((event) => (
               <div key={event.id} className="event-card" onClick={() => openDetail(event)}>
                 {event.image && (
                   <div className="card-image">
                     <img src={event.image} alt={event.title} />
                   </div>
                 )}
-                <div className="card-status">
-                  <span className={`status-badge ${getEventStatus(event)}`}>
-                    {getEventStatusText(event)}
-                  </span>
-                </div>
+                {/* Xóa badge status vì đã có filter "Sắp diễn ra" ở trên */}
                 
                 <div className="card-body">
                   <h3 className="card-title">{event.title}</h3>
@@ -1152,10 +1185,13 @@ const EventManagement: React.FC = () => {
                 
                 <div className="card-footer">
                   {event.status === 'inactive' && (
-                    <div className="approval-actions" onClick={(e) => e.stopPropagation()}>
+                    <>
                       <button
                         className="btn btn-approve"
-                        onClick={() => handleApproveEvent(event.id)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleApproveEvent(event.id);
+                        }}
                         disabled={processingApproval === event.id}
                       >
                         {processingApproval === event.id ? (
@@ -1174,7 +1210,10 @@ const EventManagement: React.FC = () => {
                       </button>
                       <button
                         className="btn btn-reject"
-                        onClick={() => handleRejectEvent(event.id)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleRejectEvent(event.id);
+                        }}
                         disabled={processingApproval === event.id}
                       >
                         {processingApproval === event.id ? (
@@ -1191,7 +1230,7 @@ const EventManagement: React.FC = () => {
                           </>
                         )}
                       </button>
-                    </div>
+                    </>
                   )}
                   {event.status !== 'inactive' && (
                     <div className="card-actions">
@@ -1212,8 +1251,35 @@ const EventManagement: React.FC = () => {
                   )}
                 </div>
               </div>
-            ))}
-          </div>
+              ))}
+            </div>
+
+            {totalFiltered > 0 && (
+              <div className="pagination-controls">
+                <button
+                  className="pagination-btn"
+                  onClick={goToPreviousPage}
+                  disabled={currentPage === 1}
+                >
+                  ← Trước
+                </button>
+                <div className="pagination-info">
+                  <span>Trang {currentPage} / {totalPages}</span>
+                  <span className="divider">•</span>
+                  <span>
+                    Hiển thị {pageStart}-{pageEnd} / {totalFiltered} sự kiện
+                  </span>
+                </div>
+                <button
+                  className="pagination-btn"
+                  onClick={goToNextPage}
+                  disabled={currentPage === totalPages}
+                >
+                  Tiếp →
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
 
@@ -1442,8 +1508,12 @@ const EventManagement: React.FC = () => {
                     {selectedEvent.description}
                   </p>
                 </div>
+                
+                {/* Xóa detail-message vì đã có filter "Sắp diễn ra" ở trên */}
               </div>
             </div>
+            
+            {/* Xóa footer vì đã có nút close ở header */}
           </div>
         </div>
       )}

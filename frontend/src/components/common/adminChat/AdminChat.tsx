@@ -8,6 +8,9 @@ import {
   MessageCircle,
   ChevronDown,
 } from "lucide-react";
+import { useAppSelector } from "../../../hooks/reduxHooks";
+import { chatService, ChatMessage } from "../../../services/chatService";
+import { socketChatService, SocketMessage } from "../../../services/socketChatService";
 import "./AdminChat.scss";
 
 interface Message {
@@ -60,47 +63,324 @@ const AdminChat: React.FC<AdminChatProps> = ({
   mode = "widget",
   initialMessages 
 }) => {
+  const currentUser = useAppSelector((state) => state.auth.user);
   const [isOpen, setIsOpen] = useState(mode === "fullPage");
   const [message, setMessage] = useState("");
-  const [messages, setMessages] = useState<Message[]>(
-    initialMessages || (mode === "widget" ? [
-      {
-        id: "1",
-        text: "Hey! 👋\n\nFor the quickest support, Please ask your full question here. ✨\n\nYou'll be answered instantly by Tickzy, your virtual customer support sidekick, here to lend a hand.\n\n*If you'd rather chat with a real human, just say the word. As we're in busy season, you might have to wait around 5 minutes for a teammate reply.*",
-        sender: "admin",
-        timestamp: new Date(),
-      },
-    ] : [
-      {
-        id: 1,
-        sender: "admin",
-        text: "Xin chào! Tôi có thể giúp gì cho bạn?",
-        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        timestamp: new Date(),
-      },
-    ])
-  );
+  const [messages, setMessages] = useState<Message[]>(initialMessages || []);
+  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [showGifPicker, setShowGifPicker] = useState(false);
   const [gifSearch, setGifSearch] = useState("");
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [unreadCount, setUnreadCount] = useState<number>(0);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const emojiPickerRef = useRef<HTMLDivElement>(null);
   const gifPickerRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Map API message to frontend format
+  const mapMessage = useCallback((msg: ChatMessage | SocketMessage): Message => {
+    const currentUserId = currentUser?.id;
+    const senderId = msg.sender._id;
+    const isFromCurrentUser = currentUserId ? String(senderId) === String(currentUserId) : false;
+    const now = mode === "fullPage" 
+      ? new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      : new Date();
+    
+    return {
+      id: msg._id,
+      text: msg.text,
+      sender: isFromCurrentUser ? "user" : "admin",
+      timestamp: msg.createdAt || new Date().toISOString(),
+      ...(mode === "fullPage" && { time: typeof now === "string" ? now : now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }),
+    };
+  }, [currentUser?.id, mode]);
+
+  // Helper function để loại bỏ duplicate messages
+  const deduplicateMessages = useCallback((messages: Message[]): Message[] => {
+    const messagesMap = new Map<string | number, Message>();
+    const seenContent = new Map<string, Message>(); // Để check duplicate theo content + sender + timestamp
+    
+    messages.forEach(msg => {
+      // Kiểm tra duplicate theo ID trước
+      if (messagesMap.has(msg.id)) {
+        console.log('[AdminChat] ⚠️ Duplicate ID detected, skipping:', msg.id);
+        return; // Bỏ qua message có ID trùng
+      }
+      
+      // Kiểm tra duplicate theo content + sender + timestamp (trong vòng 1 giây)
+      const contentKey = `${msg.text}_${msg.sender}`;
+      const existingByContent = seenContent.get(contentKey);
+      
+      if (existingByContent) {
+        const timeDiff = Math.abs(
+          (typeof existingByContent.timestamp === 'string' ? new Date(existingByContent.timestamp).getTime() : existingByContent.timestamp.getTime()) -
+          (typeof msg.timestamp === 'string' ? new Date(msg.timestamp).getTime() : msg.timestamp.getTime())
+        );
+        
+        // Nếu cùng content, cùng sender và timestamp gần nhau (< 1s), coi như duplicate
+        if (timeDiff < 1000) {
+          console.log('[AdminChat] ⚠️ Duplicate content detected (same content + sender + timestamp), keeping first:', msg.id);
+          return; // Bỏ qua message duplicate
+        }
+      }
+      
+      // Message không duplicate, thêm vào map
+      messagesMap.set(msg.id, msg);
+      seenContent.set(contentKey, msg);
+    });
+    
+    // Sort theo timestamp
+    return Array.from(messagesMap.values()).sort((a, b) => {
+      const timeA = typeof a.timestamp === 'string' ? new Date(a.timestamp).getTime() : a.timestamp.getTime();
+      const timeB = typeof b.timestamp === 'string' ? new Date(b.timestamp).getTime() : b.timestamp.getTime();
+      return timeA - timeB;
+    });
+  }, []);
+
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && messages.length > 0) {
+      // Scroll xuống tin nhắn mới nhất sau khi messages được update
       setTimeout(() => {
         scrollToBottom();
       }, 100);
     }
   }, [messages, isOpen]);
+
+  // Connect Socket.IO và fetch conversation/messages khi component mount hoặc mở chat
+  useEffect(() => {
+    if (!isOpen || !currentUser) return;
+
+    const initializeChat = async () => {
+      try {
+        setLoading(true);
+        console.log('[AdminChat] Initializing chat...');
+
+        // Connect Socket.IO
+        socketChatService.connect();
+
+        // Tạo hoặc lấy support conversation
+        let convId = conversationId;
+        if (!convId) {
+          console.log('[AdminChat] Creating/fetching support conversation...');
+          const conversation = await chatService.createSupportConversation();
+          convId = conversation._id;
+          setConversationId(convId);
+          console.log('[AdminChat] Conversation ID:', convId);
+        }
+
+        // Fetch messages mới nhất
+        if (convId) {
+          console.log('[AdminChat] 🔄 Fetching FRESH messages for conversation:', convId);
+          
+          // Bước 1: Fetch page 1 với limit nhỏ để lấy total count
+          const firstPageResponse = await chatService.getMessages(convId, 1, 1, true);
+          const total = firstPageResponse.pagination?.total || 0;
+          const limit = 50;
+          const totalPages = firstPageResponse.pagination?.totalPages || 1;
+          
+          console.log('[AdminChat] Total messages:', total, 'Total pages:', totalPages);
+          
+          // Bước 2: Fetch messages mới nhất
+          let allMessagesRaw: ChatMessage[] = [];
+          
+          if (total <= 200) {
+            // Nếu tổng số <= 200, fetch tất cả với limit cao
+            const response = await chatService.getMessages(convId, 1, 200, true);
+            allMessagesRaw = response.data || [];
+            console.log('[AdminChat] ✅ Fetched all messages:', allMessagesRaw.length);
+          } else {
+            // Nếu có nhiều hơn 200 messages, fetch page cuối cùng
+            const lastPage = totalPages;
+            console.log('[AdminChat] Fetching last page:', lastPage, 'to get newest messages');
+            const response = await chatService.getMessages(convId, lastPage, limit, true);
+            allMessagesRaw = response.data || [];
+            console.log('[AdminChat] ✅ Fetched last page messages:', allMessagesRaw.length);
+          }
+          
+          // Bước 3: Map, deduplicate và sort messages theo timestamp tăng dần (cũ nhất ở trên, mới nhất ở dưới)
+          let mappedMessages = allMessagesRaw.map(mapMessage);
+          mappedMessages.sort((a, b) => {
+            const timeA = new Date(a.timestamp).getTime();
+            const timeB = new Date(b.timestamp).getTime();
+            return timeA - timeB;
+          });
+          
+          // Lấy 50 messages mới nhất (từ cuối array)
+          mappedMessages = mappedMessages.slice(-limit);
+          const finalMessages = deduplicateMessages(mappedMessages);
+          
+          console.log('[AdminChat] ✅ Final messages count (newest 50):', finalMessages.length);
+          if (finalMessages.length > 0) {
+            console.log('[AdminChat] ✅ Oldest message in view:', new Date(finalMessages[0].timestamp).toLocaleString('vi-VN'));
+            console.log('[AdminChat] ✅ Newest message in view:', new Date(finalMessages[finalMessages.length - 1].timestamp).toLocaleString('vi-VN'));
+          }
+          
+          setMessages(finalMessages);
+
+          // Mark conversation as read và reset unread count khi mở widget
+          if (mode === "widget" && convId) {
+            try {
+              await chatService.markAsRead(convId);
+              setUnreadCount(0);
+              console.log('[AdminChat] Marked conversation as read');
+            } catch (error: any) {
+              console.error('[AdminChat] Error marking as read:', error);
+            }
+          }
+        }
+      } catch (error: any) {
+        console.error('[AdminChat] Error initializing chat:', error);
+        // Nếu lỗi, vẫn hiển thị welcome message nếu chưa có message nào
+        setMessages((prev) => {
+          if (prev.length === 0) {
+            return [{
+              id: "welcome",
+              text: mode === "widget" 
+                ? "Hey! 👋\n\nFor the quickest support, Please ask your full question here. ✨\n\nYou'll be answered instantly by Tickzy, your virtual customer support sidekick, here to lend a hand.\n\n*If you'd rather chat with a real human, just say the word. As we're in busy season, you might have to wait around 5 minutes for a teammate reply.*"
+                : "Xin chào! Tôi có thể giúp gì cho bạn?",
+              sender: "admin",
+              timestamp: new Date(),
+              ...(mode === "fullPage" && { time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }),
+            }];
+          }
+          return prev;
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    initializeChat();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, currentUser?.id]);
+
+  // Reset unread count khi mở widget
+  const handleOpenWidget = () => {
+    setIsOpen(true);
+    setUnreadCount(0);
+  };
+
+  // Fetch unread count từ conversations và setup Socket.IO listener cho unread count (widget mode)
+  useEffect(() => {
+    if (mode !== "widget" || !currentUser) return;
+
+    // Connect Socket.IO nếu chưa connect
+    socketChatService.connect();
+
+    const fetchUnreadCount = async () => {
+      try {
+        console.log('[AdminChat] Fetching unread count...');
+        const conversations = await chatService.getConversations();
+        
+        // Tính tổng unread count từ tất cả conversations
+        const totalUnread = conversations.reduce((sum: number, conv: any) => {
+          const count = conv.unreadCount || 0;
+          return sum + count;
+        }, 0);
+        
+        console.log('[AdminChat] Total unread count:', totalUnread);
+        setUnreadCount(totalUnread);
+      } catch (error: any) {
+        console.error('[AdminChat] Error fetching unread count:', error);
+      }
+    };
+
+    // Fetch ngay lập tức
+    fetchUnreadCount();
+    
+    // Listener cho tin nhắn mới (khi widget đóng)
+    const handleNewMessage = (socketMsg: SocketMessage) => {
+      if (!isOpen && mode === "widget") {
+        const currentUserId = currentUser?.id;
+        const senderId = socketMsg.sender._id;
+        // Chỉ tăng nếu không phải tin nhắn từ user hiện tại
+        if (currentUserId && senderId !== currentUserId) {
+          console.log('[AdminChat] New message received, updating unread count');
+          setUnreadCount((prev) => prev + 1);
+        }
+      }
+    };
+
+    // Setup listener cho message:new
+    socketChatService.onMessageNew(handleNewMessage);
+    
+    // Polling mỗi 10 giây để cập nhật unread count (backup)
+    const interval = setInterval(fetchUnreadCount, 10000);
+    
+    return () => {
+      clearInterval(interval);
+      socketChatService.offReceiveMessage(handleNewMessage);
+    };
+  }, [mode, isOpen, currentUser]);
+
+  // Join conversation room và setup Socket.IO listener
+  useEffect(() => {
+    if (!isOpen || !conversationId) return;
+
+    // Join conversation room để nhận message:new event
+    console.log('[AdminChat] Joining conversation room:', conversationId);
+    socketChatService.joinRoom(conversationId);
+
+    const handleReceiveMessage = (socketMsg: SocketMessage) => {
+      console.log('[AdminChat] ✅ Received message via Socket.IO:', socketMsg);
+      
+      // Chỉ xử lý message từ conversation này
+      if (socketMsg.conversationId === conversationId) {
+        const currentUserId = currentUser?.id;
+        const senderId = socketMsg.sender._id;
+        const isFromCurrentUser = currentUserId ? String(senderId) === String(currentUserId) : false;
+        
+        const newMessage = mapMessage(socketMsg);
+        setMessages((prev) => {
+          // Kiểm tra duplicate theo ID
+          if (prev.some((m) => m.id === socketMsg._id)) {
+            console.log('[AdminChat] ⚠️ Duplicate message ID detected, skipping:', socketMsg._id);
+            return prev;
+          }
+          
+          // Nếu là message từ chính mình (organizer gửi), có thể đã được thêm từ handleSendMessage.then()
+          // Kiểm tra duplicate theo content + sender + timestamp (trong vòng 1 giây)
+          if (isFromCurrentUser) {
+            const isDuplicateByContent = prev.some((m) => {
+              const sameContent = m.text === socketMsg.text;
+              const sameSender = m.sender === "user"; // Message từ user
+              const timeDiff = Math.abs(
+                (typeof m.timestamp === 'string' ? new Date(m.timestamp).getTime() : m.timestamp.getTime()) - 
+                new Date(socketMsg.createdAt).getTime()
+              );
+              return sameContent && sameSender && timeDiff < 1000;
+            });
+            
+            if (isDuplicateByContent) {
+              console.log('[AdminChat] ⚠️ Duplicate message (content + sender + timestamp) from self, skipping:', socketMsg._id);
+              return prev;
+            }
+          }
+          
+          // Thêm tin nhắn mới, deduplicate và sort lại theo timestamp (mới nhất ở dưới)
+          const updatedMessagesRaw = [...prev, newMessage];
+          const updatedMessages = deduplicateMessages(updatedMessagesRaw);
+          return updatedMessages;
+        });
+
+      }
+    };
+
+    // Sử dụng onMessageNew để nhận cả message:new và receive_message
+    socketChatService.onMessageNew(handleReceiveMessage);
+
+    return () => {
+      console.log('[AdminChat] Cleaning up Socket.IO listeners');
+      socketChatService.offReceiveMessage(handleReceiveMessage);
+    };
+  }, [isOpen, conversationId, mapMessage, mode, currentUser]);
 
   useEffect(() => {
     setCurrentTime(new Date());
@@ -183,39 +463,88 @@ const AdminChat: React.FC<AdminChatProps> = ({
     }, 1000);
   };
 
-  const handleSendMessage = () => {
-    if (!message.trim()) return;
+  const handleSendMessage = async () => {
+    if (!message.trim() || !conversationId || !currentUser) return;
 
+    const messageText = message.trim();
+    setMessage("");
+    setShowEmojiPicker(false);
+    setShowGifPicker(false);
+
+    // Optimistic update: thêm message vào UI ngay lập tức
     const now = mode === "fullPage" 
       ? new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
       : new Date();
 
-    const newMessage: Message = {
-      id: Date.now(),
-      text: message.trim(),
+    const tempMessage: Message = {
+      id: `temp_${Date.now()}`,
+      text: messageText,
       sender: "user",
       timestamp: new Date(),
       ...(mode === "fullPage" && { time: typeof now === "string" ? now : now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }),
     };
 
-    setMessages((prev) => [...prev, newMessage]);
-    setMessage("");
-    
-    setShowEmojiPicker(false);
-    setShowGifPicker(false);
+    // Update UI ngay lập tức, deduplicate và sort
+    setMessages((prev) => {
+      const updatedRaw = [...prev, tempMessage];
+      const updated = deduplicateMessages(updatedRaw);
+      return updated;
+    });
 
-    setTimeout(() => {
-      const adminResponse: Message = {
-        id: Date.now() + 1,
-        text: mode === "fullPage"
-          ? "Cảm ơn, chúng tôi sẽ trả lời sớm!"
-          : "Cảm ơn bạn đã liên hệ! Tôi sẽ hỗ trợ bạn ngay. 😊",
-        sender: "admin",
-        timestamp: new Date(),
-        ...(mode === "fullPage" && { time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }),
-      };
-      setMessages((prev) => [...prev, adminResponse]);
-    }, mode === "fullPage" ? 900 : 1000);
+    // Gửi qua Socket.IO ngay lập tức (không block UI)
+    socketChatService.sendMessage(conversationId, messageText)
+      .then((savedMessage) => {
+        console.log('[AdminChat] Message sent via Socket.IO:', savedMessage);
+
+        // Thay thế temp message bằng message thật từ server
+        const realMessage = mapMessage(savedMessage);
+        setMessages((prev) => {
+          // Loại bỏ temp message và đảm bảo không có duplicate
+          const filtered = prev.filter((m) => 
+            m.id !== tempMessage.id && m.id !== savedMessage._id
+          );
+          
+          // Kiểm tra xem đã có message này chưa (có thể đã được thêm từ Socket.IO event)
+          const alreadyHasMessage = prev.some((m) => m.id === savedMessage._id);
+          if (alreadyHasMessage) {
+            console.log('[AdminChat] Message already exists (from Socket.IO), skipping replacement:', savedMessage._id);
+            // Chỉ loại bỏ temp message, giữ nguyên real message đã có
+            return filtered;
+          }
+          
+          // Deduplicate và sort lại theo timestamp (mới nhất ở dưới)
+          const updatedMessagesRaw = [...filtered, realMessage];
+          const updatedMessages = deduplicateMessages(updatedMessagesRaw);
+          return updatedMessages;
+        });
+      })
+      .catch((error: any) => {
+        console.error('[AdminChat] Error sending message:', error);
+        
+        // Xóa temp message nếu gửi thất bại
+        setMessages((prev) => prev.filter((m) => m.id !== tempMessage.id));
+        
+        // Fallback: thử gửi qua API
+        chatService.sendMessage(conversationId, messageText)
+          .then((savedMessage) => {
+            console.log('[AdminChat] Message sent via API (fallback):', savedMessage);
+            
+            const realMessage = mapMessage(savedMessage);
+            setMessages((prev) => {
+              // Sort lại theo timestamp (mới nhất ở dưới)
+              const updatedMessages = [...prev, realMessage].sort((a, b) => {
+                const timeA = typeof a.timestamp === 'string' ? new Date(a.timestamp).getTime() : a.timestamp.getTime();
+                const timeB = typeof b.timestamp === 'string' ? new Date(b.timestamp).getTime() : b.timestamp.getTime();
+                return timeA - timeB;
+              });
+              return updatedMessages;
+            });
+          })
+          .catch((apiError: any) => {
+            console.error('[AdminChat] API fallback also failed:', apiError);
+            alert(`Không thể gửi tin nhắn. Vui lòng thử lại. Chi tiết: ${apiError.response?.data?.message || apiError.message}`);
+          });
+      });
   };
 
   const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -368,15 +697,20 @@ const AdminChat: React.FC<AdminChatProps> = ({
   return (
     <>
       {!isOpen && (
-        <button
-          className="admin-chat-widget-button"
-          onClick={() => setIsOpen(true)}
-          aria-label="Open chat with admin"
-        >
-          <div className="chat-button-avatar">
-            <MessageCircle size={28} />
-          </div>
-        </button>
+        <div className="admin-chat-widget-button-wrapper">
+          <button
+            className="admin-chat-widget-button"
+            onClick={handleOpenWidget}
+            aria-label="Open chat with admin"
+          >
+            <div className="chat-button-avatar">
+              <MessageCircle size={28} />
+            </div>
+          </button>
+          {unreadCount > 0 && (
+            <span className="unread-badge-widget">{unreadCount > 99 ? '99+' : unreadCount}</span>
+          )}
+        </div>
       )}
 
       {isOpen && (
@@ -401,6 +735,9 @@ const AdminChat: React.FC<AdminChatProps> = ({
                 <div className="chat-header-subtitle">
                   <span className="chat-status-dot"></span>
                   Online
+                  {unreadCount > 0 && (
+                    <span className="unread-badge-header">{unreadCount > 99 ? '99+' : unreadCount}</span>
+                  )}
                 </div>
               </div>
             </div>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Calendar, Users, Trash2, Search, FileText, CheckCircle2, Image as ImageIcon, Megaphone, Plus } from 'lucide-react';
+import { Calendar, Users, Trash2, Search, FileText, Image as ImageIcon, Megaphone, Plus } from 'lucide-react';
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
 import './NotificationManagement.scss';
 import {
@@ -8,7 +8,6 @@ import {
   getAllNotifications,
   createNotification,
   deleteNotification,
-  restoreNotification,
   type Notification as ApiNotification,
   type NotificationTarget,
 } from '../../../services/notificationService';
@@ -36,16 +35,37 @@ interface ImageFile {
   preview: string;
 }
 
+const PAGE_SIZE = 8;
+
 const NotificationManagement: React.FC = () => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [showAddModal, setShowAddModal] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [selectedNotification, setSelectedNotification] = useState<Notification | null>(null);
   const [loading, setLoading] = useState(false);
   const [targets, setTargets] = useState<NotificationTarget[]>([]);
   const [defaultTypeId, setDefaultTypeId] = useState<string>(''); // Store default type ID
+  const [currentPage, setCurrentPage] = useState(1);
+  const [paginationInfo, setPaginationInfo] = useState({
+    total: 0,
+    totalPages: 1,
+  });
+  const pageStart = paginationInfo.total === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
+  const pageEnd = paginationInfo.total === 0 ? 0 : Math.min(paginationInfo.total, currentPage * PAGE_SIZE);
+  const totalPages = Math.max(1, paginationInfo.totalPages || 1);
+
+  const goToPreviousPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage((prev) => prev - 1);
+    }
+  };
+
+  const goToNextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage((prev) => prev + 1);
+    }
+  };
   const [form, setForm] = useState({
     title: '',
     content: '',
@@ -91,21 +111,21 @@ const NotificationManagement: React.FC = () => {
     loadTargets();
   }, []);
 
+  // Reset to page 1 when search term changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm]);
+
   // Load notifications when filters change
   useEffect(() => {
     const loadNotifications = async () => {
       setLoading(true);
       try {
-        // Map frontend status filter to backend status
-        const backendStatus: 'all' | 'active' | 'deleted' = 
-          statusFilter === 'all' ? 'all' :
-          statusFilter === 'active' ? 'active' : 'deleted';
-        
         const response = await getAllNotifications({
-          page: 1,
-          limit: 100, // Load all for now, can add pagination later
+          page: currentPage,
+          limit: PAGE_SIZE,
           search: searchTerm || undefined,
-          status: backendStatus,
+          status: 'all',
         });
         
         // Transform API notifications to frontend format
@@ -143,9 +163,19 @@ const NotificationManagement: React.FC = () => {
         });
         
         setNotifications(transformedNotifications);
+        
+        // Update pagination info
+        setPaginationInfo({
+          total: response.total || 0,
+          totalPages: response.totalPages || 1,
+        });
       } catch (error) {
         console.error('Error loading notifications:', error);
         setNotifications([]);
+        setPaginationInfo({
+          total: 0,
+          totalPages: 1,
+        });
       } finally {
         setLoading(false);
       }
@@ -153,7 +183,7 @@ const NotificationManagement: React.FC = () => {
     
     loadNotifications();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchTerm, statusFilter, targets]);
+  }, [searchTerm, targets, currentPage]);
 
   // Notifications are already filtered by API, but we can add client-side filtering if needed
   const filteredNotifications = notifications;
@@ -303,7 +333,7 @@ const NotificationManagement: React.FC = () => {
       const response = await getAllNotifications({
         page: 1,
         limit: 100,
-        status: statusFilter === 'all' ? 'all' : statusFilter === 'active' ? 'active' : 'deleted',
+        status: 'all',
       });
       
       const transformedNotifications: Notification[] = response.data.map((notif: ApiNotification) => {
@@ -398,17 +428,6 @@ const NotificationManagement: React.FC = () => {
 
 
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'active':
-        return { text: 'Hoạt động', color: '#10b981', icon: '✓', borderColor: '#ffffff' };
-      case 'inactive':
-        return { text: 'Không hoạt động', color: '#ef4444', icon: '✗', borderColor: '#ffffff' };
-      default:
-        return { text: 'Không hoạt động', color: '#ef4444', icon: '✗', borderColor: '#ffffff' };
-    }
-  };
-
   const deleteOne = async (id: string) => {
     // Luôn dùng force delete (xóa vĩnh viễn) khi click thùng rác
     if (!window.confirm('Bạn có chắc chắn muốn xóa vĩnh viễn thông báo này? Hành động này không thể hoàn tác.')) {
@@ -421,14 +440,10 @@ const NotificationManagement: React.FC = () => {
       await deleteNotification(id, true);
       
       // Reload notifications
-      const backendStatus: 'all' | 'active' | 'deleted' = 
-        statusFilter === 'all' ? 'all' :
-        statusFilter === 'active' ? 'active' : 'deleted';
-      
       const response = await getAllNotifications({
         page: 1,
         limit: 100,
-        status: backendStatus,
+        status: 'all',
       });
       
       const transformedNotifications: Notification[] = response.data.map((notif: ApiNotification) => {
@@ -455,69 +470,6 @@ const NotificationManagement: React.FC = () => {
     } catch (error: any) {
       console.error('Error deleting notification:', error);
       alert(error.message || 'Không thể xóa thông báo');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const toggleNotificationStatus = async (id: string) => {
-    const notification = notifications.find(n => n.id === id);
-    if (!notification) return;
-    
-    setLoading(true);
-    try {
-      // Toggle status: active -> inactive (dùng softDelete), inactive -> active (dùng restore)
-      if (notification.status === 'active') {
-        // Chuyển từ active sang inactive (ẩn khỏi người dùng)
-        await deleteNotification(id, false); // softDelete
-      } else {
-        // Chuyển từ inactive sang active (hiển thị lại)
-        await restoreNotification(id);
-      }
-      
-      // Reload notifications to get updated status
-      const backendStatus: 'all' | 'active' | 'deleted' = 'all';
-      const response = await getAllNotifications({
-        page: 1,
-        limit: 100,
-        status: backendStatus,
-      });
-      
-      const transformedNotifications: Notification[] = response.data.map((notif: ApiNotification) => {
-        // Get target object or key
-        const targetObj = typeof notif.target === 'object' ? notif.target :
-          targets.find(t => t._id === notif.target);
-        let targetKey = targetObj ? (targetObj as NotificationTarget).key : '';
-        
-        // Map backend key to frontend key (nếu backend dùng 'user' thì map về 'attendee')
-        if (targetKey === 'user') {
-          targetKey = 'attendee';
-        }
-        
-        return {
-          id: notif._id,
-          _id: notif._id,
-          title: notif.title,
-          content: notif.content,
-          image: notif.image || undefined, // Include image URL from API
-          type: typeof notif.type === 'object' ? (notif.type as any).key || 'info' : 'info',
-          target: targetKey || 'all', // Use key instead of object
-          recipients: notif.targetUsers || [],
-          status: notif.isActive ? 'active' : 'inactive',
-          createdAt: notif.createdAt,
-        };
-      });
-      
-      setNotifications(transformedNotifications);
-      
-      // Update selected notification if modal is open
-      const updated = transformedNotifications.find(n => n.id === id);
-      if (updated && selectedNotification && selectedNotification.id === id) {
-        setSelectedNotification(updated);
-      }
-    } catch (error: any) {
-      console.error('Error toggling notification status:', error);
-      alert(error.message || 'Không thể thay đổi trạng thái thông báo');
     } finally {
       setLoading(false);
     }
@@ -585,26 +537,6 @@ const NotificationManagement: React.FC = () => {
           />
         </div>
         
-        <div className="filter-group">
-          <button
-            className={`filter-btn ${statusFilter === 'all' ? 'active' : ''}`}
-            onClick={() => setStatusFilter('all')}
-          >
-            Tất cả
-          </button>
-          <button
-            className={`filter-btn ${statusFilter === 'active' ? 'active' : ''}`}
-            onClick={() => setStatusFilter('active')}
-          >
-            Hoạt động
-          </button>
-          <button
-            className={`filter-btn ${statusFilter === 'inactive' ? 'active' : ''}`}
-            onClick={() => setStatusFilter('inactive')}
-          >
-            Không hoạt động
-          </button>
-        </div>
       </div>
 
       <div className="notifications-list">
@@ -672,22 +604,6 @@ const NotificationManagement: React.FC = () => {
                 </div>
 
                 <div className="card-footer">
-                  <div className="card-badges">
-                    <span 
-                      className="status-badge"
-                      style={{ 
-                        backgroundColor: getStatusBadge(notification.status).color,
-                        border: `1px solid ${getStatusBadge(notification.status).borderColor}`
-                      }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleNotificationStatus(notification.id);
-                      }}
-                    >
-                      {getStatusBadge(notification.status).text}
-                    </span>
-                  </div>
-                  
                   <div className="card-actions">
                     <button 
                       className="action-btn delete-btn" 
@@ -755,6 +671,32 @@ const NotificationManagement: React.FC = () => {
             </svg>
           </div>
           <h3>Không tìm thấy thông báo</h3>
+        </div>
+      )}
+
+      {paginationInfo.total > 0 && (
+        <div className="pagination-controls">
+          <button
+            className="pagination-btn"
+            onClick={goToPreviousPage}
+            disabled={currentPage === 1}
+          >
+            ← Trước
+          </button>
+          <div className="pagination-info">
+            <span>Trang {currentPage} / {totalPages}</span>
+            <span className="divider">•</span>
+            <span>
+              Hiển thị {pageStart}-{pageEnd} / {paginationInfo.total} thông báo
+            </span>
+          </div>
+          <button
+            className="pagination-btn"
+            onClick={goToNextPage}
+            disabled={currentPage === totalPages}
+          >
+            Tiếp →
+          </button>
         </div>
       )}
 
@@ -924,25 +866,6 @@ const NotificationManagement: React.FC = () => {
                 <div className="detail-section">
                   <div className="detail-left">
                     <h2 className="notification-title-large">{selectedNotification.title}</h2>
-                    
-                    <div className="form-group">
-                      <label className="form-label">
-                        <CheckCircle2 size={18} className="label-icon" />
-                        <span className="label-text">TRẠNG THÁI:</span>
-                        <span 
-                          className={`label-value ${selectedNotification.status === 'inactive' ? 'label-value-inactive' : ''}`}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            toggleNotificationStatus(selectedNotification.id);
-                          }}
-                          style={{ cursor: 'pointer', userSelect: 'none' }}
-                        >
-                          {selectedNotification.status === 'active' && 'HOẠT ĐỘNG'}
-                          {selectedNotification.status === 'inactive' && 'KHÔNG HOẠT ĐỘNG'}
-                        </span>
-                      </label>
-                    </div>
                     
                     <div className="form-group">
                       <label className="form-label">
