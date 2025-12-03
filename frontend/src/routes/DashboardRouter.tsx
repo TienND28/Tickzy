@@ -16,6 +16,7 @@ import ReportsPage from '../features/organizer/reports/ReportsPage';
 import TermsPage from '../features/organizer/terms/TermsPage';
 import RevenueDashboard from '../features/organizer/revenue/RevenueDashboard';
 import EventManagementPage from '../features/organizer/event-management/EventManagementPage';
+import FeedbackPage from '../features/organizer/feedback/FeedBackPage';
 // import ReviewPage from '../features/user/review/ReviewPage'; // File doesn't exist
 import ContactAdminPage from '../features/user/support/ContactAdminPage';
 
@@ -190,6 +191,7 @@ const DashboardRouter: React.FC = () => {
         <Route path="events" element={<EventsRoute />} />
         <Route path="reports" element={<ReportsPage />} />
         <Route path="terms" element={<TermsPage />} />
+        <Route path="feedback" element={<FeedbackPage />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </Dashboardlayout>

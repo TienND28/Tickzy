@@ -203,7 +203,6 @@ const LoginPage: React.FC<LoginPageProps> = ({
             <div className="ticket-frame-left">
                 <div className="ticket-content">
                     {isForgotView ? (
-                        // Giao diện text bên trái cho QUÊN MK (Giống ảnh 1)
                         <>
                             <h3>Khôi Phục</h3>
                             <p style={{fontSize: '0.9rem', lineHeight: '1.4'}}>
@@ -211,7 +210,6 @@ const LoginPage: React.FC<LoginPageProps> = ({
                             </p>
                         </>
                     ) : (
-                        // Giao diện text bên trái cho LOGIN
                         <>
                             <h3>Welcome<br/>Back</h3>
                             <p>Khám phá thế giới sự kiện</p>
@@ -232,7 +230,7 @@ const LoginPage: React.FC<LoginPageProps> = ({
               <div className="login-wrapper">
                 
                 {isForgotView ? (
-                    // --- GIAO DIỆN QUÊN MẬT KHẨU (SỬA LẠI GIỐNG 100% ẢNH 1) ---
+                    // --- GIAO DIỆN QUÊN MẬT KHẨU ---
                     <div className="forgot-password-container">
                         <div className="login-header" style={{textAlign: 'left', marginBottom: '15px'}}>
                             <h3 style={{fontSize: '1.5rem', fontWeight: 'bold', marginBottom: '10px', color: '#333'}}>
@@ -294,11 +292,10 @@ const LoginPage: React.FC<LoginPageProps> = ({
 
                             {forgotError && <div className="alert-error" style={{color: 'red', fontSize: '13px', margin: '10px 0'}}>⚠️ {forgotError}</div>}
 
-                            {/* NÚT BẤM - STYLE GIỐNG ẢNH 1 */}
                             <div className="action-buttons-group" style={{marginTop: '20px'}}>
                                 <button
                                     type="button"
-                                    className="btn-primary" // Dùng class có sẵn để nó bo tròn và xanh như ảnh
+                                    className="btn-primary"
                                     style={{width: '100%', borderRadius: '30px', fontWeight: '600'}}
                                     onClick={() => {
                                         if (forgotStep === 1) handleForgotSendOtp();
@@ -318,7 +315,6 @@ const LoginPage: React.FC<LoginPageProps> = ({
 
                             <hr style={{margin: '20px 0', border: 'none', borderTop: '1px solid #eee'}} />
 
-                            {/* FOOTER - GIỐNG ẢNH 1 */}
                             <div className="form-options" style={{justifyContent: 'center', gap: '10px'}}>
                                 <button 
                                     onClick={switchToLogin}
@@ -342,7 +338,7 @@ const LoginPage: React.FC<LoginPageProps> = ({
                         </div>
                     </div>
                 ) : (
-                    // --- FORM LOGIN CŨ (GIỮ NGUYÊN) ---
+                    // --- FORM LOGIN ---
                     <>
                         <div className="login-header">
                             <p className="subtitle">Đăng nhập</p>
@@ -386,7 +382,7 @@ const LoginPage: React.FC<LoginPageProps> = ({
                             <div className="form-options">
                                 <label className="remember-me">
                                     <input type="checkbox" />
-                                    <span>Tôi đồng ý với các điều khoản và điều kiện</span>
+                                    <span>Ghi nhớ đăng nhập</span>
                                 </label>
                                 <button type="button" className="forgot-password" onClick={() => setIsForgotView(true)}>
                                     Quên mật khẩu?
@@ -423,7 +419,14 @@ const LoginPage: React.FC<LoginPageProps> = ({
                                         setShowSuccessPopup(true);
                                     }}
                                     onError={(error) => {
-                                        if (error.message !== 'USER_CANCELLED') alert("Đăng nhập Google thất bại!");
+                                        // --- SỬA Ở ĐÂY: In lỗi ra console để debug ---
+                                        console.error("GOOGLE LOGIN ERROR (CHI TIẾT):", error);
+                                        
+                                        if (error.message !== 'USER_CANCELLED') {
+                                            // Chuyển object lỗi thành chuỗi để hiện lên alert cho dễ đọc
+                                            const errorMsg = typeof error === 'object' ? JSON.stringify(error) : error;
+                                            alert(`Đăng nhập Google thất bại! \nChi tiết lỗi: ${errorMsg}\n(Hãy kiểm tra F12 Console để biết thêm)`);
+                                        }
                                     }}
                                 />
                             </div>
