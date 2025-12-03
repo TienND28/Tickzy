@@ -16,6 +16,7 @@ import ReportsPage from '../features/organizer/reports/ReportsPage';
 import TermsPage from '../features/organizer/terms/TermsPage';
 import RevenueDashboard from '../features/organizer/revenue/RevenueDashboard';
 import EventManagementPage from '../features/organizer/event-management/EventManagementPage';
+import FeedbackPage from '../features/organizer/feedback/FeedBackPage';
 // import ReviewPage from '../features/user/review/ReviewPage'; // File doesn't exist
 import ContactAdminPage from '../features/user/support/ContactAdminPage';
 
@@ -79,6 +80,48 @@ const ReviewDetailRoute: React.FC = () => {
   return <EventReviewDetailPage />;
 };
 
+// Component to handle tickets route - redirect Organizer role to dashboard
+const TicketsRoute: React.FC = () => {
+  const { isUser, isOrganizer } = useRole();
+  
+  // QUAN TRỌNG: Organizer KHÔNG có quyền truy cập "Vé của tôi"
+  // Chỉ Attendee/User mới có quyền (vì organizer không thể mua vé)
+  if (isOrganizer) {
+    console.log('🚫 [TicketsRoute] Organizer role detected - redirecting to dashboard (Organizer cannot access tickets)');
+    return <Navigate to="/dashboard" replace />;
+  }
+  
+  // User/Attendee có quyền truy cập
+  if (isUser) {
+    console.log('✅ [TicketsRoute] User role - showing tickets page');
+    return <MyTicketsPage />;
+  }
+  
+  // Fallback: cho phép truy cập (có thể là Admin đang test)
+  return <MyTicketsPage />;
+};
+
+// Component to handle ticket detail route - redirect Organizer role to dashboard
+const TicketDetailRoute: React.FC = () => {
+  const { isUser, isOrganizer } = useRole();
+  
+  // QUAN TRỌNG: Organizer KHÔNG có quyền truy cập "Vé của tôi"
+  // Chỉ Attendee/User mới có quyền (vì organizer không thể mua vé)
+  if (isOrganizer) {
+    console.log('🚫 [TicketDetailRoute] Organizer role detected - redirecting to dashboard (Organizer cannot access tickets)');
+    return <Navigate to="/dashboard" replace />;
+  }
+  
+  // User/Attendee có quyền truy cập
+  if (isUser) {
+    console.log('✅ [TicketDetailRoute] User role - showing ticket detail page');
+    return <TicketDetailPage />;
+  }
+  
+  // Fallback: cho phép truy cập (có thể là Admin đang test)
+  return <TicketDetailPage />;
+};
+
 // Component to handle events route - redirect User role to dashboard
 const EventsRoute: React.FC = () => {
   const { isUser, isOrganizer } = useRole();
@@ -131,8 +174,9 @@ const DashboardRouter: React.FC = () => {
       <Routes>
         <Route index element={<DashboardIndexRoute />} />
         <Route path="settings" element={<UserSettingsPage />} />
-        <Route path="tickets" element={<MyTicketsPage />} />
-        <Route path="tickets/:id" element={<TicketDetailPage />} />
+        {/* Tickets routes - only accessible for Attendee/User, redirect Organizer to dashboard */}
+        <Route path="tickets" element={<TicketsRoute />} />
+        <Route path="tickets/:id" element={<TicketDetailRoute />} />
         <Route path="subscription" element={<SubscriptionPage />} />
         <Route path="support" element={<ContactAdminPage />} />
         {/* Review routes - only accessible for Attendee/User, redirect Organizer to dashboard */}
@@ -147,6 +191,7 @@ const DashboardRouter: React.FC = () => {
         <Route path="events" element={<EventsRoute />} />
         <Route path="reports" element={<ReportsPage />} />
         <Route path="terms" element={<TermsPage />} />
+        <Route path="feedback" element={<FeedbackPage />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </Dashboardlayout>

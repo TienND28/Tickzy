@@ -210,18 +210,11 @@
           border-radius: 50%;
           object-fit: cover;
           box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+          position: relative;
+          z-index: 2;
         }
 
-        .avatar-placeholder {
-          background: #10b981;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 2.5rem;
-          font-weight: 700;
-          color: #ffffff;
-        }
-
+        // Icon máy ảnh - hiển thị cho cả attendee và organizer
         .avatar-edit-button {
           position: absolute;
           bottom: 0;
@@ -238,6 +231,7 @@
           cursor: pointer;
           transition: all 0.2s ease;
           box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+          z-index: 20; // Đảm bảo luôn ở trên cùng
 
           &:hover {
             background: #333333;
@@ -248,6 +242,108 @@
             width: 14px;
             height: 14px;
           }
+        }
+
+        // Organizer avatar với gradient border xoay và ánh sáng chạy (giống Google Pro)
+        &.organizer-avatar {
+          // Gradient border wrapper - chỉ viền xoay, avatar không xoay
+          .gradient-border-wrapper {
+            position: relative;
+            width: 106px;
+            height: 106px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            
+            // Gradient border xoay - cách đơn giản: gradient lớn, che phần giữa bằng div trắng
+            &::before {
+              content: '';
+              position: absolute;
+              inset: 0;
+              border-radius: 50%;
+              background: conic-gradient(
+                from 0deg,
+                #8b5cf6,
+                #ec4899,
+                #f59e0b,
+                #10b981,
+                #3b82f6,
+                #6366f1,
+                #8b5cf6
+              );
+              animation: rotateGradient 3s linear infinite;
+              z-index: 1;
+              box-shadow: 
+                0 0 20px rgba(139, 92, 246, 0.4),
+                0 0 40px rgba(59, 130, 246, 0.2);
+            }
+            
+            // Che phần giữa để tạo viền - dùng pseudo-element thứ 2
+            &::after {
+              content: '';
+              position: absolute;
+              top: 50%;
+              left: 50%;
+              transform: translate(-50%, -50%);
+              width: 100px;
+              height: 100px;
+              border-radius: 50%;
+              background: #ffffff;
+              z-index: 2;
+              pointer-events: none;
+            }
+            
+            // Hiệu ứng ánh sáng chạy xung quanh viền
+            .light-ring {
+              position: absolute;
+              inset: 0;
+              border-radius: 50%;
+              background: conic-gradient(
+                from 0deg,
+                transparent 0deg,
+                transparent 45deg,
+                rgba(255, 255, 255, 0.9) 60deg,
+                rgba(255, 255, 255, 0.7) 75deg,
+                rgba(255, 255, 255, 0.5) 90deg,
+                transparent 105deg,
+                transparent 360deg
+              );
+              animation: rotateGradient 3s linear infinite;
+              z-index: 1.5;
+              pointer-events: none;
+              filter: blur(1px);
+              
+              // Chỉ hiển thị viền
+              mask: radial-gradient(circle, transparent 47px, black 47px, black 53px, transparent 53px);
+              -webkit-mask: radial-gradient(circle, transparent 47px, black 47px, black 53px, transparent 53px);
+            }
+
+            .avatar-image,
+            .avatar-placeholder {
+              width: 100px;
+              height: 100px;
+              border-radius: 50%;
+              object-fit: cover;
+              box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+              background: #ffffff;
+              flex-shrink: 0;
+              position: relative;
+              z-index: 3;
+            }
+
+            .avatar-placeholder {
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              font-size: 2.5rem;
+              font-weight: 700;
+              color: #ffffff;
+              background: #10b981;
+            }
+          }
+
         }
       }
 
@@ -449,5 +545,30 @@
         }
       }
     }
+  }
+
+  // Loading state
+  .settings-loading {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 400px;
+    padding: 2rem;
+
+    p {
+      font-size: 1.125rem;
+      color: #6b7280;
+      font-weight: 500;
+    }
+  }
+}
+
+// Gradient border rotation animation - xoay gradient border và ánh sáng
+@keyframes rotateGradient {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
   }
 }

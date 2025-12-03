@@ -124,7 +124,7 @@ const AdminFeedback: React.FC = () => {
         backTo="/admin/feedback"
       />
 
-      {/* Stats Cards - Thống kê nhanh */}
+      {/* Stats Cards */}
       <div className="stats-overview">
         <div className="stat-card">
           <div className="stat-info">
@@ -157,7 +157,7 @@ const AdminFeedback: React.FC = () => {
         </div>
       </div>
 
-      {/* Main Content - Danh sách Review */}
+      {/* Main Content */}
       <div className="reviews-panel">
         <div className="panel-header">
           <h3 className="panel-title">Tất cả đánh giá</h3>

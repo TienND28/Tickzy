@@ -190,25 +190,71 @@ const MessagesPage: React.FC = () => {
           // Conversation chưa có trong list - fetch lại từ API để đảm bảo có đầy đủ thông tin
           console.log('[MessagesPage] Conversation not in list, fetching from API:', message.conversationId);
           
-          // Fetch lại conversations từ API (chỉ nếu có activeTab)
-          if (activeTab) {
-            chatService.getConversations(activeTab)
-              .then((data) => {
-                const mapped: Conversation[] = data
-                  .map(mapConversation)
-                  .filter((conv): conv is Conversation => conv !== null)
-                  .filter((conv) => conv.userType === activeTab);
+          // Xác định userType của sender để fetch đúng tab
+          const senderRole = message.sender?.role;
+          let senderUserType: 'organizer' | 'attendee' | null = null;
+          
+          if (senderRole === 'organizer') {
+            senderUserType = 'organizer';
+          } else if (senderRole === 'attendee') {
+            senderUserType = 'attendee';
+          }
+          
+          // Nếu sender là admin, không cần fetch (vì admin là người gửi)
+          if (!senderUserType) {
+            console.log('[MessagesPage] Sender is admin, no need to fetch conversations');
+            return prev;
+          }
+          
+          // Fetch lại conversations cho tab tương ứng với sender
+          chatService.getConversations(senderUserType)
+            .then((data) => {
+              const mapped: Conversation[] = data
+                .map(mapConversation)
+                .filter((conv): conv is Conversation => conv !== null)
+                .filter((conv) => conv.userType === senderUserType);
+              
+              // Merge với conversations hiện tại (giữ lại conversations của tab khác)
+              setConversations((current) => {
+                // Tạo map để tránh duplicate conversations
+                const conversationMap = new Map<string, Conversation>();
+                
+                // Thêm conversations của tab khác vào map
+                current
+                  .filter((conv) => conv.userType !== senderUserType)
+                  .forEach((conv) => {
+                    conversationMap.set(conv.id, conv);
+                  });
+                
+                // Thêm/update conversations mới fetch vào map (nếu đã có thì update, chưa có thì thêm)
+                mapped.forEach((conv) => {
+                  const existing = conversationMap.get(conv.id);
+                  if (existing) {
+                    // Update conversation cũ với data mới (ưu tiên unreadCount và updatedAt mới hơn)
+                    conversationMap.set(conv.id, {
+                      ...existing,
+                      ...conv,
+                      // Giữ lại messages nếu conversation đang được chọn
+                      messages: existing.id === selectedConversationId ? existing.messages : conv.messages,
+                    });
+                  } else {
+                    conversationMap.set(conv.id, conv);
+                  }
+                });
+                
+                // Convert map thành array
+                const merged = Array.from(conversationMap.values());
                 
                 // Sắp xếp conversations theo lastMessageTime (mới nhất lên trên)
-                const sorted = sortConversationsByLastMessage(mapped);
+                const sorted = sortConversationsByLastMessage(merged);
                 
-                console.log('[MessagesPage] Refetched conversations after new message:', sorted);
-                setConversations(sorted);
-              })
-              .catch((error) => {
-                console.error('[MessagesPage] Error fetching conversations after new message:', error);
+                console.log('[MessagesPage] Merged conversations after new message from', senderUserType, ':', sorted);
+                return sorted;
               });
-          }
+            })
+            .catch((error) => {
+              console.error('[MessagesPage] Error fetching conversations after new message:', error);
+            });
           
           return prev;
         }
@@ -415,6 +461,7 @@ const MessagesPage: React.FC = () => {
   };
 
   // Fetch conversations từ API khi activeTab thay đổi (chỉ khi user click vào tab)
+  // QUAN TRỌNG: Luôn fetch CẢ HAI tabs để có đủ data cho unread count
   useEffect(() => {
     // Không fetch nếu chưa có tab nào được chọn
     if (!activeTab) {
@@ -428,19 +475,50 @@ const MessagesPage: React.FC = () => {
       try {
         setLoading(true);
         console.log(`[MessagesPage] Fetching conversations for tab: ${activeTab}`);
-        const data = await chatService.getConversations(activeTab);
-        console.log(`[MessagesPage] Received conversations:`, data);
         
-        const mapped: Conversation[] = data
+        // Tối ưu: Fetch tab active trước (hiển thị ngay), tab kia fetch sau (background)
+        const activeTabData = await chatService.getConversations(activeTab);
+        console.log(`[MessagesPage] Received ${activeTab} conversations:`, activeTabData);
+        
+        // Map và filter conversations cho tab active
+        const activeTabMapped: Conversation[] = activeTabData
           .map(mapConversation)
           .filter((conv): conv is Conversation => conv !== null)
           .filter((conv) => conv.userType === activeTab);
         
-        // Sắp xếp conversations theo lastMessageTime (mới nhất lên trên)
-        const sorted = sortConversationsByLastMessage(mapped);
+        // Sắp xếp và hiển thị ngay tab active
+        const sortedActive = sortConversationsByLastMessage(activeTabMapped);
         
-        console.log(`[MessagesPage] Mapped conversations (after filter and sort):`, sorted);
-        setConversations(sorted);
+        // Merge với conversations của tab kia (nếu có)
+        setConversations((prev) => {
+          const otherTabConversations = prev.filter((conv) => conv.userType !== activeTab);
+          const merged = [...otherTabConversations, ...sortedActive];
+          const sorted = sortConversationsByLastMessage(merged);
+          return sorted;
+        });
+        
+        // Fetch tab kia ở background (không block UI)
+        const otherTab = activeTab === 'organizer' ? 'attendee' : 'organizer';
+        chatService.getConversations(otherTab)
+          .then((otherTabData) => {
+            console.log(`[MessagesPage] Received ${otherTab} conversations (background):`, otherTabData);
+            
+            const otherTabMapped: Conversation[] = otherTabData
+              .map(mapConversation)
+              .filter((conv): conv is Conversation => conv !== null)
+              .filter((conv) => conv.userType === otherTab);
+            
+            // Merge vào state
+            setConversations((prev) => {
+              const activeTabConversations = prev.filter((conv) => conv.userType === activeTab);
+              const merged = [...activeTabConversations, ...otherTabMapped];
+              const sorted = sortConversationsByLastMessage(merged);
+              return sorted;
+            });
+          })
+          .catch((error) => {
+            console.error(`[MessagesPage] Error fetching ${otherTab} conversations:`, error);
+          });
       } catch (error: any) {
         console.error('Error fetching conversations:', error);
       } finally {
@@ -460,47 +538,39 @@ const MessagesPage: React.FC = () => {
 
     const fetchMessages = async () => {
       try {
-        console.log('[MessagesPage] 🔄 Fetching FRESH messages for conversation:', selectedConversationId);
+        console.log('[MessagesPage] 🔄 Fetching messages for conversation:', selectedConversationId);
         
-        // Strategy: Fetch với limit cao để lấy nhiều messages, sau đó sort và lấy 50 messages mới nhất
-        // Backend sort tăng dần và reverse, nên page 1 sẽ có 50 messages cũ nhất
-        // Để lấy messages mới nhất, ta cần fetch tất cả hoặc fetch page cuối cùng
+        // Tối ưu: Fetch trực tiếp 50 messages mới nhất (page cuối cùng)
+        // Giả sử backend trả về messages mới nhất ở page cuối cùng
+        // Nếu không chắc, fetch page 1 với limit 50 (messages mới nhất thường ở cuối)
         
-        // Bước 1: Fetch page 1 với limit nhỏ để lấy total count
-        const firstPageResponse = await chatService.getMessages(selectedConversationId, 1, 1, true);
-        const total = firstPageResponse.pagination?.total || 0;
         const limit = 50;
-        const totalPages = firstPageResponse.pagination?.totalPages || 1;
         
-        console.log('[MessagesPage] Total messages:', total, 'Total pages:', totalPages);
+        // Strategy: Fetch page 1 với limit 50 - backend thường sort mới nhất lên đầu hoặc cuối
+        // Nếu backend sort cũ nhất lên đầu, ta cần fetch page cuối cùng
+        // Để tối ưu, fetch page 1 trước với limit nhỏ để biết total, sau đó fetch page cuối
         
-        // Bước 2: Fetch messages mới nhất
-        let allMessages: Message[] = [];
+        // Tối ưu hơn: Fetch trực tiếp với limit 50, giả sử backend trả về messages mới nhất
+        const response = await chatService.getMessages(selectedConversationId, 1, limit, true);
+        let messages: Message[] = (response.data || []).map(mapMessage);
         
-        if (total <= 200) {
-          // Nếu tổng số <= 200, fetch tất cả với limit cao
-          const response = await chatService.getMessages(selectedConversationId, 1, 200, true);
-          allMessages = (response.data || []).map(mapMessage);
-          console.log('[MessagesPage] ✅ Fetched all messages:', allMessages.length);
-        } else {
-          // Nếu có nhiều hơn 200 messages, fetch page cuối cùng
-          const lastPage = totalPages;
-          console.log('[MessagesPage] Fetching last page:', lastPage, 'to get newest messages');
-          const response = await chatService.getMessages(selectedConversationId, lastPage, limit, true);
-          allMessages = (response.data || []).map(mapMessage);
-          console.log('[MessagesPage] ✅ Fetched last page messages:', allMessages.length);
+        // Nếu backend sort cũ nhất lên đầu, ta cần fetch page cuối cùng
+        const total = response.pagination?.total || 0;
+        const totalPages = response.pagination?.totalPages || 1;
+        
+        if (total > limit && totalPages > 1) {
+          // Fetch page cuối cùng để lấy messages mới nhất
+          const lastPageResponse = await chatService.getMessages(selectedConversationId, totalPages, limit, true);
+          messages = (lastPageResponse.data || []).map(mapMessage);
         }
         
-        // Bước 3: Sort theo timestamp (mới nhất ở cuối) và lấy 50 messages mới nhất
-        allMessages.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+        // Sort theo timestamp (mới nhất ở cuối) - đảm bảo thứ tự đúng
+        messages.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
         
-        // Lấy 50 messages mới nhất (từ cuối array)
-        const messages = allMessages.slice(-limit);
-        
-        console.log('[MessagesPage] ✅ Final messages count (newest 50):', messages.length);
+        console.log('[MessagesPage] ✅ Fetched messages:', messages.length);
         if (messages.length > 0) {
-          console.log('[MessagesPage] ✅ Oldest message in view:', new Date(messages[0].timestamp).toLocaleString('vi-VN'));
-          console.log('[MessagesPage] ✅ Newest message in view:', new Date(messages[messages.length - 1].timestamp).toLocaleString('vi-VN'));
+          console.log('[MessagesPage] ✅ Oldest message:', new Date(messages[0].timestamp).toLocaleString('vi-VN'));
+          console.log('[MessagesPage] ✅ Newest message:', new Date(messages[messages.length - 1].timestamp).toLocaleString('vi-VN'));
         }
 
         // Lấy conversation từ list hoặc từ selectedConversation hiện tại
@@ -809,6 +879,15 @@ const MessagesPage: React.FC = () => {
     ? conversations.filter((conv) => conv.userType === activeTab)
     : [];
 
+  // Tính toán unread count cho mỗi tab
+  const organizerUnreadCount = conversations
+    .filter((conv) => conv.userType === 'organizer')
+    .reduce((total, conv) => total + (conv.unreadCount || 0), 0);
+  
+  const attendeeUnreadCount = conversations
+    .filter((conv) => conv.userType === 'attendee')
+    .reduce((total, conv) => total + (conv.unreadCount || 0), 0);
+
   return (
     <div className="messages-page">
       <AdminPageHeader
@@ -828,6 +907,9 @@ const MessagesPage: React.FC = () => {
             }}
           >
             Ban Tổ Chức
+            {organizerUnreadCount > 0 && (
+              <span className="tab-badge">{organizerUnreadCount > 99 ? '99+' : organizerUnreadCount}</span>
+            )}
           </button>
           <button
             className={`tab-button ${activeTab === 'attendee' ? 'active' : ''}`}
@@ -838,6 +920,9 @@ const MessagesPage: React.FC = () => {
             }}
           >
             Người Tham Dự
+            {attendeeUnreadCount > 0 && (
+              <span className="tab-badge">{attendeeUnreadCount > 99 ? '99+' : attendeeUnreadCount}</span>
+            )}
           </button>
         </div>
 
