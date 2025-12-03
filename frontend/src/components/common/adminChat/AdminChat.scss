@@ -65,10 +65,11 @@
   position: fixed;
   bottom: 80px;
   right: 20px;
-  width: 380px;
-  height: 600px;
+  width: 360px;
+  height: 500px;
   max-width: calc(100vw - 40px);
-  max-height: calc(100vh - 100px);
+  max-height: calc(100vh - 150px); // Trừ đi header (70px) + bottom (80px)
+  min-height: 350px;
   background: white;
   border-radius: 16px;
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.15);
@@ -77,6 +78,21 @@
   z-index: 9999;
   overflow: hidden;
   animation: slideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  
+  // Đảm bảo chat widget luôn hiển thị đầy đủ trong viewport
+  // Tính cả header (70px) và bottom spacing (80px)
+  @media (max-height: 700px) {
+    height: calc(100vh - 150px);
+    max-height: calc(100vh - 150px);
+    bottom: 80px;
+  }
+  
+  // Đảm bảo không bị cắt trên màn hình nhỏ
+  @media (max-height: 500px) {
+    height: calc(100vh - 150px);
+    max-height: calc(100vh - 150px);
+    min-height: 300px;
+  }
 
   @keyframes slideUp {
     from {
@@ -93,12 +109,12 @@
   .chat-header {
     display: flex;
     align-items: center;
-    padding: 12px 16px;
+    padding: 10px 14px;
     background: #000000; // Đen thuần
     color: white;
-    gap: 12px;
+    gap: 10px;
     flex-shrink: 0;
-    min-height: 60px;
+    min-height: 56px;
 
     .chat-header-info {
       display: flex;
@@ -107,8 +123,8 @@
       flex: 1;
 
       .chat-header-avatar {
-        width: 40px;
-        height: 40px;
+        width: 36px;
+        height: 36px;
         border-radius: 50%;
         display: flex;
         align-items: center;
@@ -137,14 +153,14 @@
 
         .chat-header-name {
           font-weight: 600;
-          font-size: 15px;
-          line-height: 1.4;
+          font-size: 14px;
+          line-height: 1.3;
         }
 
         .chat-header-subtitle {
-          font-size: 12px;
+          font-size: 11px;
           opacity: 0.9;
-          line-height: 1.3;
+          line-height: 1.2;
           display: flex;
           align-items: center;
           gap: 6px;
@@ -206,12 +222,14 @@
     flex: 1;
     overflow-y: auto;
     overflow-x: hidden;
-    padding: 20px 16px;
+    padding: 16px 14px;
     background: #f5f5f5;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 12px;
     min-height: 0;
+    // Đảm bảo messages area không bị cắt
+    max-height: 100%;
 
     &::-webkit-scrollbar {
       width: 6px;
@@ -255,7 +273,7 @@
       }
 
       .message-bubble {
-        padding: 12px 16px;
+        padding: 10px 14px;
         word-wrap: break-word;
         white-space: pre-wrap;
 
@@ -276,10 +294,10 @@
         }
 
         .message-text {
-          font-size: 14px;
+          font-size: 13px;
           font-weight: 400; // Không in đậm tin nhắn
-          line-height: 1.5;
-          margin-bottom: 6px;
+          line-height: 1.4;
+          margin-bottom: 4px;
           word-break: break-word;
 
           em {
@@ -472,10 +490,13 @@
 
   // Input Area
   .chat-input-container {
-    padding: 12px 16px;
+    padding: 10px 14px;
     background: white;
     border-top: 1px solid #e5e7eb;
     flex-shrink: 0;
+    // Đảm bảo input container luôn hiển thị đầy đủ
+    position: relative;
+    z-index: 1;
 
     .chat-input-wrapper {
       display: flex;
@@ -949,7 +970,7 @@
     width: auto;
     max-width: calc(100vw - 32px);
     height: calc(100vh - 92px);
-    max-height: 600px;
+    max-height: calc(100vh - 92px);
     min-height: 400px;
   }
 
