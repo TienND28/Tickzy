@@ -625,11 +625,11 @@
 
         .notification-tab {
           flex: 1;
-          padding: 10px 12px;
+          padding: 6px 10px;
           background: transparent;
           border: none;
           border-bottom: 2px solid transparent;
-          font-size: 0.8rem;
+          font-size: 0.75rem;
           font-weight: 500;
           color: #6b7280;
           cursor: pointer;
@@ -644,7 +644,7 @@
           &.active {
             color: #ffffff;
             border-bottom-color: transparent;
-            background: #2563eb;
+            background: #000000;
             font-weight: 600;
           }
         }

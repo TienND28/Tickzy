@@ -2940,6 +2940,29 @@ export default function CreateEventForm() {
         }
       }
 
+      // When startTime changes, validate sale times
+      if (field === 'startTime' && value) {
+        const eventStartDate = new Date(value);
+        // Validate saleStartTime
+        if (newFormData.saleStartTime) {
+          const saleStartDate = new Date(newFormData.saleStartTime);
+          if (saleStartDate >= eventStartDate) {
+            setErrors(prev => ({ ...prev, saleStartTime: 'Thời gian bắt đầu bán vé phải trước thời gian bắt đầu sự kiện' }));
+          } else {
+            setErrors(prev => ({ ...prev, saleStartTime: '' }));
+          }
+        }
+        // Validate saleEndTime
+        if (newFormData.saleEndTime) {
+          const saleEndDate = new Date(newFormData.saleEndTime);
+          if (saleEndDate >= eventStartDate) {
+            setErrors(prev => ({ ...prev, saleEndTime: 'Thời gian kết thúc bán vé phải trước thời gian bắt đầu sự kiện' }));
+          } else {
+            setErrors(prev => ({ ...prev, saleEndTime: '' }));
+          }
+        }
+      }
+
       // Validate saleStartTime when it changes
       if (field === 'saleStartTime' && value) {
         const saleStartDate = new Date(value);
@@ -2948,16 +2971,16 @@ export default function CreateEventForm() {
         // Allow from current time (can sell now)
         if (saleStartDate < now) {
           setErrors(prev => ({ ...prev, saleStartTime: 'Thời gian bắt đầu bán vé phải từ hiện tại trở đi' }));
-        } else if (newFormData.endTime) {
-          const eventEndDate = new Date(newFormData.endTime);
-          if (saleStartDate >= eventEndDate) {
-            setErrors(prev => ({ ...prev, saleStartTime: 'Thời gian bắt đầu bán vé phải nhỏ hơn thời gian sự kiện kết thúc' }));
+        } else if (newFormData.startTime) {
+          const eventStartDate = new Date(newFormData.startTime);
+          if (saleStartDate >= eventStartDate) {
+            setErrors(prev => ({ ...prev, saleStartTime: 'Thời gian bắt đầu bán vé phải trước thời gian bắt đầu sự kiện' }));
           } else {
             setErrors(prev => ({ ...prev, saleStartTime: '' }));
             // If saleEndTime exists and becomes invalid, clear it
             if (newFormData.saleEndTime) {
               const saleEndDate = new Date(newFormData.saleEndTime);
-              if (saleEndDate <= saleStartDate || saleEndDate >= eventEndDate) {
+              if (saleEndDate <= saleStartDate || saleEndDate >= eventStartDate) {
                 newFormData.saleEndTime = '';
                 setErrors(prev => ({ ...prev, saleEndTime: '' }));
               }
@@ -2999,10 +3022,10 @@ export default function CreateEventForm() {
           
           if (saleEndDate <= saleStartDate) {
             setErrors(prev => ({ ...prev, saleEndTime: 'Thời gian kết thúc bán vé phải sau thời gian bắt đầu bán vé' }));
-          } else if (newFormData.endTime) {
-            const eventEndDate = new Date(newFormData.endTime);
-            if (saleEndDate >= eventEndDate) {
-              setErrors(prev => ({ ...prev, saleEndTime: 'Hạn cuối bán vé phải nhỏ hơn thời gian sự kiện kết thúc' }));
+          } else if (newFormData.startTime) {
+            const eventStartDate = new Date(newFormData.startTime);
+            if (saleEndDate >= eventStartDate) {
+              setErrors(prev => ({ ...prev, saleEndTime: 'Thời gian kết thúc bán vé phải trước thời gian bắt đầu sự kiện' }));
             } else {
               setErrors(prev => ({ ...prev, saleEndTime: '' }));
             }
@@ -3480,11 +3503,11 @@ export default function CreateEventForm() {
             newErrors.saleStartTime = 'Thời gian bắt đầu bán vé phải từ hiện tại trở đi';
           }
           
-          // Validate saleStartTime is before event endTime
-          if (formData.endTime) {
-            const eventEndDate = new Date(formData.endTime);
-            if (saleStartDate >= eventEndDate) {
-              newErrors.saleStartTime = 'Thời gian bắt đầu bán vé phải nhỏ hơn thời gian sự kiện kết thúc';
+          // Validate saleStartTime is before event startTime
+          if (formData.startTime) {
+            const eventStartDate = new Date(formData.startTime);
+            if (saleStartDate >= eventStartDate) {
+              newErrors.saleStartTime = 'Thời gian bắt đầu bán vé phải trước thời gian bắt đầu sự kiện';
             }
           }
         }
@@ -3497,10 +3520,10 @@ export default function CreateEventForm() {
             
             if (saleEndDate <= saleStartDate) {
               newErrors.saleEndTime = 'Thời gian kết thúc bán vé phải sau thời gian bắt đầu bán vé';
-            } else if (formData.endTime) {
-              const eventEndDate = new Date(formData.endTime);
-              if (saleEndDate >= eventEndDate) {
-                newErrors.saleEndTime = 'Hạn cuối bán vé phải nhỏ hơn thời gian sự kiện kết thúc';
+            } else if (formData.startTime) {
+              const eventStartDate = new Date(formData.startTime);
+              if (saleEndDate >= eventStartDate) {
+                newErrors.saleEndTime = 'Thời gian kết thúc bán vé phải trước thời gian bắt đầu sự kiện';
               }
             }
           } else {
@@ -5366,9 +5389,9 @@ export default function CreateEventForm() {
                               label="Thời gian bắt đầu bán vé"
                               error={errors.saleStartTime}
                               minDate={new Date()}
-                              maxDate={formData.endTime ? (() => {
-                                const maxDate = new Date(formData.endTime);
-                                maxDate.setMinutes(maxDate.getMinutes() - 1); // Allow up to 1 minute before event end
+                              maxDate={formData.startTime ? (() => {
+                                const maxDate = new Date(formData.startTime);
+                                maxDate.setMinutes(maxDate.getMinutes() - 1); // Allow up to 1 minute before event start
                                 return maxDate;
                               })() : undefined}
                             />
@@ -5385,11 +5408,11 @@ export default function CreateEventForm() {
                                     return;
                                   }
                                   
-                                  // Validate that saleEndTime is before event endTime
-                                  if (formData.endTime) {
-                                    const eventEndDate = new Date(formData.endTime);
-                                    if (endDate >= eventEndDate) {
-                                      setErrors(prev => ({ ...prev, saleEndTime: 'Hạn cuối bán vé phải nhỏ hơn thời gian sự kiện kết thúc' }));
+                                  // Validate that saleEndTime is before event startTime
+                                  if (formData.startTime) {
+                                    const eventStartDate = new Date(formData.startTime);
+                                    if (endDate >= eventStartDate) {
+                                      setErrors(prev => ({ ...prev, saleEndTime: 'Thời gian kết thúc bán vé phải trước thời gian bắt đầu sự kiện' }));
                                       return;
                                     }
                                   }
@@ -5403,9 +5426,9 @@ export default function CreateEventForm() {
                                 minDate.setMinutes(minDate.getMinutes() + 1);
                                 return minDate;
                               })() : new Date()}
-                              maxDate={formData.endTime ? (() => {
-                                const maxDate = new Date(formData.endTime);
-                                maxDate.setMinutes(maxDate.getMinutes() - 1); // Allow up to 1 minute before event end
+                              maxDate={formData.startTime ? (() => {
+                                const maxDate = new Date(formData.startTime);
+                                maxDate.setMinutes(maxDate.getMinutes() - 1); // Allow up to 1 minute before event start
                                 return maxDate;
                               })() : undefined}
                             />
