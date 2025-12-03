@@ -127,34 +127,67 @@ export const EventService = {
     return { event, approval };
   },
 
-  async getAll() {
-    return Event.find({ isPublished: true })
-      .populate({
-        path: "venue",
-        select: "name street",
-        populate: [
-          { path: "province", select: "name" },
-          { path: "district", select: "name" },
-          { path: "ward", select: "name" }
-        ]
-      })
-      .populate("eventType")
-      .populate("organizerId", "name email avatar phone");
+  async getAll(params: { page?: number; limit?: number; sort?: string } = {}) {
+    const { page = 1, limit = 10, sort = 'newest' } = params;
+    const skip = (page - 1) * limit;
+
+    let sortOption: any = { createdAt: -1 };
+    if (sort === 'oldest') {
+      sortOption = { createdAt: 1 };
+    }
+
+    const [events, total] = await Promise.all([
+      Event.find({ isPublished: true })
+        .sort(sortOption)
+        .skip(skip)
+        .limit(limit)
+        .populate({
+          path: "venue",
+          select: "name street",
+          populate: [
+            { path: "province", select: "name" },
+            { path: "district", select: "name" },
+            { path: "ward", select: "name" }
+          ]
+        })
+        .populate("eventType")
+        .populate("organizerId", "name email avatar phone"),
+      Event.countDocuments({ isPublished: true })
+    ]);
+
+    return {
+      data: events,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit)
+      }
+    };
   },
 
-  async getByOrganizer(organizerId: Types.ObjectId) {
-    const events = await Event.find({ organizerId })
-      .populate({
-        path: "venue",
-        select: "name street",
-        populate: [
-          { path: "province", select: "name" },
-          { path: "district", select: "name" },
-          { path: "ward", select: "name" }
-        ]
-      })
-      .populate("eventType")
-      .populate("organizerId", "name email avatar phone");
+  async getByOrganizer(organizerId: Types.ObjectId, params: { page?: number; limit?: number } = {}) {
+    const { page = 1, limit = 10 } = params;
+    const skip = (page - 1) * limit;
+
+    const [events, total] = await Promise.all([
+      Event.find({ organizerId })
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .populate({
+          path: "venue",
+          select: "name street",
+          populate: [
+            { path: "province", select: "name" },
+            { path: "district", select: "name" },
+            { path: "ward", select: "name" }
+          ]
+        })
+        .populate("eventType")
+        .populate("organizerId", "name email avatar phone"),
+      Event.countDocuments({ organizerId })
+    ]);
 
     const eventIds = events.map((e) => e._id);
     const approvals = await EventApproval.find({ eventId: { $in: eventIds } });
@@ -162,13 +195,23 @@ export const EventService = {
     const approvalMap = new Map<string, (typeof approvals)[number]>();
     approvals.forEach((a) => approvalMap.set(String(a.eventId), a));
 
-    return events.map((event) => {
+    const data = events.map((event) => {
       const approval = approvalMap.get(String(event._id));
       return {
         event,
         approval,
       };
     });
+
+    return {
+      data,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit)
+      }
+    };
   },
 
   async getById(id: string) {
@@ -228,26 +271,55 @@ export const EventService = {
     return Event.findByIdAndDelete(id);
   },
 
-  async searchByName(keyword: string) {
+  async searchByName(keyword: string, params: { page?: number; limit?: number } = {}) {
+    const { page = 1, limit = 10 } = params;
+    const skip = (page - 1) * limit;
     const q = (keyword || "").trim();
-    if (!q) return [];
+
+    if (!q) {
+      return {
+        data: [],
+        pagination: {
+          total: 0,
+          page,
+          limit,
+          totalPages: 0
+        }
+      };
+    }
 
     // Escape regex special chars to avoid unintended matches / regex injection
     const escaped = q.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&");
+    const query = { isPublished: true, name: { $regex: escaped, $options: "i" } };
 
     // Only search among published events
-    return Event.find({ isPublished: true, name: { $regex: escaped, $options: "i" } })
-      .populate({
-        path: "venue",
-        select: "name street",
-        populate: [
-          { path: "province", select: "name" },
-          { path: "district", select: "name" },
-          { path: "ward", select: "name" }
-        ]
-      })
-      .populate("eventType")
-      .populate("organizerId", "name email avatar phone");
+    const [events, total] = await Promise.all([
+      Event.find(query)
+        .skip(skip)
+        .limit(limit)
+        .populate({
+          path: "venue",
+          select: "name street",
+          populate: [
+            { path: "province", select: "name" },
+            { path: "district", select: "name" },
+            { path: "ward", select: "name" }
+          ]
+        })
+        .populate("eventType")
+        .populate("organizerId", "name email avatar phone"),
+      Event.countDocuments(query)
+    ]);
+
+    return {
+      data: events,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit)
+      }
+    };
   },
 
   async submitForApproval(eventId: string, organizerId: Types.ObjectId) {
