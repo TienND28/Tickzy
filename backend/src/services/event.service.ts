@@ -5,12 +5,13 @@ import { Types } from "mongoose";
 
 const isNonEmptyString = (value: unknown): boolean => typeof value === "string" && value.trim().length > 0;
 
-const hasVenueInfo = (data: Partial<IEvent>, requireCoordinates = false): boolean => {
+const hasVenueInfo = (data: Partial<IEvent>): boolean => {
   if (data.venue) return true;
   const custom = data.customVenue;
   if (!custom) return false;
 
   const requiredFields: Array<keyof NonNullable<IEvent["customVenue"]>> = [
+    "name",
     "country",
     "province",
     "district",
@@ -18,28 +19,16 @@ const hasVenueInfo = (data: Partial<IEvent>, requireCoordinates = false): boolea
     "street",
   ];
 
-  const hasBasics = requiredFields.every((field) => isNonEmptyString((custom as any)?.[field]));
-  if (!hasBasics) return false;
-
-  if (requireCoordinates) {
-    const coordinates = (custom as any)?.coordinates;
-    const lat = coordinates?.lat;
-    const lng = coordinates?.lng;
-    if (typeof lat !== "number" || typeof lng !== "number") {
-      return false;
-    }
-  }
-
-  return true;
+  return requiredFields.every((field) => isNonEmptyString((custom as any)?.[field]));
 };
 
 const validateEventTimingAndVenue = (
   data: Partial<IEvent>,
-  options: { requireLocation?: boolean; requireDates?: boolean; requireCoordinates?: boolean } = {}
+  options: { requireLocation?: boolean; requireDates?: boolean } = {}
 ) => {
-  const { requireLocation = true, requireDates = true, requireCoordinates = false } = options;
+  const { requireLocation = true, requireDates = true } = options;
 
-  if (requireLocation && !hasVenueInfo(data, requireCoordinates)) {
+  if (requireLocation && !hasVenueInfo(data)) {
     throw new Error("Either venue or a complete customVenue must be provided");
   }
 
@@ -111,7 +100,7 @@ const assertEventReadyForPublish = (data: Partial<IEvent>) => {
     throw new Error("Organizer name and logo are required");
   }
 
-  validateEventTimingAndVenue(data, { requireLocation: true, requireDates: true, requireCoordinates: true });
+  validateEventTimingAndVenue(data, { requireLocation: true, requireDates: true });
   validateTicketTypesForPublish(data.ticketTypes);
   validateTicketSaleWindow(data);
 };
@@ -137,14 +126,35 @@ export const EventService = {
     });
     return { event, approval };
   },
+
   async getAll() {
-    return Event.find({ isPublished: true }).populate("venue eventType organizerId");
+    return Event.find({ isPublished: true })
+      .populate({
+        path: "venue",
+        select: "name street",
+        populate: [
+          { path: "province", select: "name" },
+          { path: "district", select: "name" },
+          { path: "ward", select: "name" }
+        ]
+      })
+      .populate("eventType")
+      .populate("organizerId", "name email avatar phone");
   },
 
   async getByOrganizer(organizerId: Types.ObjectId) {
-    const events = await Event.find({ organizerId }).populate(
-      "venue eventType organizerId"
-    );
+    const events = await Event.find({ organizerId })
+      .populate({
+        path: "venue",
+        select: "name street",
+        populate: [
+          { path: "province", select: "name" },
+          { path: "district", select: "name" },
+          { path: "ward", select: "name" }
+        ]
+      })
+      .populate("eventType")
+      .populate("organizerId", "name email avatar phone");
 
     const eventIds = events.map((e) => e._id);
     const approvals = await EventApproval.find({ eventId: { $in: eventIds } });
@@ -162,7 +172,18 @@ export const EventService = {
   },
 
   async getById(id: string) {
-    return Event.findById(id).populate("venue eventType organizerId");
+    return Event.findById(id)
+      .populate({
+        path: "venue",
+        select: "name street",
+        populate: [
+          { path: "province", select: "name" },
+          { path: "district", select: "name" },
+          { path: "ward", select: "name" }
+        ]
+      })
+      .populate("eventType")
+      .populate("organizerId", "name email avatar phone");
   },
 
   async create(data: Partial<IEvent>) {
@@ -184,12 +205,23 @@ export const EventService = {
       }
     }
 
-    if ((data.venue !== undefined || data.customVenue !== undefined) && 
-        !data.venue && !data.customVenue) {
+    if ((data.venue !== undefined || data.customVenue !== undefined) &&
+      !data.venue && !data.customVenue) {
       throw new Error("Either venue or customVenue must be provided");
     }
 
-    return Event.findByIdAndUpdate(id, data, { new: true }).populate("venue eventType organizerId");
+    return Event.findByIdAndUpdate(id, data, { new: true })
+      .populate({
+        path: "venue",
+        select: "name street",
+        populate: [
+          { path: "province", select: "name" },
+          { path: "district", select: "name" },
+          { path: "ward", select: "name" }
+        ]
+      })
+      .populate("eventType")
+      .populate("organizerId", "name email avatar phone");
   },
 
   async remove(id: string) {
@@ -204,9 +236,18 @@ export const EventService = {
     const escaped = q.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&");
 
     // Only search among published events
-    return Event.find({ isPublished: true, name: { $regex: escaped, $options: "i" } }).populate(
-      "venue eventType organizerId"
-    );
+    return Event.find({ isPublished: true, name: { $regex: escaped, $options: "i" } })
+      .populate({
+        path: "venue",
+        select: "name street",
+        populate: [
+          { path: "province", select: "name" },
+          { path: "district", select: "name" },
+          { path: "ward", select: "name" }
+        ]
+      })
+      .populate("eventType")
+      .populate("organizerId", "name email avatar phone");
   },
 
   async submitForApproval(eventId: string, organizerId: Types.ObjectId) {
@@ -237,5 +278,18 @@ export const EventService = {
     });
 
     return { event, approval };
+  },
+
+  async getTicketTypes(eventId: string) {
+    const event = await Event.findById(eventId).select("ticketTypes name");
+    if (!event) {
+      throw new Error("Event not found");
+    }
+
+    return {
+      eventId: event._id,
+      eventName: event.name,
+      ticketTypes: event.ticketTypes || []
+    };
   },
 };
