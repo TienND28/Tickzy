@@ -1,7 +1,29 @@
 .conversation-list {
   flex: 1;
-  overflow-y: auto;
+  overflow-y: auto !important; // Đảm bảo có thể scroll
+  overflow-x: hidden;
   background: #ffffff;
+  min-height: 0; // Quan trọng: cho phép flex item shrink
+  scroll-behavior: smooth; // Smooth scroll
+  -webkit-overflow-scrolling: touch; // Smooth scroll trên mobile
+  
+  // Ẩn scrollbar nhưng vẫn có thể scroll
+  &::-webkit-scrollbar {
+    width: 0px;
+    display: none;
+  }
+  
+  &::-webkit-scrollbar-track {
+    display: none;
+  }
+  
+  &::-webkit-scrollbar-thumb {
+    display: none;
+  }
+  
+  // Firefox scrollbar - ẩn
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 
   .empty-list {
     display: flex;
@@ -68,6 +90,7 @@
       background: #f3f4f6;
     }
 
+
     .conversation-avatar {
       flex-shrink: 0;
       width: 48px;
@@ -114,6 +137,11 @@
           overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;
+          
+          &.unread {
+            font-weight: 700;
+            color: #000000;
+          }
         }
 
         .conversation-time {
@@ -137,6 +165,11 @@
           text-overflow: ellipsis;
           white-space: nowrap;
           flex: 1;
+          
+          &.unread {
+            font-weight: 600;
+            color: #111827;
+          }
         }
 
         .unread-badge {
@@ -144,11 +177,16 @@
           background: #ef4444;
           color: #ffffff;
           font-size: 11px;
-          font-weight: 600;
-          padding: 2px 8px;
+          font-weight: 700;
+          padding: 3px 8px;
           border-radius: 12px;
           min-width: 20px;
+          height: 20px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
           text-align: center;
+          line-height: 1;
         }
       }
     }

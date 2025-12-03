@@ -129,15 +129,15 @@ export const OrderService = {
 
       // 12. Giảm số lượng vé còn lại trong event
       // Cần cập nhật đúng ticketType tại index ticketTypeIndex
-      const updatedTicketTypes = [...event.ticketTypes];
-      updatedTicketTypes[ticketTypeIndex] = {
-        ...ticketType,
-        quantity: ticketType.quantity - quantity,
-      };
-
-      await Event.findByIdAndUpdate(eventId, {
-        $set: { ticketTypes: updatedTicketTypes },
-      });
+      await Event.findByIdAndUpdate(
+        eventId,
+        {
+          $inc: {
+            [`ticketTypes.${ticketTypeIndex}.quantity`]: -quantity
+          }
+        },
+        { new: true }
+      );
 
       // 13. Ghi nhận doanh thu vào admin wallet và event revenue
       try {

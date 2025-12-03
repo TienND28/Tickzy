@@ -1,20 +1,18 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Plus, Eye, Pencil, Trash2 } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Plus, Pencil, Trash2, Ban, Check } from 'lucide-react';
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
 import venueService, { Venue, CreateVenueData, UpdateVenueData } from '../../../services/venueService';
 import locationService, { Province, District, Ward } from '../../../services/locationService';
+import GoogleMap from '../../../components/common/GoogleMap';
 import './VenueManagement.scss';
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 8;
 type FormErrors = Partial<Record<
-  'name' | 'province' | 'district' | 'ward' | 'street' | 'mapUrl' | 'lat' | 'lng',
+  'name' | 'province' | 'district' | 'ward' | 'street' | 'mapUrl',
   string
 >>;
 
 const VenueManagement: React.FC = () => {
-  const { t } = useTranslation();
-  
   const [venues, setVenues] = useState<Venue[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -36,6 +34,14 @@ const VenueManagement: React.FC = () => {
   const [selectedVenue, setSelectedVenue] = useState<Venue | null>(null);
   const [isDarkMode, setIsDarkMode] = useState(false);
   
+  // Confirmation Modal State
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [confirmConfig, setConfirmConfig] = useState({
+    message: '',
+    onConfirm: () => {},
+    onCancel: () => {}
+  });
+  
   const [currentPage, setCurrentPage] = useState(1);
   const [paginationInfo, setPaginationInfo] = useState({
     total: 0,
@@ -52,14 +58,27 @@ const VenueManagement: React.FC = () => {
     district: '',
     ward: '',
     street: '',
-    mapUrl: '',
-    coordinates: {
-      lat: '',
-      lng: ''
-    }
+    mapUrl: ''
   });
   const [formErrors, setFormErrors] = useState<FormErrors>({});
   const [prefillLocation, setPrefillLocation] = useState<{ district?: string; ward?: string } | null>(null);
+
+  // Tạo formAddress từ các field trong form để hiển thị trên GoogleMap
+  const formAddress = useMemo(() => {
+    const addressParts: string[] = [];
+    if (form.street) addressParts.push(form.street);
+    
+    const selectedWard = wards.find(w => w._id === form.ward);
+    if (selectedWard) addressParts.push(selectedWard.name);
+    
+    const selectedDistrict = districts.find(d => d._id === form.district);
+    if (selectedDistrict) addressParts.push(selectedDistrict.name);
+    
+    const selectedProvince = provinces.find(p => p._id === form.province);
+    if (selectedProvince) addressParts.push(selectedProvince.name);
+    
+    return addressParts.length > 0 ? addressParts.join(', ') : '';
+  }, [form.street, form.ward, form.district, form.province, wards, districts, provinces]);
 
   useEffect(() => {
     const checkDarkMode = () => {
@@ -270,25 +289,6 @@ const VenueManagement: React.FC = () => {
       }
     }
 
-    const hasLat = form.coordinates.lat.trim() !== '';
-    const hasLng = form.coordinates.lng.trim() !== '';
-    if (hasLat || hasLng) {
-      if (!hasLat) errors.lat = 'Vui lòng nhập vĩ độ';
-      if (!hasLng) errors.lng = 'Vui lòng nhập kinh độ';
-      if (hasLat) {
-        const lat = parseFloat(form.coordinates.lat);
-        if (Number.isNaN(lat) || lat < -90 || lat > 90) {
-          errors.lat = 'Vĩ độ phải nằm trong khoảng -90 đến 90';
-        }
-      }
-      if (hasLng) {
-        const lng = parseFloat(form.coordinates.lng);
-        if (Number.isNaN(lng) || lng < -180 || lng > 180) {
-          errors.lng = 'Kinh độ phải nằm trong khoảng -180 đến 180';
-        }
-      }
-    }
-
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -313,8 +313,7 @@ const VenueManagement: React.FC = () => {
       district: '',
       ward: '',
       street: '',
-      mapUrl: '',
-      coordinates: { lat: '', lng: '' }
+      mapUrl: ''
     });
     setDistricts([]);
     setWards([]);
@@ -359,11 +358,7 @@ const VenueManagement: React.FC = () => {
         district: districtId,
         ward: form.ward,
         street: form.street.trim(),
-        mapUrl: form.mapUrl.trim() || undefined,
-        coordinates: (form.coordinates.lat && form.coordinates.lng) ? {
-          lat: parseFloat(form.coordinates.lat),
-          lng: parseFloat(form.coordinates.lng)
-        } : undefined
+        mapUrl: form.mapUrl.trim() || undefined
       };
 
       console.log('[VenueManagement] Saving venue with payload:', venueData);
@@ -423,11 +418,7 @@ const VenueManagement: React.FC = () => {
       district: districtId,
       ward: wardId,
       street: venue.street,
-      mapUrl: venue.mapUrl || '',
-      coordinates: {
-        lat: venue.coordinates?.lat?.toString() || '',
-        lng: venue.coordinates?.lng?.toString() || ''
-      }
+      mapUrl: venue.mapUrl || ''
     });
     setShowAddModal(true);
     // Lock body scroll when modal is open
@@ -435,53 +426,56 @@ const VenueManagement: React.FC = () => {
   };
 
   const deleteVenue = async (id: string, force: boolean = false) => {
-    if (!window.confirm(force ? 'Bạn có chắc muốn xóa vĩnh viễn địa điểm này?' : 'Bạn có chắc muốn xóa địa điểm này?')) {
-      return;
-    }
-
-    try {
-      await venueService.deleteVenue(id, force);
-      alert('Xóa địa điểm thành công!');
-      setSelectedVenues(prev => prev.filter(selectedId => selectedId !== id));
-      
-      await fetchVenueList();
-    } catch (error: any) {
-      console.error('Error deleting venue:', error);
-      alert(error.message || 'Không thể xóa địa điểm');
-    }
+    showConfirmation(
+      force ? 'Bạn có chắc muốn xóa vĩnh viễn địa điểm này?' : 'Bạn có chắc muốn xóa địa điểm này?',
+      async () => {
+        try {
+          await venueService.deleteVenue(id, force);
+          alert('Xóa địa điểm thành công!');
+          setSelectedVenues(prev => prev.filter(selectedId => selectedId !== id));
+          
+          await fetchVenueList();
+        } catch (error: any) {
+          console.error('Error deleting venue:', error);
+          alert(error.message || 'Không thể xóa địa điểm');
+        }
+      }
+    );
   };
 
   const restoreVenue = async (id: string) => {
-    if (!window.confirm('Bạn có chắc muốn khôi phục địa điểm này?')) {
-      return;
-    }
-
-    try {
-      await venueService.restoreVenue(id);
-      alert('Khôi phục địa điểm thành công!');
-      
-      await fetchVenueList();
-    } catch (error: any) {
-      console.error('Error restoring venue:', error);
-      alert(error.message || 'Không thể khôi phục địa điểm');
-    }
+    showConfirmation(
+      'Bạn có chắc muốn khôi phục địa điểm này?',
+      async () => {
+        try {
+          await venueService.restoreVenue(id);
+          alert('Khôi phục địa điểm thành công!');
+          
+          await fetchVenueList();
+        } catch (error: any) {
+          console.error('Error restoring venue:', error);
+          alert(error.message || 'Không thể khôi phục địa điểm');
+        }
+      }
+    );
   };
 
   const deleteSelected = async () => {
-    if (!window.confirm(`Bạn có chắc muốn xóa ${selectedVenues.length} địa điểm đã chọn?`)) {
-      return;
-    }
-
-    try {
-      await Promise.all(selectedVenues.map(id => venueService.deleteVenue(id)));
-      setSelectedVenues([]);
-      alert(`Đã xóa ${selectedVenues.length} địa điểm thành công!`);
-      
-      await fetchVenueList();
-    } catch (error: any) {
-      console.error('Error deleting selected venues:', error);
-      alert('Không thể xóa một số địa điểm. Vui lòng thử lại.');
-    }
+    showConfirmation(
+      `Bạn có chắc muốn xóa ${selectedVenues.length} địa điểm đã chọn?`,
+      async () => {
+        try {
+          await Promise.all(selectedVenues.map(id => venueService.deleteVenue(id)));
+          setSelectedVenues([]);
+          alert(`Đã xóa ${selectedVenues.length} địa điểm thành công!`);
+          
+          await fetchVenueList();
+        } catch (error: any) {
+          console.error('Error deleting selected venues:', error);
+          alert('Không thể xóa một số địa điểm. Vui lòng thử lại.');
+        }
+      }
+    );
   };
 
   const getVenueAddress = (venue: Venue): string => {
@@ -491,9 +485,34 @@ const VenueManagement: React.FC = () => {
     return [venue.street, wardName, districtName, provinceName].filter(Boolean).join(', ');
   };
 
+  // Confirmation Modal Helper
+  const showConfirmation = (message: string, onConfirm: () => void) => {
+    setConfirmConfig({
+      message,
+      onConfirm: () => {
+        onConfirm();
+        setShowConfirmModal(false);
+      },
+      onCancel: () => setShowConfirmModal(false)
+    });
+    setShowConfirmModal(true);
+  };
+
   const pageStart = paginationInfo.total === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
-  const pageEnd = Math.min(paginationInfo.total, currentPage * PAGE_SIZE);
+  const pageEnd = paginationInfo.total === 0 ? 0 : Math.min(paginationInfo.total, currentPage * PAGE_SIZE);
   const totalPages = Math.max(1, paginationInfo.totalPages || 1);
+
+  const goToPreviousPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage((prev) => prev - 1);
+    }
+  };
+
+  const goToNextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage((prev) => prev + 1);
+    }
+  };
 
   return (
     <div className={`venue-management ${isDarkMode ? 'dark-theme' : ''}`}>
@@ -592,22 +611,27 @@ const VenueManagement: React.FC = () => {
         </div>
       </div>
 
-      {selectedVenues.length > 0 && (
-        <div className="actions-bar">
-          <div className="selection-info">
-            Đã chọn {selectedVenues.length} địa điểm
-          </div>
-          <div className="bulk-actions">
-            <button 
-              className="btn btn-danger"
-              onClick={deleteSelected}
-            >
-              <Trash2 className="btn-icon" size={14} />
-              <span>Xóa đã chọn</span>
-            </button>
-          </div>
+      <div className="actions-bar">
+        <div className="selection-info">
+          <span>
+            {selectedVenues.length > 0
+              ? `Đã chọn ${selectedVenues.length} địa điểm`
+              : 'Chọn để thực hiện hành động'
+            }
+          </span>
         </div>
-      )}
+        <div className="bulk-actions">
+          <button 
+            className="btn btn-danger delete-pill"
+            onClick={deleteSelected}
+            disabled={selectedVenues.length === 0}
+            title="Xóa các địa điểm đã chọn"
+          >
+            <Trash2 className="btn-icon" size={11} />
+            <span className="btn-text">Xóa đã chọn</span>
+          </button>
+        </div>
+      </div>
 
       {loading ? (
         <div className="loading-state">
@@ -641,12 +665,22 @@ const VenueManagement: React.FC = () => {
             <tbody>
               {filteredVenues.length > 0 ? (
                 filteredVenues.map(venue => (
-                  <tr key={venue._id || venue.id}>
-                    <td>
+                  <tr 
+                    key={venue._id || venue.id}
+                    onClick={() => openDetail(venue)}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <td 
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <input
                         type="checkbox"
                         checked={selectedVenues.includes(venue._id || venue.id || '')}
-                        onChange={() => handleSelectVenue(venue._id || venue.id || '')}
+                        onChange={(e) => {
+                          e.stopPropagation();
+                          handleSelectVenue(venue._id || venue.id || '');
+                        }}
+                        onClick={(e) => e.stopPropagation()}
                       />
                     </td>
                     <td>{venue.name}</td>
@@ -659,15 +693,11 @@ const VenueManagement: React.FC = () => {
                     <td>
                       <div className="action-buttons">
                         <button 
-                          className="btn btn-sm btn-primary"
-                          onClick={() => openDetail(venue)}
-                          title="Xem chi tiết"
-                        >
-                          <Eye className="btn-icon" size={14} />
-                        </button>
-                        <button 
                           className="btn btn-sm btn-secondary"
-                          onClick={() => openEditVenue(venue)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openEditVenue(venue);
+                          }}
                           title="Sửa"
                         >
                           <Pencil className="btn-icon" size={14} />
@@ -675,18 +705,24 @@ const VenueManagement: React.FC = () => {
                         {venue.deleted ? (
                           <button 
                             className="btn btn-sm btn-success"
-                            onClick={() => restoreVenue(venue._id || venue.id || '')}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              restoreVenue(venue._id || venue.id || '');
+                            }}
                             title="Khôi phục"
                           >
-                            ♻️
+                            <Check className="btn-icon" size={14} />
                           </button>
                         ) : (
                           <button 
                             className="btn btn-sm btn-danger"
-                            onClick={() => deleteVenue(venue._id || venue.id || '')}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              deleteVenue(venue._id || venue.id || '');
+                            }}
                             title="Xóa"
                           >
-                            <Trash2 className="btn-icon" size={14} />
+                            <Ban className="btn-icon" size={14} />
                           </button>
                         )}
                       </div>
@@ -707,24 +743,28 @@ const VenueManagement: React.FC = () => {
         </div>
       )}
 
-      {!loading && paginationInfo.totalPages > 1 && (
-        <div className="pagination">
-          <button 
-            className="btn btn-secondary"
-            onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+      {paginationInfo.total > 0 && (
+        <div className="pagination-controls">
+          <button
+            className="pagination-btn"
+            onClick={goToPreviousPage}
             disabled={currentPage === 1}
           >
-            ‹ Trước
+            ← Trước
           </button>
-          <span className="page-info">
-            Trang {currentPage} / {totalPages} ({paginationInfo.total} địa điểm)
-          </span>
-          <button 
-            className="btn btn-secondary"
-            onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+          <div className="pagination-info">
+            <span>Trang {currentPage} / {totalPages}</span>
+            <span className="divider">•</span>
+            <span>
+              Hiển thị {pageStart}-{pageEnd} / {paginationInfo.total} địa điểm
+            </span>
+          </div>
+          <button
+            className="pagination-btn"
+            onClick={goToNextPage}
             disabled={currentPage === totalPages}
           >
-            Sau ›
+            Tiếp →
           </button>
         </div>
       )}
@@ -855,50 +895,19 @@ const VenueManagement: React.FC = () => {
                 {formErrors.mapUrl && <p className="error-text">{formErrors.mapUrl}</p>}
               </div>
 
-              <div className="form-row">
+              {formAddress && (
                 <div className="form-group">
-                  <label>Vĩ độ (tùy chọn)</label>
-                  <input 
-                    type="number"
-                    step="any"
-                    className={formErrors.lat ? 'error' : ''}
-                    value={form.coordinates.lat}
-                    onChange={e => {
-                      setForm({ 
-                        ...form, 
-                        coordinates: { ...form.coordinates, lat: e.target.value }
-                      });
-                      clearFieldError('lat');
-                    }}
-                    placeholder="10.762622"
+                  <label>Bản đồ địa điểm</label>
+                  <GoogleMap 
+                    address={formAddress} 
+                    height="350px"
+                    className="venue-map-preview"
                   />
-                  {formErrors.lat && <p className="error-text">{formErrors.lat}</p>}
                 </div>
-                <div className="form-group">
-                  <label>Kinh độ (tùy chọn)</label>
-                  <input 
-                    type="number"
-                    step="any"
-                    className={formErrors.lng ? 'error' : ''}
-                    value={form.coordinates.lng}
-                    onChange={e => {
-                      setForm({ 
-                        ...form, 
-                        coordinates: { ...form.coordinates, lng: e.target.value }
-                      });
-                      clearFieldError('lng');
-                    }}
-                    placeholder="106.660172"
-                  />
-                  {formErrors.lng && <p className="error-text">{formErrors.lng}</p>}
-                </div>
-              </div>
+              )}
             </div>
             
             <div className="modal-footer">
-              <button className="btn btn-cancel" onClick={closeAddModal}>
-                Hủy
-              </button>
               <button 
                 className="btn btn-save" 
                 onClick={saveVenue}
@@ -924,16 +933,21 @@ const VenueManagement: React.FC = () => {
               <div className="detail-section">
                 <div className="detail-item">
                   <label>Tên địa điểm:</label>
-                  <span>{selectedVenue.name}</span>
+                  <span className="detail-value">{selectedVenue.name}</span>
                 </div>
                 <div className="detail-item">
                   <label>Địa chỉ đầy đủ:</label>
-                  <span>{getVenueAddress(selectedVenue)}</span>
+                  <span className="detail-value">{getVenueAddress(selectedVenue)}</span>
                 </div>
                 {selectedVenue.mapUrl && (
                   <div className="detail-item">
                     <label>Link bản đồ:</label>
-                    <a href={selectedVenue.mapUrl} target="_blank" rel="noopener noreferrer">
+                    <a 
+                      href={selectedVenue.mapUrl} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="detail-value"
+                    >
                       {selectedVenue.mapUrl}
                     </a>
                   </div>
@@ -941,7 +955,9 @@ const VenueManagement: React.FC = () => {
                 {selectedVenue.coordinates && (
                   <div className="detail-item">
                     <label>Tọa độ:</label>
-                    <span>{selectedVenue.coordinates.lat}, {selectedVenue.coordinates.lng}</span>
+                    <span className="detail-value">
+                      {selectedVenue.coordinates.lat}, {selectedVenue.coordinates.lng}
+                    </span>
                   </div>
                 )}
                 <div className="detail-item">
@@ -954,15 +970,40 @@ const VenueManagement: React.FC = () => {
             </div>
             
             <div className="modal-footer">
-              <button className="btn btn-secondary" onClick={closeDetailModal}>
-                Đóng
-              </button>
               <button className="btn btn-primary" onClick={() => {
                 closeDetailModal();
                 openEditVenue(selectedVenue);
               }}>
                 Sửa
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation Modal */}
+      {showConfirmModal && (
+        <div className="confirmation-modal-overlay" onClick={() => setShowConfirmModal(false)}>
+          <div className="confirmation-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="confirmation-modal-content">
+              <div className="confirmation-icon">
+                ⚠️
+              </div>
+              <p className="confirmation-modal-message">{confirmConfig.message}</p>
+              <div className="confirmation-modal-actions">
+                <button 
+                  className="confirmation-btn btn-ok"
+                  onClick={confirmConfig.onConfirm}
+                >
+                  OK
+                </button>
+                <button 
+                  className="confirmation-btn btn-cancel"
+                  onClick={confirmConfig.onCancel}
+                >
+                  Hủy
+                </button>
+              </div>
             </div>
           </div>
         </div>

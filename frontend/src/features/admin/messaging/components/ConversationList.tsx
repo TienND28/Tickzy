@@ -98,7 +98,7 @@ const ConversationList: React.FC<ConversationListProps> = ({
           {conversations.map((conversation) => (
             <li
               key={conversation.id}
-              className="conversation-item"
+              className={`conversation-item ${conversation.unreadCount > 0 ? 'has-unread' : ''}`}
               onClick={() => onSelectConversation(conversation.id)}
             >
               <div className="conversation-avatar">
@@ -115,11 +115,18 @@ const ConversationList: React.FC<ConversationListProps> = ({
               </div>
               <div className="conversation-info">
                 <div className="conversation-header">
-                  <span className="conversation-name">{conversation.userName}</span>
+                  <span className={`conversation-name ${conversation.unreadCount > 0 ? 'unread' : ''}`}>
+                    {conversation.userName}
+                  </span>
                   <span className="conversation-time">{conversation.lastMessageTime}</span>
                 </div>
                 <div className="conversation-footer">
-                  <span className="conversation-preview">{conversation.lastMessage}</span>
+                  <span className={`conversation-preview ${conversation.unreadCount > 0 ? 'unread' : ''}`}>
+                    {conversation.lastMessage}
+                  </span>
+                  {conversation.unreadCount > 0 && (
+                    <span className="unread-badge">{conversation.unreadCount}</span>
+                  )}
                 </div>
               </div>
             </li>

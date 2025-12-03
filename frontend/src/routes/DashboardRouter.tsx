@@ -38,6 +38,48 @@ const DashboardIndexRoute: React.FC = () => {
   return <DashboardPage />;
 };
 
+// Component to handle review route - redirect Organizer role to dashboard
+const ReviewRoute: React.FC = () => {
+  const { isUser, isOrganizer } = useRole();
+  
+  // QUAN TRỌNG: Organizer KHÔNG có quyền truy cập "Đánh giá sự kiện"
+  // Chỉ Attendee/User mới có quyền
+  if (isOrganizer) {
+    console.log('🚫 [ReviewRoute] Organizer role detected - redirecting to dashboard (Organizer cannot access reviews)');
+    return <Navigate to="/dashboard" replace />;
+  }
+  
+  // User/Attendee có quyền truy cập
+  if (isUser) {
+    console.log('✅ [ReviewRoute] User role - showing review page');
+    return <EventReviewListPage />;
+  }
+  
+  // Fallback: cho phép truy cập (có thể là Admin đang test)
+  return <EventReviewListPage />;
+};
+
+// Component to handle review detail route - redirect Organizer role to dashboard
+const ReviewDetailRoute: React.FC = () => {
+  const { isUser, isOrganizer } = useRole();
+  
+  // QUAN TRỌNG: Organizer KHÔNG có quyền truy cập "Đánh giá sự kiện"
+  // Chỉ Attendee/User mới có quyền
+  if (isOrganizer) {
+    console.log('🚫 [ReviewDetailRoute] Organizer role detected - redirecting to dashboard (Organizer cannot access reviews)');
+    return <Navigate to="/dashboard" replace />;
+  }
+  
+  // User/Attendee có quyền truy cập
+  if (isUser) {
+    console.log('✅ [ReviewDetailRoute] User role - showing review detail page');
+    return <EventReviewDetailPage />;
+  }
+  
+  // Fallback: cho phép truy cập (có thể là Admin đang test)
+  return <EventReviewDetailPage />;
+};
+
 // Component to handle events route - redirect User role to dashboard
 const EventsRoute: React.FC = () => {
   const { isUser, isOrganizer } = useRole();
@@ -94,8 +136,9 @@ const DashboardRouter: React.FC = () => {
         <Route path="tickets/:id" element={<TicketDetailPage />} />
         <Route path="subscription" element={<SubscriptionPage />} />
         <Route path="support" element={<ContactAdminPage />} />
-        <Route path="review" element={<EventReviewListPage />} />
-        <Route path="review/:id" element={<EventReviewDetailPage />} />
+        {/* Review routes - only accessible for Attendee/User, redirect Organizer to dashboard */}
+        <Route path="review" element={<ReviewRoute />} />
+        <Route path="review/:id" element={<ReviewDetailRoute />} />
         {/* Events routes - only accessible for Organizer, redirect User/Attendee to dashboard */}
         {/* Specific routes must come before the general 'events' route */}
         <Route path="events/create" element={<CreateEventForm />} />

@@ -132,4 +132,34 @@ export const ChatController = {
       return res.status(500).json({ message: err.message });
     }
   },
+
+  async markAsRead(req: Request, res: Response) {
+    try {
+      const userId = (req as any).user.id;
+
+      const { id: conversationId } = (await validateInput(IdDto, req.params))
+        .data;
+
+      const result = await ChatService.markAsRead(conversationId, userId);
+
+      return res.status(200).json(result);
+    } catch (err: any) {
+      console.error("[ChatController][markAsRead] Error:", err);
+
+      if (err.message.includes("Validation failed")) {
+        return res.status(400).json({
+          message: err.message,
+          details: err.details || []
+        });
+      }
+
+      if (err.message === "Conversation not found")
+        return res.status(404).json({ message: err.message });
+
+      if (err.message === "Forbidden")
+        return res.status(403).json({ message: err.message });
+
+      return res.status(500).json({ message: err.message });
+    }
+  },
 };

@@ -25,7 +25,8 @@ const Sidebar: React.FC = () => {
   const { isUser, isOrganizer } = useRole();
   const [isCollapsed, setIsCollapsed] = useState(false);
 
-  // Filter menu items based on role
+  // Filter menu items based on role - hide "Sự kiện của tôi" and "Tổng quan" for User role, show for Organizer
+  // Hide "Đánh giá sự kiện" for Organizer role
   const menuItems = useMemo(() => {
     const allMenuItems = [
       // 1. Trang chủ: Hiện cho tất cả mọi người (nằm trên cùng)
@@ -37,16 +38,7 @@ const Sidebar: React.FC = () => {
       // Các mục chung
       { label: "Cài đặt tài khoản", icon: <Settings size={24} />, path: "/dashboard/settings" },
       { label: "Vé của tôi", icon: <Ticket size={24} />, path: "/dashboard/tickets" },
-      
-      // 3. Đánh giá sự kiện: Chỉ User thường thấy (Organizer bị ẩn)
-      { 
-        label: "Đánh giá sự kiện", 
-        icon: <Star size={24} />, 
-        path: "/dashboard/review",
-        hideForOrganizer: true 
-      },
-      
-      // 4. Sự kiện của tôi: Chỉ cho Organizer
+      { label: "Đánh giá sự kiện", icon: <Star size={24} />, path: "/dashboard/review", hideForOrganizer: true },
       { label: "Sự kiện của tôi", icon: <Calendar size={24} />, path: "/dashboard/events", hideForUser: true },
       
       // 5. Phản hồi: Chỉ cho Organizer
@@ -59,19 +51,30 @@ const Sidebar: React.FC = () => {
     ];
 
     return allMenuItems.filter(item => {
-      // Logic 1: Ẩn menu đối với Organizer (ví dụ: Đánh giá sự kiện)
-      if ((item as any).hideForOrganizer) {
-        if (isOrganizer) return false;
-        return true;
+      // ✅ FIXED: Ẩn "Đánh giá sự kiện" cho Organizer
+      if (item.hideForOrganizer && isOrganizer) {
+        console.log('🚫 [Sidebar] Hiding "Đánh giá sự kiện" for Organizer role');
+        return false;
       }
-
-      // Logic 2: Ẩn các mục quản lý đối với User thường (ví dụ: Tổng quan, Phản hồi)
+      
+      // QUAN TRỌNG: Ẩn "Sự kiện của tôi" CHỈ cho User role
+      // Organizer PHẢI thấy "Sự kiện của tôi"
       if (item.hideForUser) {
         if (isUser) return false;
         return true;
       }
       
-      // Mặc định: Hiển thị (bao gồm Trang chủ)
+      // Hiển thị "Trang chủ" cho cả User và Organizer
+      if (item.showForUser) {
+        if (isUser || isOrganizer) {
+          console.log('✅ [Sidebar] Showing "Trang chủ" for User/Organizer role');
+          return true;
+        }
+        console.log('🚫 [Sidebar] Hiding "Trang chủ" for Admin');
+        return false;
+      }
+      
+      // Các menu items khác hiển thị cho tất cả
       return true;
     });
   }, [isUser, isOrganizer, user]);
