@@ -3,7 +3,7 @@ import { DollarSign, Calendar, Ticket, TrendingUp, CheckCircle, XCircle, Refresh
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
 import { adminRevenueApi, PendingSettlement, RevenueOverview } from '../../../services/adminRevenueService';
 import { adminWalletApi, AdminWalletInfo } from '../../../services/adminWalletService';
-import { getAllNotifications, Notification } from '../../../services/notificationService';
+import { getAllNotifications, deleteNotification, Notification } from '../../../services/notificationService';
 import './RevenueManagement.scss';
 
 const RevenueManagement: React.FC = () => {
@@ -44,10 +44,27 @@ const RevenueManagement: React.FC = () => {
       setOverview(revenue);
       setPendingSettlements(pending);
       
-      // Filter notifications về withdrawal requests
-      const withdrawalNotifs = notifications.data.filter((notif: Notification) => 
-        notif.title.includes('Yêu cầu rút tiền') || notif.title.includes('withdrawal')
-      );
+      // ✅ FIXED: Filter notifications về withdrawal requests và chỉ hiển thị cho các event chưa được settle
+      // Lấy danh sách eventId đã được settle (không có trong pendingSettlements)
+      const pendingEventIds = new Set(pending.map((s: PendingSettlement) => s.eventId._id));
+      
+      const withdrawalNotifs = notifications.data.filter((notif: Notification) => {
+        // Chỉ lấy thông báo về withdrawal requests
+        if (!notif.title.includes('Yêu cầu rút tiền') && !notif.title.includes('withdrawal')) {
+          return false;
+        }
+        
+        // Extract eventId từ content
+        const eventIdMatch = notif.content.match(/Mã: ([a-f0-9]{24})/i);
+        if (!eventIdMatch) {
+          return true; // Nếu không tìm thấy eventId, vẫn hiển thị (fallback)
+        }
+        
+        const eventId = eventIdMatch[1];
+        // ✅ FIXED: Chỉ hiển thị thông báo cho các event còn trong pendingSettlements
+        return pendingEventIds.has(eventId);
+      });
+      
       setWithdrawalRequests(withdrawalNotifs);
     } catch (error: any) {
       console.error('Error fetching data:', error);
@@ -69,6 +86,31 @@ const RevenueManagement: React.FC = () => {
     try {
       setSettlingEventId(eventId);
       await adminRevenueApi.settleEventRevenue(eventId);
+      
+      // ✅ FIXED: Xóa thông báo yêu cầu rút tiền tương ứng với eventId này
+      try {
+        const notifications = await getAllNotifications({ page: 1, limit: 100, status: 'active' });
+        const withdrawalNotifs = notifications.data.filter((notif: Notification) => {
+          if (!notif.title.includes('Yêu cầu rút tiền') && !notif.title.includes('withdrawal')) {
+            return false;
+          }
+          const eventIdMatch = notif.content.match(/Mã: ([a-f0-9]{24})/i);
+          return eventIdMatch && eventIdMatch[1] === eventId;
+        });
+        
+        // Xóa tất cả thông báo liên quan đến event này
+        await Promise.all(
+          withdrawalNotifs.map((notif: Notification) => 
+            deleteNotification(notif._id, false).catch(err => 
+              console.warn('Failed to delete notification:', err)
+            )
+          )
+        );
+      } catch (notifError) {
+        console.warn('Error deleting notifications:', notifError);
+        // Không throw error để không làm gián đoạn quá trình settle
+      }
+      
       setMessage({ type: 'success', text: 'Phân chia doanh thu thành công!' });
       await fetchData();
     } catch (error: any) {
@@ -87,6 +129,28 @@ const RevenueManagement: React.FC = () => {
     try {
       setAutoSettling(true);
       const result = await adminRevenueApi.autoSettleAll();
+      
+      // ✅ FIXED: Xóa tất cả thông báo yêu cầu rút tiền cho các event đã được settle
+      try {
+        const notifications = await getAllNotifications({ page: 1, limit: 100, status: 'active' });
+        const withdrawalNotifs = notifications.data.filter((notif: Notification) => 
+          notif.title.includes('Yêu cầu rút tiền') || notif.title.includes('withdrawal')
+        );
+        
+        // Lấy danh sách eventId đã được settle (không còn trong pendingSettlements sau khi auto settle)
+        // Vì đã auto settle tất cả, nên tất cả withdrawal requests đều nên được xóa
+        await Promise.all(
+          withdrawalNotifs.map((notif: Notification) => 
+            deleteNotification(notif._id, false).catch(err => 
+              console.warn('Failed to delete notification:', err)
+            )
+          )
+        );
+      } catch (notifError) {
+        console.warn('Error deleting notifications:', notifError);
+        // Không throw error để không làm gián đoạn quá trình auto settle
+      }
+      
       setMessage({ 
         type: 'success', 
         text: `Tự động phân chia hoàn tất! Thành công: ${result.success}, Thất bại: ${result.failed}` 

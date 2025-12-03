@@ -14,6 +14,15 @@ interface TicketInfo {
   quantity: number;
 }
 
+interface SelectedTicket {
+  type: string;
+  price: number;
+  quantity: number;
+  backendIndex: number;
+  availableQuantity: number;
+  maxPerPerson: number;
+}
+
 interface AvailableTicketType {
   name: string;
   price: number;
@@ -52,18 +61,15 @@ const CheckoutPage: React.FC = () => {
 
   // State từ location state hoặc params
   const [eventInfo, setEventInfo] = useState<EventInfo | null>(null);
-  const [ticketInfo, setTicketInfo] = useState<TicketInfo>({
-    type: "", // ✅ FIXED: Để trống ban đầu, attendee phải chọn
-    price: 0,
-    quantity: 1
-  });
+  const [selectedTickets, setSelectedTickets] = useState<SelectedTicket[]>([]); // Danh sách các loại vé đã chọn
+  const [currentTicketType, setCurrentTicketType] = useState<string>(""); // Loại vé đang được chọn để thêm vào danh sách
   const [promoCode, setPromoCode] = useState<string>("");
   const [showPromoInput, setShowPromoInput] = useState(false);
   const [voucherError, setVoucherError] = useState<string>("");
   const [appliedVoucher, setAppliedVoucher] = useState<string>("");
   const [timeLeft, setTimeLeft] = useState({ minutes: 15, seconds: 0 });
   const [isExpired, setIsExpired] = useState(false);
-  const [hasSelectedTicketType, setHasSelectedTicketType] = useState<boolean>(false); // ✅ FIXED: Track xem đã chọn ticket type chưa
+  const [hasSelectedTicketType, setHasSelectedTicketType] = useState<boolean>(false); // Track xem đã chọn ít nhất 1 loại vé chưa
   const [showAlertModal, setShowAlertModal] = useState(false);
   const [alertMessage, setAlertMessage] = useState<string>("");
   const [showPaymentResultModal, setShowPaymentResultModal] = useState(false);
@@ -324,26 +330,18 @@ const CheckoutPage: React.FC = () => {
           incomingPrice: incomingTicketInfo.price
         });
         
-        // ✅ FIXED: Sử dụng giá từ API (đảm bảo đúng với backend) thay vì giá từ location.state
-        setTicketInfo({
-          type: matchedTicketType.name,
-          price: matchedTicketType.price, // Dùng giá từ API, không dùng incomingTicketInfo.price
-          quantity: incomingTicketInfo.quantity || 1,
-        });
+        // ✅ FIXED: Thêm vé vào selectedTickets
+        addTicketToSelectedList(matchedTicketType, incomingTicketInfo.quantity || 1);
       } else {
         console.warn("⚠️ [CheckoutPage] Ticket type not found, using first available");
         // Fallback: dùng ticket type đầu tiên từ API
         if (availableTicketTypes.length > 0) {
           const fallback = availableTicketTypes[0];
-        setTicketInfo({
-          type: fallback.name,
-          price: fallback.price,
-          quantity: incomingTicketInfo.quantity || 1,
-        });
+          addTicketToSelectedList(fallback, incomingTicketInfo.quantity || 1);
+        }
       }
     }
-    }
-  }, [location.state, availableTicketTypes]);
+  }, [availableTicketTypes, location.state]);
 
   // Cập nhật thông tin khách hàng từ user khi component mount
   useEffect(() => {
@@ -356,49 +354,6 @@ const CheckoutPage: React.FC = () => {
     }
   }, [user]);
 
-  // ✅ FIXED: Sử dụng useMemo để tính selectedType, đảm bảo re-render khi availableTicketTypes thay đổi
-  // QUAN TRỌNG: availableTicketTypes phải là array mới mỗi lần setState để React nhận biết được sự thay đổi
-  // Thêm ticketQuantityUpdateKey vào dependency để force re-calculate khi quantity thay đổi
-  // QUAN TRỌNG: Tạo một key từ availableTicketTypes để đảm bảo useMemo trigger khi quantity thay đổi
-  const ticketTypesQuantityKey = useMemo(() => {
-    return availableTicketTypes.map(t => `${t.name}:${t.availableQuantity}`).join('|');
-  }, [availableTicketTypes]);
-  
-  const selectedType = useMemo(() => {
-    if (!ticketInfo.type || availableTicketTypes.length === 0) {
-      return undefined;
-    }
-    const found = availableTicketTypes.find((t) => {
-      // So sánh name (case-insensitive và trim whitespace)
-      const tName = (t.name || '').trim().toLowerCase();
-      const ticketName = (ticketInfo.type || '').trim().toLowerCase();
-      return tName === ticketName;
-    });
-    
-    // ✅ FIXED: Log để debug - chỉ log khi có thay đổi quan trọng
-    if (found) {
-      console.log('🎯 [CheckoutPage] selectedType calculated:', {
-        name: found.name,
-        availableQuantity: found.availableQuantity,
-        price: found.price,
-        ticketInfoType: ticketInfo.type,
-        availableTicketTypesCount: availableTicketTypes.length,
-        // Log để verify quantity đã được cập nhật
-        allTypesQuantities: availableTicketTypes.map(t => ({
-          name: t.name,
-          quantity: t.availableQuantity
-        }))
-      });
-    } else {
-      console.warn('⚠️ [CheckoutPage] selectedType not found:', {
-        ticketInfoType: ticketInfo.type,
-        availableTypes: availableTicketTypes.map(t => t.name)
-      });
-    }
-    
-    return found;
-  }, [ticketInfo.type, ticketTypesQuantityKey, availableTicketTypes, ticketQuantityUpdateKey]);
-
   // ✅ FIXED: Debug useEffect để track changes trong availableTicketTypes
   useEffect(() => {
     console.log('🔄 [CheckoutPage] availableTicketTypes changed:', {
@@ -409,14 +364,12 @@ const CheckoutPage: React.FC = () => {
       }))
     });
     
-    // Log selectedType khi availableTicketTypes thay đổi
-    if (selectedType) {
-      console.log('🎯 [CheckoutPage] Current selectedType after availableTicketTypes change:', {
-        name: selectedType.name,
-        availableQuantity: selectedType.availableQuantity
-      });
-    }
-  }, [availableTicketTypes, selectedType]);
+    console.log('🎯 [CheckoutPage] Current selectedTickets:', selectedTickets.map(t => ({
+      type: t.type,
+      quantity: t.quantity,
+      availableQuantity: t.availableQuantity
+    })));
+  }, [availableTicketTypes, selectedTickets]);
 
   useEffect(() => {
     const fetchWallet = async () => {
@@ -442,26 +395,38 @@ const CheckoutPage: React.FC = () => {
     fetchWallet();
   }, [isAuthenticated]);
 
+  // Tính tổng số vé đã chọn
+  const totalSelectedTickets = selectedTickets.reduce((sum, t) => sum + t.quantity, 0);
+
   useEffect(() => {
-    // ✅ FIXED: Chỉ chạy timer khi đã có eventInfo VÀ đã chọn ticket type
-    if (!eventInfo || !hasSelectedTicketType || !ticketInfo.type) {
-      // Nếu chưa chọn ticket type, reset timer về 15:00 và không chạy countdown
+    // ✅ FIXED: Chỉ chạy timer khi đã có eventInfo VÀ đã chọn ít nhất 1 loại vé
+    if (!eventInfo || selectedTickets.length === 0) {
+      // Nếu chưa chọn vé hoặc xóa hết vé, reset timer về 15:00 và xóa storage
       setTimeLeft({ minutes: 15, seconds: 0 });
       setIsExpired(false);
+      setHasSelectedTicketType(false);
+      
+      // Xóa timer storage khi không còn vé nào
+      const eventId = eventInfo?.id || id || 'default';
+      const storageKey = `checkout_start_time_${eventId}`;
+      localStorage.removeItem(storageKey);
+      
       return;
     }
 
-    // Sử dụng eventInfo.id và ticket type để tạo storageKey riêng
+    // ✅ FIXED: Sử dụng eventId cố định để tạo storageKey (không phụ thuộc vào số lượng vé)
     const eventId = eventInfo.id || id || 'default';
-    const storageKey = `checkout_start_time_${eventId}_${ticketInfo.type}`;
+    const storageKey = `checkout_start_time_${eventId}`;
     
-    // ✅ FIXED: Chỉ tạo startTime mới khi lần đầu chọn ticket type
+    // ✅ FIXED: Chỉ tạo startTime mới khi lần đầu chọn vé (khi chưa có trong localStorage)
     const savedStartTime = localStorage.getItem(storageKey);
     if (!savedStartTime) {
       const startTime = Date.now();
       localStorage.setItem(storageKey, startTime.toString());
       setIsExpired(false);
       setTimeLeft({ minutes: 15, seconds: 0 });
+      setHasSelectedTicketType(true);
+      console.log('⏰ [CheckoutPage] Timer started for first ticket selection');
     }
 
     // Hàm tính thời gian còn lại
@@ -507,7 +472,7 @@ const CheckoutPage: React.FC = () => {
     return () => {
       clearInterval(timer);
     };
-  }, [eventInfo?.id, id, hasSelectedTicketType, ticketInfo.type]); // ✅ FIXED: Thêm hasSelectedTicketType và ticketInfo.type vào dependencies
+  }, [eventInfo?.id, id, selectedTickets.length]); // ✅ FIXED: Chỉ phụ thuộc vào selectedTickets.length để reset khi xóa hết vé
 
   // Xử lý khi hết thời gian
   useEffect(() => {
@@ -522,7 +487,8 @@ const CheckoutPage: React.FC = () => {
     }
   }, [isExpired, timeLeft, navigate]);
 
-  const subtotal = ticketInfo.price * ticketInfo.quantity;
+  // Tính tổng tiền từ tất cả các loại vé đã chọn
+  const subtotal = selectedTickets.reduce((sum, ticket) => sum + (ticket.price * ticket.quantity), 0);
   const total = subtotal;
 
   // Tạo order code
@@ -563,7 +529,6 @@ const CheckoutPage: React.FC = () => {
 
   // Hàm lưu vé vào localStorage
   const saveTicketToLocalStorage = () => {
-    const ticketId = `TK${Date.now()}`;
     const today = new Date();
     const orderDate = `${String(today.getDate()).padStart(2, "0")}/${String(today.getMonth() + 1).padStart(2, "0")}/${today.getFullYear()}`;
     
@@ -602,36 +567,37 @@ const CheckoutPage: React.FC = () => {
       }
     }
 
-    const newTicket = {
-      id: ticketId,
+    // Tạo vé cho mỗi loại vé đã chọn
+    const newTickets = selectedTickets.map((ticket, index) => ({
+      id: `TK${Date.now()}-${index}`,
       eventName: eventInfo?.title || "Sự kiện",
       eventDate: eventDate,
       eventTime: eventTime,
       location: `${eventInfo?.location || ""}, ${eventInfo?.address || ""}`,
-      quantity: ticketInfo.quantity,
-      totalPrice: ticketInfo.price * ticketInfo.quantity,
+      quantity: ticket.quantity,
+      totalPrice: ticket.price * ticket.quantity,
       status: "processing" as const,
       orderDate: orderDate,
-      ticketType: ticketInfo.type,
+      ticketType: ticket.type,
       endDate: endDate,
       hasReviewed: false
-    };
+    }));
 
     // Lấy danh sách vé hiện tại
     const existingTicketsStr = localStorage.getItem("user_tickets");
     const existingTickets = existingTicketsStr ? JSON.parse(existingTicketsStr) : [];
     
     // Thêm vé mới vào đầu danh sách
-    const updatedTickets = [newTicket, ...existingTickets];
+    const updatedTickets = [...newTickets, ...existingTickets];
     
     // Lưu lại
     localStorage.setItem("user_tickets", JSON.stringify(updatedTickets));
   };
 
   const handlePayment = async () => {
-    // ✅ FIXED: Kiểm tra đã chọn ticket type chưa
-    if (!ticketInfo.type || ticketInfo.price === 0) {
-      setAlertMessage("Vui lòng chọn loại vé trước khi thanh toán.");
+    // ✅ FIXED: Kiểm tra đã chọn ít nhất 1 loại vé chưa
+    if (selectedTickets.length === 0) {
+      setAlertMessage("Vui lòng chọn ít nhất một loại vé trước khi thanh toán.");
       setShowAlertModal(true);
       return;
     }
@@ -659,77 +625,60 @@ const CheckoutPage: React.FC = () => {
     }
     
     // Tính tổng tiền dự kiến (frontend)
-    const totalAmount = ticketInfo.price * ticketInfo.quantity;
+    const totalAmount = selectedTickets.reduce((sum, ticket) => sum + (ticket.price * ticket.quantity), 0);
 
-    // ✅ FIXED: selectedType đã được tính bằng useMemo ở trên, không cần tính lại
-    // QUAN TRỌNG: selectedType sẽ tự động cập nhật khi availableTicketTypes thay đổi
-    
-    if (!selectedType) {
-      console.error('❌ [CheckoutPage] Ticket type not found:', {
-        searchedName: ticketInfo.type,
-        availableTypes: availableTicketTypes.map(t => t.name)
-      });
-      throw new Error(`Loại vé "${ticketInfo.type}" không tồn tại. Vui lòng chọn lại.`);
-    }
-
-    const ticketTypeIndex = typeof selectedType.backendIndex === "number" 
-        ? selectedType.backendIndex
-      : 0;
-
-    // ✅ VALIDATION: Đảm bảo ticketTypeIndex hợp lệ
-    if (ticketTypeIndex < 0 || ticketTypeIndex >= availableTicketTypes.length) {
-      console.error('❌ [CheckoutPage] Invalid ticketTypeIndex:', {
-        ticketTypeIndex,
-        availableTypesCount: availableTicketTypes.length,
-        selectedType
-      });
-      throw new Error(`Chỉ số loại vé không hợp lệ. Vui lòng thử lại.`);
-    }
-
-    console.log('🎫 [CheckoutPage] Payment - Selected ticket type:', {
-      name: selectedType.name,
-      price: selectedType.price,
-      backendIndex: ticketTypeIndex,
-      quantity: ticketInfo.quantity,
-      totalAmount: ticketInfo.price * ticketInfo.quantity,
-      // Debug: Hiển thị tất cả ticket types để verify
-      allTicketTypes: availableTicketTypes.map(t => ({
-        name: t.name,
+    console.log('🎫 [CheckoutPage] Payment - Selected tickets:', selectedTickets.map(t => ({
+      name: t.type,
         price: t.price,
-        backendIndex: t.backendIndex
-      }))
-    });
+      quantity: t.quantity,
+      backendIndex: t.backendIndex,
+      subtotal: t.price * t.quantity
+    })));
+    console.log('💳 [CheckoutPage] Total amount:', totalAmount);
 
     setIsPaying(true);
     try {
-      // Lưu selectedType trước khi gọi API để so sánh sau
-      const oldSelectedType = selectedType;
+      console.log('💳 [CheckoutPage] Starting payment process for multiple ticket types...');
       
-      console.log('💳 [CheckoutPage] Starting payment process...');
-      console.log('💳 [CheckoutPage] Payment details:', {
-        eventId: eventInfo?.id || id,
-        quantity: ticketInfo.quantity,
-        ticketTypeIndex,
-        ticketTypeName: ticketInfo.type,
-        totalAmount
-      });
-      
-      const orderResult = await orderService.createOrderWithWallet({
+      // ✅ FIXED: Tạo nhiều orders cho nhiều loại vé (backend hiện tại chỉ hỗ trợ 1 loại vé/order)
+      const orderPromises = selectedTickets.map(async (ticket) => {
+        console.log('💳 [CheckoutPage] Creating order for:', {
+          eventId: eventInfo?.id || "",
+          quantity: ticket.quantity,
+          ticketTypeIndex: ticket.backendIndex,
+          ticketTypeName: ticket.type
+        });
+        
+        return orderService.createOrderWithWallet({
         eventId: eventInfo?.id || "",
-        quantity: ticketInfo.quantity,
-        ticketTypeIndex,
+          quantity: ticket.quantity,
+          ticketTypeIndex: ticket.backendIndex,
         buyerName: customerInfo.fullName,
         buyerEmail: customerInfo.email,
         buyerPhone: customerInfo.phone,
+        });
+      });
+      
+      // Chờ tất cả orders được tạo
+      const orderResults = await Promise.all(orderPromises);
+      
+      // Lấy remainingBalance từ order cuối cùng
+      const lastOrderResult = orderResults[orderResults.length - 1];
+
+      console.log('✅ [CheckoutPage] All orders created successfully:', {
+        ordersCount: orderResults.length,
+        remainingBalance: lastOrderResult.remainingBalance,
+        hasOrder: orderResults.some((r: any) => r.order)
       });
 
-      console.log('✅ [CheckoutPage] Order created successfully:', {
-        remainingBalance: orderResult.remainingBalance,
-        hasOrder: !!(orderResult as any).order
+      console.log('✅ [CheckoutPage] All orders created successfully:', {
+        ordersCount: orderResults.length,
+        remainingBalance: lastOrderResult.remainingBalance,
+        hasOrder: orderResults.some((r: any) => r.order)
       });
 
-      if (typeof orderResult.remainingBalance === "number") {
-        setWalletBalance(orderResult.remainingBalance);
+      if (typeof lastOrderResult.remainingBalance === "number") {
+        setWalletBalance(lastOrderResult.remainingBalance);
       } else {
         setWalletBalance((prev) => Math.max(0, prev - totalAmount));
       }
@@ -754,7 +703,7 @@ const CheckoutPage: React.FC = () => {
           console.log('📊 [CheckoutPage] Backend should have updated ticket quantity in DB');
           
           // Retry logic: thử refresh tối đa 5 lần với delay tăng dần để đảm bảo lấy được data mới nhất
-          let refreshedEventData = null;
+          let refreshedEventData: any = null;
           const maxRetries = 5;
           
           for (let attempt = 0; attempt < maxRetries; attempt++) {
@@ -762,28 +711,27 @@ const CheckoutPage: React.FC = () => {
               refreshedEventData = await eventService.getEventById(eventId);
               console.log(`✅ [CheckoutPage] Successfully fetched event data from backend (attempt ${attempt + 1}/${maxRetries})`);
               
-              // ✅ FIXED: Verify rằng data có ticketTypes với quantity đã được cập nhật
+              // ✅ FIXED: Verify rằng data có ticketTypes với quantity đã được cập nhật cho tất cả các loại vé đã mua
               if (refreshedEventData && (refreshedEventData as any).ticketTypes && Array.isArray((refreshedEventData as any).ticketTypes)) {
-                const purchasedTicketType = (refreshedEventData as any).ticketTypes[ticketTypeIndex];
+                // Kiểm tra tất cả các loại vé đã mua
+                const allVerified = selectedTickets.every(ticket => {
+                  const purchasedTicketType = (refreshedEventData as any).ticketTypes[ticket.backendIndex];
                 if (purchasedTicketType) {
-                  console.log('✅ [CheckoutPage] Verified purchased ticket type from backend:', {
-                    name: purchasedTicketType.name,
-                    quantity: purchasedTicketType.quantity,
-                    expectedQuantity: oldSelectedType.availableQuantity - ticketInfo.quantity,
-                    matches: purchasedTicketType.quantity === (oldSelectedType.availableQuantity - ticketInfo.quantity)
-                  });
-                  
-                  // Nếu quantity đã đúng, break luôn
-                  if (purchasedTicketType.quantity === (oldSelectedType.availableQuantity - ticketInfo.quantity)) {
-                    console.log('✅ [CheckoutPage] Quantity matches expected value, using this data');
+                    const expectedQuantity = ticket.availableQuantity - ticket.quantity;
+                    return purchasedTicketType.quantity === expectedQuantity;
+                  }
+                  return false;
+                });
+                
+                if (allVerified) {
+                  console.log('✅ [CheckoutPage] All ticket quantities match expected values');
                     break;
                   } else if (attempt < maxRetries - 1) {
                     // Nếu chưa đúng, đợi thêm và retry với delay tăng dần
                     const retryDelay = 500 * (attempt + 1); // 500ms, 1000ms, 1500ms, 2000ms
-                    console.log(`⚠️ [CheckoutPage] Quantity not yet updated in DB, retrying in ${retryDelay}ms...`);
+                  console.log(`⚠️ [CheckoutPage] Quantities not yet updated in DB, retrying in ${retryDelay}ms...`);
                     await new Promise(resolve => setTimeout(resolve, retryDelay));
                     continue;
-                  }
                 }
               }
               break;
@@ -858,37 +806,30 @@ const CheckoutPage: React.FC = () => {
               console.log('🔄 [CheckoutPage] Force re-render after backend refresh (BEFORE modal)');
               console.log('📊 [CheckoutPage] New ticket types state:', JSON.stringify(newTicketTypes, null, 2));
               
-              // Verify số lượng vé đã được cập nhật đúng
-              const updatedSelectedType = updatedTicketTypes.find((t) => {
-                const tName = (t.name || '').trim().toLowerCase();
-                const ticketName = (ticketInfo.type || '').trim().toLowerCase();
-                return tName === ticketName;
-              });
+              // ✅ FIXED: Cập nhật availableQuantity trong selectedTickets
+              setSelectedTickets(prevTickets => prevTickets.map(ticket => {
+                const updatedType = updatedTicketTypes.find(t => t.name === ticket.type);
+                if (updatedType) {
+                  return { ...ticket, availableQuantity: updatedType.availableQuantity };
+                }
+                return ticket;
+              }));
               
-              if (updatedSelectedType && oldSelectedType) {
-                console.log('✅ [CheckoutPage] Backend quantity verification:', {
-                  ticketType: updatedSelectedType.name,
-                  oldQuantity: oldSelectedType.availableQuantity,
-                  newQuantity: updatedSelectedType.availableQuantity,
-                  purchasedQuantity: ticketInfo.quantity,
-                  expectedNewQuantity: oldSelectedType.availableQuantity - ticketInfo.quantity,
-                });
-              }
+              console.log('✅ [CheckoutPage] Updated selectedTickets with new available quantities');
             }
           } else {
-            // Fallback: Nếu không fetch được từ backend, dùng optimistic update
+            // Fallback: Nếu không fetch được từ backend, dùng optimistic update cho tất cả các loại vé đã mua
             console.log('⚠️ [CheckoutPage] Backend refresh failed, using optimistic update');
             setAvailableTicketTypes(prevTypes => {
               const updatedTypes = prevTypes.map(t => {
-                const tName = (t.name || '').trim().toLowerCase();
-                const ticketName = (ticketInfo.type || '').trim().toLowerCase();
-                if (tName === ticketName) {
-                  const newQuantity = Math.max(0, t.availableQuantity - ticketInfo.quantity);
+                const purchasedTicket = selectedTickets.find(st => st.type === t.name);
+                if (purchasedTicket) {
+                  const newQuantity = Math.max(0, t.availableQuantity - purchasedTicket.quantity);
                   console.log('🔄 [CheckoutPage] Optimistic update (fallback):', {
                     ticketType: t.name,
                     oldQuantity: t.availableQuantity,
                     newQuantity: newQuantity,
-                    purchasedQuantity: ticketInfo.quantity
+                    purchasedQuantity: purchasedTicket.quantity
                   });
                   return {
                     name: t.name,
@@ -910,25 +851,34 @@ const CheckoutPage: React.FC = () => {
                 name: t.name,
                 quantity: t.availableQuantity
               })));
-              return updatedTypes; // Trả về array mới (không cần spread vì đã map)
+              return updatedTypes;
             });
+            
+            // Cập nhật selectedTickets với availableQuantity mới
+            setSelectedTickets(prevTickets => prevTickets.map(ticket => {
+              const updatedType = availableTicketTypes.find(t => t.name === ticket.type);
+              if (updatedType) {
+                return { ...ticket, availableQuantity: Math.max(0, updatedType.availableQuantity - ticket.quantity) };
+              }
+              return ticket;
+            }));
+            
             setTicketQuantityUpdateKey(prev => prev + 1);
             console.log('🔄 [CheckoutPage] Force re-render after optimistic update (fallback)');
           }
         } catch (refreshError: any) {
           console.error('❌ [CheckoutPage] Error refreshing event data from backend:', refreshError);
-          // Fallback: Optimistic update
+          // Fallback: Optimistic update cho tất cả các loại vé đã mua
           setAvailableTicketTypes(prevTypes => {
             const updatedTypes = prevTypes.map(t => {
-              const tName = (t.name || '').trim().toLowerCase();
-              const ticketName = (ticketInfo.type || '').trim().toLowerCase();
-              if (tName === ticketName) {
-                const newQuantity = Math.max(0, t.availableQuantity - ticketInfo.quantity);
+              const purchasedTicket = selectedTickets.find(st => st.type === t.name);
+              if (purchasedTicket) {
+                const newQuantity = Math.max(0, t.availableQuantity - purchasedTicket.quantity);
                 console.log('🔄 [CheckoutPage] Optimistic update (error fallback):', {
                   ticketType: t.name,
                   oldQuantity: t.availableQuantity,
                   newQuantity: newQuantity,
-                  purchasedQuantity: ticketInfo.quantity
+                  purchasedQuantity: purchasedTicket.quantity
                 });
                 return {
                   name: t.name,
@@ -946,12 +896,18 @@ const CheckoutPage: React.FC = () => {
                 backendIndex: t.backendIndex
               };
             });
-            console.log('📊 [CheckoutPage] Optimistic update result (error):', updatedTypes.map(t => ({
-              name: t.name,
-              quantity: t.availableQuantity
-            })));
-            return updatedTypes; // Trả về array mới (không cần spread vì đã map)
+            return updatedTypes;
           });
+          
+          // Cập nhật selectedTickets với availableQuantity mới
+          setSelectedTickets(prevTickets => prevTickets.map(ticket => {
+            const updatedType = availableTicketTypes.find(t => t.name === ticket.type);
+            if (updatedType) {
+              return { ...ticket, availableQuantity: Math.max(0, updatedType.availableQuantity - ticket.quantity) };
+            }
+            return ticket;
+          }));
+          
           setTicketQuantityUpdateKey(prev => prev + 1);
           console.log('🔄 [CheckoutPage] Force re-render after optimistic update (error fallback)');
         }
@@ -1073,79 +1029,136 @@ const CheckoutPage: React.FC = () => {
     }
   };
 
-  // Hàm xử lý chọn loại vé
+  // Hàm helper để thêm vé vào danh sách (có thể tái sử dụng)
+  const addTicketToSelectedList = (ticketType: AvailableTicketType, quantity: number = 1) => {
+    // ✅ FIXED: Tính lại totalSelectedTickets từ selectedTickets hiện tại để đảm bảo giá trị mới nhất
+    setSelectedTickets(prevTickets => {
+      // Kiểm tra xem loại vé này đã được thêm vào danh sách chưa
+      const existingTicketIndex = prevTickets.findIndex(t => t.type === ticketType.name);
+      
+      if (existingTicketIndex >= 0) {
+        // Nếu đã có, không làm gì (hoặc có thể cập nhật số lượng nếu cần)
+        return prevTickets;
+      }
+      
+      // Tính tổng số vé hiện tại từ prevTickets
+      const currentTotal = prevTickets.reduce((sum, t) => sum + t.quantity, 0);
+      
+      // Kiểm tra tổng số vé không vượt quá 4
+      const remainingSlots = 4 - currentTotal;
+      
+      if (remainingSlots <= 0) {
+        setAlertMessage("Bạn chỉ có thể mua tối đa 4 vé.");
+        setShowAlertModal(true);
+        return prevTickets;
+      }
+      
+      // Tính số lượng có thể thêm
+      const quantityToAdd = Math.min(quantity, remainingSlots, ticketType.availableQuantity, ticketType.maxPerPerson);
+      
+      if (quantityToAdd <= 0) {
+        setAlertMessage("Không thể thêm vé. Vui lòng kiểm tra số lượng vé còn lại hoặc giới hạn mua.");
+        setShowAlertModal(true);
+        return prevTickets;
+      }
+      
+      const newTicket: SelectedTicket = {
+        type: ticketType.name,
+        price: ticketType.price,
+        quantity: quantityToAdd,
+        backendIndex: ticketType.backendIndex || 0,
+        availableQuantity: ticketType.availableQuantity,
+        maxPerPerson: ticketType.maxPerPerson
+      };
+      
+      // ✅ FIXED: Timer sẽ tự động bắt đầu trong useEffect khi selectedTickets.length > 0
+      // Không cần set timer ở đây nữa
+      
+      return [...prevTickets, newTicket];
+    });
+  };
+
+  // Hàm xử lý chọn loại vé từ dropdown - tự động thêm vào danh sách
   const handleTicketTypeChange = (ticketType: AvailableTicketType) => {
-    console.log('🎟️ [CheckoutPage] User changed ticket type:', {
+    console.log('🎟️ [CheckoutPage] User selected ticket type:', {
       name: ticketType.name,
       price: ticketType.price,
       availableQuantity: ticketType.availableQuantity,
       maxPerPerson: ticketType.maxPerPerson
     });
     
-    // ✅ FIXED: Xóa timer cũ nếu đã có ticket type trước đó
-    if (ticketInfo.type && eventInfo?.id) {
-      const oldStorageKey = `checkout_start_time_${eventInfo.id}_${ticketInfo.type}`;
-      localStorage.removeItem(oldStorageKey);
-      console.log('🔄 [CheckoutPage] Removed old timer for:', ticketInfo.type);
-    }
+    // Sử dụng hàm helper để thêm vé
+    addTicketToSelectedList(ticketType, 1);
     
-    // ✅ FIXED: Đánh dấu đã chọn ticket type và reset timer về 15 phút mới
-    const isFirstSelection = !hasSelectedTicketType;
-    setHasSelectedTicketType(true);
-    
-    // ✅ FIXED: Reset timer về 15 phút mới khi đổi loại vé
-    if (eventInfo?.id) {
-      const newStorageKey = `checkout_start_time_${eventInfo.id}_${ticketType.name}`;
-      const startTime = Date.now();
-      localStorage.setItem(newStorageKey, startTime.toString());
-      setTimeLeft({ minutes: 15, seconds: 0 });
-      setIsExpired(false);
-      console.log('⏰ [CheckoutPage] Reset timer to 15 minutes for new ticket type:', ticketType.name);
-    }
-    
-    setTicketInfo({
-      type: ticketType.name,
-      price: ticketType.price,
-      quantity: 1 // Reset về 1 khi đổi loại vé
+    // Reset dropdown về trống
+    setCurrentTicketType("");
+  };
+
+  // Hàm xóa vé khỏi danh sách
+  const handleRemoveTicket = (ticketType: string) => {
+    setSelectedTickets(prevTickets => {
+      const updatedTickets = prevTickets.filter(t => t.type !== ticketType);
+      
+      // ✅ FIXED: Nếu xóa hết vé, timer sẽ tự động reset trong useEffect
+      // Không cần làm gì thêm ở đây
+      
+      return updatedTickets;
     });
-    
-    // ✅ FIXED: selectedType sẽ tự động cập nhật nhờ useMemo khi ticketInfo.type thay đổi
-    // UI sẽ tự động hiển thị số lượng vé còn lại của loại vé mới
   };
 
-  // Hàm xử lý tăng số lượng
-  const handleIncreaseQuantity = () => {
-    if (selectedType) {
-      const maxQuantity = Math.min(selectedType.availableQuantity, selectedType.maxPerPerson);
-      if (ticketInfo.quantity < maxQuantity) {
-        setTicketInfo({
-          ...ticketInfo,
-          quantity: ticketInfo.quantity + 1
-        });
+  // Hàm cập nhật số lượng vé của một loại đã chọn
+  const handleUpdateTicketQuantity = (ticketType: string, newQuantity: number) => {
+    // ✅ FIXED: Sử dụng functional update để đảm bảo luôn có giá trị mới nhất
+    setSelectedTickets(prevTickets => {
+      const ticket = prevTickets.find(t => t.type === ticketType);
+      if (!ticket) return prevTickets;
+      
+      const ticketTypeData = availableTicketTypes.find(t => t.name === ticketType);
+      if (!ticketTypeData) return prevTickets;
+      
+      // Tính tổng số vé của các loại khác (không tính loại đang chỉnh)
+      const totalOtherTickets = prevTickets.reduce((sum, t) => sum + (t.type === ticketType ? 0 : t.quantity), 0);
+      const remainingSlots = 4 - totalOtherTickets;
+      
+      // Kiểm tra số lượng mới không vượt quá giới hạn
+      const maxAllowed = Math.min(
+        ticketTypeData.availableQuantity, 
+        ticket.maxPerPerson, 
+        remainingSlots
+      );
+      
+      const finalQuantity = Math.max(1, Math.min(newQuantity, maxAllowed));
+      
+      // Nếu số lượng mới vượt quá giới hạn, hiển thị cảnh báo nhưng vẫn cho phép chỉnh đến giới hạn tối đa
+      if (newQuantity > maxAllowed) {
+        setAlertMessage(`Bạn chỉ có thể mua tối đa ${maxAllowed} vé cho loại này. Tổng số vé không được vượt quá 4 vé.`);
+        setShowAlertModal(true);
       }
+      
+      return prevTickets.map(t => 
+        t.type === ticketType 
+          ? { ...t, quantity: finalQuantity, availableQuantity: ticketTypeData.availableQuantity }
+          : t
+      );
+    });
+  };
+
+  // Hàm tăng số lượng vé của một loại đã chọn
+  const handleIncreaseTicketQuantity = (ticketType: string) => {
+    const ticket = selectedTickets.find(t => t.type === ticketType);
+    if (ticket) {
+      handleUpdateTicketQuantity(ticketType, ticket.quantity + 1);
     }
   };
 
-  // Hàm xử lý giảm số lượng
-  const handleDecreaseQuantity = () => {
-    if (ticketInfo.quantity > 1) {
-      setTicketInfo({
-        ...ticketInfo,
-        quantity: ticketInfo.quantity - 1
-      });
-    }
-  };
-
-  // Hàm xử lý thay đổi số lượng trực tiếp
-  const handleQuantityChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = parseInt(e.target.value) || 1;
-    if (selectedType) {
-      const maxQuantity = Math.min(selectedType.availableQuantity, selectedType.maxPerPerson);
-      const finalQuantity = Math.max(1, Math.min(value, maxQuantity));
-      setTicketInfo({
-        ...ticketInfo,
-        quantity: finalQuantity
-      });
+  // Hàm giảm số lượng vé của một loại đã chọn
+  const handleDecreaseTicketQuantity = (ticketType: string) => {
+    const ticket = selectedTickets.find(t => t.type === ticketType);
+    if (ticket && ticket.quantity > 1) {
+      handleUpdateTicketQuantity(ticketType, ticket.quantity - 1);
+    } else if (ticket && ticket.quantity === 1) {
+      // Nếu số lượng = 1, xóa khỏi danh sách
+      handleRemoveTicket(ticketType);
     }
   };
 
@@ -1186,9 +1199,14 @@ const CheckoutPage: React.FC = () => {
     if (!customerInfo.phone.trim()) {
       errors.phone = "Vui lòng nhập số điện thoại";
     } else {
-      const phoneRegex = /^[0-9]{9,11}$/;
-      if (!phoneRegex.test(customerInfo.phone.replace(/\s/g, ""))) {
-        errors.phone = "Số điện thoại không hợp lệ (9-11 chữ số)";
+      // ✅ FIXED: Validate số điện thoại (10-11 chữ số)
+      const phoneNumber = customerInfo.phone.replace(/\s/g, "").replace(/^\+84/, "0");
+      
+      // Kiểm tra độ dài và format
+      if (phoneNumber.length < 10 || phoneNumber.length > 11) {
+        errors.phone = "Số điện thoại phải có 10-11 chữ số";
+      } else if (!/^0[0-9]{9,10}$/.test(phoneNumber)) {
+        errors.phone = "Số điện thoại không hợp lệ. Vui lòng nhập số điện thoại bắt đầu bằng 0";
       }
     }
 
@@ -1404,136 +1422,139 @@ const CheckoutPage: React.FC = () => {
               {/* Ticket Info */}
               <div className="order-section">
                 <h3 className="order-title">Thông tin đặt vé</h3>
-                <div className="ticket-card">
-                  <div className="ticket-header">
-                    <div className="ticket-type">
-                      <div className="type-label">Loại vé</div>
-                      <div className="ticket-type-selector">
-                        <select
-                          className="ticket-type-dropdown"
-                          value={ticketInfo.type}
-                          onChange={(e) => {
-                            if (!e.target.value) {
-                              // ✅ FIXED: Nếu chọn "Chọn loại vé", reset về trống
-                              setTicketInfo({
-                                type: "",
-                                price: 0,
-                                quantity: 1
-                              });
-                              setHasSelectedTicketType(false);
-                              return;
-                            }
-                            
-                            const selected = availableTicketTypes.find(t => {
-                              // So sánh name (case-insensitive và trim)
-                              const tName = (t.name || '').trim().toLowerCase();
-                              const selectedName = (e.target.value || '').trim().toLowerCase();
-                              return tName === selectedName;
-                            });
-                            if (selected) {
-                              console.log('🎟️ [CheckoutPage] User selected ticket type:', {
-                                name: selected.name,
-                                price: selected.price,
-                                backendIndex: selected.backendIndex
-                              });
-                              handleTicketTypeChange(selected);
-                            } else {
-                              console.error('❌ [CheckoutPage] Selected ticket type not found:', e.target.value);
-                            }
-                          }}
-                        >
-                          <option value="">-- Chọn loại vé --</option>
-                          {availableTicketTypes.length > 0 ? (
-                            availableTicketTypes.map((ticketType) => (
-                            <option key={ticketType.name} value={ticketType.name}>
-                              {ticketType.name} - {ticketType.price.toLocaleString("vi-VN")} ₫
-                            </option>
-                            ))
-                          ) : (
-                            <option value="">Đang tải loại vé...</option>
-                          )}
-                        </select>
-                      </div>
-                      <div className="type-info-wrapper">
-                        <div className="type-price-wrapper">
-                          <span className="type-price-label">Giá vé:</span>
-                          <span className="type-price">
-                            {ticketInfo.type && ticketInfo.price > 0 
-                              ? `${ticketInfo.price.toLocaleString("vi-VN")} ₫`
-                              : "Chưa chọn"}
-                          </span>
-                        </div>
-                        {selectedType ? (
-                            <div 
-                              className="type-availability-info" 
-                              key={`availability-${selectedType.name}-${selectedType.availableQuantity}-${ticketQuantityUpdateKey}-${ticketTypesQuantityKey}`}
+                
+                {/* Danh sách các loại vé đã chọn */}
+                {selectedTickets.length > 0 && (
+                  <div className="selected-tickets-list">
+                    {selectedTickets.map((ticket, index) => {
+                      const ticketType = availableTicketTypes.find(t => t.name === ticket.type);
+                      // ✅ FIXED: Tính lại totalOtherTickets để đảm bảo tính toán chính xác
+                      const totalOtherTickets = selectedTickets.reduce((sum, t) => sum + (t.type === ticket.type ? 0 : t.quantity), 0);
+                      const remainingSlots = 4 - totalOtherTickets;
+                      const maxAllowed = ticketType 
+                        ? Math.min(ticketType.availableQuantity, ticketType.maxPerPerson, remainingSlots)
+                        : ticket.quantity;
+                      
+                      return (
+                        <div key={`${ticket.type}-${index}`} className="selected-ticket-item">
+                          <div className="selected-ticket-header">
+                            <div className="selected-ticket-info">
+                              <div className="selected-ticket-name">{ticket.type}</div>
+                              <div className="selected-ticket-price">{ticket.price.toLocaleString("vi-VN")} ₫/vé</div>
+                            </div>
+                            <button 
+                              className="remove-ticket-btn"
+                              onClick={() => handleRemoveTicket(ticket.type)}
+                              title="Xóa loại vé này"
                             >
-                              <div className="availability-item">
-                                <span className="availability-label">Còn lại:</span>
-                                <span 
-                                  className="availability-value" 
-                                  key={`quantity-${selectedType.name}-${selectedType.availableQuantity}-${ticketQuantityUpdateKey}-${Date.now()}`}
-                                  data-quantity={selectedType.availableQuantity}
-                                >
-                                  {selectedType.availableQuantity} vé
-                                </span>
-                              </div>
-                              <div className="availability-item">
-                                <span className="availability-label">Tối đa/người:</span>
-                                <span className="availability-value">{selectedType.maxPerPerson} vé</span>
-                              </div>
+                              ✕
+                            </button>
+                          </div>
+                          <div className="selected-ticket-quantity">
+                            <div className="quantity-header">
+                              <div className="quantity-label">Số lượng</div>
+                              {ticketType && (
+                                <div className="quantity-availability">
+                                  Còn lại: <span className="availability-value">{ticketType.availableQuantity}</span> vé
+                                </div>
+                              )}
                             </div>
-                        ) : (
-                          <div className="type-availability-info">
-                            <div className="availability-item">
-                              <span className="availability-label">Còn lại:</span>
-                              <span className="availability-value">Đang tải...</span>
+                            <div className="quantity-controls">
+                              <button
+                                className="quantity-btn"
+                                onClick={() => handleDecreaseTicketQuantity(ticket.type)}
+                                disabled={ticket.quantity <= 1}
+                              >
+                                <Minus size={14} />
+                              </button>
+                              <input
+                                type="number"
+                                className="quantity-input"
+                                value={ticket.quantity}
+                                onChange={(e) => {
+                                  const value = parseInt(e.target.value) || 1;
+                                  handleUpdateTicketQuantity(ticket.type, value);
+                                }}
+                                min={1}
+                                max={maxAllowed}
+                              />
+                              <button
+                                className="quantity-btn"
+                                onClick={() => handleIncreaseTicketQuantity(ticket.type)}
+                                disabled={ticket.quantity >= maxAllowed}
+                              >
+                                <Plus size={14} />
+                              </button>
                             </div>
+                            {ticketType && (
+                              <div className="quantity-limit">
+                                Tối đa/người: {ticketType.maxPerPerson} vé
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                
+                {/* Dropdown để thêm loại vé mới - chỉ hiển thị khi còn loại vé chưa được chọn */}
+                {(() => {
+                  // Tính số loại vé chưa được chọn
+                  const availableToSelect = availableTicketTypes.filter(
+                    t => !selectedTickets.find(st => st.type === t.name)
+                  );
+                  
+                  // Chỉ hiển thị form khi còn loại vé để chọn
+                  if (availableToSelect.length === 0) {
+                    return null;
+                  }
+                  
+                  return (
+                    <div className="ticket-card">
+                      <div className="ticket-header">
+                        <div className="ticket-type">
+                          <div className="type-label">Thêm loại vé</div>
+                          <div className="ticket-type-selector">
+                            <select
+                              className="ticket-type-dropdown"
+                              value={currentTicketType}
+                              onChange={(e) => {
+                                if (!e.target.value) {
+                                  setCurrentTicketType("");
+                                  return;
+                                }
+                                
+                                const selected = availableTicketTypes.find(t => {
+                                  const tName = (t.name || '').trim().toLowerCase();
+                                  const selectedName = (e.target.value || '').trim().toLowerCase();
+                                  return tName === selectedName;
+                                });
+                                if (selected) {
+                                  handleTicketTypeChange(selected);
+                                }
+                              }}
+                            >
+                              <option value="">-- Chọn loại vé --</option>
+                              {availableToSelect.map((ticketType) => (
+                                <option key={ticketType.name} value={ticketType.name}>
+                                  {ticketType.name} - {ticketType.price.toLocaleString("vi-VN")} ₫
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+                
+                {/* Hiển thị tổng số vé đã chọn */}
+                {selectedTickets.length > 0 && (
+                  <div className="total-tickets-info">
+                    Tổng số vé đã chọn: <strong>{totalSelectedTickets}</strong> {totalSelectedTickets < 4 ? `(có thể thêm tối đa ${4 - totalSelectedTickets} vé nữa)` : '(đã đạt giới hạn tối đa)'}
                           </div>
                         )}
-                      </div>
-                    </div>
-                    <div className="ticket-quantity">
-                      <div className="quantity-label">Số lượng</div>
-                      <div className="quantity-controls">
-                        <button
-                          className="quantity-btn"
-                          onClick={handleDecreaseQuantity}
-                          disabled={ticketInfo.quantity <= 1}
-                        >
-                          <Minus size={16} />
-                        </button>
-                        <input
-                          type="number"
-                          className="quantity-input"
-                          value={ticketInfo.quantity}
-                          onChange={handleQuantityChange}
-                          min={1}
-                          max={selectedType ? Math.min(selectedType.availableQuantity, selectedType.maxPerPerson) : 100}
-                        />
-                        <button
-                          className="quantity-btn"
-                          onClick={handleIncreaseQuantity}
-                          disabled={(() => {
-                            if (!selectedType) return true;
-                            const maxQuantity = Math.min(selectedType.availableQuantity, selectedType.maxPerPerson);
-                            return ticketInfo.quantity >= maxQuantity;
-                          })()}
-                        >
-                          <Plus size={16} />
-                        </button>
-                      </div>
-                      <div className="quantity-price-wrapper">
-                        <span className="quantity-price-label">Tổng tiền:</span>
-                        <span className="quantity-price">
-                          {ticketInfo.type && ticketInfo.price > 0
-                            ? `${(ticketInfo.price * ticketInfo.quantity).toLocaleString("vi-VN")} ₫`
-                            : "0 ₫"}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
               </div>
 
               {/* Order Summary */}
@@ -1562,9 +1583,9 @@ const CheckoutPage: React.FC = () => {
                   <button 
                     className="pay-button" 
                     onClick={handlePayment}
-                    disabled={isExpired || isPaying || !ticketInfo.type || ticketInfo.price === 0}
+                    disabled={isExpired || isPaying || selectedTickets.length === 0}
                   >
-                    {isExpired ? "Thời gian đã hết" : isPaying ? "Đang thanh toán..." : !ticketInfo.type ? "Vui lòng chọn loại vé" : "Thanh toán"}
+                    {isExpired ? "Thời gian đã hết" : isPaying ? "Đang thanh toán..." : selectedTickets.length === 0 ? "Vui lòng chọn loại vé" : `Thanh toán ${total.toLocaleString("vi-VN")} ₫`}
                   </button>
                 </div>
               </div>
@@ -1599,7 +1620,7 @@ const CheckoutPage: React.FC = () => {
         isOpen={showPaymentResultModal}
         onClose={handleClosePaymentModal}
         type={paymentResultType}
-        amount={ticketInfo.price * ticketInfo.quantity}
+        amount={total}
         onNavigateToWallet={handleNavigateToWallet}
         onViewTickets={handleViewMyTickets}
       />

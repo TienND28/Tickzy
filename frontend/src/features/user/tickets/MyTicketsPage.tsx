@@ -308,10 +308,10 @@ const MyTicketsPage: React.FC = () => {
             const ticket = mapBackendOrderToFrontendTicket(order);
             if (ticket) {
               // Mỗi order chỉ tạo 1 ticket, quantity sẽ được hiển thị trong ticket
-              mappedTickets.push({
-                ...ticket,
+                mappedTickets.push({
+                  ...ticket,
                 orderId: order._id?.toString() || order.id, // ✅ FIXED: Lưu orderId để có thể lấy chi tiết sau
-              });
+                });
             } else {
               console.warn('[MyTicketsPage] Skipped order (missing event data):', order._id || order.id);
             }
@@ -484,11 +484,11 @@ const MyTicketsPage: React.FC = () => {
     }
     // Fallback: nếu không có endTime, dùng endDate (chỉ so sánh ngày)
     if (endDate) {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const eventEndDate = new Date(endDate);
-      eventEndDate.setHours(0, 0, 0, 0);
-      return eventEndDate < today;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const eventEndDate = new Date(endDate);
+    eventEndDate.setHours(0, 0, 0, 0);
+    return eventEndDate < today;
     }
     return false;
   };

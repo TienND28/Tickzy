@@ -513,6 +513,217 @@
       color: #333333;
     }
 
+    // ✅ FIXED: Styles cho danh sách vé đã chọn
+    .selected-tickets-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 16px;
+
+      .selected-ticket-item {
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        padding: 12px;
+        transition: all 0.3s ease;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        position: relative;
+        overflow: hidden;
+
+        &::before {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 3px;
+          height: 100%;
+          background: linear-gradient(180deg, #00d084 0%, #00b870 100%);
+          transition: width 0.3s ease;
+        }
+
+        &:hover {
+          border-color: #00d084;
+          box-shadow: 0 2px 8px rgba(0, 208, 132, 0.1);
+          transform: translateY(-1px);
+
+          &::before {
+            width: 4px;
+          }
+        }
+
+        .selected-ticket-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 10px;
+          padding-bottom: 10px;
+          border-bottom: 1px solid #e5e7eb;
+
+          .selected-ticket-info {
+            flex: 1;
+
+            .selected-ticket-name {
+              font-size: 15px;
+              font-weight: 700;
+              color: #1f2937;
+              margin-bottom: 4px;
+              text-transform: capitalize;
+              letter-spacing: 0.2px;
+            }
+
+            .selected-ticket-price {
+              font-size: 13px;
+              color: #00d084;
+              font-weight: 600;
+            }
+          }
+
+          .remove-ticket-btn {
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            border: 1px solid #e5e7eb;
+            background: #ffffff;
+            color: #6b7280;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+
+            &:hover {
+              background: #fee2e2;
+              border-color: #ef4444;
+              color: #ef4444;
+              transform: scale(1.05);
+            }
+
+            &:active {
+              transform: scale(0.95);
+            }
+          }
+        }
+
+        .selected-ticket-quantity {
+          margin-bottom: 0;
+
+          .quantity-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+
+            .quantity-label {
+              font-size: 11px;
+              color: #6b7280;
+              font-weight: 600;
+              text-transform: uppercase;
+              letter-spacing: 0.3px;
+            }
+
+            .quantity-availability {
+              font-size: 11px;
+              color: #6b7280;
+              font-weight: 500;
+
+              .availability-value {
+                color: #00d084;
+                font-weight: 700;
+                font-size: 12px;
+              }
+            }
+          }
+
+          .quantity-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+          }
+
+          .quantity-limit {
+            font-size: 10px;
+            color: #9ca3af;
+            font-weight: 500;
+            margin-top: 4px;
+            padding-left: 2px;
+          }
+        }
+      }
+    }
+
+    // ✅ FIXED: Styles cho phần thêm vé mới
+    .add-ticket-section {
+      margin-top: 10px;
+      padding-top: 0;
+      border-top: none;
+
+      .add-ticket-btn {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 8px 14px;
+        background: linear-gradient(135deg, #00d084 0%, #00b870 100%);
+        color: #ffffff;
+        border: none;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 2px 6px rgba(0, 208, 132, 0.25);
+        margin-top: 10px;
+
+        &:hover:not(:disabled) {
+          transform: translateY(-1px);
+          box-shadow: 0 4px 10px rgba(0, 208, 132, 0.35);
+          background: linear-gradient(135deg, #00b870 0%, #00d084 100%);
+        }
+
+        &:active:not(:disabled) {
+          transform: translateY(0);
+          box-shadow: 0 1px 4px rgba(0, 208, 132, 0.25);
+        }
+
+        &:disabled {
+          opacity: 0.5;
+          cursor: not-allowed;
+          background: #9ca3af;
+          box-shadow: none;
+        }
+
+        svg {
+          width: 14px;
+          height: 14px;
+        }
+      }
+    }
+
+    // ✅ FIXED: Styles cho thông tin tổng số vé
+    .total-tickets-info {
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+      border: 1px solid #fbbf24;
+      border-radius: 8px;
+      text-align: center;
+      font-size: 13px;
+      color: #92400e;
+      font-weight: 600;
+      box-shadow: 0 1px 4px rgba(251, 191, 36, 0.15);
+
+      strong {
+        font-size: 15px;
+        color: #d97706;
+        font-weight: 700;
+      }
+    }
+
     .ticket-card {
       background-color: #ffffff;
       color: #333333;
