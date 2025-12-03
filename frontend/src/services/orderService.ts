@@ -1,5 +1,13 @@
 import axiosClient from "../api/axiosClient";
 
+// Interface cho API response
+interface ApiResponse<T> {
+  success: boolean;
+  data?: T;
+  message?: string;
+  error?: string;
+}
+
 export interface CreateOrderPayload {
   eventId: string;
   quantity: number;
@@ -36,7 +44,7 @@ export async function createOrderWithWallet(
   payload: CreateOrderPayload
 ): Promise<CreateOrderResult> {
   try {
-    const response = await axiosClient.post("/api/order", payload);
+    const response = await axiosClient.post<ApiResponse<CreateOrderResult>>("/api/order", payload);
     const body = response.data;
 
     if (!body?.success || !body?.data) {
@@ -91,7 +99,7 @@ export interface BackendTicket {
 
 export async function getMyTickets(): Promise<BackendTicket[]> {
   try {
-    const response = await axiosClient.get("/api/order/my-tickets");
+    const response = await axiosClient.get<ApiResponse<BackendTicket[]>>("/api/order/my-tickets");
     const body = response.data;
 
     if (!body?.success || !Array.isArray(body?.data)) {
@@ -110,7 +118,7 @@ export async function getMyTickets(): Promise<BackendTicket[]> {
  */
 export async function getTicketDetail(ticketId: string): Promise<BackendTicket> {
   try {
-    const response = await axiosClient.get(`/api/order/ticket/${ticketId}`);
+    const response = await axiosClient.get<ApiResponse<BackendTicket>>(`/api/order/ticket/${ticketId}`);
     const body = response.data;
 
     if (!body?.success || !body?.data) {
@@ -132,7 +140,7 @@ export async function getOrdersByEventStatus(
   filterType: 'upcoming' | 'past' | 'can-review'
 ): Promise<BackendTicket[]> {
   try {
-    const response = await axiosClient.get(`/api/order/filter/${filterType}`);
+    const response = await axiosClient.get<ApiResponse<BackendTicket[]>>(`/api/order/filter/${filterType}`);
     const body = response.data;
 
     if (!body?.success || !Array.isArray(body?.data)) {
@@ -151,7 +159,7 @@ export async function getOrdersByEventStatus(
  */
 export async function getMyOrders(): Promise<any[]> {
   try {
-    const response = await axiosClient.get("/api/order");
+    const response = await axiosClient.get<ApiResponse<any[]>>("/api/order");
     const body = response.data;
 
     if (!body?.success || !Array.isArray(body?.data)) {

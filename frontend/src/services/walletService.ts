@@ -1,5 +1,13 @@
 import axiosClient from "../api/axiosClient";
 
+// Interface cho API response
+interface ApiResponse<T> {
+  success: boolean;
+  data?: T;
+  message?: string;
+  error?: string;
+}
+
 export interface WalletInfo {
   walletId: string;
   userId: string;
@@ -73,7 +81,7 @@ export async function getWalletInfo(): Promise<WalletInfo> {
 
 export async function createDepositIntent(payload: DepositIntentPayload): Promise<DepositIntentData> {
   try {
-    const response = await axiosClient.post("/api/user/wallet/create-deposit", payload);
+    const response = await axiosClient.post<ApiResponse<DepositIntentData>>("/api/user/wallet/create-deposit", payload);
     const body = response.data;
     if (!body?.success || !body?.data) {
       throw new Error(body?.message || "Không nhận được dữ liệu tạo giao dịch");
@@ -86,7 +94,7 @@ export async function createDepositIntent(payload: DepositIntentPayload): Promis
 
 export async function checkDepositStatus(orderCode: string): Promise<DepositStatusResult> {
   try {
-    const response = await axiosClient.get(`/api/user/wallet/check-deposit/${orderCode}`);
+    const response = await axiosClient.get<ApiResponse<DepositStatusResult>>(`/api/user/wallet/check-deposit/${orderCode}`);
     const body = response.data;
     if (!body?.success || !body?.data) {
       throw new Error(body?.message || "Không nhận được dữ liệu trạng thái giao dịch");

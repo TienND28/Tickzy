@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import AdminPageHeader from '../../../components/layout/admin/adminPageHeader/AdminPageHeader';
 import adminService, { AdminEvent, approveEvent, rejectEvent } from '../../../services/adminService';
-import { deleteAdminEvent } from '../../../services/eventService';
+import { deleteAdminEvent, getEventById } from '../../../services/eventService';
 import { getAllEventTypes } from '../../../services/adminService';
 import './EventManagement.scss';
 
@@ -15,19 +15,13 @@ interface Event {
   ticketsSold: number;
   startDate: string;
   endDate: string;
+  startTime?: string; // ISO string với đầy đủ ngày và giờ
+  endTime?: string; // ISO string với đầy đủ ngày và giờ
   location: string;
-  category: string;
+  category: string; // Event type name
+  eventTypeId?: string; // Event type ID for reference
   status: 'active' | 'inactive' | 'cancelled';
   organizer: string;
-}
-
-interface EventCategory {
-  id: string;
-  name: string;
-  description: string;
-  icon: string;
-  color: string;
-  isActive: boolean;
 }
 
 const EventManagement: React.FC = () => {
@@ -35,12 +29,6 @@ const EventManagement: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [eventTypes, setEventTypes] = useState<any[]>([]);
-
-  const [categories, setCategories] = useState<EventCategory[]>([
-    { id: 'conference', name: 'Hội nghị', description: 'Các sự kiện hội nghị và hội thảo', icon: '🎤', color: '#3B82F6', isActive: true },
-    { id: 'workshop', name: 'Workshop', description: 'Các buổi workshop và đào tạo', icon: '🛠️', color: '#10B981', isActive: true },
-    { id: 'meetup', name: 'Gặp gỡ', description: 'Các sự kiện gặp gỡ và networking', icon: '🤝', color: '#F59E0B', isActive: true }
-  ]);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
@@ -88,9 +76,71 @@ const EventManagement: React.FC = () => {
     return () => observer.disconnect();
   }, []);
 
+  // Hàm để enrich events với thông tin đầy đủ về venue và organizer
+  const enrichEventsWithDetails = async (events: Event[]): Promise<Event[]> => {
+    // Chỉ enrich các events cần thiết (venue là ObjectId hoặc organizer là Unknown)
+    const eventsToEnrich = events.filter(event => 
+      !event.location || 
+      event.location.match(/^[0-9a-fA-F]{24}$/) || // ObjectId format
+      event.organizer === 'Unknown'
+    );
+
+    if (eventsToEnrich.length === 0) {
+      return events; // Không cần enrich
+    }
+
+    // Gọi API song song cho tất cả events cần enrich
+    const enrichedPromises = eventsToEnrich.map(async (event) => {
+      try {
+        const fullEventData = await getEventById(event.id) as any;
+        
+        // Format location từ dữ liệu đầy đủ
+        let location = '';
+        if (fullEventData.customVenue) {
+          const cv = fullEventData.customVenue;
+          location = [cv.street, cv.ward, cv.district, cv.province].filter(Boolean).join(', ');
+        } else if (fullEventData.venue) {
+          if (typeof fullEventData.venue === 'object' && fullEventData.venue.name) {
+            // Venue đã được populate đầy đủ
+            const venueParts = [
+              fullEventData.venue.name,
+              fullEventData.venue.street,
+              typeof fullEventData.venue.ward === 'object' ? fullEventData.venue.ward.name : fullEventData.venue.ward,
+              typeof fullEventData.venue.district === 'object' ? fullEventData.venue.district.name : fullEventData.venue.district,
+              typeof fullEventData.venue.province === 'object' ? fullEventData.venue.province.name : fullEventData.venue.province,
+            ].filter(Boolean);
+            location = venueParts.join(', ');
+          } else if (typeof fullEventData.venue === 'string') {
+            location = fullEventData.venue;
+          }
+        }
+        
+        // Format organizer name từ dữ liệu đầy đủ
+        const organizerName = fullEventData.organizerId?.name || 
+                             fullEventData.nameOrganization || 
+                             'Unknown';
+        
+        return {
+          ...event,
+          location: location || event.location,
+          organizer: organizerName,
+        };
+      } catch (error: any) {
+        console.error(`Error enriching event ${event.id}:`, error);
+        return event; // Trả về event gốc nếu lỗi
+      }
+    });
+
+    const enrichedEvents = await Promise.all(enrichedPromises);
+    
+    // Cập nhật events với dữ liệu đã enrich
+    const enrichedMap = new Map(enrichedEvents.map(e => [e.id, e]));
+    return events.map(event => enrichedMap.get(event.id) || event);
+  };
+
   // Load events from API
   useEffect(() => {
-    const loadEvents = async () => {
+  const loadEvents = async () => {
       try {
         setLoading(true);
         
@@ -211,15 +261,17 @@ const EventManagement: React.FC = () => {
             location = event.venue;
           }
           
-          // Get event type name (could be ObjectId or populated object)
-          const category = event.eventType?.name || 
-                          (typeof event.eventType === 'string' ? event.eventType : 'conference') ||
-                          'conference';
+          // Get event type info using helper function
+          const { eventTypeId, category } = getEventTypeInfo(event);
           
           // Status comes directly from EventApproval (item.status, not item.approval.status)
           const approvalStatus = item.status || 'pending';
           const status = approvalStatus === 'approved' ? 'active' : 
                         approvalStatus === 'rejected' ? 'cancelled' : 'inactive';
+          
+          // Lưu thời gian đầy đủ (có cả giờ) và chỉ ngày
+          const startTimeFull = event.startTime ? new Date(event.startTime).toISOString() : null;
+          const endTimeFull = event.endTime ? new Date(event.endTime).toISOString() : null;
           
           return {
             id: event._id || event.id || item.eventId,
@@ -229,16 +281,21 @@ const EventManagement: React.FC = () => {
             price: price,
             ticketsAvailable: ticketsAvailable,
             ticketsSold: event.ticketsSold || 0,
-            startDate: event.startTime ? new Date(event.startTime).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-            endDate: event.endTime ? new Date(event.endTime).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+            startDate: startTimeFull ? startTimeFull.split('T')[0] : new Date().toISOString().split('T')[0],
+            endDate: endTimeFull ? endTimeFull.split('T')[0] : new Date().toISOString().split('T')[0],
+            startTime: startTimeFull || undefined,
+            endTime: endTimeFull || undefined,
             location: location,
             category: category,
+            eventTypeId: eventTypeId,
             status: status,
             organizer: event.organizer?.name || event.organizerName || 'Unknown',
           };
         });
         
-        setEvents(mappedEvents);
+        // Enrich events với thông tin đầy đủ về venue và organizer
+        const enrichedEvents = await enrichEventsWithDetails(mappedEvents);
+        setEvents(enrichedEvents);
       } catch (error: any) {
         console.error('❌ Error loading events from API:', error);
         console.error('❌ Error details:', {
@@ -329,41 +386,90 @@ const EventManagement: React.FC = () => {
     loadEventTypes();
   }, []);
 
-  // Update categories when language changes
-  useEffect(() => {
-    setCategories([
-      { id: 'conference', name: 'Hội nghị', description: 'Các sự kiện hội nghị và hội thảo', icon: '🎤', color: '#3B82F6', isActive: true },
-      { id: 'workshop', name: 'Workshop', description: 'Các buổi workshop và đào tạo', icon: '🛠️', color: '#10B981', isActive: true },
-      { id: 'meetup', name: 'Gặp gỡ', description: 'Các sự kiện gặp gỡ và networking', icon: '🤝', color: '#F59E0B', isActive: true }
-    ]);
-  }, []);
+  // Helper function to get event type info from event data
+  const getEventTypeInfo = (event: any): { eventTypeId?: string; category: string } => {
+    let eventTypeId: string | undefined;
+    let category: string = 'Chưa phân loại';
+    
+    if (event.eventType) {
+      if (typeof event.eventType === 'object' && event.eventType._id) {
+        // Populated eventType object
+        eventTypeId = event.eventType._id.toString();
+        category = event.eventType.name || category;
+      } else if (typeof event.eventType === 'string') {
+        // ObjectId string - need to find in eventTypes list
+        eventTypeId = event.eventType;
+        const foundEventType = eventTypes.find(et => 
+          et.id === eventTypeId || et._id === eventTypeId
+        );
+        if (foundEventType) {
+          category = foundEventType.name;
+        }
+      } else if (event.eventType._id) {
+        // Another format
+        eventTypeId = event.eventType._id.toString();
+        category = event.eventType.name || category;
+      }
+    }
+    
+    return { eventTypeId, category };
+  };
 
   const getEventStatus = (event: Event) => {
     // Nếu status là cancelled (từ chối), trả về ended
     if (event.status === 'cancelled') return 'ended';
     
-    // Tính toán trạng thái dựa trên ngày (bỏ qua status từ database)
+    // Nếu status là inactive (chờ duyệt), trả về pending
+    if (event.status === 'inactive') return 'pending';
+    
+    // Tính toán trạng thái dựa trên ngày và giờ chính xác
     // Logic:
-    // - Ngày kết thúc đã qua → "Đã kết thúc"
-    // - Đang trong khoảng thời gian sự kiện (từ ngày bắt đầu đến ngày kết thúc) → "Đang diễn ra"
-    // - Chưa tới ngày bắt đầu → "Sắp diễn ra"
-    const startDate = new Date(event.startDate);
-    const endDate = new Date(event.endDate);
+    // - Thời gian kết thúc đã qua → "Đã kết thúc"
+    // - Đang trong khoảng thời gian sự kiện (từ thời gian bắt đầu đến thời gian kết thúc) → "Đang diễn ra"
+    // - Chưa tới thời gian bắt đầu → "Sắp diễn ra"
+    
     const now = new Date();
     
-    // Chuyển về đầu ngày (00:00:00) để so sánh chính xác
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const start = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
-    const end = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
+    // Ưu tiên sử dụng startTime và endTime (có đầy đủ ngày và giờ) nếu có
+    // Nếu không có thì fallback về startDate và endDate (chỉ có ngày)
+    let startDateTime: Date;
+    let endDateTime: Date;
     
-    // Ngày kết thúc đã qua → "Đã kết thúc"
-    if (end < today) return 'ended';
+    if (event.startTime) {
+      startDateTime = new Date(event.startTime);
+    } else if (event.startDate) {
+      // Nếu chỉ có ngày, mặc định là 00:00:00 của ngày đó (UTC)
+      const dateStr = String(event.startDate);
+      startDateTime = new Date(dateStr + 'T00:00:00Z');
+    } else {
+      return 'upcoming'; // Không có thông tin thời gian
+    }
     
-    // Hôm nay nằm trong khoảng từ ngày bắt đầu đến ngày kết thúc (bao gồm cả hai ngày) → "Đang diễn ra"
-    if (start <= today && end >= today) return 'active';
+    if (event.endTime) {
+      endDateTime = new Date(event.endTime);
+    } else if (event.endDate) {
+      // Nếu chỉ có ngày, mặc định là 23:59:59 của ngày đó (UTC)
+      const dateStr = String(event.endDate);
+      endDateTime = new Date(dateStr + 'T23:59:59Z');
+    } else {
+      return 'upcoming'; // Không có thông tin thời gian
+    }
     
-    // Ngày bắt đầu chưa tới → "Sắp diễn ra"
-    if (start > today) return 'upcoming';
+    // Kiểm tra tính hợp lệ của date
+    if (isNaN(startDateTime.getTime()) || isNaN(endDateTime.getTime())) {
+      console.warn('Invalid date for event:', event.id, { startTime: event.startTime, endTime: event.endTime, startDate: event.startDate, endDate: event.endDate });
+      return 'upcoming';
+    }
+    
+    // So sánh với thời gian hiện tại (có cả ngày và giờ)
+    // Thời gian kết thúc đã qua → "Đã kết thúc"
+    if (endDateTime < now) return 'ended';
+    
+    // Đang trong khoảng thời gian sự kiện (từ thời gian bắt đầu đến thời gian kết thúc) → "Đang diễn ra"
+    if (startDateTime <= now && endDateTime >= now) return 'active';
+    
+    // Thời gian bắt đầu chưa tới → "Sắp diễn ra"
+    if (startDateTime > now) return 'upcoming';
     
     // Mặc định là "Sắp diễn ra"
     return 'upcoming';
@@ -372,6 +478,9 @@ const EventManagement: React.FC = () => {
   const getEventStatusText = (event: Event) => {
     // If status is explicitly set to cancelled, return translated text
     if (event.status === 'cancelled') return 'Đã hủy';
+    
+    // If status is inactive (pending approval), return "Chờ duyệt"
+    if (event.status === 'inactive') return 'Chờ duyệt';
     
     // Calculate based on dates only
     const status = getEventStatus(event);
@@ -396,7 +505,11 @@ const EventManagement: React.FC = () => {
   const filteredEvents = events.filter(event => {
     const matchesSearch = event.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          event.description.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    // Filter by category: categoryFilter is the eventType name (from dropdown)
+    // event.category is also the name of the eventType (from line 217-219)
     const matchesCategory = categoryFilter === 'all' || event.category === categoryFilter;
+    
     const matchesStatus = statusFilter === 'all' || event.status === statusFilter;
     
     // Nếu đang ở mục "Đã duyệt" (active), lọc thêm theo timeline status
@@ -404,6 +517,41 @@ const EventManagement: React.FC = () => {
     if (statusFilter === 'active' && timelineStatusFilter !== 'all') {
       const eventTimelineStatus = getEventStatus(event);
       matchesTimeline = eventTimelineStatus === timelineStatusFilter;
+      
+      // Debug log để kiểm tra
+      if (timelineStatusFilter === 'ended') {
+        const now = new Date();
+        const endTime = event.endTime ? new Date(event.endTime) : null;
+        const endDate = event.endDate ? new Date(event.endDate + 'T23:59:59Z') : null;
+        
+        if (eventTimelineStatus === 'ended') {
+          console.log('✅ Event ended found:', {
+            id: event.id,
+            title: event.title,
+            endTime: event.endTime,
+            endDate: event.endDate,
+            endTimeParsed: endTime,
+            endDateParsed: endDate,
+            now: now,
+            status: event.status,
+            eventTimelineStatus
+          });
+        } else {
+          console.log('❌ Event NOT ended (but should be?):', {
+            id: event.id,
+            title: event.title,
+            endTime: event.endTime,
+            endDate: event.endDate,
+            endTimeParsed: endTime,
+            endDateParsed: endDate,
+            now: now,
+            isEndTimePast: endTime ? endTime < now : false,
+            isEndDatePast: endDate ? endDate < now : false,
+            status: event.status,
+            eventTimelineStatus
+          });
+        }
+      }
     }
     
     return matchesSearch && matchesCategory && matchesStatus && matchesTimeline;
@@ -411,9 +559,50 @@ const EventManagement: React.FC = () => {
 
 
 
-  const openDetail = (event: Event) => {
-    setSelectedEvent(event);
-    setShowDetailModal(true);
+  const openDetail = async (event: Event) => {
+    try {
+      // Gọi API để lấy thông tin đầy đủ với venue và organizer đã được populate
+      const fullEventData = await getEventById(event.id) as any;
+      
+      // Format location từ dữ liệu đầy đủ
+      let location = '';
+      if (fullEventData.customVenue) {
+        const cv = fullEventData.customVenue;
+        location = [cv.street, cv.ward, cv.district, cv.province].filter(Boolean).join(', ');
+      } else if (fullEventData.venue) {
+        if (typeof fullEventData.venue === 'object' && fullEventData.venue.name) {
+          // Venue đã được populate đầy đủ
+          const venueParts = [
+            fullEventData.venue.name,
+            fullEventData.venue.street,
+            typeof fullEventData.venue.ward === 'object' ? fullEventData.venue.ward.name : fullEventData.venue.ward,
+            typeof fullEventData.venue.district === 'object' ? fullEventData.venue.district.name : fullEventData.venue.district,
+            typeof fullEventData.venue.province === 'object' ? fullEventData.venue.province.name : fullEventData.venue.province,
+          ].filter(Boolean);
+          location = venueParts.join(', ');
+        } else if (typeof fullEventData.venue === 'string') {
+          location = fullEventData.venue;
+        }
+      }
+      
+      // Format organizer name từ dữ liệu đầy đủ
+      const organizerName = fullEventData.organizerId?.name || 
+                           fullEventData.nameOrganization || 
+                           'Unknown';
+      
+      // Cập nhật selectedEvent với thông tin đầy đủ
+      setSelectedEvent({
+        ...event,
+        location: location || event.location,
+        organizer: organizerName,
+      });
+      setShowDetailModal(true);
+    } catch (error: any) {
+      console.error('Error loading event details:', error);
+      // Nếu lỗi, vẫn hiển thị với dữ liệu hiện có
+      setSelectedEvent(event);
+      setShowDetailModal(true);
+    }
   };
 
 
@@ -496,13 +685,16 @@ const EventManagement: React.FC = () => {
           location = event.venue;
         }
         
-        const category = event.eventType?.name || 
-                        (typeof event.eventType === 'string' ? event.eventType : 'conference') ||
-                        'conference';
+        // Get event type info using helper function
+        const { eventTypeId, category } = getEventTypeInfo(event);
         
         const approvalStatus = item.status || 'pending';
         const status = approvalStatus === 'approved' ? 'active' : 
                       approvalStatus === 'rejected' ? 'cancelled' : 'inactive';
+        
+        // Lưu thời gian đầy đủ (có cả giờ) và chỉ ngày
+        const startTimeFull = event.startTime ? new Date(event.startTime).toISOString() : null;
+        const endTimeFull = event.endTime ? new Date(event.endTime).toISOString() : null;
         
         return {
           id: event._id || event.id || item.eventId,
@@ -512,16 +704,21 @@ const EventManagement: React.FC = () => {
           price: price,
           ticketsAvailable: ticketsAvailable,
           ticketsSold: event.ticketsSold || 0,
-          startDate: event.startTime ? new Date(event.startTime).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-          endDate: event.endTime ? new Date(event.endTime).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+          startDate: startTimeFull ? startTimeFull.split('T')[0] : new Date().toISOString().split('T')[0],
+          endDate: endTimeFull ? endTimeFull.split('T')[0] : new Date().toISOString().split('T')[0],
+          startTime: startTimeFull || undefined,
+          endTime: endTimeFull || undefined,
           location: location,
           category: category,
+          eventTypeId: eventTypeId,
           status: status,
           organizer: event.organizer?.name || event.organizerName || 'Unknown',
         };
       });
       
-      setEvents(mappedEvents);
+      // Enrich events với thông tin đầy đủ về venue và organizer
+      const enrichedEvents = await enrichEventsWithDetails(mappedEvents);
+      setEvents(enrichedEvents);
       showNotificationModal('Xóa sự kiện thành công!', 'success');
         } catch (error: any) {
           console.error('❌ [EventManagement] Error deleting event:', error);
@@ -543,12 +740,13 @@ const EventManagement: React.FC = () => {
   };
 
 
-  const getCategoryBadge = (categoryId: string) => {
-    const category = categories.find(cat => cat.id === categoryId);
+  const getCategoryBadge = (categoryName: string) => {
+    // Find eventType by name (since event.category is the name)
+    const eventType = eventTypes.find(et => et.name === categoryName);
     return {
-      icon: category?.icon || '🎪',
-      text: category?.name || 'Khác',
-      color: category?.color || '#6B7280'
+      icon: '🎪', // Default icon, can be enhanced later if eventType has icon field
+      text: eventType?.name || categoryName || 'Khác',
+      color: '#6B7280' // Default color, can be enhanced later if eventType has color field
     };
   };
 
@@ -560,66 +758,114 @@ const EventManagement: React.FC = () => {
       onConfirm: async () => {
         try {
       setProcessingApproval(eventId);
-      await approveEvent(eventId);
-      showNotificationModal('Sự kiện đã được duyệt thành công!', 'success');
       
-      // Reload events
-      const apiEvents = await adminService.getAllEvents({
-        status: statusFilter === 'inactive' ? 'pending' : 
-                statusFilter === 'active' ? 'approved' : 
-                statusFilter === 'cancelled' ? 'rejected' : undefined,
-        q: searchTerm || undefined,
-        page: 1,
-        limit: 100,
-      });
-      
-      const mappedEvents: Event[] = apiEvents.map((item: any) => {
-        const event = item.event || item;
-        const ticketTypes = event.ticketTypes || [];
-        const price = ticketTypes.length > 0 
-          ? Math.min(...ticketTypes.map((t: any) => t.price || 0))
-          : 0;
-        const ticketsAvailable = ticketTypes.reduce((sum: number, t: any) => sum + (t.quantity || 0), 0);
+      // Try to approve the event
+      let approvalSucceeded = false;
+      try {
+        await approveEvent(eventId);
+        approvalSucceeded = true;
+      } catch (error: any) {
+        // Check if the error is just a warning message but approval actually succeeded
+        // Sometimes backend returns error message even when approval succeeds
+        const errorMessage = error.message || error.response?.data?.message || '';
         
-        let location = '';
-        if (event.customVenue) {
-          const cv = event.customVenue;
-          location = [cv.street, cv.ward, cv.district, cv.province].filter(Boolean).join(', ');
-        } else if (event.venue?.name) {
-          location = event.venue.name;
-        } else if (typeof event.venue === 'string') {
-          location = event.venue;
+        // If error message contains "pending approval" but status code is 200, it might have succeeded
+        if (error.response?.status === 200 || error.response?.status === 201) {
+          approvalSucceeded = true;
+        } else {
+          // Check if event is now approved by fetching it
+          try {
+            const allEvents = await adminService.getAllEvents({ page: 1, limit: 1000 });
+            const approvedEvent = allEvents.find((item: any) => {
+              const event = item.event || item;
+              const eventIdFromItem = event._id || event.id || item.eventId;
+              return eventIdFromItem === eventId && (item.status === 'approved' || event.isPublished);
+            });
+            
+            if (approvedEvent) {
+              approvalSucceeded = true;
+            } else {
+              throw error;
+            }
+          } catch {
+            throw error;
+          }
         }
-        
-        const category = event.eventType?.name || 
-                        (typeof event.eventType === 'string' ? event.eventType : 'conference') ||
-                        'conference';
-        
-        const approvalStatus = item.status || 'pending';
-        const status = approvalStatus === 'approved' ? 'active' : 
-                      approvalStatus === 'rejected' ? 'cancelled' : 'inactive';
-        
-        return {
-          id: event._id || event.id || item.eventId,
-          title: event.name || event.title || event.draftTitle || 'Untitled Event',
-          description: event.description || '',
-          image: event.eventImage || event.coverImage || event.image || '',
-          price: price,
-          ticketsAvailable: ticketsAvailable,
-          ticketsSold: event.ticketsSold || 0,
-          startDate: event.startTime ? new Date(event.startTime).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-          endDate: event.endTime ? new Date(event.endTime).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-          location: location,
-          category: category,
-          status: status,
-          organizer: event.organizer?.name || event.organizerName || 'Unknown',
-        };
-      });
+      }
       
-      setEvents(mappedEvents);
+      if (approvalSucceeded) {
+        // Show success message
+        showNotificationModal('Sự kiện đã được duyệt thành công!', 'success');
+        
+        // Switch to "Đã duyệt" filter to show the approved event
+        setStatusFilter('active');
+        setTimelineStatusFilter('all');
+        
+        // Reload events with approved status
+        const apiEvents = await adminService.getAllEvents({
+          status: 'approved',
+          q: searchTerm || undefined,
+          page: 1,
+          limit: 100,
+        });
+        
+        const mappedEvents: Event[] = apiEvents.map((item: any) => {
+          const event = item.event || item;
+          const ticketTypes = event.ticketTypes || [];
+          const price = ticketTypes.length > 0 
+            ? Math.min(...ticketTypes.map((t: any) => t.price || 0))
+            : 0;
+          const ticketsAvailable = ticketTypes.reduce((sum: number, t: any) => sum + (t.quantity || 0), 0);
+          
+          let location = '';
+          if (event.customVenue) {
+            const cv = event.customVenue;
+            location = [cv.street, cv.ward, cv.district, cv.province].filter(Boolean).join(', ');
+          } else if (event.venue?.name) {
+            location = event.venue.name;
+          } else if (typeof event.venue === 'string') {
+            location = event.venue;
+          }
+          
+          // Get event type info using helper function
+          const { eventTypeId, category } = getEventTypeInfo(event);
+          
+          const approvalStatus = item.status || 'pending';
+          const status = approvalStatus === 'approved' ? 'active' : 
+                        approvalStatus === 'rejected' ? 'cancelled' : 'inactive';
+          
+          // Lưu thời gian đầy đủ (có cả giờ) và chỉ ngày
+          const startTimeFull = event.startTime ? new Date(event.startTime).toISOString() : null;
+          const endTimeFull = event.endTime ? new Date(event.endTime).toISOString() : null;
+          
+          return {
+            id: event._id || event.id || item.eventId,
+            title: event.name || event.title || event.draftTitle || 'Untitled Event',
+            description: event.description || '',
+            image: event.eventImage || event.coverImage || event.image || '',
+            price: price,
+            ticketsAvailable: ticketsAvailable,
+            ticketsSold: event.ticketsSold || 0,
+            startDate: startTimeFull ? startTimeFull.split('T')[0] : new Date().toISOString().split('T')[0],
+            endDate: endTimeFull ? endTimeFull.split('T')[0] : new Date().toISOString().split('T')[0],
+            startTime: startTimeFull || undefined,
+            endTime: endTimeFull || undefined,
+            location: location,
+            category: category,
+            eventTypeId: eventTypeId,
+            status: status,
+            organizer: event.organizer?.name || event.organizerName || 'Unknown',
+          };
+        });
+        
+        // Enrich events với thông tin đầy đủ về venue và organizer
+        const enrichedEvents = await enrichEventsWithDetails(mappedEvents);
+        setEvents(enrichedEvents);
+      }
         } catch (error: any) {
           console.error('Error approving event:', error);
-          showNotificationModal(error.message || 'Không thể duyệt sự kiện. Vui lòng thử lại.', 'error');
+          const errorMessage = error.response?.data?.message || error.message || 'Không thể duyệt sự kiện. Vui lòng thử lại.';
+          showNotificationModal(errorMessage, 'error');
         } finally {
           setProcessingApproval(null);
         }
@@ -677,13 +923,16 @@ const EventManagement: React.FC = () => {
           location = event.venue;
         }
         
-        const category = event.eventType?.name || 
-                        (typeof event.eventType === 'string' ? event.eventType : 'conference') ||
-                        'conference';
+        // Get event type info using helper function
+        const { eventTypeId, category } = getEventTypeInfo(event);
         
         const approvalStatus = item.status || 'pending';
         const status = approvalStatus === 'approved' ? 'active' : 
                       approvalStatus === 'rejected' ? 'cancelled' : 'inactive';
+        
+        // Lưu thời gian đầy đủ (có cả giờ) và chỉ ngày
+        const startTimeFull = event.startTime ? new Date(event.startTime).toISOString() : null;
+        const endTimeFull = event.endTime ? new Date(event.endTime).toISOString() : null;
         
         return {
           id: event._id || event.id || item.eventId,
@@ -693,16 +942,21 @@ const EventManagement: React.FC = () => {
           price: price,
           ticketsAvailable: ticketsAvailable,
           ticketsSold: event.ticketsSold || 0,
-          startDate: event.startTime ? new Date(event.startTime).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-          endDate: event.endTime ? new Date(event.endTime).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+          startDate: startTimeFull ? startTimeFull.split('T')[0] : new Date().toISOString().split('T')[0],
+          endDate: endTimeFull ? endTimeFull.split('T')[0] : new Date().toISOString().split('T')[0],
+          startTime: startTimeFull || undefined,
+          endTime: endTimeFull || undefined,
           location: location,
           category: category,
+          eventTypeId: eventTypeId,
           status: status,
           organizer: event.organizer?.name || event.organizerName || 'Unknown',
         };
       });
       
-      setEvents(mappedEvents);
+      // Enrich events với thông tin đầy đủ về venue và organizer
+      const enrichedEvents = await enrichEventsWithDetails(mappedEvents);
+      setEvents(enrichedEvents);
     } catch (error: any) {
       console.error('Error rejecting event:', error);
       showNotificationModal(error.message || 'Không thể từ chối sự kiện. Vui lòng thử lại.', 'error');
@@ -743,9 +997,9 @@ const EventManagement: React.FC = () => {
               className="filter-select"
             >
               <option value="all">Tất cả danh mục</option>
-              {categories.filter(cat => cat.isActive).map(category => (
-                <option key={category.id} value={category.id}>
-                  {category.icon} {category.name}
+              {eventTypes.filter(type => type.isActive).map(eventType => (
+                <option key={eventType.id} value={eventType.name}>
+                  {eventType.name}
                 </option>
               ))}
             </select>
@@ -782,32 +1036,32 @@ const EventManagement: React.FC = () => {
             </div>
           </div>
         </div>
-        
-        {statusFilter === 'active' && (
-          <div className="timeline-status-filter-row">
-            <div className="timeline-status-filter-buttons">
-              <button
-                className={`timeline-status-btn ${timelineStatusFilter === 'upcoming' ? 'active' : ''}`}
-                onClick={() => setTimelineStatusFilter(timelineStatusFilter === 'upcoming' ? 'all' : 'upcoming')}
-              >
-                Sắp diễn ra
-              </button>
-              <button
-                className={`timeline-status-btn ${timelineStatusFilter === 'active' ? 'active' : ''}`}
-                onClick={() => setTimelineStatusFilter(timelineStatusFilter === 'active' ? 'all' : 'active')}
-              >
-                Đang diễn ra
-              </button>
-              <button
-                className={`timeline-status-btn ${timelineStatusFilter === 'ended' ? 'active' : ''}`}
-                onClick={() => setTimelineStatusFilter(timelineStatusFilter === 'ended' ? 'all' : 'ended')}
-              >
-                Đã kết thúc
-              </button>
-            </div>
-          </div>
-        )}
       </div>
+
+      {statusFilter === 'active' && (
+        <div className="timeline-status-filter-row">
+          <div className="timeline-status-filter-buttons">
+            <button
+              className={`timeline-status-btn ${timelineStatusFilter === 'upcoming' ? 'active' : ''}`}
+              onClick={() => setTimelineStatusFilter(timelineStatusFilter === 'upcoming' ? 'all' : 'upcoming')}
+            >
+              Sắp diễn ra
+            </button>
+            <button
+              className={`timeline-status-btn ${timelineStatusFilter === 'active' ? 'active' : ''}`}
+              onClick={() => setTimelineStatusFilter(timelineStatusFilter === 'active' ? 'all' : 'active')}
+            >
+              Đang diễn ra
+            </button>
+            <button
+              className={`timeline-status-btn ${timelineStatusFilter === 'ended' ? 'active' : ''}`}
+              onClick={() => setTimelineStatusFilter(timelineStatusFilter === 'ended' ? 'all' : 'ended')}
+            >
+              Đã kết thúc
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Events List */}
       <div className="events-section">
@@ -865,6 +1119,15 @@ const EventManagement: React.FC = () => {
                         </svg>
                       </span>
                       <span className="info-text">{event.location || 'Chưa có địa điểm'}</span>
+                    </div>
+                    <div className="info-item">
+                      <span className="info-icon">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                          <path d="M2 4H14M2 8H14M2 12H10" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
+                          <circle cx="12" cy="12" r="2" stroke="currentColor" strokeWidth="1.2"/>
+                        </svg>
+                      </span>
+                      <span className="info-text">{event.category || 'Chưa phân loại'}</span>
                     </div>
                     <div className="info-item">
                       <span className="info-icon">
@@ -1139,7 +1402,7 @@ const EventManagement: React.FC = () => {
                       </span>
                     </div>
                     
-                    <div className="info-row">
+                    <div className="info-row info-row-location">
                       <span 
                         className="info-label"
                         style={{ color: isDarkMode ? '#d1d5db' : undefined }}
@@ -1147,7 +1410,7 @@ const EventManagement: React.FC = () => {
                         Địa điểm:
                       </span>
                       <span 
-                        className="info-value"
+                        className="info-value info-value-location"
                         style={{ color: isDarkMode ? '#ffffff' : undefined }}
                       >
                         {selectedEvent.location}
@@ -1168,36 +1431,6 @@ const EventManagement: React.FC = () => {
                         {selectedEvent.organizer}
                       </span>
                     </div>
-                    
-                    <div className="info-row">
-                      <span 
-                        className="info-label"
-                        style={{ color: isDarkMode ? '#d1d5db' : undefined }}
-                      >
-                        Giá:
-                      </span>
-                      <span 
-                        className="info-value price-value"
-                        style={{ color: isDarkMode ? '#ffffff' : undefined }}
-                      >
-                        {formatPrice(selectedEvent.price)}
-                      </span>
-                    </div>
-                    
-                    <div className="info-row">
-                      <span 
-                        className="info-label"
-                        style={{ color: isDarkMode ? '#d1d5db' : undefined }}
-                      >
-                        Vé:
-                      </span>
-                      <span 
-                        className="info-value"
-                        style={{ color: isDarkMode ? '#ffffff' : undefined }}
-                      >
-                        {selectedEvent.ticketsSold} / {selectedEvent.ticketsAvailable} vé
-                      </span>
-                    </div>
                   </div>
                 </div>
                 
@@ -1209,49 +1442,6 @@ const EventManagement: React.FC = () => {
                     {selectedEvent.description}
                   </p>
                 </div>
-                
-                <div className="detail-message">
-                  <div className={`status-message ${getEventStatus(selectedEvent)}`}>
-                    <span className="message-icon">
-                      {getEventStatus(selectedEvent) === 'ended' ? (
-                        <svg width="20" height="20" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <circle cx="8" cy="8" r="6" fill="currentColor"/>
-                        </svg>
-                      ) : getEventStatus(selectedEvent) === 'active' ? (
-                        <svg width="20" height="20" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <circle cx="8" cy="8" r="6" fill="currentColor"/>
-                        </svg>
-                      ) : getEventStatus(selectedEvent) === 'upcoming' ? (
-                        <svg width="20" height="20" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <circle cx="8" cy="8" r="5" stroke="currentColor" strokeWidth="1.5" fill="none"/>
-                        </svg>
-                      ) : (
-                        <svg width="20" height="20" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <path d="M12 4L4 12M4 4L12 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-                        </svg>
-                      )}
-                    </span>
-                    <span 
-                      className="message-text"
-                      style={{ color: isDarkMode ? '#ffffff' : undefined }}
-                    >
-                      {getEventStatusMessage(selectedEvent)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-            
-            <div className="modal-footer event-detail-footer">
-              <div className="footer-actions">
-                <button className="btn btn-secondary" onClick={() => setShowDetailModal(false)}>
-                  <span className="btn-icon">
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M12 4L4 12M4 4L12 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-                    </svg>
-                  </span>
-                  Đóng
-                </button>
               </div>
             </div>
           </div>
