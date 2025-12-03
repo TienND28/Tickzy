@@ -38,7 +38,7 @@ export const AdminEventController = {
         if (startDate) filter["event.startTime"].$gte = new Date(startDate as string);
         if (endDate) filter["event.startTime"].$lte = new Date(endDate as string);
       }
-      // Aggregate join Event + EventApproval
+      // Aggregate join Event + EventApproval with populated venue and organizer
       const facet = await EventApproval.aggregate([
         {
           $lookup: {
@@ -49,6 +49,51 @@ export const AdminEventController = {
           },
         },
         { $unwind: "$event" },
+        // ⚡ POPULATE VENUE - Eliminates N+1 queries
+        {
+          $lookup: {
+            from: "venues",
+            localField: "event.venue",
+            foreignField: "_id",
+            as: "event.venue",
+          },
+        },
+        {
+          $unwind: {
+            path: "$event.venue",
+            preserveNullAndEmptyArrays: true, // Keep events without venue
+          },
+        },
+        // ⚡ POPULATE ORGANIZER - Eliminates N+1 queries
+        {
+          $lookup: {
+            from: "users",
+            localField: "event.organizerId",
+            foreignField: "_id",
+            as: "event.organizer",
+          },
+        },
+        {
+          $unwind: {
+            path: "$event.organizer",
+            preserveNullAndEmptyArrays: true, // Keep events without organizer
+          },
+        },
+        // ⚡ POPULATE EVENT TYPE - Bonus optimization
+        {
+          $lookup: {
+            from: "eventtypes",
+            localField: "event.eventType",
+            foreignField: "_id",
+            as: "event.eventType",
+          },
+        },
+        {
+          $unwind: {
+            path: "$event.eventType",
+            preserveNullAndEmptyArrays: true, // Keep events without eventType
+          },
+        },
         { $match: filter },
         {
           $facet: {
