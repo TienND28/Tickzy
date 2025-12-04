@@ -150,4 +150,48 @@ export const EmailService = {
 
     console.log(`[EMAIL] Ticket purchase confirmation sent to ${params.to} for event "${params.eventName}"`);
   },
+
+  async sendEventReminderEmail(params: {
+    to: string;
+    userName: string;
+    eventName: string;
+    eventStartTime: Date;
+    venueName?: string;
+  }) {
+    const formattedDate = params.eventStartTime.toLocaleString("vi-VN", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px;">
+        <h2 style="color: #333;">Sự kiện sắp diễn ra!</h2>
+        <p>Xin chào <strong>${params.userName}</strong>,</p>
+        <p>Đây là lời nhắc rằng sự kiện <strong>"${params.eventName}"</strong> mà bạn đã đăng ký sẽ diễn ra vào ngày mai.</p>
+        
+        <div style="background-color: #f9f9f9; padding: 15px; border-radius: 5px; margin: 20px 0;">
+          <p style="margin: 5px 0;"><strong>🕒 Thời gian:</strong> ${formattedDate}</p>
+          ${params.venueName ? `<p style="margin: 5px 0;"><strong>📍 Địa điểm:</strong> ${params.venueName}</p>` : ''}
+        </div>
+
+        <p>Vui lòng kiểm tra lại vé của bạn và đến đúng giờ nhé!</p>
+        <p>Hẹn gặp lại bạn tại sự kiện.</p>
+        
+        <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;">
+        <p style="color: #888; font-size: 12px;">Email này được gửi tự động từ hệ thống quản lý sự kiện.</p>
+      </div>
+    `;
+
+    await this.sendEmail(
+      params.to,
+      `[Nhắc nhở] Sự kiện "${params.eventName}" sẽ diễn ra vào ngày mai`,
+      html
+    );
+
+    console.log(`[EMAIL] Event reminder sent to ${params.to} for event "${params.eventName}"`);
+  },
 };

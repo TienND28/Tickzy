@@ -220,6 +220,64 @@ export const NotificationService = {
       throw new Error(`Failed to create notification: ${error.message}`);
     }
   },
+
+  async createEventReminderNotification(
+    userId: string,
+    eventName: string,
+    eventStartTime: Date
+  ) {
+    try {
+      let notificationType = await NotificationType.findOne({ key: "event_reminder" });
+      if (!notificationType) {
+        notificationType = await NotificationType.create({
+          key: "event_reminder",
+          description: "Notifications reminding users about upcoming events",
+        });
+      }
+
+      let notificationTarget = await NotificationTarget.findOne({ key: "specific_users" });
+      if (!notificationTarget) {
+        notificationTarget = await NotificationTarget.create({
+          key: "specific_users",
+          description: "Notifications sent to specific users",
+        });
+      }
+
+      const title = `Sự kiện "${eventName}" sắp diễn ra`;
+
+      const formattedDate = eventStartTime.toLocaleString("vi-VN", {
+        weekday: "long",
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+
+      const content = `Sự kiện sẽ bắt đầu vào ${formattedDate}. Hãy chuẩn bị và đừng quên tham gia!`;
+
+      const notification = await Notification.create({
+        title,
+        content,
+        type: notificationType._id,
+        target: notificationTarget._id,
+        targetUsers: [new Types.ObjectId(userId)],
+        isActive: true,
+      });
+
+      try {
+        const io = getIO();
+        io.to(userId).emit("notification", notification);
+      } catch (socketError) {
+        console.error("Socket emit error:", socketError);
+      }
+
+      return notification;
+    } catch (error: any) {
+      console.error("Error creating event reminder notification:", error);
+      throw new Error(`Failed to create notification: ${error.message}`);
+    }
+  },
 };
 
 async function validateIds(typeId: string, targetId: string) {

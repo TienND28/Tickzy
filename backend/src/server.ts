@@ -9,6 +9,7 @@ import { connectDB } from "./configs/db";
 import { ENV } from "./configs/env";
 import { initSocketIO } from "./configs/socket";
 import { initRevenueSettlementCron } from "./jobs/revenue-settlement.cron";
+import { initEventReminderCron } from "./jobs/event-reminder.cron";
 
 
 // Routers
@@ -108,6 +109,7 @@ connectDB()
 
       // Initialize cron jobs
       initRevenueSettlementCron();
+      initEventReminderCron();
     });
   })
   .catch((error) => {
