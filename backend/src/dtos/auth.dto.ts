@@ -9,9 +9,7 @@ import {
 export class LoginDto {
   @IsString()
   @IsNotEmpty({ message: "Email is required" })
-  @Matches(/^([^@\s]+@[^@\s]+\.[^@\s]+)$/, {
-    message: "Invalid email format",
-  })
+
   email!: string;
 
   @IsString()
